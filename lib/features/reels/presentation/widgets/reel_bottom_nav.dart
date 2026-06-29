@@ -8,6 +8,7 @@ import '../../../../features/parties/presentation/pages/party_list_page.dart';
 import '../bloc/reel_bloc.dart';
 import '../bloc/reel_event.dart';
 import '../bloc/reel_state.dart';
+import '../pages/create_post_page.dart';
 
 class ReelBottomNav extends StatelessWidget {
   final AppColorScheme colors;
@@ -235,23 +236,36 @@ class _ComposeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Center(
-        child: Container(
-          width: 46,
-          height: 46,
-          margin: const EdgeInsets.only(bottom: 10),
-          decoration: BoxDecoration(
-            color: colors.accent,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: colors.accent.withValues(alpha: 0.5),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
+      child: GestureDetector(
+        onTap: () {
+          final reelBloc = context.read<ReelBloc>();
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => BlocProvider.value(
+                value: reelBloc,
+                child: const CreatePostPage(),
               ),
-            ],
+            ),
+          );
+        },
+        child: Center(
+          child: Container(
+            width: 46,
+            height: 46,
+            margin: const EdgeInsets.only(bottom: 10),
+            decoration: BoxDecoration(
+              color: colors.accent,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: colors.accent.withValues(alpha: 0.5),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Icon(Icons.add, color: colors.onAccent, size: 24),
           ),
-          child: Icon(Icons.add, color: colors.onAccent, size: 24),
         ),
       ),
     );

@@ -13,6 +13,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     on<ReelRevealToggled>(_onRevealToggled);
     on<ReelSentimentReacted>(_onSentimentReacted);
     on<ReelBottomNavTapped>(_onBottomNavTapped);
+    on<ReelPostAdded>(_onPostAdded);
   }
 
   void _onPageChanged(ReelPageChanged event, Emitter<ReelState> emit) {
@@ -68,5 +69,10 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
 
   void _onBottomNavTapped(ReelBottomNavTapped event, Emitter<ReelState> emit) {
     emit(state.copyWith(activeNavTab: event.tabIndex));
+  }
+
+  void _onPostAdded(ReelPostAdded event, Emitter<ReelState> emit) {
+    final updated = [event.card, ...state.cards];
+    emit(state.copyWith(cards: updated, activeIndex: 0));
   }
 }

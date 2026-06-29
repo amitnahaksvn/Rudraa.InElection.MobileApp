@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../domain/entities/reel_card.dart';
 
 abstract class ReelEvent extends Equatable {
   const ReelEvent();
@@ -67,4 +68,12 @@ class ReelBottomNavTapped extends ReelEvent {
 
   @override
   List<Object?> get props => [tabIndex];
+}
+
+class ReelPostAdded extends ReelEvent {
+  final ReelCard card;
+  const ReelPostAdded(this.card);
+
+  @override
+  List<Object?> get props => [card];
 }
