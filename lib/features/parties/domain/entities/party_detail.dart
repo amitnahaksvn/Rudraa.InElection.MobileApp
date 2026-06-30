@@ -14,13 +14,21 @@ class PartyDetail {
   final String? ideologySummary;
   final String? description;
   final String? foundingStory;
+  final String? formationPlace;
+  final String? previousName;
+  final String? slogan;
   final String? currentPresident;
   final String? currentGeneralSecretary;
   final String? currentParliamentaryLeader;
+  final String? youthWing;
+  final String? studentWing;
+  final String? womenWing;
+  final String? labourWing;
   final String? logoImageUrl;
   final String? coverImageUrl;
   final String? electionSymbolImageUrl;
   final String? partyFlagImageUrl;
+  final String? flagDescription;
   final int? lokSabhaSeatsCurrentCount;
   final int? rajyaSabhaSeatsCurrentCount;
   final double? totalMembersMillion;
@@ -39,6 +47,9 @@ class PartyDetail {
   final List<StateSeat> stateSeats;
   final List<TimelineEvent> timeline;
   final List<ElectionResult> electionHistory;
+  final List<PartyFounderItem> founders;
+  final List<PartyOffice> offices;
+  final List<PartySymbolItem> symbols;
 
   const PartyDetail({
     required this.id,
@@ -56,13 +67,21 @@ class PartyDetail {
     this.ideologySummary,
     this.description,
     this.foundingStory,
+    this.formationPlace,
+    this.previousName,
+    this.slogan,
     this.currentPresident,
     this.currentGeneralSecretary,
     this.currentParliamentaryLeader,
+    this.youthWing,
+    this.studentWing,
+    this.womenWing,
+    this.labourWing,
     this.logoImageUrl,
     this.coverImageUrl,
     this.electionSymbolImageUrl,
     this.partyFlagImageUrl,
+    this.flagDescription,
     this.lokSabhaSeatsCurrentCount,
     this.rajyaSabhaSeatsCurrentCount,
     this.totalMembersMillion,
@@ -80,6 +99,9 @@ class PartyDetail {
     this.stateSeats = const [],
     this.timeline = const [],
     this.electionHistory = const [],
+    this.founders = const [],
+    this.offices = const [],
+    this.symbols = const [],
   });
 
   String get displayName => shortName ?? abbreviation ?? name;
@@ -103,13 +125,21 @@ class PartyDetail {
         ideologySummary: json['ideologySummary'] as String?,
         description: json['description'] as String?,
         foundingStory: json['foundingStory'] as String?,
+        formationPlace: json['formationPlace'] as String?,
+        previousName: json['previousName'] as String?,
+        slogan: json['slogan'] as String?,
         currentPresident: json['currentPresident'] as String?,
         currentGeneralSecretary: json['currentGeneralSecretary'] as String?,
         currentParliamentaryLeader: json['currentParliamentaryLeader'] as String?,
+        youthWing: json['youthWing'] as String?,
+        studentWing: json['studentWing'] as String?,
+        womenWing: json['womenWing'] as String?,
+        labourWing: json['labourWing'] as String?,
         logoImageUrl: json['logoImageUrl'] as String?,
         coverImageUrl: json['coverImageUrl'] as String?,
         electionSymbolImageUrl: json['electionSymbolImageUrl'] as String?,
         partyFlagImageUrl: json['partyFlagImageUrl'] as String?,
+        flagDescription: json['flagDescription'] as String?,
         lokSabhaSeatsCurrentCount: json['lokSabhaSeatsCurrentCount'] as int?,
         rajyaSabhaSeatsCurrentCount: json['rajyaSabhaSeatsCurrentCount'] as int?,
         totalMembersMillion: (json['totalMembersMillion'] as num?)?.toDouble(),
@@ -148,7 +178,31 @@ class PartyDetail {
                 ?.map((e) => ElectionResult.fromJson(e as Map<String, dynamic>))
                 .toList() ??
             [],
+        founders: (json['founders'] as List<dynamic>?)
+                ?.map((e) => PartyFounderItem.fromJson(e as Map<String, dynamic>))
+                .toList() ??
+            [],
+        offices: (json['offices'] as List<dynamic>?)
+                ?.map((e) => PartyOffice.fromJson(e as Map<String, dynamic>))
+                .toList() ??
+            [],
+        symbols: (json['symbols'] as List<dynamic>?)
+                ?.map((e) => PartySymbolItem.fromJson(e as Map<String, dynamic>))
+                .toList() ??
+            [],
       );
+
+  /// The four party wings, paired with a human label, skipping any that are empty.
+  List<({String label, String name})> get wings => [
+        if (youthWing != null && youthWing!.trim().isNotEmpty)
+          (label: 'Youth wing', name: youthWing!),
+        if (studentWing != null && studentWing!.trim().isNotEmpty)
+          (label: 'Student wing', name: studentWing!),
+        if (womenWing != null && womenWing!.trim().isNotEmpty)
+          (label: 'Women wing', name: womenWing!),
+        if (labourWing != null && labourWing!.trim().isNotEmpty)
+          (label: 'Labour wing', name: labourWing!),
+      ];
 }
 
 class PartyLeader {
@@ -299,6 +353,130 @@ class TimelineEvent {
         year: json['year'] as int?,
         yearRange: json['yearRange'] as String?,
         displayOrder: json['displayOrder'] as int? ?? 0,
+      );
+}
+
+class PartyFounderItem {
+  final String founderName;
+  final String? role;
+  final bool isPrimaryFounder;
+  final String? remarks;
+
+  const PartyFounderItem({
+    required this.founderName,
+    this.role,
+    required this.isPrimaryFounder,
+    this.remarks,
+  });
+
+  factory PartyFounderItem.fromJson(Map<String, dynamic> json) =>
+      PartyFounderItem(
+        founderName: json['founderName'] as String,
+        role: json['role'] as String?,
+        isPrimaryFounder: json['isPrimaryFounder'] as bool? ?? false,
+        remarks: json['remarks'] as String?,
+      );
+
+  String get initials {
+    final parts = founderName.trim().split(' ');
+    if (parts.length >= 2) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    return founderName.substring(0, founderName.length.clamp(0, 2)).toUpperCase();
+  }
+}
+
+class PartyOffice {
+  final String? addressType;
+  final String? officeName;
+  final String? addressLine1;
+  final String? addressLine2;
+  final String? villageArea;
+  final String? city;
+  final String? district;
+  final String? stateName;
+  final String? countryName;
+  final String? postalCode;
+  final double? latitude;
+  final double? longitude;
+  final String? googleMapUrl;
+  final String? phoneNumber;
+  final String? email;
+  final bool isCurrent;
+
+  const PartyOffice({
+    this.addressType,
+    this.officeName,
+    this.addressLine1,
+    this.addressLine2,
+    this.villageArea,
+    this.city,
+    this.district,
+    this.stateName,
+    this.countryName,
+    this.postalCode,
+    this.latitude,
+    this.longitude,
+    this.googleMapUrl,
+    this.phoneNumber,
+    this.email,
+    required this.isCurrent,
+  });
+
+  factory PartyOffice.fromJson(Map<String, dynamic> json) => PartyOffice(
+        addressType: json['addressType'] as String?,
+        officeName: json['officeName'] as String?,
+        addressLine1: json['addressLine1'] as String?,
+        addressLine2: json['addressLine2'] as String?,
+        villageArea: json['villageArea'] as String?,
+        city: json['city'] as String?,
+        district: json['district'] as String?,
+        stateName: json['stateName'] as String?,
+        countryName: json['countryName'] as String?,
+        postalCode: json['postalCode'] as String?,
+        latitude: (json['latitude'] as num?)?.toDouble(),
+        longitude: (json['longitude'] as num?)?.toDouble(),
+        googleMapUrl: json['googleMapUrl'] as String?,
+        phoneNumber: json['phoneNumber'] as String?,
+        email: json['email'] as String?,
+        isCurrent: json['isCurrent'] as bool? ?? false,
+      );
+
+  /// Single-line, human-readable address built from the populated parts.
+  String get formattedAddress {
+    final parts = <String>[
+      if (addressLine1 != null && addressLine1!.trim().isNotEmpty) addressLine1!,
+      if (addressLine2 != null && addressLine2!.trim().isNotEmpty) addressLine2!,
+      if (villageArea != null && villageArea!.trim().isNotEmpty) villageArea!,
+      if (city != null && city!.trim().isNotEmpty) city!,
+      if (district != null && district!.trim().isNotEmpty) district!,
+      if (stateName != null && stateName!.trim().isNotEmpty) stateName!,
+      if (postalCode != null && postalCode!.trim().isNotEmpty) postalCode!,
+      if (countryName != null && countryName!.trim().isNotEmpty) countryName!,
+    ];
+    return parts.join(', ');
+  }
+}
+
+class PartySymbolItem {
+  final String symbolName;
+  final String? imageUrl;
+  final int? fromYear;
+  final int? toYear;
+  final bool active;
+
+  const PartySymbolItem({
+    required this.symbolName,
+    this.imageUrl,
+    this.fromYear,
+    this.toYear,
+    required this.active,
+  });
+
+  factory PartySymbolItem.fromJson(Map<String, dynamic> json) => PartySymbolItem(
+        symbolName: json['symbolName'] as String,
+        imageUrl: json['imageUrl'] as String?,
+        fromYear: json['fromYear'] as int?,
+        toYear: json['toYear'] as int?,
+        active: json['active'] as bool? ?? false,
       );
 }
 
