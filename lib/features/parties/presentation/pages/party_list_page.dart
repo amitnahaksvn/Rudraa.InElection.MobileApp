@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/network/api_client.dart';
@@ -191,6 +192,9 @@ class _PartyAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final abbr = party.abbreviation ?? party.partyCode.substring(0, 2);
+    final fallback = Text(abbr, style: AppTypography.bodyMed(leanColor, size: 13));
+
     return Container(
       width: 46,
       height: 46,
@@ -199,11 +203,17 @@ class _PartyAvatar extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: leanColor.withValues(alpha: 0.3)),
       ),
+      clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
-      child: Text(
-        party.abbreviation ?? party.partyCode.substring(0, 2),
-        style: AppTypography.bodyMed(leanColor, size: 13),
-      ),
+      child: party.logoImageUrl != null
+          ? CachedNetworkImage(
+              imageUrl: party.logoImageUrl!,
+              width: 46,
+              height: 46,
+              fit: BoxFit.cover,
+              errorWidget: (ctx, url, err) => fallback,
+            )
+          : fallback,
     );
   }
 }

@@ -1,5 +1,6 @@
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/party.dart';
+import '../../domain/entities/party_detail.dart';
 
 class PartyRepository {
   final ApiClient _client;
@@ -16,5 +17,11 @@ class PartyRepository {
     final data =
         await _client.get('/api/PartyMasters/$partyCode') as Map<String, dynamic>;
     return Party.fromJson(data);
+  }
+
+  Future<PartyDetail> getPartyDetail(String partyCode) async {
+    final data = await _client.get('/api/PartyMasters/$partyCode/detail')
+        as Map<String, dynamic>;
+    return PartyDetail.fromJson(data);
   }
 }
