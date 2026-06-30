@@ -18,6 +18,18 @@ class Party {
   final DateTime? foundedDate;
   final bool active;
 
+  // Image URLs (populated after Wikimedia enrichment)
+  final String? logoImageUrl;
+  final String? coverImageUrl;
+  final String? electionSymbolImageUrl;
+  final String? partyFlagImageUrl;
+
+  // New scalar fields
+  final int? lokSabhaSeatsCurrentCount;
+  final int? rajyaSabhaSeatsCurrentCount;
+  final String? twitterHandle;
+  final String? translation;
+
   const Party({
     required this.id,
     required this.partyCode,
@@ -37,6 +49,14 @@ class Party {
     this.formationPlace,
     this.foundedDate,
     required this.active,
+    this.logoImageUrl,
+    this.coverImageUrl,
+    this.electionSymbolImageUrl,
+    this.partyFlagImageUrl,
+    this.lokSabhaSeatsCurrentCount,
+    this.rajyaSabhaSeatsCurrentCount,
+    this.twitterHandle,
+    this.translation,
   });
 
   factory Party.fromJson(Map<String, dynamic> json) => Party(
@@ -60,6 +80,14 @@ class Party {
             ? DateTime.tryParse(json['foundedDate'] as String)
             : null,
         active: json['active'] as bool? ?? true,
+        logoImageUrl: json['logoImageUrl'] as String?,
+        coverImageUrl: json['coverImageUrl'] as String?,
+        electionSymbolImageUrl: json['electionSymbolImageUrl'] as String?,
+        partyFlagImageUrl: json['partyFlagImageUrl'] as String?,
+        lokSabhaSeatsCurrentCount: json['lokSabhaSeatsCurrentCount'] as int?,
+        rajyaSabhaSeatsCurrentCount: json['rajyaSabhaSeatsCurrentCount'] as int?,
+        twitterHandle: json['twitterHandle'] as String?,
+        translation: json['translation'] as String?,
       );
 
   String get displayName => shortName ?? abbreviation ?? name;
