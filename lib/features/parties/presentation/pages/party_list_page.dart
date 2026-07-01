@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/party_colors.dart';
 import '../../data/repositories/party_repository.dart';
 import '../../domain/entities/party.dart';
 import '../bloc/party_bloc.dart';
@@ -24,8 +25,38 @@ class PartyListPage extends StatelessWidget {
   }
 }
 
-class _PartyListView extends StatelessWidget {
+class _PartyListView extends StatefulWidget {
   const _PartyListView();
+
+  @override
+  State<_PartyListView> createState() => _PartyListViewState();
+}
+
+class _PartyListViewState extends State<_PartyListView> {
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<Party> _filter(List<Party> parties) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return parties;
+    return parties.where((p) {
+      final haystack = [
+        p.name,
+        p.shortName ?? '',
+        p.abbreviation ?? '',
+        p.partyCode,
+        p.ideologySummary ?? '',
+        p.politicalPosition ?? '',
+      ].join(' ').toLowerCase();
+      return haystack.contains(q);
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +69,16 @@ class _PartyListView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _Header(colors: colors),
+            _SearchBar(
+              controller: _searchController,
+              colors: colors,
+              onChanged: (v) => setState(() => _query = v),
+              onClear: () {
+                _searchController.clear();
+                setState(() => _query = '');
+                FocusScope.of(context).unfocus();
+              },
+            ),
             Expanded(
               child: BlocBuilder<PartyBloc, PartyState>(
                 builder: (context, state) {
@@ -56,7 +97,11 @@ class _PartyListView extends StatelessWidget {
                           .add(const PartiesLoadRequested()),
                     );
                   }
-                  return _PartyGrid(parties: state.parties, colors: colors);
+                  final filtered = _filter(state.parties);
+                  if (filtered.isEmpty) {
+                    return _EmptyView(query: _query, colors: colors);
+                  }
+                  return _PartyGrid(parties: filtered, colors: colors);
                 },
               ),
             ),
@@ -74,7 +119,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
       child: Row(
         children: [
           GestureDetector(
@@ -83,10 +128,83 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(width: 16),
           Expanded(
-            child: Text('Explore Parties',
-                style: AppTypography.headline(colors.ink, size: 20)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Explore Parties',
+                    style: AppTypography.headline(colors.ink, size: 22)),
+                const SizedBox(height: 2),
+                Text('Every party on the ballot, at a glance',
+                    style: AppTypography.caption(colors.inkSoft)),
+              ],
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SearchBar extends StatelessWidget {
+  final TextEditingController controller;
+  final AppColorScheme colors;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+
+  const _SearchBar({
+    required this.controller,
+    required this.colors,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      child: Container(
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.border),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.search, size: 20, color: colors.inkFaint),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                onChanged: onChanged,
+                textInputAction: TextInputAction.search,
+                style: AppTypography.body(colors.ink, size: 14),
+                cursorColor: colors.accent,
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  border: InputBorder.none,
+                  hintText: 'Search by name or ideology…',
+                  hintStyle: AppTypography.body(colors.inkFaint, size: 14),
+                ),
+              ),
+            ),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: controller,
+              builder: (context, value, _) {
+                if (value.text.isEmpty) return const SizedBox.shrink();
+                return GestureDetector(
+                  onTap: onClear,
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Icon(Icons.close_rounded, size: 18, color: colors.inkFaint),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -101,10 +219,10 @@ class _PartyGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
       itemCount: parties.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (context, i) => _PartyTile(
+      separatorBuilder: (_, _) => const SizedBox(height: 14),
+      itemBuilder: (context, i) => _PartyCard(
         party: parties[i],
         colors: colors,
         onTap: () => Navigator.of(context).push(
@@ -117,12 +235,12 @@ class _PartyGrid extends StatelessWidget {
   }
 }
 
-class _PartyTile extends StatelessWidget {
+class _PartyCard extends StatelessWidget {
   final Party party;
   final AppColorScheme colors;
   final VoidCallback onTap;
 
-  const _PartyTile({
+  const _PartyCard({
     required this.party,
     required this.colors,
     required this.onTap,
@@ -130,90 +248,214 @@ class _PartyTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final leanColor = colors.leaningColor(party.leanLabel);
+    final lean = party.leanLabel;
+    final leanColor = colors.leaningColor(lean);
+    final brand = partyBrandColor(party.colors, fallback: leanColor);
+
+    final ls = party.lokSabhaSeatsCurrentCount;
+    final rs = party.rajyaSabhaSeatsCurrentCount;
+    final founded = party.foundedDate?.year;
+    final recognition = _shortRecognition(party.recognitionStatus);
+    final subtitle = party.ideologySummary ?? party.description;
+
+    final chips = <Widget>[
+      if (ls != null)
+        _StatChip(
+          icon: Icons.account_balance_outlined,
+          label: '$ls Lok Sabha',
+          color: brand,
+          colors: colors,
+          emphasized: true,
+        ),
+      if (rs != null && rs > 0)
+        _StatChip(
+          icon: Icons.gavel_outlined,
+          label: '$rs Rajya Sabha',
+          color: brand,
+          colors: colors,
+        ),
+      if (founded != null)
+        _StatChip(
+          icon: Icons.flag_outlined,
+          label: 'Est. $founded',
+          color: brand,
+          colors: colors,
+        ),
+      if (recognition != null)
+        _StatChip(
+          icon: Icons.verified_outlined,
+          label: recognition,
+          color: brand,
+          colors: colors,
+        ),
+    ];
 
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: colors.border),
-        ),
-        child: Row(
-          children: [
-            _PartyAvatar(party: party, leanColor: leanColor),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(party.name,
-                      style: AppTypography.bodyMed(colors.ink),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 2),
-                  Text(
-                    party.ideologySummary ?? party.partyType ?? '',
-                    style: AppTypography.caption(colors.inkSoft),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [brand.withValues(alpha: 0.12), colors.surface],
+              stops: const [0, 0.55],
+            ),
+            border: Border.all(color: brand.withValues(alpha: 0.22)),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(height: 4, color: brand),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _PartyAvatar(party: party, brand: brand),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                party.name,
+                                style: AppTypography.headline(colors.ink, size: 17),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                party.abbreviation ?? party.partyCode,
+                                style: AppTypography.mono(colors.inkFaint, size: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        _LeanBadge(label: lean, color: leanColor),
+                      ],
+                    ),
+                    if (subtitle != null && subtitle.trim().isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        subtitle,
+                        style: AppTypography.body(colors.inkSoft, size: 13.5),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    if (chips.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Wrap(spacing: 8, runSpacing: 8, children: chips),
+                    ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                _LeanBadge(label: party.leanLabel, color: leanColor),
-                const SizedBox(height: 4),
-                if (party.partyType != null)
-                  Text(
-                    party.partyType!,
-                    style: AppTypography.caption(colors.inkFaint)
-                        .copyWith(fontSize: 10),
-                  ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  static String? _shortRecognition(String? s) {
+    if (s == null) return null;
+    final t = s.toLowerCase();
+    if (t.contains('national')) return 'National party';
+    if (t.contains('unrecognised') || t.contains('unrecognized')) {
+      return 'Unrecognised';
+    }
+    if (t.contains('state')) return 'State party';
+    if (t.contains('registered')) return 'Registered';
+    return null;
   }
 }
 
 class _PartyAvatar extends StatelessWidget {
   final Party party;
-  final Color leanColor;
+  final Color brand;
 
-  const _PartyAvatar({required this.party, required this.leanColor});
+  const _PartyAvatar({required this.party, required this.brand});
 
   @override
   Widget build(BuildContext context) {
     final abbr = party.abbreviation ?? party.partyCode.substring(0, 2);
-    final fallback = Text(abbr, style: AppTypography.bodyMed(leanColor, size: 13));
+    final fallback = Text(
+      abbr.length > 4 ? abbr.substring(0, 4) : abbr,
+      style: AppTypography.bodyMed(brand, size: 15),
+    );
 
     return Container(
-      width: 46,
-      height: 46,
+      width: 58,
+      height: 58,
       decoration: BoxDecoration(
-        color: leanColor.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: leanColor.withValues(alpha: 0.3)),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: brand.withValues(alpha: 0.35)),
+        boxShadow: [
+          BoxShadow(color: brand.withValues(alpha: 0.18), blurRadius: 10, offset: const Offset(0, 4)),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
       child: party.logoImageUrl != null
-          ? CachedNetworkImage(
-              imageUrl: party.logoImageUrl!,
-              width: 46,
-              height: 46,
-              fit: BoxFit.cover,
-              errorWidget: (ctx, url, err) => fallback,
+          ? Padding(
+              padding: const EdgeInsets.all(6),
+              child: CachedNetworkImage(
+                imageUrl: party.logoImageUrl!,
+                fit: BoxFit.contain,
+                errorWidget: (ctx, url, err) => fallback,
+              ),
             )
           : fallback,
+    );
+  }
+}
+
+class _StatChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final AppColorScheme colors;
+  final bool emphasized;
+
+  const _StatChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.colors,
+    this.emphasized = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: emphasized ? color.withValues(alpha: 0.13) : colors.surface2,
+        borderRadius: BorderRadius.circular(9),
+        border: emphasized
+            ? Border.all(color: color.withValues(alpha: 0.28))
+            : null,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: emphasized ? color : colors.inkSoft),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: AppTypography.mono(emphasized ? color : colors.inkSoft, size: 11)
+                .copyWith(fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -227,16 +469,45 @@ class _LeanBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(6),
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Text(
         label,
         style: AppTypography.caption(color).copyWith(
           fontSize: 11,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyView extends StatelessWidget {
+  final String query;
+  final AppColorScheme colors;
+
+  const _EmptyView({required this.query, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.search_off, size: 44, color: colors.inkFaint),
+            const SizedBox(height: 12),
+            Text(
+              'No parties match “$query”',
+              style: AppTypography.body(colors.inkSoft),
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
       ),
     );

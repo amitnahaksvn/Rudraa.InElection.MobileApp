@@ -42,6 +42,12 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
+# path_provider_foundation 2.6.0 moved to the experimental native-assets/
+# objective_c FFI bridge, which fails to dlopen objective_c.framework on the
+# iOS Simulator. Pin back to the last pre-rewrite release until that's fixed.
+dependency_overrides:
+  path_provider_foundation: 2.4.2
+
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
@@ -52,6 +58,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/geo/india_states.json
 
   # To add assets to your application, add an assets section, like this:
   # assets:

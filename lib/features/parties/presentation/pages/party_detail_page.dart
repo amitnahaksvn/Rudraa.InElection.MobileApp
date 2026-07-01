@@ -67,22 +67,30 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
       backgroundColor: colors.bg,
       body: CustomScrollView(
         slivers: [
+          // Cover banner and profile header live in a single sliver on purpose.
+          // Leading slivers paint *over* the slivers that follow, so when these
+          // were separate the cover image (first sliver) painted on top of the
+          // logo, which is pulled up to overlap the banner — hiding it behind
+          // the cover. Sharing one Column makes the logo paint above the banner.
           SliverToBoxAdapter(
-            child: _CoverBanner(
-              coverUrl: coverUrl,
-              partyColor: partyColor,
-              colors: colors,
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: _ProfileHeader(
-              party: party,
-              detail: detail,
-              partyColor: partyColor,
-              colors: colors,
-              logoUrl: logoUrl,
-              following: _following,
-              onFollow: () => setState(() => _following = !_following),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _CoverBanner(
+                  coverUrl: coverUrl,
+                  partyColor: partyColor,
+                  colors: colors,
+                ),
+                _ProfileHeader(
+                  party: party,
+                  detail: detail,
+                  partyColor: partyColor,
+                  colors: colors,
+                  logoUrl: logoUrl,
+                  following: _following,
+                  onFollow: () => setState(() => _following = !_following),
+                ),
+              ],
             ),
           ),
           SliverToBoxAdapter(

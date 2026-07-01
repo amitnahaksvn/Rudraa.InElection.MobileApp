@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../../../features/auth/presentation/bloc/auth_event.dart';
+import '../../../../features/map/presentation/pages/political_map_page.dart';
 import '../../../../features/parties/presentation/pages/party_list_page.dart';
 import '../bloc/reel_bloc.dart';
 import '../bloc/reel_event.dart';
@@ -73,14 +74,23 @@ class ReelBottomNav extends StatelessWidget {
               ),
               _ComposeButton(colors: colors),
               _NavItem(
-                icon: Icons.show_chart,
-                iconFilled: Icons.show_chart,
-                label: 'Pulse',
+                icon: Icons.map_outlined,
+                iconFilled: Icons.map,
+                label: 'Map',
                 active: state.activeNavTab == 3,
                 colors: colors,
-                onTap: () => context
-                    .read<ReelBloc>()
-                    .add(const ReelBottomNavTapped(3)),
+                onTap: () {
+                  final reelBloc = context.read<ReelBloc>();
+                  reelBloc.add(const ReelBottomNavTapped(3));
+                  Navigator.of(context)
+                      .push(
+                        MaterialPageRoute(
+                          builder: (_) => const PoliticalMapPage(),
+                        ),
+                      )
+                      .then((_) =>
+                          reelBloc.add(const ReelBottomNavTapped(0)));
+                },
               ),
               _NavItem(
                 icon: Icons.person_outline,
