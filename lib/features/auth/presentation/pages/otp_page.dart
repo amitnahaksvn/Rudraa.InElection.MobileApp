@@ -3,18 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/theme/login_style.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
-
-const _kLoginText = Color(0xFFEAECEF);
-const _kLoginTextSoft = Color(0xA8FFFFFF);
-const _kLoginTextFaint = Color(0x61FFFFFF);
-const _kLoginBorder = Color(0x26FFFFFF);
-const _kLoginInputBg = Color(0x12FFFFFF);
-const _kLoginSurface2 = Color(0x1AFFFFFF);
-const _kLoginAccentBg = Color(0x382BB6B0);
-const _kAccent = Color(0xFF2BB6B0);
 
 class OtpPage extends StatefulWidget {
   final String phoneNumber;
@@ -66,170 +58,145 @@ class _OtpPageState extends State<OtpPage> {
     _startCountdown();
   }
 
-  String get _displayPhone {
-    final raw = widget.phoneNumber.replaceAll('+91', '').trim();
-    if (raw.length == 10) return '+91 ${raw.substring(0, 5)} ${raw.substring(5)}';
-    return widget.phoneNumber;
-  }
-
   @override
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
         if (state.status == AuthStatus.error) {
           _controller.clear();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.errorMessage ?? 'Verification failed'),
-              backgroundColor: const Color(0xFFEB6A6A),
-            ),
-          );
+          showLoginError(context, state.errorMessage ?? 'Verification failed');
         }
       },
-      child: Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment(-0.34, -0.94),
-              end: Alignment(0.34, 0.94),
-              colors: [Color(0xFF0A5550), Color(0xFF0D1420)],
+      child: LoginBackground(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 10),
+            // Back button
+            GestureDetector(
+              onTap: () => Navigator.of(context).pop(),
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: const BoxDecoration(
+                  color: kLoginSurface2,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.arrow_back_ios_new,
+                  size: 14,
+                  color: kLoginTextSoft,
+                ),
+              ),
             ),
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 26),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: 18),
+            // Phone icon in accent box
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: kLoginAccentBg,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(
+                Icons.smartphone_outlined,
+                size: 26,
+                color: kAccent,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Verify your number',
+              style: GoogleFonts.publicSans(
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                color: kLoginText,
+                letterSpacing: -0.02 * 26,
+                height: 1.23,
+              ),
+            ),
+            const SizedBox(height: 8),
+            RichText(
+              text: TextSpan(
+                style: GoogleFonts.publicSans(
+                  fontSize: 14,
+                  color: kLoginTextSoft,
+                  height: 1.5,
+                ),
                 children: [
-                  const SizedBox(height: 10),
-                  // Back button
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: const BoxDecoration(
-                        color: _kLoginSurface2,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.arrow_back_ios_new,
-                        size: 14,
-                        color: _kLoginTextSoft,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  // Phone icon in accent box
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: _kLoginAccentBg,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(
-                      Icons.smartphone_outlined,
-                      size: 26,
-                      color: _kAccent,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Verify your number',
+                  const TextSpan(text: 'OTP sent to '),
+                  TextSpan(
+                    text: formatIndianPhone(widget.phoneNumber),
                     style: GoogleFonts.publicSans(
-                      fontSize: 26,
+                      fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: _kLoginText,
-                      letterSpacing: -0.02 * 26,
-                      height: 1.23,
+                      color: kLoginText,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  RichText(
-                    text: TextSpan(
-                      style: GoogleFonts.publicSans(
-                        fontSize: 14,
-                        color: _kLoginTextSoft,
-                        height: 1.5,
-                      ),
-                      children: [
-                        const TextSpan(text: 'OTP sent to '),
-                        TextSpan(
-                          text: _displayPhone,
+                  WidgetSpan(
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Text(
+                          'Edit',
                           style: GoogleFonts.publicSans(
                             fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: _kLoginText,
+                            fontWeight: FontWeight.w600,
+                            color: kAccent,
                           ),
                         ),
-                        WidgetSpan(
-                          child: GestureDetector(
-                            onTap: () => Navigator.of(context).pop(),
-                            child: Padding(
-                              padding: const EdgeInsets.only(left: 8),
-                              child: Text(
-                                'Edit',
-                                style: GoogleFonts.publicSans(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: _kAccent,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 28),
-                  _OtpBoxes(controller: _controller),
-                  const SizedBox(height: 16),
-                  // Resend row
-                  Center(
-                    child: _secondsLeft > 0
-                        ? RichText(
-                            text: TextSpan(
-                              style: GoogleFonts.publicSans(
-                                fontSize: 13,
-                                color: _kLoginTextFaint,
-                              ),
-                              children: [
-                                const TextSpan(text: 'Resend OTP in '),
-                                TextSpan(
-                                  text:
-                                      '${(_secondsLeft ~/ 60).toString().padLeft(1, '0')}:${(_secondsLeft % 60).toString().padLeft(2, '0')}',
-                                  style: GoogleFonts.robotoMono(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: _kLoginTextSoft,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : GestureDetector(
-                            onTap: () => _resend(context),
-                            child: Text(
-                              'Resend OTP',
-                              style: GoogleFonts.publicSans(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: _kAccent,
-                              ),
-                            ),
-                          ),
-                  ),
-                  const Spacer(),
-                  _VerifyButton(
-                    controller: _controller,
-                    onTap: () => _submit(context),
-                  ),
-                  const SizedBox(height: 32),
                 ],
               ),
             ),
-          ),
+            const SizedBox(height: 28),
+            _OtpBoxes(controller: _controller),
+            const SizedBox(height: 16),
+            // Resend row
+            Center(
+              child: _secondsLeft > 0
+                  ? RichText(
+                      text: TextSpan(
+                        style: GoogleFonts.publicSans(
+                          fontSize: 13,
+                          color: kLoginTextFaint,
+                        ),
+                        children: [
+                          const TextSpan(text: 'Resend OTP in '),
+                          TextSpan(
+                            text:
+                                '${(_secondsLeft ~/ 60).toString().padLeft(1, '0')}:${(_secondsLeft % 60).toString().padLeft(2, '0')}',
+                            style: GoogleFonts.robotoMono(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: kLoginTextSoft,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : GestureDetector(
+                      onTap: () => _resend(context),
+                      child: Text(
+                        'Resend OTP',
+                        style: GoogleFonts.publicSans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: kAccent,
+                        ),
+                      ),
+                    ),
+            ),
+            const Spacer(),
+            _VerifyButton(
+              controller: _controller,
+              onTap: () => _submit(context),
+            ),
+            const SizedBox(height: 32),
+          ],
         ),
       ),
     );
@@ -257,14 +224,14 @@ class _OtpBoxes extends StatelessWidget {
                   width: 44,
                   height: 54,
                   decoration: BoxDecoration(
-                    color: _kLoginInputBg,
+                    color: kLoginInputBg,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: isActive
-                          ? _kAccent
+                          ? kAccent
                           : filled
-                              ? _kAccent.withValues(alpha: 0.5)
-                              : _kLoginBorder,
+                              ? kAccent.withValues(alpha: 0.5)
+                              : kLoginBorder,
                       width: 2,
                     ),
                   ),
@@ -275,7 +242,7 @@ class _OtpBoxes extends StatelessWidget {
                           style: GoogleFonts.publicSans(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
-                            color: _kLoginText,
+                            color: kLoginText,
                           ),
                         )
                       : isActive
@@ -339,7 +306,7 @@ class _BlinkingCursorState extends State<_BlinkingCursor>
         width: 2,
         height: 24,
         decoration: BoxDecoration(
-          color: _kAccent,
+          color: kAccent,
           borderRadius: BorderRadius.circular(2),
         ),
       ),
@@ -362,37 +329,11 @@ class _VerifyButton extends StatelessWidget {
           valueListenable: controller,
           builder: (context, value, _) {
             final ready = value.text.length >= 4;
-            return GestureDetector(
-              onTap: (loading || !ready) ? null : onTap,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: double.infinity,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: (loading || !ready)
-                      ? _kAccent.withValues(alpha: 0.45)
-                      : _kAccent,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                alignment: Alignment.center,
-                child: loading
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(
-                        'Verify & Sign in',
-                        style: GoogleFonts.publicSans(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-              ),
+            return LoginPrimaryButton(
+              label: 'Verify & Sign in',
+              loading: loading,
+              enabled: ready,
+              onTap: onTap,
             );
           },
         );

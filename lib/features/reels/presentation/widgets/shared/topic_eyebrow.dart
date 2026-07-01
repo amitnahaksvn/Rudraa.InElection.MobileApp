@@ -70,7 +70,9 @@ class _TopicEyebrowState extends State<TopicEyebrow>
     final accent = _accentColor();
     return Row(
       children: [
-        _TopicChip(label: widget.card.topic, accent: accent, colors: widget.colors),
+        Flexible(
+          child: _TopicChip(label: widget.card.topic, accent: accent, colors: widget.colors),
+        ),
         const SizedBox(width: 8),
         AnimatedBuilder(
           animation: _pulse,
@@ -125,6 +127,9 @@ class _TopicChip extends StatelessWidget {
       child: Text(
         label.toUpperCase(),
         style: AppTypography.monoLabel(accent, size: 10),
+        overflow: TextOverflow.ellipsis,
+        maxLines: 1,
+        softWrap: false,
       ),
     );
   }

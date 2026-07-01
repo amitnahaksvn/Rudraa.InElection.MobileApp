@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/network/api_client.dart';
+import 'core/storage/onboarding_storage.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
 import 'features/auth/presentation/pages/phone_page.dart';
+import 'features/onboarding/presentation/pages/language_page.dart';
 import 'features/reels/presentation/bloc/reel_bloc.dart';
 import 'features/reels/presentation/bloc/reel_state.dart';
 import 'features/reels/presentation/pages/reels_page.dart';
@@ -46,6 +48,15 @@ class InElectionApp extends StatelessWidget {
 class _AuthGate extends StatelessWidget {
   const _AuthGate();
 
+  /// The pre-auth landing page: brand-new users start the onboarding flow
+  /// (language → welcome → phone); users who've already finished onboarding
+  /// (e.g. after a logout) go straight to the phone screen.
+  Widget _unauthenticatedStart() {
+    return OnboardingStorage.onboardingComplete
+        ? const PhonePage()
+        : const LanguagePage();
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
@@ -58,7 +69,7 @@ class _AuthGate extends StatelessWidget {
         }
         if (state.status == AuthStatus.unauthenticated) {
           Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const PhonePage()),
+            MaterialPageRoute(builder: (_) => _unauthenticatedStart()),
             (_) => false,
           );
         }
@@ -68,7 +79,7 @@ class _AuthGate extends StatelessWidget {
           if (state.status == AuthStatus.authenticated) {
             return const ReelsPage();
           }
-          return const PhonePage();
+          return _unauthenticatedStart();
         },
       ),
     );
