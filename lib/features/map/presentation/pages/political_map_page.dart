@@ -28,7 +28,9 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
   // what previously caused the whole screen to blink to a spinner.
   late final Future<List<StateShape>> _geoFuture;
 
-  String _house = 'assembly'; // 'assembly' | 'lok_sabha'
+  // General (Lok Sabha) elections lead by default — they carry the most weight
+  // for a national political read.
+  String _house = 'lok_sabha'; // 'assembly' | 'lok_sabha'
   int? _year; // null = latest; otherwise "as of" this election year
 
   List<int> _years = const [];
@@ -270,68 +272,85 @@ class _MapBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // House (Assembly / Lok Sabha) toggle
-          _HouseToggle(house: house, colors: colors, onChanged: onHouseChanged),
-          const SizedBox(height: 12),
-          // Year stepper (‹ / ›)
-          _YearStepper(
+          // Election type — General (Lok Sabha) leads and is selected by default.
+          _ElectionTypeToggle(
+              house: house, colors: colors, onChanged: onHouseChanged),
+          const SizedBox(height: 14),
+          // Hero year + story-style progress dots. Swipe here or on the map.
+          _YearSwiper(
             years: years,
             selected: selectedYear,
-            isLokSabha: isLokSabha,
-            loading: loading,
             colors: colors,
             onStep: onStepYear,
           ),
           const SizedBox(height: 12),
-          Container(
-            margin: const EdgeInsets.only(bottom: 6),
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: colors.border),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(15),
-              child: AspectRatio(
-                aspectRatio: 0.86,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // The map is kept on screen across refreshes; only its fill
-                    // colours change once new data arrives — no blink to blank.
-                    IndiaMap(
-                      shapes: shapes,
-                      colorOf: colorFor,
-                      onTapState: onTapState,
-                      selectedState: selected,
-                      borderColor: colors.surface,
-                    ),
-                    // A hairline progress bar signals a refresh without hiding
-                    // the map.
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      child: AnimatedOpacity(
-                        opacity: loading ? 1 : 0,
-                        duration: const Duration(milliseconds: 180),
-                        child: LinearProgressIndicator(
-                          minHeight: 2.5,
-                          backgroundColor: Colors.transparent,
-                          valueColor: AlwaysStoppedAnimation(colors.accent),
+          // Horizontal swipes on the map step through election years: swipe left
+          // for a newer election, right for an older one.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragEnd: (d) {
+              final v = d.primaryVelocity ?? 0;
+              if (v.abs() < 120) return;
+              onStepYear(v < 0 ? 1 : -1);
+            },
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: colors.border),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(15),
+                child: AspectRatio(
+                  aspectRatio: 0.86,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // The map is kept on screen across refreshes; only its fill
+                      // colours change once new data arrives — no blink to blank.
+                      IndiaMap(
+                        shapes: shapes,
+                        colorOf: colorFor,
+                        onTapState: onTapState,
+                        selectedState: selected,
+                        borderColor: colors.surface,
+                      ),
+                      // A hairline progress bar signals a refresh without hiding
+                      // the map.
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: AnimatedOpacity(
+                          opacity: loading ? 1 : 0,
+                          duration: const Duration(milliseconds: 180),
+                          child: LinearProgressIndicator(
+                            minHeight: 2.5,
+                            backgroundColor: Colors.transparent,
+                            valueColor: AlwaysStoppedAnimation(colors.accent),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Text('Tap a state to see the full result',
-                style: AppTypography.caption(colors.inkFaint)),
+            child: Row(
+              children: [
+                Icon(Icons.touch_app_outlined, size: 13, color: colors.inkFaint),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text('Tap a state for details · swipe the map to change year',
+                      style: AppTypography.caption(colors.inkFaint)),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 18),
           _Legend(govs: govs, colors: colors),
@@ -352,7 +371,8 @@ class _MapBody extends StatelessWidget {
                     isLokSabha
                         ? 'Each state is coloured by the party that won the most '
                             'Lok Sabha seats there in the selected general '
-                            'election. Use ‹ › to travel through election years.'
+                            'election. Swipe the map or pick a year above to travel '
+                            'through elections.'
                         : 'Each state is coloured by the single party that won the '
                             'most seats in its assembly election as of the selected '
                             'year. In coalition states the governing alliance may differ.',
@@ -368,16 +388,21 @@ class _MapBody extends StatelessWidget {
   }
 }
 
-class _HouseToggle extends StatelessWidget {
+/// Election-type selector. General (Lok Sabha) is placed first and is the
+/// default, giving the national-level result top billing; Assembly is secondary.
+class _ElectionTypeToggle extends StatelessWidget {
   final String house;
   final AppColorScheme colors;
   final ValueChanged<String> onChanged;
 
-  const _HouseToggle({
+  const _ElectionTypeToggle({
     required this.house,
     required this.colors,
     required this.onChanged,
   });
+
+  bool get _isLokSabha =>
+      house == 'lok_sabha' || house == 'general' || house == 'ls';
 
   @override
   Widget build(BuildContext context) {
@@ -386,34 +411,55 @@ class _HouseToggle extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: colors.surface2,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
-          _seg(l.t('map.assembly'), 'assembly'),
-          _seg(l.t('map.general'), 'lok_sabha'),
+          _seg(l.t('map.general'), 'lok_sabha', Icons.account_balance, _isLokSabha),
+          _seg(l.t('map.assembly'), 'assembly', Icons.location_city,
+              house == 'assembly'),
         ],
       ),
     );
   }
 
-  Widget _seg(String label, String value) {
-    final selected = house == value;
+  Widget _seg(String label, String value, IconData icon, bool selected) {
     return Expanded(
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => onChanged(value),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 11),
           decoration: BoxDecoration(
             color: selected ? colors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
           ),
           alignment: Alignment.center,
-          child: Text(
-            label,
-            style: AppTypography.bodyMed(
-                selected ? colors.ink : colors.inkSoft, size: 13.5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: selected ? colors.accent : colors.inkSoft),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodyMed(
+                      selected ? colors.ink : colors.inkSoft, size: 13.5),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -421,72 +467,110 @@ class _HouseToggle extends StatelessWidget {
   }
 }
 
-/// Left/right stepper through the available election years. The year list is
-/// newest-first, so the ‹ button steps to an older election and › to a newer
-/// one. Buttons disable at the ends of the range.
-class _YearStepper extends StatelessWidget {
-  final List<int> years;
-  final int? selected;
-  final bool isLokSabha;
-  final bool loading;
+/// Modern, swipe-first year navigator. The year itself is the hero: it sits big
+/// and centred, animating in the direction of travel as you swipe (here or on
+/// the map). Faint chevrons hint the gesture and double as a tap fallback, and a
+/// story-style segmented bar underneath indicates position across the full run
+/// of elections. Convention throughout: left = newer, right = older.
+class _YearSwiper extends StatefulWidget {
+  final List<int> years; // newest-first
+  final int? selected; // null = latest
   final AppColorScheme colors;
-  final ValueChanged<int> onStep;
+  final ValueChanged<int> onStep; // +1 newer, -1 older
 
-  const _YearStepper({
+  const _YearSwiper({
     required this.years,
     required this.selected,
-    required this.isLokSabha,
-    required this.loading,
     required this.colors,
     required this.onStep,
   });
 
   @override
-  Widget build(BuildContext context) {
-    if (years.isEmpty) return const SizedBox.shrink();
-    final current = selected ?? years.first;
-    final idx = years.indexOf(current);
-    // Newest-first: idx 0 is the newest year, last index is the oldest.
-    final canGoNewer = idx > 0;
-    final canGoOlder = idx >= 0 && idx < years.length - 1;
-    final isLatest = idx <= 0;
+  State<_YearSwiper> createState() => _YearSwiperState();
+}
 
-    return Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.border),
-      ),
-      child: Row(
+class _YearSwiperState extends State<_YearSwiper> {
+  // Direction the hero year slides in from on change. With left = newer, moving
+  // to a newer year slides in from the left (-1); older slides in from the
+  // right (+1).
+  double _dir = 1;
+
+  int get _n => widget.years.length;
+
+  int get _idx {
+    final current = widget.selected ?? widget.years.first;
+    return widget.years.indexOf(current).clamp(0, _n - 1);
+  }
+
+  @override
+  void didUpdateWidget(covariant _YearSwiper old) {
+    super.didUpdateWidget(old);
+    final oldY = old.selected ?? (old.years.isEmpty ? 0 : old.years.first);
+    final newY = widget.selected ?? (widget.years.isEmpty ? 0 : widget.years.first);
+    if (newY != oldY) _dir = newY > oldY ? -1 : 1;
+  }
+
+  void _step(int d) {
+    final idx = _idx;
+    // Newest-first list: newer = smaller index. Guard the ends.
+    if (d > 0 && idx <= 0) return;
+    if (d < 0 && idx >= _n - 1) return;
+    widget.onStep(d);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    if (widget.years.isEmpty) return const SizedBox.shrink();
+
+    final idx = _idx;
+    final year = widget.years[idx];
+    final canNewer = idx > 0;
+    final canOlder = idx < _n - 1;
+    // Left = newer, so position from the left is the newest-first index itself:
+    // segment 0 = newest, segment n-1 = oldest.
+    final isLatest = idx == 0;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v.abs() < 100) return;
+        _step(v < 0 ? 1 : -1); // swipe left = newer, right = older
+      },
+      child: Column(
         children: [
-          _arrow(
-            icon: Icons.chevron_left,
-            enabled: canGoOlder,
-            onTap: () => onStep(-1),
-          ),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  isLokSabha ? 'GENERAL ELECTION' : 'AS OF ELECTION YEAR',
-                  style: AppTypography.monoLabel(colors.inkFaint, size: 9.5),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              _chevron(Icons.chevron_left, canNewer, () => _step(1)),
+              const SizedBox(width: 10),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, anim) => ClipRect(
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: Offset(0.35 * _dir, 0),
+                      end: Offset.zero,
+                    ).animate(anim),
+                    child: FadeTransition(opacity: anim, child: child),
+                  ),
                 ),
-                const SizedBox(height: 2),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                child: Row(
+                  key: ValueKey(year),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Text(
-                      '$current',
-                      style: AppTypography.headline(colors.ink, size: 18),
-                    ),
+                    Text('$year',
+                        style: AppTypography.headline(colors.ink, size: 26)),
                     if (isLatest) ...[
-                      const SizedBox(width: 7),
+                      const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 2),
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: colors.accent.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(999),
@@ -494,46 +578,58 @@ class _YearStepper extends StatelessWidget {
                         child: Text(
                           context.l10n.t('map.latest'),
                           style: AppTypography.caption(colors.accent).copyWith(
-                              fontSize: 10.5, fontWeight: FontWeight.w700),
+                              fontSize: 10, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ],
                   ],
                 ),
+              ),
+              const SizedBox(width: 10),
+              _chevron(Icons.chevron_right, canOlder, () => _step(-1)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // Story-style segmented position indicator (newest → oldest). Segments
+          // from the newest up to the current year fill with accent, so you can
+          // read at a glance how far back in history you are.
+          SizedBox(
+            height: 4,
+            child: Row(
+              children: [
+                for (int i = 0; i < _n; i++) ...[
+                  Expanded(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      height: i == idx ? 4 : 3,
+                      decoration: BoxDecoration(
+                        color: i <= idx
+                            ? colors.accent
+                            : colors.inkFaint.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  if (i < _n - 1) const SizedBox(width: 3),
+                ],
               ],
             ),
-          ),
-          _arrow(
-            icon: Icons.chevron_right,
-            enabled: canGoNewer,
-            onTap: () => onStep(1),
           ),
         ],
       ),
     );
   }
 
-  Widget _arrow({
-    required IconData icon,
-    required bool enabled,
-    required VoidCallback onTap,
-  }) {
+  Widget _chevron(IconData icon, bool enabled, VoidCallback onTap) {
     return GestureDetector(
       onTap: enabled ? onTap : null,
       behavior: HitTestBehavior.opaque,
-      child: Container(
-        width: 44,
-        height: 40,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: enabled ? colors.surface2 : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Icon(
-          icon,
-          size: 24,
-          color: enabled ? colors.ink : colors.inkFaint.withValues(alpha: 0.4),
-        ),
+      child: Icon(
+        icon,
+        size: 24,
+        color: enabled
+            ? widget.colors.inkFaint
+            : widget.colors.inkFaint.withValues(alpha: 0.22),
       ),
     );
   }

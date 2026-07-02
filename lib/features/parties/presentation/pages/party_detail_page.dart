@@ -24,10 +24,26 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
   bool _following = false;
   bool _loading = true;
 
+  // Drives the pinned header overlay. We publish the raw scroll offset through a
+  // ValueNotifier so only the (cheap) header bar rebuilds as the user scrolls —
+  // the heavy page body is never rebuilt on scroll.
+  final ScrollController _scrollController = ScrollController();
+  final ValueNotifier<double> _scrollOffset = ValueNotifier<double>(0);
+
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(() {
+      _scrollOffset.value = _scrollController.offset;
+    });
     _loadDetail();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _scrollOffset.dispose();
+    super.dispose();
   }
 
   Future<void> _loadDetail() async {
@@ -69,8 +85,11 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
 
     return Scaffold(
       backgroundColor: colors.bg,
-      body: CustomScrollView(
-        slivers: [
+      body: Stack(
+        children: [
+          CustomScrollView(
+            controller: _scrollController,
+            slivers: [
           // Cover banner and profile header live in a single sliver on purpose.
           // Leading slivers paint *over* the slivers that follow, so when these
           // were separate the cover image (first sliver) painted on top of the
@@ -280,7 +299,113 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
               ),
             ),
           ),
+            ],
+          ),
+          // Pinned header: always-clickable back button that stays put while the
+          // page scrolls, plus a solid title bar that fades in once the cover has
+          // scrolled away.
+          _PinnedHeaderBar(
+            title: party.name,
+            colors: colors,
+            scrollOffset: _scrollOffset,
+          ),
         ],
+      ),
+    );
+  }
+}
+
+// ─── Pinned header (fixed back button + fade-in title bar) ────────────────────
+
+class _PinnedHeaderBar extends StatelessWidget {
+  final String title;
+  final AppColorScheme colors;
+  final ValueNotifier<double> scrollOffset;
+
+  const _PinnedHeaderBar({
+    required this.title,
+    required this.colors,
+    required this.scrollOffset,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final topInset = MediaQuery.of(context).padding.top;
+    final width = MediaQuery.of(context).size.width;
+    // Mirror the cover banner's height so the bar is fully opaque exactly when
+    // the cover has scrolled out of view.
+    final bannerHeight = (width / 2.0).clamp(150.0, 240.0);
+    const barHeight = 52.0;
+    final trigger = (bannerHeight - barHeight).clamp(1.0, double.infinity);
+
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      child: ValueListenableBuilder<double>(
+        valueListenable: scrollOffset,
+        builder: (context, offset, _) {
+          final t = (offset / trigger).clamp(0.0, 1.0);
+          return Container(
+            height: topInset + barHeight,
+            padding: EdgeInsets.only(top: topInset, left: 8, right: 8),
+            decoration: BoxDecoration(
+              color: colors.bg.withValues(alpha: t),
+              border: Border(
+                bottom: BorderSide(
+                  color: colors.border.withValues(alpha: t),
+                  width: 0.6,
+                ),
+              ),
+            ),
+            child: Row(
+              children: [
+                _CircleBackButton(colors: colors),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Opacity(
+                    opacity: t,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.publicSans(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: colors.ink,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _CircleBackButton extends StatelessWidget {
+  final AppColorScheme colors;
+  const _CircleBackButton({required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => Navigator.of(context).pop(),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: colors.bg.withValues(alpha: 0.82),
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 6),
+          ],
+        ),
+        child: Icon(Icons.arrow_back_ios_new, size: 14, color: colors.ink),
       ),
     );
   }
@@ -354,26 +479,6 @@ class _CoverBanner extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-        // Back button
-        Positioned(
-          top: topInset + 8,
-          left: 8,
-          child: GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: colors.bg.withValues(alpha: 0.82),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 6),
-                ],
-              ),
-              child: Icon(Icons.arrow_back_ios_new, size: 14, color: colors.ink),
-            ),
           ),
         ),
       ],
@@ -828,24 +933,27 @@ class _LeadershipSectionState extends State<_LeadershipSection> {
 
   @override
   Widget build(BuildContext context) {
-    // Current leaders first, then the rest by display order.
-    final sorted = [...widget.leaders]
+    // The API returns one row per (person, role), so a leader who has held
+    // several positions — e.g. President, Founder and Notable leader — appears
+    // multiple times. Collapse those into a single card per person, then order
+    // current leaders first and the rest by display order.
+    final groups = _groupLeaders(widget.leaders)
       ..sort((a, b) {
         if (a.isCurrent != b.isCurrent) return a.isCurrent ? -1 : 1;
         return a.displayOrder.compareTo(b.displayOrder);
       });
-    final visible = _showAll ? sorted : sorted.take(4).toList();
+    final visible = _showAll ? groups : groups.take(4).toList();
 
     return Column(
       children: [
-        ...visible.map((l) => Padding(
+        ...visible.map((g) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: _LeaderCard(leader: l, partyColor: widget.partyColor, colors: widget.colors),
+              child: _LeaderCard(group: g, partyColor: widget.partyColor, colors: widget.colors),
             )),
-        if (sorted.length > 4)
+        if (groups.length > 4)
           _MoreButton(
             expanded: _showAll,
-            collapsedLabel: 'Show all ${sorted.length} leaders',
+            collapsedLabel: 'Show all ${groups.length} leaders',
             colors: widget.colors,
             onTap: () => setState(() => _showAll = !_showAll),
           ),
@@ -854,31 +962,93 @@ class _LeadershipSectionState extends State<_LeadershipSection> {
   }
 }
 
+/// One person from the leadership list, with every role they have held merged
+/// into a single entry.
+class _LeaderGroup {
+  /// All role rows for this person, ordered so the currently-held / most senior
+  /// role comes first and represents the person.
+  final List<PartyLeader> roles;
+  final PartyLeader primary;
+
+  _LeaderGroup(this.roles) : primary = roles.first;
+
+  String get fullName => primary.fullName;
+  String get initials => primary.initials;
+  bool get isCurrent => roles.any((r) => r.isCurrent);
+  int get displayOrder =>
+      roles.map((r) => r.displayOrder).reduce((a, b) => a < b ? a : b);
+
+  String? get photoImageUrl => roles
+      .firstWhere((r) => r.photoImageUrl != null, orElse: () => primary)
+      .photoImageUrl;
+  String? get wikipediaUrl => roles
+      .firstWhere((r) => r.wikipediaUrl != null, orElse: () => primary)
+      .wikipediaUrl;
+
+  /// Distinct, human-readable role names in priority order.
+  List<String> get roleLabels {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final r in roles) {
+      final label = _humanizeRole(r.role);
+      if (seen.add(label.toLowerCase())) out.add(label);
+    }
+    return out;
+  }
+}
+
+/// Groups leader rows by person (keyed on personId), preserving first-seen
+/// order, and sorts each person's roles so a current / senior role leads.
+List<_LeaderGroup> _groupLeaders(List<PartyLeader> leaders) {
+  final byPerson = <int, List<PartyLeader>>{};
+  final order = <int>[];
+  for (final l in leaders) {
+    byPerson.putIfAbsent(l.personId, () {
+      order.add(l.personId);
+      return <PartyLeader>[];
+    }).add(l);
+  }
+  return [
+    for (final id in order)
+      _LeaderGroup(
+        [...byPerson[id]!]..sort((a, b) {
+          if (a.isCurrent != b.isCurrent) return a.isCurrent ? -1 : 1;
+          return a.displayOrder.compareTo(b.displayOrder);
+        }),
+      ),
+  ];
+}
+
+/// Turns an API role token into a readable label, e.g. "ParliamentaryLeader" →
+/// "Parliamentary Leader", "NotableLeader" → "Notable Leader". Splits camelCase
+/// word boundaries while leaving existing casing (and acronyms) intact.
+String _humanizeRole(String role) {
+  final spaced =
+      role.replaceAllMapped(RegExp(r'(?<=[a-z])(?=[A-Z])'), (_) => ' ').trim();
+  if (spaced.isEmpty) return role;
+  return spaced[0].toUpperCase() + spaced.substring(1);
+}
+
 class _LeaderCard extends StatelessWidget {
-  final PartyLeader leader;
+  final _LeaderGroup group;
   final Color partyColor;
   final AppColorScheme colors;
 
-  const _LeaderCard({required this.leader, required this.partyColor, required this.colors});
+  const _LeaderCard({required this.group, required this.partyColor, required this.colors});
 
   @override
   Widget build(BuildContext context) {
+    // Combined, deduplicated roles. Keep the subtitle readable — anything past
+    // the first three roles collapses into a "+N" hint; the full list is in the
+    // detail sheet.
+    final labels = group.roleLabels;
+    final shown = labels.take(3).toList();
+    final extra = labels.length - shown.length;
+    final subtitle = extra > 0 ? '${shown.join(' · ')}  +$extra' : shown.join(' · ');
+    final photo = group.photoImageUrl;
+
     return GestureDetector(
-      onTap: () => _showDetailSheet(
-        context,
-        colors: colors,
-        title: leader.fullName,
-        accent: partyColor,
-        rows: [
-          _SheetRow('Role', leader.role),
-          _SheetRow('Tenure', leader.tenure),
-          if (leader.startYear != null)
-            _SheetRow('Years',
-                '${leader.startYear}${leader.endYear != null ? ' – ${leader.endYear}' : ' – present'}'),
-          _SheetRow('Status', leader.isCurrent ? 'Currently serving' : 'Former'),
-        ],
-        link: leader.wikipediaUrl,
-      ),
+      onTap: () => _showLeaderSheet(context, colors: colors, accent: partyColor, group: group),
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
         decoration: BoxDecoration(
@@ -897,32 +1067,34 @@ class _LeaderCard extends StatelessWidget {
               ),
               clipBehavior: Clip.antiAlias,
               alignment: Alignment.center,
-              child: leader.photoImageUrl != null
+              child: photo != null
                   ? CachedNetworkImage(
-                      imageUrl: leader.photoImageUrl!,
+                      imageUrl: photo,
                       fit: BoxFit.cover,
                       width: 42,
                       height: 42,
                       errorWidget: (ctx, url, err) =>
-                          _LeaderInitials(initials: leader.initials, partyColor: partyColor),
+                          _LeaderInitials(initials: group.initials, partyColor: partyColor),
                     )
-                  : _LeaderInitials(initials: leader.initials, partyColor: partyColor),
+                  : _LeaderInitials(initials: group.initials, partyColor: partyColor),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(leader.fullName, style: AppTypography.bodyMed(colors.ink, size: 14)),
+                  Text(group.fullName, style: AppTypography.bodyMed(colors.ink, size: 14)),
                   const SizedBox(height: 1),
                   Text(
-                    leader.isCurrent ? leader.role : '${leader.role} · ${leader.tenure}',
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.robotoMono(fontSize: 11.5, color: colors.inkFaint),
                   ),
                 ],
               ),
             ),
-            if (leader.isCurrent)
+            if (group.isCurrent)
               Container(
                 margin: const EdgeInsets.only(right: 4),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -943,6 +1115,128 @@ class _LeaderCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Bottom sheet for a person, listing every role they have held with its tenure
+/// — so merging the cards on the page loses no detail.
+void _showLeaderSheet(
+  BuildContext context, {
+  required AppColorScheme colors,
+  required Color accent,
+  required _LeaderGroup group,
+}) {
+  final wiki = group.wikipediaUrl;
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: colors.surface,
+    showDragHandle: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(ctx).padding.bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(group.fullName, style: AppTypography.headline(colors.ink, size: 20)),
+          const SizedBox(height: 4),
+          Text(
+            group.isCurrent ? 'Currently serving' : 'Former',
+            style: GoogleFonts.robotoMono(fontSize: 12, color: accent),
+          ),
+          const SizedBox(height: 18),
+          Text('ROLES HELD', style: AppTypography.monoLabel(colors.inkFaint, size: 10.5)),
+          const SizedBox(height: 10),
+          ...group.roles.map((r) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _LeaderRoleRow(role: r, accent: accent, colors: colors),
+              )),
+          if (wiki != null && wiki.trim().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colors.accentSoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.menu_book_outlined, size: 16, color: colors.accent),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(wiki,
+                        style: AppTypography.body(colors.accent, size: 12.5),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+class _LeaderRoleRow extends StatelessWidget {
+  final PartyLeader role;
+  final Color accent;
+  final AppColorScheme colors;
+
+  const _LeaderRoleRow({required this.role, required this.accent, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final years = role.startYear != null
+        ? '${role.startYear}${role.endYear != null ? ' – ${role.endYear}' : ' – present'}'
+        : role.tenure;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          margin: const EdgeInsets.only(top: 6, right: 11),
+          decoration: BoxDecoration(
+            color: role.isCurrent ? accent : colors.inkFaint,
+            shape: BoxShape.circle,
+          ),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_humanizeRole(role.role), style: AppTypography.bodyMed(colors.ink, size: 14)),
+              if (years.trim().isNotEmpty) ...[
+                const SizedBox(height: 1),
+                Text(years,
+                    style: GoogleFonts.robotoMono(fontSize: 11.5, color: colors.inkFaint)),
+              ],
+            ],
+          ),
+        ),
+        if (role.isCurrent)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              'Current',
+              style: GoogleFonts.robotoMono(
+                fontSize: 10,
+                color: accent,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
