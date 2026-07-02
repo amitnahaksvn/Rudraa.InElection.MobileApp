@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'core/localization/app_localizations.dart';
+import 'core/localization/locale_cubit.dart';
 import 'core/network/api_client.dart';
 import 'core/storage/onboarding_storage.dart';
 import 'core/theme/app_theme.dart';
@@ -8,6 +11,8 @@ import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
 import 'features/auth/presentation/pages/phone_page.dart';
 import 'features/onboarding/presentation/pages/language_page.dart';
+import 'features/profile/data/profile_repository.dart';
+import 'features/profile/presentation/cubit/profile_cubit.dart';
 import 'features/reels/presentation/bloc/reel_bloc.dart';
 import 'features/reels/presentation/bloc/reel_state.dart';
 import 'features/reels/presentation/pages/reels_page.dart';
@@ -27,17 +32,35 @@ class InElectionApp extends StatelessWidget {
         BlocProvider(
           create: (_) => ReelBloc(),
         ),
+        BlocProvider(
+          create: (_) => LocaleCubit(),
+        ),
+        BlocProvider(
+          create: (_) => ProfileCubit(ProfileRepository(apiClient))..load(),
+        ),
       ],
-      child: BlocBuilder<ReelBloc, ReelState>(
-        buildWhen: (prev, curr) => prev.isDark != curr.isDark,
-        builder: (context, reelState) {
-          return MaterialApp(
-            title: 'InElection',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.light(),
-            darkTheme: AppTheme.dark(),
-            themeMode: reelState.isDark ? ThemeMode.dark : ThemeMode.light,
-            home: const _AuthGate(),
+      child: BlocBuilder<LocaleCubit, Locale>(
+        builder: (context, locale) {
+          return BlocBuilder<ReelBloc, ReelState>(
+            buildWhen: (prev, curr) => prev.isDark != curr.isDark,
+            builder: (context, reelState) {
+              return MaterialApp(
+                title: 'InElection',
+                debugShowCheckedModeBanner: false,
+                theme: AppTheme.light(),
+                darkTheme: AppTheme.dark(),
+                themeMode: reelState.isDark ? ThemeMode.dark : ThemeMode.light,
+                locale: locale,
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: const [
+                  AppLocalizations.delegate,
+                  GlobalMaterialLocalizations.delegate,
+                  GlobalWidgetsLocalizations.delegate,
+                  GlobalCupertinoLocalizations.delegate,
+                ],
+                home: const _AuthGate(),
+              );
+            },
           );
         },
       ),
@@ -60,13 +83,10 @@ class _AuthGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
+      // The authenticated → home transition is owned by OtpPage (the route on
+      // top when it happens). Here we only need to handle logout, sending the
+      // user back to the start of the pre-auth flow.
       listener: (context, state) {
-        if (state.status == AuthStatus.authenticated) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const ReelsPage()),
-            (_) => false,
-          );
-        }
         if (state.status == AuthStatus.unauthenticated) {
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => _unauthenticatedStart()),

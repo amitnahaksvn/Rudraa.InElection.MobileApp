@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/branding/app_logo.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/storage/onboarding_storage.dart';
 import '../../../../core/theme/login_style.dart';
 import 'welcome_page.dart';
@@ -19,7 +22,9 @@ class _LanguagePageState extends State<LanguagePage> {
 
   void _select(String code) {
     setState(() => _selected = code);
-    OnboardingStorage.setLanguage(code);
+    // Persist *and* swap the live app locale so the rest of the UI (and any
+    // in-app text) updates immediately, not just this preference row.
+    context.read<LocaleCubit>().setLanguage(code);
   }
 
   void _continue() {
@@ -39,7 +44,7 @@ class _LanguagePageState extends State<LanguagePage> {
             children: [
               const Padding(
                 padding: EdgeInsets.fromLTRB(26, 16, 26, 0),
-                child: BrandLogo(),
+                child: AppWordmark(logoSize: 42),
               ),
               const SizedBox(height: 26),
               Padding(

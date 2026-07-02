@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/branding/app_logo.dart';
 import '../../../../core/storage/onboarding_storage.dart';
 import '../../../../core/theme/login_style.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
@@ -42,7 +43,7 @@ class WelcomePage extends StatelessWidget {
           const _BrandIllustration(),
           const SizedBox(height: 36),
           Text(
-            'Welcome to Janmat',
+            'Welcome to InElection',
             textAlign: TextAlign.center,
             style: GoogleFonts.publicSans(
               fontSize: 27,
@@ -102,7 +103,7 @@ class WelcomePage extends StatelessWidget {
   }
 }
 
-/// Decorative concentric-ring motif with the Janmat mark at its centre, drawn
+/// Decorative concentric-ring motif with the InElection mark at its centre, drawn
 /// with widgets so no image asset is needed.
 class _BrandIllustration extends StatelessWidget {
   const _BrandIllustration();
@@ -118,16 +119,7 @@ class _BrandIllustration extends StatelessWidget {
           _ring(188, 0.08),
           _ring(140, 0.14),
           _ring(96, 0.22),
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: kLoginAccentBg,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: const BrandLogo(size: 40, showWordmark: false),
-          ),
+          const AppLogo(size: 84, radius: 22),
           // A couple of accent dots orbiting the rings for a touch of life.
           const Positioned(top: 14, right: 34, child: _Dot(6)),
           const Positioned(bottom: 22, left: 28, child: _Dot(9)),

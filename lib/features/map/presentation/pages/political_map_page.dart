@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -18,51 +19,109 @@ class PoliticalMapPage extends StatefulWidget {
   State<PoliticalMapPage> createState() => _PoliticalMapPageState();
 }
 
-class _MapData {
-  final List<StateShape> shapes;
-  final Map<String, StateGovernment> govByName;
-  final List<StateGovernment> govs;
-  const _MapData(this.shapes, this.govByName, this.govs);
-}
-
 class _PoliticalMapPageState extends State<PoliticalMapPage> {
-  late Future<_MapData> _future;
+  final _repo = MapRepository(ApiClient());
+
+  // The state outlines never change, so they are loaded exactly once and are
+  // NOT tied to the government-data future. Switching house/year only refetches
+  // the (small) government data — the map itself is never torn down, which is
+  // what previously caused the whole screen to blink to a spinner.
+  late final Future<List<StateShape>> _geoFuture;
+
+  String _house = 'assembly'; // 'assembly' | 'lok_sabha'
+  int? _year; // null = latest; otherwise "as of" this election year
+
+  List<int> _years = const [];
+  List<StateGovernment> _govs = const [];
+  Map<String, StateGovernment> _govByName = const {};
+
+  bool _dataLoading = false; // a refresh is in flight (map stays painted)
+  bool _firstLoaded = false; // first government payload has arrived
+  bool _dataError = false;
   String? _selected;
 
   @override
   void initState() {
     super.initState();
-    _future = _load();
+    _geoFuture = loadIndiaStates();
+    _fetchData(refreshYears: true);
   }
 
-  Future<_MapData> _load() async {
-    final results = await Future.wait([
-      loadIndiaStates(),
-      MapRepository(ApiClient()).getStateGovernments(),
-    ]);
-    final shapes = results[0] as List<StateShape>;
-    final govs = results[1] as List<StateGovernment>;
-    final byName = <String, StateGovernment>{
-      for (final g in govs) normaliseStateName(g.stateName): g,
-    };
-    return _MapData(shapes, byName, govs);
+  /// Fetches the government data for the current house/year. Keeps whatever is
+  /// already on screen until the new payload lands, so transitions are seamless.
+  Future<void> _fetchData({bool refreshYears = false}) async {
+    setState(() {
+      _dataLoading = true;
+      _dataError = false;
+    });
+    try {
+      final govs = await _repo.getStateGovernments(year: _year, house: _house);
+      final years = refreshYears ? await _repo.getYears(house: _house) : _years;
+      if (!mounted) return;
+      setState(() {
+        _govs = govs;
+        _govByName = {
+          for (final g in govs) normaliseStateName(g.stateName): g,
+        };
+        if (refreshYears) _years = years;
+        _dataLoading = false;
+        _firstLoaded = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _dataLoading = false;
+        _firstLoaded = true;
+        _dataError = true;
+      });
+    }
   }
 
-  Color _colorFor(_MapData data, String norm) {
-    final g = data.govByName[norm];
+  void _setHouse(String house) {
+    if (_house == house) return;
+    setState(() {
+      _house = house;
+      _year = null; // reset to latest; year set changes per house
+      _selected = null;
+    });
+    _fetchData(refreshYears: true);
+  }
+
+  /// Moves through the available election years. [direction] is +1 for newer,
+  /// -1 for older. The years list is newest-first.
+  void _stepYear(int direction) {
+    if (_years.isEmpty) return;
+    final current = _year ?? _years.first;
+    final idx = _years.indexOf(current);
+    if (idx < 0) return;
+    final next = idx - direction; // newest-first, so newer = smaller index
+    if (next < 0 || next >= _years.length) return;
+    setState(() {
+      _year = _years[next];
+      _selected = null;
+    });
+    _fetchData();
+  }
+
+  bool get _isLokSabha =>
+      _house == 'lok_sabha' || _house == 'general' || _house == 'ls';
+
+  Color _colorFor(String norm) {
+    final g = _govByName[norm];
     if (g == null) return _kNoData;
     return partyBrandColor(g.rulingPartyColors, fallback: _kNeutral);
   }
 
-  void _onTapState(_MapData data, String norm, AppColorScheme colors) {
-    final g = data.govByName[norm];
+  void _onTapState(String norm, AppColorScheme colors) {
+    final g = _govByName[norm];
     setState(() => _selected = norm);
     if (g == null) {
+      final what = _isLokSabha ? 'general election' : 'assembly';
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('No recent assembly data for this state',
+            content: Text('No $what result for this state',
                 style: AppTypography.body(Colors.white, size: 13)),
             duration: const Duration(seconds: 2),
             backgroundColor: colors.ink,
@@ -77,7 +136,7 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
-      builder: (_) => _StateSheet(gov: g, colors: colors),
+      builder: (_) => _StateSheet(gov: g, isLokSabha: _isLokSabha, colors: colors),
     ).whenComplete(() {
       if (mounted) setState(() => _selected = null);
     });
@@ -94,25 +153,41 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
           children: [
             _Header(colors: colors),
             Expanded(
-              child: FutureBuilder<_MapData>(
-                future: _future,
-                builder: (context, snap) {
-                  if (snap.connectionState != ConnectionState.done) {
+              child: FutureBuilder<List<StateShape>>(
+                future: _geoFuture,
+                builder: (context, geoSnap) {
+                  // First paint waits for the outlines AND the first data load.
+                  if (geoSnap.connectionState != ConnectionState.done ||
+                      !_firstLoaded) {
+                    if (geoSnap.hasError || (_dataError && _govs.isEmpty)) {
+                      return _ErrorView(
+                        colors: colors,
+                        onRetry: () => _fetchData(refreshYears: true),
+                      );
+                    }
                     return Center(
                         child: CircularProgressIndicator(color: colors.accent));
                   }
-                  if (snap.hasError || !snap.hasData) {
+                  if (_dataError && _govs.isEmpty) {
                     return _ErrorView(
                       colors: colors,
-                      onRetry: () => setState(() => _future = _load()),
+                      onRetry: () => _fetchData(refreshYears: true),
                     );
                   }
                   return _MapBody(
-                    data: snap.data!,
+                    shapes: geoSnap.data!,
+                    govs: _govs,
                     colors: colors,
                     selected: _selected,
-                    colorFor: (n) => _colorFor(snap.data!, n),
-                    onTapState: (n) => _onTapState(snap.data!, n, colors),
+                    house: _house,
+                    isLokSabha: _isLokSabha,
+                    years: _years,
+                    selectedYear: _year,
+                    loading: _dataLoading,
+                    onHouseChanged: _setHouse,
+                    onStepYear: _stepYear,
+                    colorFor: _colorFor,
+                    onTapState: (n) => _onTapState(n, colors),
                   );
                 },
               ),
@@ -146,7 +221,7 @@ class _Header extends StatelessWidget {
                 Text('Political Map',
                     style: AppTypography.headline(colors.ink, size: 22)),
                 const SizedBox(height: 2),
-                Text('Largest party by state · latest assembly election',
+                Text('Largest party by state · pick election & year',
                     style: AppTypography.caption(colors.inkSoft)),
               ],
             ),
@@ -158,16 +233,32 @@ class _Header extends StatelessWidget {
 }
 
 class _MapBody extends StatelessWidget {
-  final _MapData data;
+  final List<StateShape> shapes;
+  final List<StateGovernment> govs;
   final AppColorScheme colors;
   final String? selected;
+  final String house;
+  final bool isLokSabha;
+  final List<int> years;
+  final int? selectedYear;
+  final bool loading;
+  final ValueChanged<String> onHouseChanged;
+  final ValueChanged<int> onStepYear;
   final Color Function(String) colorFor;
   final ValueChanged<String> onTapState;
 
   const _MapBody({
-    required this.data,
+    required this.shapes,
+    required this.govs,
     required this.colors,
     required this.selected,
+    required this.house,
+    required this.isLokSabha,
+    required this.years,
+    required this.selectedYear,
+    required this.loading,
+    required this.onHouseChanged,
+    required this.onStepYear,
     required this.colorFor,
     required this.onTapState,
   });
@@ -179,6 +270,19 @@ class _MapBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // House (Assembly / Lok Sabha) toggle
+          _HouseToggle(house: house, colors: colors, onChanged: onHouseChanged),
+          const SizedBox(height: 12),
+          // Year stepper (‹ / ›)
+          _YearStepper(
+            years: years,
+            selected: selectedYear,
+            isLokSabha: isLokSabha,
+            loading: loading,
+            colors: colors,
+            onStep: onStepYear,
+          ),
+          const SizedBox(height: 12),
           Container(
             margin: const EdgeInsets.only(bottom: 6),
             padding: const EdgeInsets.all(6),
@@ -187,14 +291,40 @@ class _MapBody extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: colors.border),
             ),
-            child: AspectRatio(
-              aspectRatio: 0.86,
-              child: IndiaMap(
-                shapes: data.shapes,
-                colorOf: colorFor,
-                onTapState: onTapState,
-                selectedState: selected,
-                borderColor: colors.surface,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: AspectRatio(
+                aspectRatio: 0.86,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // The map is kept on screen across refreshes; only its fill
+                    // colours change once new data arrives — no blink to blank.
+                    IndiaMap(
+                      shapes: shapes,
+                      colorOf: colorFor,
+                      onTapState: onTapState,
+                      selectedState: selected,
+                      borderColor: colors.surface,
+                    ),
+                    // A hairline progress bar signals a refresh without hiding
+                    // the map.
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: AnimatedOpacity(
+                        opacity: loading ? 1 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        child: LinearProgressIndicator(
+                          minHeight: 2.5,
+                          backgroundColor: Colors.transparent,
+                          valueColor: AlwaysStoppedAnimation(colors.accent),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -204,7 +334,7 @@ class _MapBody extends StatelessWidget {
                 style: AppTypography.caption(colors.inkFaint)),
           ),
           const SizedBox(height: 18),
-          _Legend(govs: data.govs, colors: colors),
+          _Legend(govs: govs, colors: colors),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(13),
@@ -219,9 +349,13 @@ class _MapBody extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Each state is coloured by the single party that won the most '
-                    'seats in its most recent assembly election. In coalition '
-                    'states the governing alliance may differ.',
+                    isLokSabha
+                        ? 'Each state is coloured by the party that won the most '
+                            'Lok Sabha seats there in the selected general '
+                            'election. Use ‹ › to travel through election years.'
+                        : 'Each state is coloured by the single party that won the '
+                            'most seats in its assembly election as of the selected '
+                            'year. In coalition states the governing alliance may differ.',
                     style: AppTypography.caption(colors.inkSoft),
                   ),
                 ),
@@ -229,6 +363,177 @@ class _MapBody extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HouseToggle extends StatelessWidget {
+  final String house;
+  final AppColorScheme colors;
+  final ValueChanged<String> onChanged;
+
+  const _HouseToggle({
+    required this.house,
+    required this.colors,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: colors.surface2,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          _seg(l.t('map.assembly'), 'assembly'),
+          _seg(l.t('map.general'), 'lok_sabha'),
+        ],
+      ),
+    );
+  }
+
+  Widget _seg(String label, String value) {
+    final selected = house == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => onChanged(value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? colors.surface : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: AppTypography.bodyMed(
+                selected ? colors.ink : colors.inkSoft, size: 13.5),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Left/right stepper through the available election years. The year list is
+/// newest-first, so the ‹ button steps to an older election and › to a newer
+/// one. Buttons disable at the ends of the range.
+class _YearStepper extends StatelessWidget {
+  final List<int> years;
+  final int? selected;
+  final bool isLokSabha;
+  final bool loading;
+  final AppColorScheme colors;
+  final ValueChanged<int> onStep;
+
+  const _YearStepper({
+    required this.years,
+    required this.selected,
+    required this.isLokSabha,
+    required this.loading,
+    required this.colors,
+    required this.onStep,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (years.isEmpty) return const SizedBox.shrink();
+    final current = selected ?? years.first;
+    final idx = years.indexOf(current);
+    // Newest-first: idx 0 is the newest year, last index is the oldest.
+    final canGoNewer = idx > 0;
+    final canGoOlder = idx >= 0 && idx < years.length - 1;
+    final isLatest = idx <= 0;
+
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        children: [
+          _arrow(
+            icon: Icons.chevron_left,
+            enabled: canGoOlder,
+            onTap: () => onStep(-1),
+          ),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  isLokSabha ? 'GENERAL ELECTION' : 'AS OF ELECTION YEAR',
+                  style: AppTypography.monoLabel(colors.inkFaint, size: 9.5),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '$current',
+                      style: AppTypography.headline(colors.ink, size: 18),
+                    ),
+                    if (isLatest) ...[
+                      const SizedBox(width: 7),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: colors.accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          context.l10n.t('map.latest'),
+                          style: AppTypography.caption(colors.accent).copyWith(
+                              fontSize: 10.5, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+          _arrow(
+            icon: Icons.chevron_right,
+            enabled: canGoNewer,
+            onTap: () => onStep(1),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _arrow({
+    required IconData icon,
+    required bool enabled,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: enabled ? onTap : null,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 44,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: enabled ? colors.surface2 : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(
+          icon,
+          size: 24,
+          color: enabled ? colors.ink : colors.inkFaint.withValues(alpha: 0.4),
+        ),
       ),
     );
   }
@@ -307,8 +612,10 @@ class _LegendChip extends StatelessWidget {
 
 class _StateSheet extends StatelessWidget {
   final StateGovernment gov;
+  final bool isLokSabha;
   final AppColorScheme colors;
-  const _StateSheet({required this.gov, required this.colors});
+  const _StateSheet(
+      {required this.gov, required this.isLokSabha, required this.colors});
 
   @override
   Widget build(BuildContext context) {
@@ -372,7 +679,9 @@ class _StateSheet extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               gov.totalAssemblySeats != null
-                  ? 'Assembly of ${gov.totalAssemblySeats} seats · bars show seats won'
+                  ? (isLokSabha
+                      ? '${gov.totalAssemblySeats} Lok Sabha seats · bars show seats won'
+                      : 'Assembly of ${gov.totalAssemblySeats} seats · bars show seats won')
                   : 'Bars show seats won',
               style: AppTypography.caption(colors.inkFaint),
             ),

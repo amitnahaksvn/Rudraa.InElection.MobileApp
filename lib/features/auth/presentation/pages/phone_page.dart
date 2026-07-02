@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/branding/app_logo.dart';
 import '../../../../core/theme/login_style.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
@@ -71,7 +73,7 @@ class _PhonePageState extends State<PhonePage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 10),
-            const BrandLogo(),
+            const AppWordmark(logoSize: 46),
             const SizedBox(height: 26),
             Text(
               'Enter your mobile\nnumber',
@@ -119,6 +121,23 @@ class _PhonePageState extends State<PhonePage> {
             ),
             const Spacer(),
             _NextButton(onTap: () => _confirmAndSubmit(context)),
+            if (kDebugMode) ...[
+              const SizedBox(height: 12),
+              Center(
+                child: GestureDetector(
+                  onTap: () =>
+                      context.read<AuthBloc>().add(const AuthDevBypassRequested()),
+                  child: Text(
+                    'Skip for now (dev)',
+                    style: GoogleFonts.publicSans(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: kLoginTextFaint,
+                    ),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 32),
           ],
         ),

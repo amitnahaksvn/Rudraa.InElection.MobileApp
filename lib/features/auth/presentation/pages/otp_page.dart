@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/branding/app_logo.dart';
 import '../../../../core/theme/login_style.dart';
+import '../../../reels/presentation/pages/reels_page.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
@@ -62,6 +64,16 @@ class _OtpPageState extends State<OtpPage> {
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
+        if (state.status == AuthStatus.authenticated) {
+          // Own the OTP → home hand-off from the page itself rather than
+          // relying on the pre-auth gate's listener firing while this route
+          // is on top of it.
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const ReelsPage()),
+            (_) => false,
+          );
+          return;
+        }
         if (state.status == AuthStatus.error) {
           _controller.clear();
           showLoginError(context, state.errorMessage ?? 'Verification failed');
@@ -72,22 +84,28 @@ class _OtpPageState extends State<OtpPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 10),
-            // Back button
-            GestureDetector(
-              onTap: () => Navigator.of(context).pop(),
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: const BoxDecoration(
-                  color: kLoginSurface2,
-                  shape: BoxShape.circle,
+            // Back button + brand
+            Row(
+              children: [
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: const BoxDecoration(
+                      color: kLoginSurface2,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.arrow_back_ios_new,
+                      size: 14,
+                      color: kLoginTextSoft,
+                    ),
+                  ),
                 ),
-                child: const Icon(
-                  Icons.arrow_back_ios_new,
-                  size: 14,
-                  color: kLoginTextSoft,
-                ),
-              ),
+                const SizedBox(width: 12),
+                const AppWordmark(logoSize: 34),
+              ],
             ),
             const SizedBox(height: 18),
             // Phone icon in accent box

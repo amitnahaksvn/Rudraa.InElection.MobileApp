@@ -109,8 +109,8 @@ class PartyDetail {
 
   factory PartyDetail.fromJson(Map<String, dynamic> json) => PartyDetail(
         id: json['id'] as int,
-        partyCode: json['partyCode'] as String,
-        name: json['name'] as String,
+        partyCode: json['partyCode'] as String? ?? '',
+        name: json['name'] as String? ?? '',
         shortName: json['shortName'] as String?,
         abbreviation: json['abbreviation'] as String?,
         translation: json['translation'] as String?,

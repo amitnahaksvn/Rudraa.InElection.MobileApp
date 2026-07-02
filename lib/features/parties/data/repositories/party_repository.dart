@@ -8,9 +8,14 @@ class PartyRepository {
 
   Future<List<Party>> getParties() async {
     final data = await _client.get('/api/PartyMasters') as List<dynamic>;
-    return data
-        .map((j) => Party.fromJson(j as Map<String, dynamic>))
-        .toList();
+    final parties = <Party>[];
+    for (final j in data) {
+      // Skip any individual malformed record rather than failing the whole list.
+      try {
+        parties.add(Party.fromJson(j as Map<String, dynamic>));
+      } catch (_) {}
+    }
+    return parties;
   }
 
   Future<Party> getParty(String partyCode) async {
