@@ -61,8 +61,10 @@ class Party {
 
   factory Party.fromJson(Map<String, dynamic> json) => Party(
         id: json['id'] as int,
-        partyCode: json['partyCode'] as String,
-        name: json['name'] as String,
+        // Some parties come back with a null partyCode; tolerate it instead of
+        // throwing (a single bad record used to fail the whole list parse).
+        partyCode: json['partyCode'] as String? ?? '',
+        name: json['name'] as String? ?? '',
         shortName: json['shortName'] as String?,
         abbreviation: json['abbreviation'] as String?,
         partyType: json['partyType'] as String?,

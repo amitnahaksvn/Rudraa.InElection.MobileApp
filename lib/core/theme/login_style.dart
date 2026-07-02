@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 /// Shared visual language for the pre-auth flow (onboarding + login).
 ///
 /// The language / welcome / phone / OTP screens all sit on the same dark-teal
-/// gradient with the Janmat brand. These tokens and widgets keep that skin in
+/// gradient with the InElection brand. These tokens and widgets keep that skin in
 /// one place instead of duplicating it across every page.
 
 // ── Palette ─────────────────────────────────────────────────────────────────
@@ -51,7 +51,7 @@ class LoginBackground extends StatelessWidget {
   }
 }
 
-/// The procedurally-drawn Janmat logo mark + wordmark.
+/// The procedurally-drawn InElection logo mark + wordmark.
 class BrandLogo extends StatelessWidget {
   final double size;
   final bool showWordmark;
@@ -100,7 +100,7 @@ class BrandLogo extends StatelessWidget {
         mark,
         SizedBox(width: size * 0.28),
         Text(
-          'Janmat',
+          'InElection',
           style: GoogleFonts.publicSans(
             fontSize: size * 0.625,
             fontWeight: FontWeight.w700,

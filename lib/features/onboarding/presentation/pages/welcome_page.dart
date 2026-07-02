@@ -42,7 +42,7 @@ class WelcomePage extends StatelessWidget {
           const _BrandIllustration(),
           const SizedBox(height: 36),
           Text(
-            'Welcome to Janmat',
+            'Welcome to InElection',
             textAlign: TextAlign.center,
             style: GoogleFonts.publicSans(
               fontSize: 27,
@@ -102,7 +102,7 @@ class WelcomePage extends StatelessWidget {
   }
 }
 
-/// Decorative concentric-ring motif with the Janmat mark at its centre, drawn
+/// Decorative concentric-ring motif with the InElection mark at its centre, drawn
 /// with widgets so no image asset is needed.
 class _BrandIllustration extends StatelessWidget {
   const _BrandIllustration();

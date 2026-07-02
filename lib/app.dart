@@ -60,13 +60,10 @@ class _AuthGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
+      // The authenticated → home transition is owned by OtpPage (the route on
+      // top when it happens). Here we only need to handle logout, sending the
+      // user back to the start of the pre-auth flow.
       listener: (context, state) {
-        if (state.status == AuthStatus.authenticated) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const ReelsPage()),
-            (_) => false,
-          );
-        }
         if (state.status == AuthStatus.unauthenticated) {
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => _unauthenticatedStart()),

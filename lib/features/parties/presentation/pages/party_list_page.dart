@@ -385,9 +385,14 @@ class _PartyAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final abbr = party.abbreviation ?? party.partyCode.substring(0, 2);
+    // Prefer the abbreviation, then the party code, then the name — and never
+    // call substring on a string that might be empty/short.
+    final raw = (party.abbreviation != null && party.abbreviation!.isNotEmpty)
+        ? party.abbreviation!
+        : (party.partyCode.isNotEmpty ? party.partyCode : party.name);
+    final abbr = raw.length > 4 ? raw.substring(0, 4) : raw;
     final fallback = Text(
-      abbr.length > 4 ? abbr.substring(0, 4) : abbr,
+      abbr,
       style: AppTypography.bodyMed(brand, size: 15),
     );
 
