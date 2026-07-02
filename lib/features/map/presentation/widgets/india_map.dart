@@ -41,7 +41,10 @@ class IndiaMap extends StatelessWidget {
         final entries = _project(shapes, size);
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapDown: (d) {
+          // Fire on tap-*up* (a completed tap) rather than tap-down, so a
+          // horizontal swipe over the map — used to step through election years
+          // by the parent — is never mistaken for a state selection.
+          onTapUp: (d) {
             // Iterate in reverse so the last-painted (topmost) state wins.
             for (final e in entries.reversed) {
               if (e.path.contains(d.localPosition)) {
