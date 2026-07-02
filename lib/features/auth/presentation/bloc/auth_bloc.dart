@@ -16,6 +16,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthPhoneSubmitted>(_onPhoneSubmitted);
     on<AuthOtpSubmitted>(_onOtpSubmitted);
     on<AuthLogoutRequested>(_onLogoutRequested);
+    on<AuthDevBypassRequested>(_onDevBypass);
+  }
+
+  Future<void> _onDevBypass(
+    AuthDevBypassRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    // Debug-only: enter the app with a placeholder token. Public endpoints
+    // (parties, map, manifestos, schemes) ignore it; auth-only calls fall back
+    // gracefully. Never surfaced in release builds.
+    await TokenStorage.save('dev-bypass-token');
+    emit(AuthState.authenticated('dev-bypass-token'));
   }
 
   Future<void> _onPhoneSubmitted(

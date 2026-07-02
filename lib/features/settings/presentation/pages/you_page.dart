@@ -1,0 +1,305 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/localization/locale_cubit.dart';
+import '../../../../core/storage/onboarding_storage.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../profile/domain/entities/user_profile.dart';
+import '../../../profile/presentation/cubit/profile_cubit.dart';
+import '../../../profile/presentation/pages/profile_edit_page.dart';
+import '../../../reels/presentation/bloc/reel_bloc.dart';
+import '../../../reels/presentation/bloc/reel_event.dart';
+import '../../../reels/presentation/bloc/reel_state.dart';
+import '../widgets/language_picker_sheet.dart';
+
+/// The "You" hub: profile summary, the new modules (manifesto, schemes, map),
+/// and app settings (in-app language switch, dark mode) plus logout.
+class YouPage extends StatelessWidget {
+  const YouPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ReelBloc, ReelState>(
+      buildWhen: (p, c) => p.isDark != c.isDark,
+      builder: (context, reelState) {
+        final colors = reelState.isDark ? AppColorScheme.dark : AppColorScheme.light;
+        final l = context.l10n;
+
+        return Scaffold(
+          backgroundColor: colors.bg,
+          appBar: AppBar(
+            backgroundColor: colors.bg,
+            elevation: 0,
+            foregroundColor: colors.ink,
+            title: Text(l.t('nav.you'),
+                style: AppTypography.headline(colors.ink, size: 20)),
+          ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+            children: [
+              _ProfileHeader(colors: colors),
+              const SizedBox(height: 24),
+
+              _SectionLabel(l.t('settings.title'), colors),
+              BlocBuilder<LocaleCubit, Locale>(
+                builder: (context, locale) {
+                  final lang = OnboardingStorage.language;
+                  return _Tile(
+                    icon: Icons.language,
+                    title: l.t('settings.language'),
+                    trailingText: lang.nativeName,
+                    colors: colors,
+                    onTap: () => LanguagePickerSheet.show(context, colors),
+                  );
+                },
+              ),
+              _SwitchTile(
+                icon: Icons.dark_mode_outlined,
+                title: l.t('settings.darkMode'),
+                value: reelState.isDark,
+                colors: colors,
+                onChanged: (_) =>
+                    context.read<ReelBloc>().add(const ReelThemeToggled()),
+              ),
+
+              const SizedBox(height: 24),
+              GestureDetector(
+                onTap: () {
+                  context.read<AuthBloc>().add(const AuthLogoutRequested());
+                },
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  decoration: BoxDecoration(
+                    color: colors.falseColor.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colors.falseColor.withValues(alpha: 0.2)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.logout, size: 18, color: colors.falseColor),
+                      const SizedBox(width: 8),
+                      Text(l.t('settings.logout'),
+                          style: AppTypography.bodyMed(colors.falseColor)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ProfileHeader extends StatelessWidget {
+  final AppColorScheme colors;
+  const _ProfileHeader({required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return BlocBuilder<ProfileCubit, UserProfile>(
+      builder: (context, profile) {
+        final hasName = profile.fullName.isNotEmpty;
+        return GestureDetector(
+          onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ProfileEditPage())),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: colors.border),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: colors.accentSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: hasName
+                      ? Text(profile.initials,
+                          style: AppTypography.headline(colors.accent, size: 20))
+                      : Icon(Icons.person, color: colors.accent, size: 28),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        hasName ? profile.fullName : l.t('profile.completeProfile'),
+                        style: AppTypography.bodyMed(colors.ink, size: 16.5),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        profile.phoneNumber != null && profile.phoneNumber!.isNotEmpty
+                            ? profile.phoneNumber!
+                            : (hasName ? l.t('profile.loggedIn') : l.t('profile.addName')),
+                        style: AppTypography.caption(colors.inkSoft),
+                      ),
+                      if (profile.affiliationPartyName != null) ...[
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: colors.accentSoft,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(profile.affiliationPartyName!,
+                              style: AppTypography.mono(colors.accent, size: 10.5)),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: colors.accent,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(l.t('profile.edit'),
+                      style: AppTypography.bodyMed(colors.onAccent, size: 12.5)),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String text;
+  final AppColorScheme colors;
+  const _SectionLabel(this.text, this.colors);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+        child: Text(text.toUpperCase(),
+            style: AppTypography.monoLabel(colors.inkFaint, size: 11)),
+      );
+}
+
+class _Tile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? trailingText;
+  final AppColorScheme colors;
+  final VoidCallback onTap;
+
+  const _Tile({
+    required this.icon,
+    required this.title,
+    this.trailingText,
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: colors.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: colors.accentSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 20, color: colors.accent),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(title,
+                    style: AppTypography.bodyMed(colors.ink, size: 15)),
+              ),
+              if (trailingText != null)
+                Text(trailingText!,
+                    style: AppTypography.bodyMed(colors.inkSoft, size: 13)),
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_right, size: 18, color: colors.inkFaint),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SwitchTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final bool value;
+  final AppColorScheme colors;
+  final ValueChanged<bool> onChanged;
+
+  const _SwitchTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.colors,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.border),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: colors.accentSoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 20, color: colors.accent),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(title, style: AppTypography.bodyMed(colors.ink, size: 15)),
+            ),
+            Switch(
+              value: value,
+              activeThumbColor: colors.accent,
+              onChanged: onChanged,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

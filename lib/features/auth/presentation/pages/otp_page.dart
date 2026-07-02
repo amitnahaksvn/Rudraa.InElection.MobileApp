@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/branding/app_logo.dart';
 import '../../../../core/theme/login_style.dart';
 import '../../../reels/presentation/pages/reels_page.dart';
 import '../bloc/auth_bloc.dart';
@@ -83,22 +84,28 @@ class _OtpPageState extends State<OtpPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 10),
-            // Back button
-            GestureDetector(
-              onTap: () => Navigator.of(context).pop(),
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: const BoxDecoration(
-                  color: kLoginSurface2,
-                  shape: BoxShape.circle,
+            // Back button + brand
+            Row(
+              children: [
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: const BoxDecoration(
+                      color: kLoginSurface2,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.arrow_back_ios_new,
+                      size: 14,
+                      color: kLoginTextSoft,
+                    ),
+                  ),
                 ),
-                child: const Icon(
-                  Icons.arrow_back_ios_new,
-                  size: 14,
-                  color: kLoginTextSoft,
-                ),
-              ),
+                const SizedBox(width: 12),
+                const AppWordmark(logoSize: 34),
+              ],
             ),
             const SizedBox(height: 18),
             // Phone icon in accent box

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/party_colors.dart';
 import '../../data/repositories/party_repository.dart';
 import '../../domain/entities/party.dart';
 import '../../domain/entities/party_detail.dart';
@@ -40,13 +41,16 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
     }
   }
 
+  /// The party's brand colour — resolved *exactly* like the party card in the
+  /// listing (`partyBrandColor(colors, fallback: lean colour)`), so the detail
+  /// screen carries the same gradient identity as the card the user tapped.
+  /// Only when a party has no named colour do we fall back to a lean-based hue.
   Color _partyColor() {
-    final pos = widget.party.politicalPosition?.toLowerCase() ?? '';
-    if (pos.contains('right') && pos.contains('centre')) return const Color(0xFFC8602E);
-    if (pos.contains('left') && pos.contains('centre')) return const Color(0xFF2E6BC8);
-    if (pos.contains('right')) return AppColors.leanRight;
-    if (pos.contains('left')) return AppColors.leanLeft;
-    return AppColors.leanCenter;
+    final colors = AppColorScheme.light;
+    return partyBrandColor(
+      widget.party.colors,
+      fallback: colors.leaningColor(widget.party.leanLabel),
+    );
   }
 
   @override
@@ -73,24 +77,37 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
           // logo, which is pulled up to overlap the banner — hiding it behind
           // the cover. Sharing one Column makes the logo paint above the banner.
           SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _CoverBanner(
-                  coverUrl: coverUrl,
-                  partyColor: partyColor,
-                  colors: colors,
+            // Same diagonal brand→background wash the listing card uses, so the
+            // detail header reads as a continuation of the tapped card. The bold
+            // cover banner paints over the top; the wash shows behind the header.
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [partyColor.withValues(alpha: 0.12), colors.bg],
+                  stops: const [0, 0.55],
                 ),
-                _ProfileHeader(
-                  party: party,
-                  detail: detail,
-                  partyColor: partyColor,
-                  colors: colors,
-                  logoUrl: logoUrl,
-                  following: _following,
-                  onFollow: () => setState(() => _following = !_following),
-                ),
-              ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _CoverBanner(
+                    coverUrl: coverUrl,
+                    partyColor: partyColor,
+                    colors: colors,
+                  ),
+                  _ProfileHeader(
+                    party: party,
+                    detail: detail,
+                    partyColor: partyColor,
+                    colors: colors,
+                    logoUrl: logoUrl,
+                    following: _following,
+                    onFollow: () => setState(() => _following = !_following),
+                  ),
+                ],
+              ),
             ),
           ),
           SliverToBoxAdapter(
@@ -387,14 +404,22 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final abbr = party.abbreviation ?? party.partyCode.substring(0, 2).toUpperCase();
+    final abbr = party.abbreviation ??
+        (party.partyCode.length >= 2
+            ? party.partyCode.substring(0, 2).toUpperCase()
+            : party.partyCode.toUpperCase());
     final translation = detail?.translation ?? party.translation;
     final foundedYear = detail?.foundedYear ?? party.foundedDate?.year;
     final position = detail?.politicalPosition ?? party.politicalPosition;
     final slogan = detail?.slogan;
 
+    // Ideology is elevated into the header (top few) so it reads as a defining
+    // attribute rather than something buried further down the page.
+    final ideologies = detail?.ideologies ?? const <String>[];
+
+    // The abbreviation now has its own prominent badge, so the meta line only
+    // carries the remaining facts.
     final meta = <String>[
-      abbr,
       if (foundedYear != null) 'Founded $foundedYear',
       ?position,
     ].join('  ·  ');
@@ -457,11 +482,54 @@ class _ProfileHeader extends StatelessWidget {
                           style: AppTypography.body(colors.inkSoft, size: 13),
                         ),
                       ],
-                      const SizedBox(height: 6),
-                      Text(
-                        meta,
-                        style: GoogleFonts.robotoMono(fontSize: 11.5, color: colors.inkFaint),
+                      const SizedBox(height: 10),
+                      // Prominent abbreviation badge + ideology chips.
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: partyColor,
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            child: Text(
+                              abbr,
+                              style: GoogleFonts.publicSans(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                letterSpacing: 0.06 * 15,
+                              ),
+                            ),
+                          ),
+                          ...ideologies.take(3).map((i) => Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: partyColor.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: partyColor.withValues(alpha: 0.28)),
+                                ),
+                                child: Text(
+                                  i,
+                                  style: GoogleFonts.publicSans(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: partyColor,
+                                  ),
+                                ),
+                              )),
+                        ],
                       ),
+                      if (meta.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          meta,
+                          style: GoogleFonts.robotoMono(fontSize: 11.5, color: colors.inkFaint),
+                        ),
+                      ],
                       if (slogan != null && slogan.trim().isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Row(

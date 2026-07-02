@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../features/auth/presentation/bloc/auth_bloc.dart';
-import '../../../../features/auth/presentation/bloc/auth_event.dart';
+import '../../../../features/explore/presentation/pages/explore_page.dart';
 import '../../../../features/map/presentation/pages/political_map_page.dart';
-import '../../../../features/parties/presentation/pages/party_list_page.dart';
+import '../../../../features/settings/presentation/pages/you_page.dart';
 import '../bloc/reel_bloc.dart';
 import '../bloc/reel_event.dart';
 import '../bloc/reel_state.dart';
@@ -43,7 +43,7 @@ class ReelBottomNav extends StatelessWidget {
               _NavItem(
                 icon: Icons.home_outlined,
                 iconFilled: Icons.home,
-                label: 'Home',
+                label: context.l10n.t('nav.home'),
                 active: state.activeNavTab == 0,
                 colors: colors,
                 onTap: () => context
@@ -53,30 +53,23 @@ class ReelBottomNav extends StatelessWidget {
               _NavItem(
                 icon: Icons.search,
                 iconFilled: Icons.search,
-                label: 'Explore',
+                label: context.l10n.t('nav.explore'),
                 active: state.activeNavTab == 1,
                 colors: colors,
                 onTap: () {
                   final reelBloc = context.read<ReelBloc>();
-                  final authBloc = context.read<AuthBloc>();
                   reelBloc.add(const ReelBottomNavTapped(1));
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => BlocProvider.value(
-                        value: authBloc,
-                        child: const PartyListPage(),
-                      ),
-                    ),
-                  ).then((_) {
-                    reelBloc.add(const ReelBottomNavTapped(0));
-                  });
+                  Navigator.of(context)
+                      .push(MaterialPageRoute(
+                          builder: (_) => const ExplorePage()))
+                      .then((_) => reelBloc.add(const ReelBottomNavTapped(0)));
                 },
               ),
               _ComposeButton(colors: colors),
               _NavItem(
                 icon: Icons.map_outlined,
                 iconFilled: Icons.map,
-                label: 'Map',
+                label: context.l10n.t('nav.map'),
                 active: state.activeNavTab == 3,
                 colors: colors,
                 onTap: () {
@@ -95,107 +88,21 @@ class ReelBottomNav extends StatelessWidget {
               _NavItem(
                 icon: Icons.person_outline,
                 iconFilled: Icons.person,
-                label: 'You',
+                label: context.l10n.t('nav.you'),
                 active: state.activeNavTab == 4,
                 colors: colors,
                 onTap: () {
-                  context.read<ReelBloc>().add(const ReelBottomNavTapped(4));
-                  _showProfileSheet(context, colors);
+                  final reelBloc = context.read<ReelBloc>();
+                  reelBloc.add(const ReelBottomNavTapped(4));
+                  Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const YouPage()))
+                      .then((_) => reelBloc.add(const ReelBottomNavTapped(0)));
                 },
               ),
             ],
           ),
         );
       },
-    );
-  }
-
-  void _showProfileSheet(BuildContext context, AppColorScheme colors) {
-    final reelBloc = context.read<ReelBloc>();
-    final authBloc = context.read<AuthBloc>();
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: colors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) => BlocProvider.value(
-        value: authBloc,
-        child: _ProfileSheet(colors: colors),
-      ),
-    ).then((_) {
-      reelBloc.add(const ReelBottomNavTapped(0));
-    });
-  }
-}
-
-class _ProfileSheet extends StatelessWidget {
-  final AppColorScheme colors;
-  const _ProfileSheet({required this.colors});
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 20),
-              decoration: BoxDecoration(
-                color: colors.border,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: colors.accentSoft,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(Icons.person, color: colors.accent, size: 28),
-            ),
-            const SizedBox(height: 12),
-            Text('Your Account', style: AppTypography.bodyMed(colors.ink, size: 17)),
-            const SizedBox(height: 4),
-            Text('Logged in', style: AppTypography.caption(colors.inkSoft)),
-            const SizedBox(height: 28),
-            Divider(color: colors.border, height: 1),
-            const SizedBox(height: 16),
-            GestureDetector(
-              onTap: () {
-                Navigator.of(context).pop();
-                context.read<AuthBloc>().add(const AuthLogoutRequested());
-              },
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                decoration: BoxDecoration(
-                  color: AppColors.falseColorLight.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                      color: AppColors.falseColorLight.withValues(alpha: 0.2)),
-                ),
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.logout,
-                        size: 18, color: AppColors.falseColorLight),
-                    const SizedBox(width: 8),
-                    Text('Log out',
-                        style: AppTypography.bodyMed(AppColors.falseColorLight)),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

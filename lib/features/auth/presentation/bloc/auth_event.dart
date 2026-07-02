@@ -27,3 +27,9 @@ class AuthOtpSubmitted extends AuthEvent {
 class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();
 }
+
+/// Debug-only shortcut to enter the app without a live OTP (used when testing
+/// on a simulator that can't receive an SMS). Gated behind `kDebugMode` in the UI.
+class AuthDevBypassRequested extends AuthEvent {
+  const AuthDevBypassRequested();
+}
