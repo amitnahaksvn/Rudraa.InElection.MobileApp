@@ -24,6 +24,26 @@ Color onBrandColor(Color brand) {
   return luma > 0.62 ? const Color(0xFF161B2E) : Colors.white;
 }
 
+/// A stable, politically-neutral fallback colour for a party with no
+/// recognised [colors] description — picked deterministically from
+/// [partyCode] so the same party always gets the same colour, with no
+/// left/right/centre connotation.
+Color partyFallbackColor(String partyCode) {
+  final index = partyCode.hashCode.abs() % _fallbackPalette.length;
+  return _fallbackPalette[index];
+}
+
+const List<Color> _fallbackPalette = [
+  Color(0xFF2D7FF9),
+  Color(0xFF1B9E4B),
+  Color(0xFFF4663A),
+  Color(0xFF8B5CF6),
+  Color(0xFFEC4899),
+  Color(0xFF0E8A86),
+  Color(0xFFF2B705),
+  Color(0xFF7A8699),
+];
+
 // Most → least specific. Multi-word keys ("sky blue") must precede their
 // single-word counterparts ("blue") so the richer match wins.
 const List<MapEntry<String, Color>> _colorWords = [

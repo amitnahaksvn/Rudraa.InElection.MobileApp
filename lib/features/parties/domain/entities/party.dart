@@ -29,6 +29,8 @@ class Party {
   final int? rajyaSabhaSeatsCurrentCount;
   final String? twitterHandle;
   final String? translation;
+  final String? instagramHandle;
+  final bool isRulingAtCentre;
 
   const Party({
     required this.id,
@@ -57,6 +59,8 @@ class Party {
     this.rajyaSabhaSeatsCurrentCount,
     this.twitterHandle,
     this.translation,
+    this.instagramHandle,
+    this.isRulingAtCentre = false,
   });
 
   factory Party.fromJson(Map<String, dynamic> json) => Party(
@@ -90,14 +94,9 @@ class Party {
         rajyaSabhaSeatsCurrentCount: json['rajyaSabhaSeatsCurrentCount'] as int?,
         twitterHandle: json['twitterHandle'] as String?,
         translation: json['translation'] as String?,
+        instagramHandle: json['instagramHandle'] as String?,
+        isRulingAtCentre: json['isRulingAtCentre'] as bool? ?? false,
       );
 
   String get displayName => shortName ?? abbreviation ?? name;
-
-  String get leanLabel {
-    final pos = politicalPosition?.toLowerCase() ?? '';
-    if (pos.contains('left')) return 'Left';
-    if (pos.contains('right')) return 'Right';
-    return 'Centre';
-  }
 }

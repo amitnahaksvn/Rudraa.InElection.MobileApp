@@ -36,11 +36,14 @@ class PartyDetail {
   final String? wikipediaUrl;
   final String? twitterHandle;
   final String? facebookHandle;
+  final String? instagramHandle;
   final String? colors;
   final String? electionSymbolName;
   final bool active;
+  final bool isRulingAtCentre;
 
   final List<String> ideologies;
+  final PartyLeadershipHighlights? leadershipHighlights;
   final List<PartyLeader> leaders;
   final List<PartyCoalitionItem> coalitions;
   final List<StatePresence> statePresences;
@@ -89,10 +92,13 @@ class PartyDetail {
     this.wikipediaUrl,
     this.twitterHandle,
     this.facebookHandle,
+    this.instagramHandle,
     this.colors,
     this.electionSymbolName,
     required this.active,
+    this.isRulingAtCentre = false,
     this.ideologies = const [],
+    this.leadershipHighlights,
     this.leaders = const [],
     this.coalitions = const [],
     this.statePresences = const [],
@@ -147,13 +153,19 @@ class PartyDetail {
         wikipediaUrl: json['wikipediaUrl'] as String?,
         twitterHandle: json['twitterHandle'] as String?,
         facebookHandle: json['facebookHandle'] as String?,
+        instagramHandle: json['instagramHandle'] as String?,
         colors: json['colors'] as String?,
         electionSymbolName: json['electionSymbolName'] as String?,
         active: json['active'] as bool? ?? true,
+        isRulingAtCentre: json['isRulingAtCentre'] as bool? ?? false,
         ideologies: (json['ideologies'] as List<dynamic>?)
                 ?.map((e) => e as String)
                 .toList() ??
             [],
+        leadershipHighlights: json['leadershipHighlights'] != null
+            ? PartyLeadershipHighlights.fromJson(
+                json['leadershipHighlights'] as Map<String, dynamic>)
+            : null,
         leaders: (json['leaders'] as List<dynamic>?)
                 ?.map((e) => PartyLeader.fromJson(e as Map<String, dynamic>))
                 .toList() ??
@@ -216,6 +228,8 @@ class PartyLeader {
   final int? startYear;
   final int? endYear;
   final int displayOrder;
+  final String? stateCode;
+  final String? stateName;
 
   const PartyLeader({
     required this.personId,
@@ -228,6 +242,8 @@ class PartyLeader {
     this.startYear,
     this.endYear,
     required this.displayOrder,
+    this.stateCode,
+    this.stateName,
   });
 
   factory PartyLeader.fromJson(Map<String, dynamic> json) => PartyLeader(
@@ -241,6 +257,8 @@ class PartyLeader {
         startYear: json['startYear'] as int?,
         endYear: json['endYear'] as int?,
         displayOrder: json['displayOrder'] as int? ?? 0,
+        stateCode: json['stateCode'] as String?,
+        stateName: json['stateName'] as String?,
       );
 
   String get initials {
@@ -250,12 +268,58 @@ class PartyLeader {
   }
 }
 
+/// Compact leadership highlights for the Overview tab — the current holder of
+/// each headline role, distinct from the full historical roster in [PartyLeader].
+class PartyLeadershipHighlights {
+  final PartyLeader? partyChief;
+  final PartyLeader? lokSabhaLeader;
+  final PartyLeader? rajyaSabhaLeader;
+  final List<PartyLeader> stateAssemblyLeaders;
+  final PartyLeader? treasurer;
+
+  const PartyLeadershipHighlights({
+    this.partyChief,
+    this.lokSabhaLeader,
+    this.rajyaSabhaLeader,
+    this.stateAssemblyLeaders = const [],
+    this.treasurer,
+  });
+
+  factory PartyLeadershipHighlights.fromJson(Map<String, dynamic> json) =>
+      PartyLeadershipHighlights(
+        partyChief: json['partyChief'] != null
+            ? PartyLeader.fromJson(json['partyChief'] as Map<String, dynamic>)
+            : null,
+        lokSabhaLeader: json['lokSabhaLeader'] != null
+            ? PartyLeader.fromJson(json['lokSabhaLeader'] as Map<String, dynamic>)
+            : null,
+        rajyaSabhaLeader: json['rajyaSabhaLeader'] != null
+            ? PartyLeader.fromJson(json['rajyaSabhaLeader'] as Map<String, dynamic>)
+            : null,
+        stateAssemblyLeaders: (json['stateAssemblyLeaders'] as List<dynamic>?)
+                ?.map((e) => PartyLeader.fromJson(e as Map<String, dynamic>))
+                .toList() ??
+            [],
+        treasurer: json['treasurer'] != null
+            ? PartyLeader.fromJson(json['treasurer'] as Map<String, dynamic>)
+            : null,
+      );
+
+  bool get isEmpty =>
+      partyChief == null &&
+      lokSabhaLeader == null &&
+      rajyaSabhaLeader == null &&
+      stateAssemblyLeaders.isEmpty &&
+      treasurer == null;
+}
+
 class PartyCoalitionItem {
   final String coalitionName;
   final String? abbreviation;
   final String role;
   final bool isCurrent;
   final int? startYear;
+  final int? endYear;
 
   const PartyCoalitionItem({
     required this.coalitionName,
@@ -263,6 +327,7 @@ class PartyCoalitionItem {
     required this.role,
     required this.isCurrent,
     this.startYear,
+    this.endYear,
   });
 
   factory PartyCoalitionItem.fromJson(Map<String, dynamic> json) =>
@@ -272,7 +337,15 @@ class PartyCoalitionItem {
         role: json['role'] as String,
         isCurrent: json['isCurrent'] as bool? ?? false,
         startYear: json['startYear'] as int?,
+        endYear: json['endYear'] as int?,
       );
+
+  /// Human-readable date range, e.g. "2014 – present" or "2004 – 2009".
+  String get dateRangeLabel {
+    if (startYear == null) return isCurrent ? 'Current' : '';
+    final end = isCurrent ? 'present' : (endYear?.toString() ?? '');
+    return end.isEmpty ? '$startYear' : '$startYear – $end';
+  }
 }
 
 class StatePresence {

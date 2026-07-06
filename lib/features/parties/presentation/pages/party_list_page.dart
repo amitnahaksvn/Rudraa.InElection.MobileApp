@@ -248,9 +248,7 @@ class _PartyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lean = party.leanLabel;
-    final leanColor = colors.leaningColor(lean);
-    final brand = partyBrandColor(party.colors, fallback: leanColor);
+    final brand = partyBrandColor(party.colors, fallback: partyFallbackColor(party.partyCode));
 
     final ls = party.lokSabhaSeatsCurrentCount;
     final rs = party.rajyaSabhaSeatsCurrentCount;
@@ -337,8 +335,6 @@ class _PartyCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        _LeanBadge(label: lean, color: leanColor),
                       ],
                     ),
                     if (subtitle != null && subtitle.trim().isNotEmpty) ...[
@@ -460,32 +456,6 @@ class _StatChip extends StatelessWidget {
                 .copyWith(fontWeight: FontWeight.w600),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _LeanBadge extends StatelessWidget {
-  final String label;
-  final Color color;
-
-  const _LeanBadge({required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
-      ),
-      child: Text(
-        label,
-        style: AppTypography.caption(color).copyWith(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-        ),
       ),
     );
   }
