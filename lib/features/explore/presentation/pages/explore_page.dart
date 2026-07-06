@@ -5,6 +5,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../manifesto/presentation/pages/manifesto_page.dart';
 import '../../../parties/presentation/pages/party_list_page.dart';
 import '../../../schemes/presentation/pages/schemes_page.dart';
+import 'elections_page.dart';
 
 /// The Explore tab — a discovery hub for the app's standalone content features:
 /// political parties, the manifesto tracker, and the scheme eligibility engine.
@@ -71,6 +72,16 @@ class ExplorePage extends StatelessWidget {
               colors: colors,
               onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const SchemesPage())),
+            ),
+            const SizedBox(height: 12),
+            _FeatureCard(
+              title: 'Elections',
+              subtitle: 'Political maps and general election results',
+              icon: Icons.how_to_vote_outlined,
+              color: colors.verified,
+              colors: colors,
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ElectionsPage())),
             ),
           ],
         ),

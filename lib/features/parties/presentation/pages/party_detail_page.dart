@@ -18,31 +18,32 @@ class PartyDetailPage extends StatefulWidget {
   State<PartyDetailPage> createState() => _PartyDetailPageState();
 }
 
-class _PartyDetailPageState extends State<PartyDetailPage> {
+class _PartyDetailPageState extends State<PartyDetailPage>
+    with SingleTickerProviderStateMixin {
   final _repo = PartyRepository(ApiClient());
   PartyDetail? _detail;
   bool _following = false;
   bool _loading = true;
 
-  // Drives the pinned header overlay. We publish the raw scroll offset through a
-  // ValueNotifier so only the (cheap) header bar rebuilds as the user scrolls —
-  // the heavy page body is never rebuilt on scroll.
-  final ScrollController _scrollController = ScrollController();
-  final ValueNotifier<double> _scrollOffset = ValueNotifier<double>(0);
+  late final TabController _tabController;
+
+  // The cover banner is sized to the *real* aspect ratio of the cover image
+  // (resolved once per URL) instead of a hardcoded 2:1 guess, so the header
+  // never clips a differently-proportioned image when it expands/collapses.
+  double? _coverAspectRatio;
+  String? _resolvedCoverUrl;
 
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(() {
-      _scrollOffset.value = _scrollController.offset;
-    });
+    _tabController = TabController(length: 4, vsync: this);
+    _resolveCoverAspectRatio(widget.party.coverImageUrl);
     _loadDetail();
   }
 
   @override
   void dispose() {
-    _scrollController.dispose();
-    _scrollOffset.dispose();
+    _tabController.dispose();
     super.dispose();
   }
 
@@ -50,6 +51,7 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
     try {
       final d = await _repo.getPartyDetail(widget.party.partyCode);
       if (mounted) setState(() => _detail = d);
+      _resolveCoverAspectRatio(d.coverImageUrl);
     } catch (_) {
       // Keep the list-level party data; detail simply stays null.
     } finally {
@@ -57,15 +59,33 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
     }
   }
 
+  void _resolveCoverAspectRatio(String? url) {
+    if (url == null || url.trim().isEmpty || url == _resolvedCoverUrl) return;
+    _resolvedCoverUrl = url;
+    final stream = CachedNetworkImageProvider(url).resolve(const ImageConfiguration());
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener((info, _) {
+      final w = info.image.width.toDouble();
+      final h = info.image.height.toDouble();
+      if (h > 0 && mounted) {
+        setState(() => _coverAspectRatio = (w / h).clamp(1.6, 2.4));
+      }
+      stream.removeListener(listener);
+    }, onError: (error, stack) {
+      stream.removeListener(listener);
+    });
+    stream.addListener(listener);
+  }
+
   /// The party's brand colour — resolved *exactly* like the party card in the
-  /// listing (`partyBrandColor(colors, fallback: lean colour)`), so the detail
-  /// screen carries the same gradient identity as the card the user tapped.
-  /// Only when a party has no named colour do we fall back to a lean-based hue.
+  /// listing (`partyBrandColor(colors, fallback: ...)`), so the detail screen
+  /// carries the same gradient identity as the card the user tapped. Only
+  /// when a party has no named colour do we fall back to a stable,
+  /// politically-neutral colour keyed on the party code.
   Color _partyColor() {
-    final colors = AppColorScheme.light;
     return partyBrandColor(
       widget.party.colors,
-      fallback: colors.leaningColor(widget.party.leanLabel),
+      fallback: partyFallbackColor(widget.party.partyCode),
     );
   }
 
@@ -75,312 +95,363 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
     final partyColor = _partyColor();
     final party = widget.party;
     final detail = _detail;
+    final width = MediaQuery.of(context).size.width;
 
     final coverUrl = detail?.coverImageUrl ?? party.coverImageUrl;
     final logoUrl = detail?.logoImageUrl ?? party.logoImageUrl;
-
-    // Prefer richer detail fields, fall back to the list-level party.
-    final about = detail?.foundingStory ?? detail?.description ?? party.description;
-    final ideologySummary = detail?.ideologySummary ?? party.ideologySummary;
+    final bannerHeight = _bannerHeightFor(width, _coverAspectRatio);
 
     return Scaffold(
       backgroundColor: colors.bg,
-      body: Stack(
-        children: [
-          CustomScrollView(
-            controller: _scrollController,
-            slivers: [
-          // Cover banner and profile header live in a single sliver on purpose.
-          // Leading slivers paint *over* the slivers that follow, so when these
-          // were separate the cover image (first sliver) painted on top of the
-          // logo, which is pulled up to overlap the banner — hiding it behind
-          // the cover. Sharing one Column makes the logo paint above the banner.
-          SliverToBoxAdapter(
-            // Same diagonal brand→background wash the listing card uses, so the
-            // detail header reads as a continuation of the tapped card. The bold
-            // cover banner paints over the top; the wash shows behind the header.
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [partyColor.withValues(alpha: 0.12), colors.bg],
-                  stops: const [0, 0.55],
+      body: NestedScrollView(
+        headerSliverBuilder: (context, _) => [
+          SliverOverlapAbsorber(
+            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+            sliver: SliverAppBar(
+              pinned: true,
+              backgroundColor: colors.bg,
+              elevation: 0,
+              automaticallyImplyLeading: false,
+              leading: Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: _CircleBackButton(colors: colors),
+              ),
+              expandedHeight: bannerHeight,
+              flexibleSpace: FlexibleSpaceBar(
+                titlePadding: const EdgeInsets.only(left: 56, bottom: 14, right: 16),
+                title: Text(
+                  party.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.publicSans(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: colors.ink,
+                  ),
                 ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _CoverBanner(
-                    coverUrl: coverUrl,
-                    partyColor: partyColor,
-                    colors: colors,
-                  ),
-                  _ProfileHeader(
-                    party: party,
-                    detail: detail,
-                    partyColor: partyColor,
-                    colors: colors,
-                    logoUrl: logoUrl,
-                    following: _following,
-                    onFollow: () => setState(() => _following = !_following),
-                  ),
-                ],
+                background: _CoverBanner(coverUrl: coverUrl, partyColor: partyColor, colors: colors),
               ),
             ),
           ),
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 48),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // About / founding story
-                  if (about != null && about.trim().isNotEmpty) ...[
-                    _Section('About', colors),
-                    const SizedBox(height: 8),
-                    _ExpandableText(text: about, colors: colors),
-                    const SizedBox(height: 22),
-                  ],
-
-                  // Quick facts
-                  _Section('Key facts', colors),
-                  const SizedBox(height: 10),
-                  _FactGrid(party: party, detail: detail, colors: colors),
-                  const SizedBox(height: 22),
-
-                  // Ideology
-                  if ((ideologySummary != null && ideologySummary.trim().isNotEmpty) ||
-                      (detail != null && detail.ideologies.isNotEmpty)) ...[
-                    _Section('Ideology', colors),
-                    const SizedBox(height: 10),
-                    _IdeologyCard(
-                      summary: ideologySummary,
-                      ideologies: detail?.ideologies ?? const [],
-                      partyColor: partyColor,
-                      colors: colors,
-                    ),
-                    const SizedBox(height: 22),
-                  ],
-
-                  // Symbol & flag
-                  if (detail != null &&
-                      ((detail.electionSymbolName != null &&
-                              detail.electionSymbolName!.trim().isNotEmpty) ||
-                          (detail.flagDescription != null &&
-                              detail.flagDescription!.trim().isNotEmpty) ||
-                          detail.symbols.isNotEmpty)) ...[
-                    _Section('Symbol & flag', colors),
-                    const SizedBox(height: 10),
-                    _SymbolFlagCard(
-                      detail: detail,
-                      partyColor: partyColor,
-                      colors: colors,
-                    ),
-                    const SizedBox(height: 22),
-                  ],
-
-                  // Leadership
-                  if (detail != null && detail.leaders.isNotEmpty) ...[
-                    _Section('Leadership', colors),
-                    const SizedBox(height: 10),
-                    _LeadershipSection(
-                      leaders: detail.leaders,
-                      partyColor: partyColor,
-                      colors: colors,
-                    ),
-                    const SizedBox(height: 22),
-                  ],
-
-                  // Founders
-                  if (detail != null && detail.founders.isNotEmpty) ...[
-                    _Section('Founders', colors),
-                    const SizedBox(height: 10),
-                    _FoundersSection(
-                      founders: detail.founders,
-                      partyColor: partyColor,
-                      colors: colors,
-                    ),
-                    const SizedBox(height: 22),
-                  ],
-
-                  // Wings & affiliates
-                  if (detail != null && detail.wings.isNotEmpty) ...[
-                    _Section('Wings & affiliates', colors),
-                    const SizedBox(height: 10),
-                    _WingsCard(
-                      wings: detail.wings,
-                      partyColor: partyColor,
-                      colors: colors,
-                    ),
-                    const SizedBox(height: 22),
-                  ],
-
-                  // Alliance / coalition
-                  if (detail != null && detail.coalitions.isNotEmpty) ...[
-                    _Section('Alliances', colors),
-                    const SizedBox(height: 10),
-                    ...detail.coalitions.map((c) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: _CoalitionCard(coalition: c, partyColor: partyColor, colors: colors),
-                        )),
-                    const SizedBox(height: 14),
-                  ],
-
-                  // State presence (replaces the fabricated "state strongholds")
-                  if (detail != null && detail.statePresences.isNotEmpty) ...[
-                    _Section('State presence', colors),
-                    const SizedBox(height: 10),
-                    _StatePresenceCard(
-                      presences: detail.statePresences,
-                      partyColor: partyColor,
-                      colors: colors,
-                    ),
-                    const SizedBox(height: 22),
-                  ],
-
-                  // Electoral track record — real vote-share trend + history
-                  if (detail != null && detail.electionHistory.isNotEmpty) ...[
-                    _Section('Electoral track record', colors),
-                    const SizedBox(height: 10),
-                    _VoteShareCard(
-                      history: detail.electionHistory,
-                      partyColor: partyColor,
-                      colors: colors,
-                    ),
-                    const SizedBox(height: 10),
-                    _ElectionHistorySection(
-                      history: detail.electionHistory,
-                      partyColor: partyColor,
-                      colors: colors,
-                    ),
-                    const SizedBox(height: 22),
-                  ],
-
-                  // Timeline / history
-                  if (detail != null && detail.timeline.isNotEmpty) ...[
-                    _Section('History & milestones', colors),
-                    const SizedBox(height: 10),
-                    _TimelineSection(
-                      events: detail.timeline,
-                      partyColor: partyColor,
-                      colors: colors,
-                    ),
-                    const SizedBox(height: 22),
-                  ],
-
-                  // Headquarters & offices
-                  if (detail != null && detail.offices.isNotEmpty) ...[
-                    _Section('Headquarters & offices', colors),
-                    const SizedBox(height: 10),
-                    ...detail.offices.map((o) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: _OfficeCard(office: o, partyColor: partyColor, colors: colors),
-                        )),
-                    const SizedBox(height: 14),
-                  ],
-
-                  // Links
-                  _Section('Links', colors),
-                  const SizedBox(height: 10),
-                  _LinksCard(party: party, detail: detail, colors: colors),
-
-                  if (_loading && detail == null) ...[
-                    const SizedBox(height: 24),
-                    Center(
-                      child: SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: partyColor),
-                      ),
-                    ),
-                  ],
+            child: _ProfileHeader(
+              party: party,
+              detail: detail,
+              partyColor: partyColor,
+              colors: colors,
+              logoUrl: logoUrl,
+              following: _following,
+              onFollow: () => setState(() => _following = !_following),
+            ),
+          ),
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _StickyTabBarDelegate(
+              colors: colors,
+              tabBar: TabBar(
+                controller: _tabController,
+                labelColor: partyColor,
+                unselectedLabelColor: colors.inkFaint,
+                indicatorColor: partyColor,
+                labelStyle: GoogleFonts.publicSans(fontSize: 13.5, fontWeight: FontWeight.w700),
+                unselectedLabelStyle:
+                    GoogleFonts.publicSans(fontSize: 13.5, fontWeight: FontWeight.w600),
+                tabs: const [
+                  Tab(text: 'Overview'),
+                  Tab(text: 'History'),
+                  Tab(text: 'Alliances'),
+                  Tab(text: 'Elections'),
                 ],
               ),
             ),
-          ),
-            ],
-          ),
-          // Pinned header: always-clickable back button that stays put while the
-          // page scrolls, plus a solid title bar that fades in once the cover has
-          // scrolled away.
-          _PinnedHeaderBar(
-            title: party.name,
-            colors: colors,
-            scrollOffset: _scrollOffset,
           ),
         ],
+        body: TabBarView(
+          controller: _tabController,
+          children: [
+            _TabBody(
+              children: _overviewSections(party, detail, partyColor, colors),
+            ),
+            _TabBody(
+              children: _historySections(detail, partyColor, colors),
+            ),
+            _TabBody(
+              children: _allianceSections(detail, partyColor, colors),
+            ),
+            _TabBody(
+              children: _electionSections(detail, partyColor, colors),
+            ),
+          ],
+        ),
       ),
     );
   }
+
+  List<Widget> _overviewSections(
+      Party party, PartyDetail? detail, Color partyColor, AppColorScheme colors) {
+    final about = detail?.foundingStory ?? detail?.description ?? party.description;
+    final ideologySummary = detail?.ideologySummary ?? party.ideologySummary;
+    final symbolName = detail?.electionSymbolName ?? party.electionSymbolName;
+    final symbolImg = detail?.electionSymbolImageUrl ?? party.electionSymbolImageUrl;
+    final website = detail?.officialWebsite ?? party.officialWebsite;
+    final wiki = detail?.wikipediaUrl;
+
+    return [
+      // Ruling status — prominent, at the very top of the page.
+      if ((detail?.isRulingAtCentre ?? party.isRulingAtCentre) ||
+          (detail?.statePresences.any((p) => p.formsGovernment) ?? false)) ...[
+        _RulingStatusRow(
+          isRulingAtCentre: detail?.isRulingAtCentre ?? party.isRulingAtCentre,
+          rulingStateCount:
+              detail?.statePresences.where((p) => p.formsGovernment).length ?? 0,
+          partyColor: partyColor,
+          colors: colors,
+        ),
+        const SizedBox(height: 18),
+      ],
+
+      // Leadership highlights — chief, house leaders, state leaders, treasurer.
+      if (detail?.leadershipHighlights != null && !detail!.leadershipHighlights!.isEmpty) ...[
+        _Section('Leadership', colors),
+        const SizedBox(height: 10),
+        _LeadershipHighlightsCard(
+          highlights: detail.leadershipHighlights!,
+          partyColor: partyColor,
+          colors: colors,
+        ),
+        const SizedBox(height: 22),
+      ],
+
+      // About / founding story
+      if (about != null && about.trim().isNotEmpty) ...[
+        _Section('About', colors),
+        const SizedBox(height: 8),
+        _ExpandableText(text: about, colors: colors),
+        const SizedBox(height: 22),
+      ],
+
+      // Quick facts
+      _Section('Key facts', colors),
+      const SizedBox(height: 10),
+      _FactGrid(party: party, detail: detail, colors: colors),
+      if (symbolName != null && symbolName.trim().isNotEmpty) ...[
+        const SizedBox(height: 10),
+        _SymbolBadge(
+          symbolName: symbolName,
+          imageUrl: symbolImg,
+          partyColor: partyColor,
+          colors: colors,
+        ),
+      ],
+      const SizedBox(height: 22),
+
+      // Philosophy (ideology summary + tags + raw political-position text —
+      // no Left/Right/Centre badge or colour-coding).
+      if ((ideologySummary != null && ideologySummary.trim().isNotEmpty) ||
+          (detail != null && detail.ideologies.isNotEmpty) ||
+          (detail?.politicalPosition != null &&
+              detail!.politicalPosition!.trim().isNotEmpty)) ...[
+        _Section('Philosophy', colors),
+        const SizedBox(height: 10),
+        _PhilosophyCard(
+          summary: ideologySummary,
+          ideologies: detail?.ideologies ?? const [],
+          politicalPosition: detail?.politicalPosition,
+          partyColor: partyColor,
+          colors: colors,
+        ),
+        const SizedBox(height: 22),
+      ],
+
+      // Wings & affiliates
+      if (detail != null && detail.wings.isNotEmpty) ...[
+        _Section('Wings & affiliates', colors),
+        const SizedBox(height: 10),
+        _WingsCard(wings: detail.wings, partyColor: partyColor, colors: colors),
+        const SizedBox(height: 22),
+      ],
+
+      // State presence
+      if (detail != null && detail.statePresences.isNotEmpty) ...[
+        _Section('State presence', colors),
+        const SizedBox(height: 10),
+        _StatePresenceCard(
+          presences: detail.statePresences,
+          partyColor: partyColor,
+          colors: colors,
+        ),
+        const SizedBox(height: 22),
+      ],
+
+      // Headquarters & offices
+      if (detail != null && detail.offices.isNotEmpty) ...[
+        _Section('Headquarters & offices', colors),
+        const SizedBox(height: 10),
+        ...detail.offices.map((o) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _OfficeCard(office: o, partyColor: partyColor, colors: colors),
+            )),
+        const SizedBox(height: 14),
+      ],
+
+      // Links — trimmed to website + Wikipedia; social handles live in the header.
+      if ((website != null && website.trim().isNotEmpty) ||
+          (wiki != null && wiki.trim().isNotEmpty)) ...[
+        _Section('Links', colors),
+        const SizedBox(height: 10),
+        _LinksCard(website: website, wikipediaUrl: wiki, colors: colors),
+      ],
+
+      if (_loading && detail == null) ...[
+        const SizedBox(height: 24),
+        Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2, color: partyColor),
+          ),
+        ),
+      ],
+    ];
+  }
+
+  List<Widget> _historySections(PartyDetail? detail, Color partyColor, AppColorScheme colors) {
+    if (detail == null) return const [];
+    final flagImg = detail.partyFlagImageUrl;
+    final flagDesc = detail.flagDescription;
+
+    return [
+      if (detail.founders.isNotEmpty) ...[
+        _Section('Founders', colors),
+        const SizedBox(height: 10),
+        _FoundersSection(founders: detail.founders, partyColor: partyColor, colors: colors),
+        const SizedBox(height: 22),
+      ],
+      if ((flagImg != null && flagImg.isNotEmpty) ||
+          (flagDesc != null && flagDesc.trim().isNotEmpty)) ...[
+        _Section('Party flag', colors),
+        const SizedBox(height: 10),
+        _PartyFlagCard(
+          imageUrl: flagImg,
+          description: flagDesc,
+          partyColor: partyColor,
+          colors: colors,
+        ),
+        const SizedBox(height: 22),
+      ],
+      if (detail.timeline.isNotEmpty) ...[
+        _Section('History & milestones', colors),
+        const SizedBox(height: 10),
+        _TimelineSection(events: detail.timeline, partyColor: partyColor, colors: colors),
+        const SizedBox(height: 22),
+      ],
+      if (detail.leaders.isNotEmpty) ...[
+        _Section('Leadership roster', colors),
+        const SizedBox(height: 10),
+        _LeadershipSection(leaders: detail.leaders, partyColor: partyColor, colors: colors),
+      ],
+    ];
+  }
+
+  List<Widget> _allianceSections(PartyDetail? detail, Color partyColor, AppColorScheme colors) {
+    if (detail == null || detail.coalitions.isEmpty) {
+      return [
+        Text('No alliance history available.',
+            style: AppTypography.body(colors.inkFaint, size: 13)),
+      ];
+    }
+    // Current memberships first, then past ones most-recent-first.
+    final sorted = [...detail.coalitions]
+      ..sort((a, b) {
+        if (a.isCurrent != b.isCurrent) return a.isCurrent ? -1 : 1;
+        return (b.startYear ?? 0).compareTo(a.startYear ?? 0);
+      });
+    return [
+      _Section('Alliance history', colors),
+      const SizedBox(height: 10),
+      ...sorted.map((c) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _CoalitionCard(coalition: c, partyColor: partyColor, colors: colors),
+          )),
+    ];
+  }
+
+  List<Widget> _electionSections(PartyDetail? detail, Color partyColor, AppColorScheme colors) {
+    if (detail == null || detail.electionHistory.isEmpty) {
+      return [
+        Text('No election history available.',
+            style: AppTypography.body(colors.inkFaint, size: 13)),
+      ];
+    }
+    return [
+      _Section('Electoral track record', colors),
+      const SizedBox(height: 10),
+      _VoteShareCard(history: detail.electionHistory, partyColor: partyColor, colors: colors),
+      const SizedBox(height: 10),
+      _ElectionHistorySection(
+        history: detail.electionHistory,
+        partyColor: partyColor,
+        colors: colors,
+      ),
+    ];
+  }
 }
 
-// ─── Pinned header (fixed back button + fade-in title bar) ────────────────────
+/// Cover banner height from the real image aspect ratio (falls back to 2:1
+/// before the image resolves or on error), clamped to a sane visual range.
+double _bannerHeightFor(double width, double? aspectRatio) {
+  final ratio = aspectRatio ?? 2.0;
+  return (width / ratio).clamp(180.0, 320.0);
+}
 
-class _PinnedHeaderBar extends StatelessWidget {
-  final String title;
+// ─── Sticky TabBar (pinned below the collapsing header) ───────────────────────
+
+class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
+  final TabBar tabBar;
   final AppColorScheme colors;
-  final ValueNotifier<double> scrollOffset;
 
-  const _PinnedHeaderBar({
-    required this.title,
-    required this.colors,
-    required this.scrollOffset,
-  });
+  const _StickyTabBarDelegate({required this.tabBar, required this.colors});
+
+  @override
+  double get minExtent => tabBar.preferredSize.height;
+  @override
+  double get maxExtent => tabBar.preferredSize.height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.bg,
+        border: Border(bottom: BorderSide(color: colors.border, width: 0.6)),
+      ),
+      child: tabBar,
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _StickyTabBarDelegate oldDelegate) =>
+      oldDelegate.tabBar != tabBar || oldDelegate.colors != colors;
+}
+
+/// A tab's scrollable body — wired into the NestedScrollView via the standard
+/// SliverOverlapInjector so it participates in the shared collapsing header.
+class _TabBody extends StatelessWidget {
+  final List<Widget> children;
+  const _TabBody({required this.children});
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-    final width = MediaQuery.of(context).size.width;
-    // Mirror the cover banner's height so the bar is fully opaque exactly when
-    // the cover has scrolled out of view.
-    final bannerHeight = (width / 2.0).clamp(150.0, 240.0);
-    const barHeight = 52.0;
-    final trigger = (bannerHeight - barHeight).clamp(1.0, double.infinity);
-
-    return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      child: ValueListenableBuilder<double>(
-        valueListenable: scrollOffset,
-        builder: (context, offset, _) {
-          final t = (offset / trigger).clamp(0.0, 1.0);
-          return Container(
-            height: topInset + barHeight,
-            padding: EdgeInsets.only(top: topInset, left: 8, right: 8),
-            decoration: BoxDecoration(
-              color: colors.bg.withValues(alpha: t),
-              border: Border(
-                bottom: BorderSide(
-                  color: colors.border.withValues(alpha: t),
-                  width: 0.6,
-                ),
-              ),
-            ),
-            child: Row(
-              children: [
-                _CircleBackButton(colors: colors),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Opacity(
-                    opacity: t,
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.publicSans(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: colors.ink,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+    return Builder(
+      builder: (context) => CustomScrollView(
+        slivers: [
+          SliverOverlapInjector(
+            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
+            sliver: SliverList(delegate: SliverChildListDelegate(children)),
+          ),
+        ],
       ),
     );
   }
@@ -426,59 +497,40 @@ class _CoverBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-    final width = MediaQuery.of(context).size.width;
-    // Cover art is designed at roughly 2:1. Height the banner to that ratio
-    // (clamped) so the full composition is visible instead of a thin sliver.
-    final bannerHeight = (width / 2.0).clamp(150.0, 240.0);
-
     return Stack(
+      fit: StackFit.expand,
       children: [
-        SizedBox(
-          width: double.infinity,
-          height: topInset + bannerHeight,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Gradient base (also the fallback when no cover art exists).
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [partyColor, colors.surface2],
-                  ),
-                ),
+        // Gradient base (also the fallback when no cover art exists).
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [partyColor, colors.surface2],
+            ),
+          ),
+        ),
+        if (coverUrl != null && coverUrl!.isNotEmpty)
+          CachedNetworkImage(
+            imageUrl: coverUrl!,
+            fit: BoxFit.cover,
+            fadeInDuration: const Duration(milliseconds: 220),
+            errorWidget: (ctx, url, err) => const SizedBox.shrink(),
+          ),
+        // Subtle bottom scrim so the fading title and tab bar edge read well.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 56,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                colors: [colors.bg.withValues(alpha: 0.45), Colors.transparent],
               ),
-              if (coverUrl != null && coverUrl!.isNotEmpty)
-                Padding(
-                  padding: EdgeInsets.only(top: topInset),
-                  child: CachedNetworkImage(
-                    imageUrl: coverUrl!,
-                    width: double.infinity,
-                    height: bannerHeight,
-                    fit: BoxFit.cover,
-                    fadeInDuration: const Duration(milliseconds: 220),
-                    errorWidget: (ctx, url, err) => const SizedBox.shrink(),
-                  ),
-                ),
-              // Subtle bottom scrim so the back button and rounded edge read well.
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: 48,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [colors.bg.withValues(alpha: 0.35), Colors.transparent],
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ],
@@ -486,7 +538,61 @@ class _CoverBanner extends StatelessWidget {
   }
 }
 
-// ─── Profile header (logo, name, meta, follow) ────────────────────────────────
+// ─── Ruling status (prominent, top of Overview) ────────────────────────────────
+
+class _RulingStatusRow extends StatelessWidget {
+  final bool isRulingAtCentre;
+  final int rulingStateCount;
+  final Color partyColor;
+  final AppColorScheme colors;
+
+  const _RulingStatusRow({
+    required this.isRulingAtCentre,
+    required this.rulingStateCount,
+    required this.partyColor,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (isRulingAtCentre)
+          _pill(Icons.flag, 'Ruling at the Centre'),
+        if (rulingStateCount > 0)
+          _pill(Icons.account_balance, 'Ruling in $rulingStateCount state${rulingStateCount == 1 ? '' : 's'}'),
+      ],
+    );
+  }
+
+  Widget _pill(IconData icon, String label) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: partyColor.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: partyColor.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: partyColor),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: GoogleFonts.publicSans(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: partyColor,
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+// ─── Profile header (logo, name, ruling/social row, follow) ───────────────────
 
 class _ProfileHeader extends StatelessWidget {
   final Party party;
@@ -515,18 +621,16 @@ class _ProfileHeader extends StatelessWidget {
             : party.partyCode.toUpperCase());
     final translation = detail?.translation ?? party.translation;
     final foundedYear = detail?.foundedYear ?? party.foundedDate?.year;
-    final position = detail?.politicalPosition ?? party.politicalPosition;
     final slogan = detail?.slogan;
+    final twitter = detail?.twitterHandle ?? party.twitterHandle;
+    final instagram = detail?.instagramHandle ?? party.instagramHandle;
 
     // Ideology is elevated into the header (top few) so it reads as a defining
     // attribute rather than something buried further down the page.
     final ideologies = detail?.ideologies ?? const <String>[];
 
-    // The abbreviation now has its own prominent badge, so the meta line only
-    // carries the remaining facts.
     final meta = <String>[
       if (foundedYear != null) 'Founded $foundedYear',
-      ?position,
     ].join('  ·  ');
 
     return Padding(
@@ -628,6 +732,18 @@ class _ProfileHeader extends StatelessWidget {
                               )),
                         ],
                       ),
+                      if (twitter != null || instagram != null) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            if (twitter != null)
+                              _SocialIcon(icon: Icons.alternate_email, colors: colors),
+                            if (twitter != null && instagram != null) const SizedBox(width: 8),
+                            if (instagram != null)
+                              _SocialIcon(icon: Icons.camera_alt_outlined, colors: colors),
+                          ],
+                        ),
+                      ],
                       if (meta.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Text(
@@ -696,6 +812,25 @@ class _ProfileHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SocialIcon extends StatelessWidget {
+  final IconData icon;
+  final AppColorScheme colors;
+  const _SocialIcon({required this.icon, required this.colors});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          color: colors.surface2,
+          shape: BoxShape.circle,
+          border: Border.all(color: colors.border),
+        ),
+        alignment: Alignment.center,
+        child: Icon(icon, size: 14, color: colors.inkSoft),
+      );
 }
 
 class _AbbrText extends StatelessWidget {
@@ -777,7 +912,6 @@ class _FactGrid extends StatelessWidget {
     final hq = detail?.headquarters;
     final type = detail?.partyType ?? party.partyType;
     final recognition = detail?.recognitionStatus ?? party.recognitionStatus;
-    final symbol = detail?.electionSymbolName ?? party.electionSymbolName;
     final president = detail?.currentPresident ?? party.currentPresident;
     final formationPlace = detail?.formationPlace;
     final previousName = detail?.previousName;
@@ -787,7 +921,6 @@ class _FactGrid extends StatelessWidget {
       if (rs != null) _Fact('Rajya Sabha', '$rs seats'),
       if (president != null) _Fact('President', president),
       if (members != null) _Fact('Members', _members(members)),
-      if (symbol != null) _Fact('Symbol', symbol),
       if (type != null) _Fact('Type', _cap(type)),
       if (formationPlace != null && formationPlace.trim().isNotEmpty)
         _Fact('Formed in', formationPlace),
@@ -852,17 +985,146 @@ class _Fact {
   const _Fact(this.label, this.value);
 }
 
-// ─── Ideology ─────────────────────────────────────────────────────────────────
+// ─── Election symbol (distinct from the party logo shown in the header) ──────
 
-class _IdeologyCard extends StatelessWidget {
-  final String? summary;
-  final List<String> ideologies;
+class _SymbolBadge extends StatelessWidget {
+  final String symbolName;
+  final String? imageUrl;
   final Color partyColor;
   final AppColorScheme colors;
 
-  const _IdeologyCard({
+  const _SymbolBadge({
+    required this.symbolName,
+    required this.imageUrl,
+    required this.partyColor,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: partyColor.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            clipBehavior: Clip.antiAlias,
+            alignment: Alignment.center,
+            child: imageUrl != null && imageUrl!.isNotEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(5),
+                    child: CachedNetworkImage(
+                      imageUrl: imageUrl!,
+                      fit: BoxFit.contain,
+                      errorWidget: (ctx, url, err) =>
+                          Icon(Icons.how_to_vote_outlined, size: 18, color: partyColor),
+                    ),
+                  )
+                : Icon(Icons.how_to_vote_outlined, size: 18, color: partyColor),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('ELECTION SYMBOL', style: AppTypography.monoLabel(colors.inkFaint, size: 10.5)),
+                const SizedBox(height: 3),
+                Text(symbolName, style: AppTypography.body(colors.ink, size: 13.5)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Party flag (History tab — distinct from the election symbol) ────────────
+
+class _PartyFlagCard extends StatelessWidget {
+  final String? imageUrl;
+  final String? description;
+  final Color partyColor;
+  final AppColorScheme colors;
+
+  const _PartyFlagCard({
+    required this.imageUrl,
+    required this.description,
+    required this.partyColor,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: partyColor.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            clipBehavior: Clip.antiAlias,
+            alignment: Alignment.center,
+            child: imageUrl != null && imageUrl!.isNotEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(5),
+                    child: CachedNetworkImage(
+                      imageUrl: imageUrl!,
+                      fit: BoxFit.contain,
+                      errorWidget: (ctx, url, err) =>
+                          Icon(Icons.flag_outlined, size: 18, color: partyColor),
+                    ),
+                  )
+                : Icon(Icons.flag_outlined, size: 18, color: partyColor),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              (description != null && description!.trim().isNotEmpty)
+                  ? description!
+                  : 'Party flag',
+              style: AppTypography.body(colors.ink, size: 13.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Philosophy (ideology summary + tags + raw position text) ────────────────
+
+class _PhilosophyCard extends StatelessWidget {
+  final String? summary;
+  final List<String> ideologies;
+  final String? politicalPosition;
+  final Color partyColor;
+  final AppColorScheme colors;
+
+  const _PhilosophyCard({
     required this.summary,
     required this.ideologies,
+    required this.politicalPosition,
     required this.partyColor,
     required this.colors,
   });
@@ -881,7 +1143,8 @@ class _IdeologyCard extends StatelessWidget {
         children: [
           if (summary != null && summary!.trim().isNotEmpty) ...[
             Text(summary!, style: AppTypography.body(colors.inkSoft, size: 13.5)),
-            if (ideologies.isNotEmpty) const SizedBox(height: 14),
+            if (ideologies.isNotEmpty || (politicalPosition?.trim().isNotEmpty ?? false))
+              const SizedBox(height: 14),
           ],
           if (ideologies.isNotEmpty)
             Wrap(
@@ -905,13 +1168,109 @@ class _IdeologyCard extends StatelessWidget {
                       ))
                   .toList(),
             ),
+          if (politicalPosition != null && politicalPosition!.trim().isNotEmpty) ...[
+            if (ideologies.isNotEmpty) const SizedBox(height: 12),
+            Text(
+              politicalPosition!,
+              style: GoogleFonts.robotoMono(fontSize: 12, color: colors.inkFaint),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-// ─── Leadership ───────────────────────────────────────────────────────────────
+// ─── Leadership highlights (compact, Overview) ────────────────────────────────
+
+class _LeadershipHighlightsCard extends StatelessWidget {
+  final PartyLeadershipHighlights highlights;
+  final Color partyColor;
+  final AppColorScheme colors;
+
+  const _LeadershipHighlightsCard({
+    required this.highlights,
+    required this.partyColor,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <(String, PartyLeader)>[
+      if (highlights.partyChief != null) ('Party Chief', highlights.partyChief!),
+      if (highlights.lokSabhaLeader != null) ('Lok Sabha Leader', highlights.lokSabhaLeader!),
+      if (highlights.rajyaSabhaLeader != null) ('Rajya Sabha Leader', highlights.rajyaSabhaLeader!),
+      for (final l in highlights.stateAssemblyLeaders)
+        ('${l.stateName ?? 'State'} Assembly Leader', l),
+      if (highlights.treasurer != null) ('Treasurer', highlights.treasurer!),
+    ];
+
+    if (rows.isEmpty) return const SizedBox.shrink();
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: partyColor.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    alignment: Alignment.center,
+                    child: rows[i].$2.photoImageUrl != null
+                        ? CachedNetworkImage(
+                            imageUrl: rows[i].$2.photoImageUrl!,
+                            fit: BoxFit.cover,
+                            width: 36,
+                            height: 36,
+                            errorWidget: (ctx, url, err) =>
+                                _LeaderInitials(initials: _initials(rows[i].$2.fullName), partyColor: partyColor),
+                          )
+                        : _LeaderInitials(initials: _initials(rows[i].$2.fullName), partyColor: partyColor),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(rows[i].$1.toUpperCase(),
+                            style: AppTypography.monoLabel(colors.inkFaint, size: 10)),
+                        const SizedBox(height: 2),
+                        Text(rows[i].$2.fullName, style: AppTypography.bodyMed(colors.ink, size: 13.5)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (i < rows.length - 1) Divider(height: 1, color: colors.border),
+          ],
+        ],
+      ),
+    );
+  }
+
+  static String _initials(String fullName) {
+    final parts = fullName.trim().split(' ');
+    if (parts.length >= 2) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    return fullName.substring(0, fullName.length.clamp(0, 2)).toUpperCase();
+  }
+}
+
+// ─── Leadership (full historical roster) ──────────────────────────────────────
 
 class _LeadershipSection extends StatefulWidget {
   final List<PartyLeader> leaders;
@@ -1194,6 +1553,9 @@ class _LeaderRoleRow extends StatelessWidget {
     final years = role.startYear != null
         ? '${role.startYear}${role.endYear != null ? ' – ${role.endYear}' : ' – present'}'
         : role.tenure;
+    final roleLabel = role.stateName != null
+        ? '${_humanizeRole(role.role)} · ${role.stateName}'
+        : _humanizeRole(role.role);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1211,7 +1573,7 @@ class _LeaderRoleRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(_humanizeRole(role.role), style: AppTypography.bodyMed(colors.ink, size: 14)),
+              Text(roleLabel, style: AppTypography.bodyMed(colors.ink, size: 14)),
               if (years.trim().isNotEmpty) ...[
                 const SizedBox(height: 1),
                 Text(years,
@@ -1257,7 +1619,7 @@ class _LeaderInitials extends StatelessWidget {
       );
 }
 
-// ─── Coalition ────────────────────────────────────────────────────────────────
+// ─── Coalition (alliance date-range history) ──────────────────────────────────
 
 class _CoalitionCard extends StatelessWidget {
   final PartyCoalitionItem coalition;
@@ -1270,7 +1632,7 @@ class _CoalitionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final sub = <String>[
       coalition.role,
-      if (coalition.startYear != null) 'since ${coalition.startYear}',
+      if (coalition.dateRangeLabel.isNotEmpty) coalition.dateRangeLabel,
     ].join(' · ');
 
     return Container(
@@ -1826,29 +2188,22 @@ class _TimelineRow extends StatelessWidget {
   static String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 }
 
-// ─── Links ────────────────────────────────────────────────────────────────────
+// ─── Links (website + Wikipedia only — social handles live in the header) ────
 
 class _LinksCard extends StatelessWidget {
-  final Party party;
-  final PartyDetail? detail;
+  final String? website;
+  final String? wikipediaUrl;
   final AppColorScheme colors;
 
-  const _LinksCard({required this.party, required this.detail, required this.colors});
+  const _LinksCard({required this.website, required this.wikipediaUrl, required this.colors});
 
   @override
   Widget build(BuildContext context) {
-    final website = detail?.officialWebsite ?? party.officialWebsite;
-    final wiki = detail?.wikipediaUrl;
-    final twitter = detail?.twitterHandle ?? party.twitterHandle;
-    final facebook = detail?.facebookHandle;
-
     final rows = <Widget>[
-      if (website != null) _LinkRow(icon: Icons.language, label: website, colors: colors),
-      if (wiki != null) _LinkRow(icon: Icons.menu_book_outlined, label: wiki, colors: colors),
-      if (twitter != null)
-        _LinkRow(icon: Icons.alternate_email, label: twitter, colors: colors),
-      if (facebook != null)
-        _LinkRow(icon: Icons.thumb_up_alt_outlined, label: facebook, colors: colors),
+      if (website != null && website!.trim().isNotEmpty)
+        _LinkRow(icon: Icons.language, label: website!, colors: colors),
+      if (wikipediaUrl != null && wikipediaUrl!.trim().isNotEmpty)
+        _LinkRow(icon: Icons.menu_book_outlined, label: wikipediaUrl!, colors: colors),
     ];
 
     if (rows.isEmpty) {
@@ -1896,125 +2251,6 @@ class _LinkRow extends StatelessWidget {
               style: AppTypography.body(colors.accent, size: 13),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─── Symbol & flag ────────────────────────────────────────────────────────────
-
-class _SymbolFlagCard extends StatelessWidget {
-  final PartyDetail detail;
-  final Color partyColor;
-  final AppColorScheme colors;
-
-  const _SymbolFlagCard({
-    required this.detail,
-    required this.partyColor,
-    required this.colors,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final symbolName = detail.electionSymbolName;
-    String? symbolImg = detail.electionSymbolImageUrl;
-    int? sinceYear;
-    if (detail.symbols.isNotEmpty) {
-      final active = detail.symbols.firstWhere(
-        (s) => s.active,
-        orElse: () => detail.symbols.first,
-      );
-      sinceYear = active.fromYear;
-      symbolImg ??= active.imageUrl;
-    }
-    final flagDesc = detail.flagDescription;
-    final flagImg = detail.partyFlagImageUrl;
-
-    final rows = <Widget>[
-      if (symbolName != null && symbolName.trim().isNotEmpty)
-        _row(
-          image: symbolImg,
-          fallbackIcon: Icons.how_to_vote_outlined,
-          label: 'Election symbol',
-          value: sinceYear != null ? '$symbolName · since $sinceYear' : symbolName,
-        ),
-      if ((flagDesc != null && flagDesc.trim().isNotEmpty) ||
-          (flagImg != null && flagImg.isNotEmpty))
-        _row(
-          image: flagImg,
-          fallbackIcon: Icons.flag_outlined,
-          label: 'Flag',
-          value: (flagDesc != null && flagDesc.trim().isNotEmpty)
-              ? flagDesc
-              : 'Party flag',
-        ),
-    ];
-
-    if (rows.isEmpty) return const SizedBox.shrink();
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            rows[i],
-            if (i < rows.length - 1) Divider(height: 1, color: colors.border),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _row({
-    required String? image,
-    required IconData fallbackIcon,
-    required String label,
-    required String value,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: partyColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            clipBehavior: Clip.antiAlias,
-            alignment: Alignment.center,
-            child: image != null && image.isNotEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(5),
-                    child: CachedNetworkImage(
-                      imageUrl: image,
-                      fit: BoxFit.contain,
-                      errorWidget: (ctx, url, err) =>
-                          Icon(fallbackIcon, size: 18, color: partyColor),
-                    ),
-                  )
-                : Icon(fallbackIcon, size: 18, color: partyColor),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label.toUpperCase(),
-                    style: AppTypography.monoLabel(colors.inkFaint, size: 10.5)),
-                const SizedBox(height: 3),
-                Text(value, style: AppTypography.body(colors.ink, size: 13.5)),
-              ],
             ),
           ),
         ],
