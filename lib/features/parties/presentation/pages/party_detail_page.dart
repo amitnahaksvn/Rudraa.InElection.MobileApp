@@ -105,32 +105,29 @@ class _PartyDetailPageState extends State<PartyDetailPage>
       backgroundColor: colors.bg,
       body: NestedScrollView(
         headerSliverBuilder: (context, _) => [
-          SliverOverlapAbsorber(
-            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
-            sliver: SliverAppBar(
-              pinned: true,
-              backgroundColor: colors.bg,
-              elevation: 0,
-              automaticallyImplyLeading: false,
-              leading: Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: _CircleBackButton(colors: colors),
-              ),
-              expandedHeight: bannerHeight,
-              flexibleSpace: FlexibleSpaceBar(
-                titlePadding: const EdgeInsets.only(left: 56, bottom: 14, right: 16),
-                title: Text(
-                  party.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.publicSans(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: colors.ink,
-                  ),
+          SliverAppBar(
+            pinned: true,
+            backgroundColor: colors.bg,
+            elevation: 0,
+            automaticallyImplyLeading: false,
+            leading: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: _CircleBackButton(colors: colors),
+            ),
+            expandedHeight: bannerHeight,
+            flexibleSpace: FlexibleSpaceBar(
+              titlePadding: const EdgeInsets.only(left: 56, bottom: 14, right: 16),
+              title: Text(
+                party.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.publicSans(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: colors.ink,
                 ),
-                background: _CoverBanner(coverUrl: coverUrl, partyColor: partyColor, colors: colors),
               ),
+              background: _CoverBanner(coverUrl: coverUrl, partyColor: partyColor, colors: colors),
             ),
           ),
           SliverToBoxAdapter(
@@ -433,26 +430,20 @@ class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
       oldDelegate.tabBar != tabBar || oldDelegate.colors != colors;
 }
 
-/// A tab's scrollable body — wired into the NestedScrollView via the standard
-/// SliverOverlapInjector so it participates in the shared collapsing header.
+/// A tab's scrollable body, hosted as the `body` of the shared NestedScrollView.
 class _TabBody extends StatelessWidget {
   final List<Widget> children;
   const _TabBody({required this.children});
 
   @override
   Widget build(BuildContext context) {
-    return Builder(
-      builder: (context) => CustomScrollView(
-        slivers: [
-          SliverOverlapInjector(
-            handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
-            sliver: SliverList(delegate: SliverChildListDelegate(children)),
-          ),
-        ],
-      ),
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
+          sliver: SliverList(delegate: SliverChildListDelegate(children)),
+        ),
+      ],
     );
   }
 }
@@ -634,13 +625,10 @@ class _ProfileHeader extends StatelessWidget {
     ].join('  ·  ');
 
     return Padding(
-      // Negative top pulls the logo up to overlap the banner edge.
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-      child: Transform.translate(
-        offset: const Offset(0, -26),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
             // Logo
             Container(
               width: 72,
@@ -692,55 +680,70 @@ class _ProfileHeader extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: 10),
-                      // Prominent abbreviation badge + ideology chips.
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: partyColor,
-                              borderRadius: BorderRadius.circular(9),
-                            ),
-                            child: Text(
-                              abbr,
-                              style: GoogleFonts.publicSans(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                                letterSpacing: 0.06 * 15,
-                              ),
-                            ),
+                      // Party code — a distinct identifier badge, kept on its
+                      // own row so it doesn't read as one of the ideology tags.
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: partyColor,
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: Text(
+                          abbr,
+                          style: GoogleFonts.publicSans(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            letterSpacing: 0.06 * 15,
                           ),
-                          ...ideologies.take(3).map((i) => Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: partyColor.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(color: partyColor.withValues(alpha: 0.28)),
-                                ),
-                                child: Text(
-                                  i,
-                                  style: GoogleFonts.publicSans(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: partyColor,
-                                  ),
-                                ),
-                              )),
-                        ],
+                        ),
                       ),
+                      if (ideologies.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: ideologies
+                              .take(3)
+                              .map((i) => Container(
+                                    padding:
+                                        const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: partyColor.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border:
+                                          Border.all(color: partyColor.withValues(alpha: 0.28)),
+                                    ),
+                                    child: Text(
+                                      i,
+                                      style: GoogleFonts.publicSans(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: partyColor,
+                                      ),
+                                    ),
+                                  ))
+                              .toList(),
+                        ),
+                      ],
                       if (twitter != null || instagram != null) ...[
-                        const SizedBox(height: 8),
-                        Row(
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
                             if (twitter != null)
-                              _SocialIcon(icon: Icons.alternate_email, colors: colors),
-                            if (twitter != null && instagram != null) const SizedBox(width: 8),
+                              _SocialHandleChip(
+                                icon: Icons.alternate_email,
+                                handle: twitter,
+                                colors: colors,
+                              ),
                             if (instagram != null)
-                              _SocialIcon(icon: Icons.camera_alt_outlined, colors: colors),
+                              _SocialHandleChip(
+                                icon: Icons.camera_alt_outlined,
+                                handle: instagram,
+                                colors: colors,
+                              ),
                           ],
                         ),
                       ],
@@ -809,28 +812,42 @@ class _ProfileHeader extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }
 
-class _SocialIcon extends StatelessWidget {
+/// A social handle shown as icon + text (e.g. "@AamAadmiParty") — never a bare
+/// icon on its own, so it always reads as a specific, tappable social handle
+/// rather than a mysterious floating glyph.
+class _SocialHandleChip extends StatelessWidget {
   final IconData icon;
+  final String handle;
   final AppColorScheme colors;
-  const _SocialIcon({required this.icon, required this.colors});
+  const _SocialHandleChip({required this.icon, required this.handle, required this.colors});
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          color: colors.surface2,
-          shape: BoxShape.circle,
-          border: Border.all(color: colors.border),
-        ),
-        alignment: Alignment.center,
-        child: Icon(icon, size: 14, color: colors.inkSoft),
-      );
+  Widget build(BuildContext context) {
+    final label = handle.startsWith('@') ? handle : '@$handle';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.surface2,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: colors.inkSoft),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: GoogleFonts.robotoMono(fontSize: 11.5, color: colors.inkSoft),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _AbbrText extends StatelessWidget {
