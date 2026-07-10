@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../candidates/presentation/pages/candidates_page.dart';
+import '../../../finance/presentation/pages/donors_page.dart';
 import '../../../manifesto/presentation/pages/manifesto_page.dart';
 import '../../../parties/presentation/pages/party_list_page.dart';
 import '../../../schemes/presentation/pages/schemes_page.dart';
@@ -55,6 +57,16 @@ class ExplorePage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             _FeatureCard(
+              title: 'Candidates',
+              subtitle: 'Affidavits, assets, criminal records & education',
+              icon: Icons.badge_outlined,
+              color: colors.disputed,
+              colors: colors,
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CandidatesPage())),
+            ),
+            const SizedBox(height: 12),
+            _FeatureCard(
               title: l.t('manifesto.title'),
               subtitle: l.t('manifesto.subtitle'),
               icon: Icons.fact_check_outlined,
@@ -82,6 +94,16 @@ class ExplorePage extends StatelessWidget {
               colors: colors,
               onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const ElectionsPage())),
+            ),
+            const SizedBox(height: 12),
+            _FeatureCard(
+              title: 'Political Funding',
+              subtitle: 'Donors, corporate contributions & electoral bonds',
+              icon: Icons.account_balance_wallet_outlined,
+              color: colors.ai,
+              colors: colors,
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const DonorsPage())),
             ),
           ],
         ),

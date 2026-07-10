@@ -6,9 +6,29 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/party_colors.dart';
+import '../../../candidates/presentation/pages/person_profile_page.dart';
+import '../../../finance/presentation/pages/party_finance_page.dart';
 import '../../data/repositories/party_repository.dart';
 import '../../domain/entities/party.dart';
 import '../../domain/entities/party_detail.dart';
+
+/// Opens a leader's full profile (bio, party roles, electoral history).
+void _openLeaderProfile(
+  BuildContext context, {
+  required int personId,
+  required String name,
+  String? photoUrl,
+  required Color accent,
+}) {
+  Navigator.of(context).push(MaterialPageRoute(
+    builder: (_) => PersonProfilePage(
+      personId: personId,
+      previewName: name,
+      previewPhotoUrl: photoUrl,
+      accent: accent,
+    ),
+  ));
+}
 
 class PartyDetailPage extends StatefulWidget {
   final Party party;
@@ -36,7 +56,7 @@ class _PartyDetailPageState extends State<PartyDetailPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 5, vsync: this);
     _resolveCoverAspectRatio(widget.party.coverImageUrl);
     _loadDetail();
   }
@@ -153,11 +173,14 @@ class _PartyDetailPageState extends State<PartyDetailPage>
                 labelStyle: GoogleFonts.publicSans(fontSize: 13.5, fontWeight: FontWeight.w700),
                 unselectedLabelStyle:
                     GoogleFonts.publicSans(fontSize: 13.5, fontWeight: FontWeight.w600),
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
                 tabs: const [
                   Tab(text: 'Overview'),
                   Tab(text: 'History'),
                   Tab(text: 'Alliances'),
                   Tab(text: 'Elections'),
+                  Tab(text: 'Finance'),
                 ],
               ),
             ),
@@ -178,6 +201,7 @@ class _PartyDetailPageState extends State<PartyDetailPage>
             _TabBody(
               children: _electionSections(detail, partyColor, colors),
             ),
+            PartyFinanceTab(partyCode: party.partyCode, accent: partyColor),
           ],
         ),
       ),
@@ -1234,43 +1258,54 @@ class _LeadershipHighlightsCard extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < rows.length; i++) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 11),
-              child: Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: partyColor.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _openLeaderProfile(
+                context,
+                personId: rows[i].$2.personId,
+                name: rows[i].$2.fullName,
+                photoUrl: rows[i].$2.photoImageUrl,
+                accent: partyColor,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: partyColor.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      alignment: Alignment.center,
+                      child: rows[i].$2.photoImageUrl != null
+                          ? CachedNetworkImage(
+                              imageUrl: rows[i].$2.photoImageUrl!,
+                              fit: BoxFit.cover,
+                              width: 36,
+                              height: 36,
+                              errorWidget: (ctx, url, err) =>
+                                  _LeaderInitials(initials: _initials(rows[i].$2.fullName), partyColor: partyColor),
+                            )
+                          : _LeaderInitials(initials: _initials(rows[i].$2.fullName), partyColor: partyColor),
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    alignment: Alignment.center,
-                    child: rows[i].$2.photoImageUrl != null
-                        ? CachedNetworkImage(
-                            imageUrl: rows[i].$2.photoImageUrl!,
-                            fit: BoxFit.cover,
-                            width: 36,
-                            height: 36,
-                            errorWidget: (ctx, url, err) =>
-                                _LeaderInitials(initials: _initials(rows[i].$2.fullName), partyColor: partyColor),
-                          )
-                        : _LeaderInitials(initials: _initials(rows[i].$2.fullName), partyColor: partyColor),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(rows[i].$1.toUpperCase(),
-                            style: AppTypography.monoLabel(colors.inkFaint, size: 10)),
-                        const SizedBox(height: 2),
-                        Text(rows[i].$2.fullName, style: AppTypography.bodyMed(colors.ink, size: 13.5)),
-                      ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(rows[i].$1.toUpperCase(),
+                              style: AppTypography.monoLabel(colors.inkFaint, size: 10)),
+                          const SizedBox(height: 2),
+                          Text(rows[i].$2.fullName, style: AppTypography.bodyMed(colors.ink, size: 13.5)),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                    Icon(Icons.chevron_right, size: 16, color: colors.inkFaint),
+                  ],
+                ),
               ),
             ),
             if (i < rows.length - 1) Divider(height: 1, color: colors.border),
@@ -1424,7 +1459,13 @@ class _LeaderCard extends StatelessWidget {
     final photo = group.photoImageUrl;
 
     return GestureDetector(
-      onTap: () => _showLeaderSheet(context, colors: colors, accent: partyColor, group: group),
+      onTap: () => _openLeaderProfile(
+        context,
+        personId: group.primary.personId,
+        name: group.fullName,
+        photoUrl: group.photoImageUrl,
+        accent: partyColor,
+      ),
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
         decoration: BoxDecoration(
@@ -1491,131 +1532,6 @@ class _LeaderCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Bottom sheet for a person, listing every role they have held with its tenure
-/// — so merging the cards on the page loses no detail.
-void _showLeaderSheet(
-  BuildContext context, {
-  required AppColorScheme colors,
-  required Color accent,
-  required _LeaderGroup group,
-}) {
-  final wiki = group.wikipediaUrl;
-  showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: colors.surface,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(ctx).padding.bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(group.fullName, style: AppTypography.headline(colors.ink, size: 20)),
-          const SizedBox(height: 4),
-          Text(
-            group.isCurrent ? 'Currently serving' : 'Former',
-            style: GoogleFonts.robotoMono(fontSize: 12, color: accent),
-          ),
-          const SizedBox(height: 18),
-          Text('ROLES HELD', style: AppTypography.monoLabel(colors.inkFaint, size: 10.5)),
-          const SizedBox(height: 10),
-          ...group.roles.map((r) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _LeaderRoleRow(role: r, accent: accent, colors: colors),
-              )),
-          if (wiki != null && wiki.trim().isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: colors.accentSoft,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.menu_book_outlined, size: 16, color: colors.accent),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(wiki,
-                        style: AppTypography.body(colors.accent, size: 12.5),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    ),
-  );
-}
-
-class _LeaderRoleRow extends StatelessWidget {
-  final PartyLeader role;
-  final Color accent;
-  final AppColorScheme colors;
-
-  const _LeaderRoleRow({required this.role, required this.accent, required this.colors});
-
-  @override
-  Widget build(BuildContext context) {
-    final years = role.startYear != null
-        ? '${role.startYear}${role.endYear != null ? ' – ${role.endYear}' : ' – present'}'
-        : role.tenure;
-    final roleLabel = role.stateName != null
-        ? '${_humanizeRole(role.role)} · ${role.stateName}'
-        : _humanizeRole(role.role);
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 7,
-          height: 7,
-          margin: const EdgeInsets.only(top: 6, right: 11),
-          decoration: BoxDecoration(
-            color: role.isCurrent ? accent : colors.inkFaint,
-            shape: BoxShape.circle,
-          ),
-        ),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(roleLabel, style: AppTypography.bodyMed(colors.ink, size: 14)),
-              if (years.trim().isNotEmpty) ...[
-                const SizedBox(height: 1),
-                Text(years,
-                    style: GoogleFonts.robotoMono(fontSize: 11.5, color: colors.inkFaint)),
-              ],
-            ],
-          ),
-        ),
-        if (role.isCurrent)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              'Current',
-              style: GoogleFonts.robotoMono(
-                fontSize: 10,
-                color: accent,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-      ],
     );
   }
 }
