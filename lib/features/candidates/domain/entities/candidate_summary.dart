@@ -1,0 +1,88 @@
+/// A compact candidature row (search results, a person's electoral history) that
+/// drills into the full [CandidateDetail]. Mirrors the API `CandidateSummaryDto`.
+class CandidateSummary {
+  final int id;
+  final int personId;
+  final String personName;
+  final String? photoImageUrl;
+
+  final int? partyId;
+  final String? partyCode;
+  final String? partyName;
+  final String? partyColors;
+  final bool contestingAsIndependent;
+
+  final int electionId;
+  final String electionName;
+  final int electionYear;
+  final String electionType;
+
+  final int constituencyId;
+  final String constituencyName;
+  final String? stateName;
+
+  final String result;
+  final bool isWinner;
+  final int? votesReceived;
+  final double? voteSharePercent;
+  final int? ageAtNomination;
+
+  final int criminalCaseCount;
+  final double? totalAssets;
+
+  const CandidateSummary({
+    required this.id,
+    required this.personId,
+    required this.personName,
+    this.photoImageUrl,
+    this.partyId,
+    this.partyCode,
+    this.partyName,
+    this.partyColors,
+    this.contestingAsIndependent = false,
+    required this.electionId,
+    required this.electionName,
+    required this.electionYear,
+    required this.electionType,
+    required this.constituencyId,
+    required this.constituencyName,
+    this.stateName,
+    required this.result,
+    this.isWinner = false,
+    this.votesReceived,
+    this.voteSharePercent,
+    this.ageAtNomination,
+    this.criminalCaseCount = 0,
+    this.totalAssets,
+  });
+
+  /// The party label to show, falling back to "Independent" when there's no party.
+  String get partyLabel =>
+      contestingAsIndependent || partyName == null ? 'Independent' : partyName!;
+
+  factory CandidateSummary.fromJson(Map<String, dynamic> json) => CandidateSummary(
+        id: json['id'] as int,
+        personId: json['personId'] as int,
+        personName: json['personName'] as String? ?? '',
+        photoImageUrl: json['photoImageUrl'] as String?,
+        partyId: json['partyId'] as int?,
+        partyCode: json['partyCode'] as String?,
+        partyName: json['partyName'] as String?,
+        partyColors: json['partyColors'] as String?,
+        contestingAsIndependent: json['contestingAsIndependent'] as bool? ?? false,
+        electionId: json['electionId'] as int? ?? 0,
+        electionName: json['electionName'] as String? ?? '',
+        electionYear: json['electionYear'] as int? ?? 0,
+        electionType: json['electionType'] as String? ?? '',
+        constituencyId: json['constituencyId'] as int? ?? 0,
+        constituencyName: json['constituencyName'] as String? ?? '',
+        stateName: json['stateName'] as String?,
+        result: json['result'] as String? ?? 'Pending',
+        isWinner: json['isWinner'] as bool? ?? false,
+        votesReceived: (json['votesReceived'] as num?)?.toInt(),
+        voteSharePercent: (json['voteSharePercent'] as num?)?.toDouble(),
+        ageAtNomination: json['ageAtNomination'] as int?,
+        criminalCaseCount: json['criminalCaseCount'] as int? ?? 0,
+        totalAssets: (json['totalAssets'] as num?)?.toDouble(),
+      );
+}
