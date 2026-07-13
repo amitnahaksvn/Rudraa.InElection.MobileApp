@@ -12,6 +12,12 @@ class ReelState extends Equatable {
   final Map<String, int> sentimentReacts;
   final int activeNavTab;
 
+  /// True while the first page of the feed is being fetched.
+  final bool loading;
+
+  /// True when the initial feed load failed and there's nothing to show.
+  final bool loadFailed;
+
   const ReelState({
     required this.cards,
     required this.activeIndex,
@@ -22,6 +28,8 @@ class ReelState extends Equatable {
     required this.revealed,
     required this.sentimentReacts,
     required this.activeNavTab,
+    this.loading = false,
+    this.loadFailed = false,
   });
 
   factory ReelState.initial(List<ReelCard> cards) => ReelState(
@@ -34,6 +42,7 @@ class ReelState extends Equatable {
         revealed: const {},
         sentimentReacts: const {},
         activeNavTab: 0,
+        loading: true,
       );
 
   bool isLiked(String id) => liked.contains(id);
@@ -59,6 +68,8 @@ class ReelState extends Equatable {
     Set<String>? revealed,
     Map<String, int>? sentimentReacts,
     int? activeNavTab,
+    bool? loading,
+    bool? loadFailed,
   }) {
     return ReelState(
       cards: cards ?? this.cards,
@@ -70,11 +81,14 @@ class ReelState extends Equatable {
       revealed: revealed ?? this.revealed,
       sentimentReacts: sentimentReacts ?? this.sentimentReacts,
       activeNavTab: activeNavTab ?? this.activeNavTab,
+      loading: loading ?? this.loading,
+      loadFailed: loadFailed ?? this.loadFailed,
     );
   }
 
   @override
   List<Object?> get props => [
+        cards,
         activeIndex,
         isDark,
         liked,
@@ -83,5 +97,7 @@ class ReelState extends Equatable {
         revealed,
         sentimentReacts,
         activeNavTab,
+        loading,
+        loadFailed,
       ];
 }

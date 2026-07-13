@@ -3,7 +3,7 @@ import 'leaning_data.dart';
 
 enum FactCheck { verified, disputed, falseInfo, none }
 
-enum CardType { hook, poll, blindspot, split, sentiment }
+enum CardType { hook, poll, blindspot, split, sentiment, news }
 
 // ── Shared base ───────────────────────────────────────────────────────────────
 

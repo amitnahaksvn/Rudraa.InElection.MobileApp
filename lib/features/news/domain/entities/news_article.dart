@@ -1,0 +1,145 @@
+import 'package:intl/intl.dart';
+
+// News-feed domain models.
+//
+// The live news service crawls hundreds of RSS/API sources and exposes a
+// cursor-paginated feed. A [NewsArticle] is one crawled item (headline, AI
+// summary, source, image); [NewsFeedPage] wraps a page of them with the
+// opaque `nextCursor` used to fetch older items; [NewsFilterOptions] lists the
+// distinct sources/categories (with counts) the feed can be narrowed by.
+
+class NewsArticle {
+  final String id;
+  final String title;
+  final String summary;
+  final String source;
+  final String url;
+  final String? sourceType;
+  final String? feedName;
+  final String? language;
+  final String? country;
+  final String? imageUrl;
+  final String category;
+  final List<String> tags;
+  final bool isAiProcessed;
+  final DateTime? publishedAt;
+  final DateTime? crawledAt;
+
+  const NewsArticle({
+    required this.id,
+    required this.title,
+    required this.summary,
+    required this.source,
+    required this.url,
+    this.sourceType,
+    this.feedName,
+    this.language,
+    this.country,
+    this.imageUrl,
+    required this.category,
+    this.tags = const [],
+    this.isAiProcessed = false,
+    this.publishedAt,
+    this.crawledAt,
+  });
+
+  /// Best available timestamp to show/sort by — when the item was published,
+  /// falling back to when it was crawled.
+  DateTime? get displayTime => publishedAt ?? crawledAt;
+
+  static DateTime? _parseDate(dynamic v) {
+    if (v is! String || v.isEmpty) return null;
+    return DateTime.tryParse(v);
+  }
+
+  factory NewsArticle.fromJson(Map<String, dynamic> json) => NewsArticle(
+        id: json['id'] as String? ?? '',
+        title: json['title'] as String? ?? '',
+        summary: json['summary'] as String? ?? '',
+        source: json['source'] as String? ?? '',
+        url: json['url'] as String? ?? '',
+        sourceType: json['sourceType'] as String?,
+        feedName: json['feedName'] as String?,
+        language: json['language'] as String?,
+        country: json['country'] as String?,
+        imageUrl: json['imageUrl'] as String?,
+        category: json['category'] as String? ?? 'General',
+        tags: (json['tags'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            const [],
+        isAiProcessed: json['isAiProcessed'] as bool? ?? false,
+        publishedAt: _parseDate(json['publishedAt']),
+        crawledAt: _parseDate(json['crawledAt']),
+      );
+}
+
+/// A compact "time since publish" label (e.g. `5m ago`, `3h ago`, `12 Jul`).
+String newsTimeAgo(DateTime? dt) {
+  if (dt == null) return '';
+  final diff = DateTime.now().toUtc().difference(dt.toUtc());
+  if (diff.isNegative || diff.inMinutes < 1) return 'just now';
+  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+  if (diff.inHours < 24) return '${diff.inHours}h ago';
+  if (diff.inDays < 7) return '${diff.inDays}d ago';
+  return DateFormat('d MMM').format(dt.toLocal());
+}
+
+class NewsFeedPage {
+  final List<NewsArticle> items;
+
+  /// Opaque cursor for the next (older) page, or null when the feed is
+  /// exhausted. Pass it back as the `before` argument.
+  final String? nextCursor;
+
+  const NewsFeedPage({required this.items, this.nextCursor});
+
+  bool get hasMore => nextCursor != null;
+
+  factory NewsFeedPage.fromJson(Map<String, dynamic> json) => NewsFeedPage(
+        items: (json['items'] as List<dynamic>?)
+                ?.map((e) => NewsArticle.fromJson(e as Map<String, dynamic>))
+                .toList() ??
+            const [],
+        nextCursor: json['nextCursor'] as String?,
+      );
+}
+
+/// A single filterable value with how many articles carry it.
+class NewsFilterOption {
+  final String value;
+  final int count;
+
+  const NewsFilterOption({required this.value, required this.count});
+
+  factory NewsFilterOption.fromJson(Map<String, dynamic> json) =>
+      NewsFilterOption(
+        value: json['value'] as String? ?? '',
+        count: (json['count'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class NewsFilterOptions {
+  final List<NewsFilterOption> sourceTypes;
+  final List<NewsFilterOption> sources;
+  final List<NewsFilterOption> categories;
+
+  const NewsFilterOptions({
+    this.sourceTypes = const [],
+    this.sources = const [],
+    this.categories = const [],
+  });
+
+  static List<NewsFilterOption> _list(dynamic v) =>
+      (v as List<dynamic>?)
+          ?.map((e) => NewsFilterOption.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [];
+
+  factory NewsFilterOptions.fromJson(Map<String, dynamic> json) =>
+      NewsFilterOptions(
+        sourceTypes: _list(json['sourceTypes']),
+        sources: _list(json['sources']),
+        categories: _list(json['categories']),
+      );
+}
