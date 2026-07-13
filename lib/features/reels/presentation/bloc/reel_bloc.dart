@@ -10,9 +10,11 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   final NewsRepository _newsRepo;
 
   // How many articles to fetch per page, and how close to the end of the feed
-  // (in cards) the user must get before the next page is prefetched.
+  // (in cards) the user must get before the next page is prefetched. The
+  // threshold is generous so the next batch is almost always ready before the
+  // user reaches the last card — the feed should never bottom out.
   static const int _pageSize = 20;
-  static const int _prefetchThreshold = 4;
+  static const int _prefetchThreshold = 8;
   // A single "load more" may need several fetches before a *new* story surfaces
   // (a page can be all duplicates of stories already shown) — cap the retries.
   static const int _maxLoadMoreFetches = 4;
@@ -60,6 +62,9 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
         activeIndex: 0,
         loading: false,
       ));
+      // Eagerly pull a second page so there's a buffer of stories ready before
+      // the user reaches the end of the first one.
+      add(const ReelNewsLoadMore());
     } catch (_) {
       emit(state.copyWith(loading: false, loadFailed: true));
     }

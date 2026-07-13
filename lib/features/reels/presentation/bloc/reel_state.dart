@@ -51,11 +51,15 @@ class ReelState extends Equatable {
   bool isRevealed(String id) => revealed.contains(id);
   int? reactFor(String id) => sentimentReacts[id];
 
-  ReelCard get activeCard => cards[activeIndex];
+  /// The card at [activeIndex]. Clamped so a transient index/cards mismatch
+  /// during rapid feed growth can never throw a range error.
+  ReelCard get activeCard => cards[activeIndex.clamp(0, cards.length - 1)];
 
   int likeCount(String id) {
-    final card = cards.firstWhere((c) => c.id == id);
-    return card.likes + (isLiked(id) ? 1 : 0);
+    for (final c in cards) {
+      if (c.id == id) return c.likes + (isLiked(id) ? 1 : 0);
+    }
+    return isLiked(id) ? 1 : 0;
   }
 
   ReelState copyWith({

@@ -29,7 +29,13 @@ class NewsDetailPage extends StatelessWidget {
   Future<void> _openArticle(BuildContext context) async {
     final uri = Uri.tryParse(article.url);
     if (uri == null || article.url.isEmpty) return;
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    // Open inside the app (SFSafariViewController on iOS / Custom Tabs on
+    // Android) — the Twitter/Inshorts-style in-app reader, not the system
+    // browser. Fall back to the external browser if that isn't available.
+    var ok = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+    if (!ok) {
+      ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
     if (!ok && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not open the article')),
@@ -69,6 +75,9 @@ class NewsDetailPage extends StatelessWidget {
                             CachedNetworkImage(
                               imageUrl: a.imageUrl!,
                               fit: BoxFit.cover,
+                              memCacheWidth: (MediaQuery.sizeOf(context).width *
+                                      MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
                               placeholder: (_, _) =>
                                   Container(color: colors.surface2),
                               errorWidget: (_, _, _) =>
@@ -225,6 +234,7 @@ class _RelatedRow extends StatelessWidget {
                   ? CachedNetworkImage(
                       imageUrl: a.imageUrl!,
                       fit: BoxFit.cover,
+                      memCacheWidth: 200,
                       placeholder: (_, _) => Container(color: colors.surface2),
                       errorWidget: (_, _, _) => Container(
                         color: colors.surface2,
