@@ -77,3 +77,13 @@ class ReelPostAdded extends ReelEvent {
   @override
   List<Object?> get props => [card];
 }
+
+/// Load (or reload) the first page of news into the main feed.
+class ReelNewsRequested extends ReelEvent {
+  const ReelNewsRequested();
+}
+
+/// Append the next page of news as the user nears the end of the feed.
+class ReelNewsLoadMore extends ReelEvent {
+  const ReelNewsLoadMore();
+}

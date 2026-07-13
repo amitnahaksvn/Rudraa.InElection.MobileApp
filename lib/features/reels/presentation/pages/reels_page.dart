@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../domain/entities/news_card.dart';
 import '../../domain/entities/reel_card.dart';
 import '../bloc/reel_bloc.dart';
 import '../bloc/reel_event.dart';
@@ -10,6 +12,7 @@ import '../widgets/cards/poll_card.dart';
 import '../widgets/cards/blindspot_card.dart';
 import '../widgets/cards/split_card.dart';
 import '../widgets/cards/sentiment_card.dart';
+import '../widgets/cards/news_card.dart';
 import '../widgets/reel_action_rail.dart';
 import '../widgets/reel_bottom_nav.dart';
 import '../widgets/reel_progress_dots.dart';
@@ -88,6 +91,22 @@ class _ReelsPageState extends State<ReelsPage> {
       builder: (context, state) {
         final colors =
             state.isDark ? AppColorScheme.dark : AppColorScheme.light;
+
+        // Before the first page of news arrives (or if it failed), the feed has
+        // no cards — show a loading spinner or a retry prompt instead.
+        if (state.cards.isEmpty) {
+          return Scaffold(
+            backgroundColor: colors.bg,
+            body: SafeArea(
+              child: Center(
+                child: state.loading
+                    ? CircularProgressIndicator(
+                        strokeWidth: 2, color: colors.accent)
+                    : _FeedError(colors: colors),
+              ),
+            ),
+          );
+        }
 
         return Scaffold(
           backgroundColor: colors.bg,
@@ -205,6 +224,63 @@ class _ReelsPageState extends State<ReelsPage> {
           isDark: isDark,
           isActive: isActive,
         );
+      case CardType.news:
+        return NewsCardWidget(
+          card: card as NewsCard,
+          colors: colors,
+          isDark: isDark,
+          isActive: isActive,
+        );
     }
+  }
+}
+
+/// Shown in place of the feed when the initial news load fails.
+class _FeedError extends StatelessWidget {
+  final AppColorScheme colors;
+  const _FeedError({required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.cloud_off_outlined,
+              size: 36, color: colors.inkFaint.withValues(alpha: 0.7)),
+          const SizedBox(height: 14),
+          Text(
+            "Couldn't load the news feed",
+            textAlign: TextAlign.center,
+            style: AppTypography.bodyMed(colors.inkSoft, size: 15),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Check your connection and try again.',
+            textAlign: TextAlign.center,
+            style: AppTypography.body(colors.inkFaint, size: 13),
+          ),
+          const SizedBox(height: 18),
+          GestureDetector(
+            onTap: () =>
+                context.read<ReelBloc>().add(const ReelNewsRequested()),
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 22, vertical: 11),
+              decoration: BoxDecoration(
+                color: colors.accent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'Retry',
+                style: AppTypography.bodyMed(colors.onAccent, size: 14),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
