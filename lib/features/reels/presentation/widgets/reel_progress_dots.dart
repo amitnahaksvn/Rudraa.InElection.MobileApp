@@ -13,11 +13,23 @@ class ReelProgressDots extends StatelessWidget {
     required this.colors,
   });
 
+  // The feed is effectively endless, so cap the dots to a small window that
+  // slides with the active card — one dot per card would overflow the screen.
+  static const int _maxDots = 9;
+
   @override
   Widget build(BuildContext context) {
+    if (count <= 0) return const SizedBox.shrink();
+    final visible = count < _maxDots ? count : _maxDots;
+    // Keep the active dot centred where possible, clamped to the ends.
+    var start = activeIndex - visible ~/ 2;
+    if (start < 0) start = 0;
+    if (start + visible > count) start = count - visible;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
-      children: List.generate(count, (i) {
+      children: List.generate(visible, (k) {
+        final i = start + k;
         final active = i == activeIndex;
         return AnimatedContainer(
           duration: const Duration(milliseconds: 320),

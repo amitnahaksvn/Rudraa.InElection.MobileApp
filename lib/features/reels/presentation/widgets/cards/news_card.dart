@@ -111,6 +111,12 @@ class _NewsBackground extends StatelessWidget {
     // Bound the photo to a top hero band instead of stretching a landscape news
     // image across the whole tall screen (which over-zooms and crops badly).
     final heroHeight = MediaQuery.sizeOf(context).height * 0.62;
+    // Decode images no larger than the screen width — full-resolution network
+    // photos across a PageView of full-screen cards otherwise pile up in memory
+    // and can stall/crash the app as you scroll.
+    final decodeWidth =
+        (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context))
+            .round();
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -125,6 +131,7 @@ class _NewsBackground extends StatelessWidget {
                   imageUrl: imageUrl!,
                   fit: BoxFit.cover,
                   alignment: Alignment.topCenter,
+                  memCacheWidth: decodeWidth,
                   fadeInDuration: const Duration(milliseconds: 220),
                   placeholder: (_, _) => Container(
                       decoration: BoxDecoration(gradient: _placeholder())),

@@ -25,7 +25,11 @@ class ReelActionRail extends StatelessWidget {
       builder: (context, state) {
         final liked = state.isLiked(card.id);
         final saved = state.isSaved(card.id);
-        final likeCount = state.likeCount(card.id);
+        // Derive the count from the card we were handed rather than looking it
+        // up in `state.cards` — during rapid feed growth the outer build and
+        // this inner builder can momentarily hold different states, and a
+        // lookup for a card not in the other's list throws.
+        final likeCount = card.likes + (liked ? 1 : 0);
 
         return Column(
           mainAxisSize: MainAxisSize.min,
