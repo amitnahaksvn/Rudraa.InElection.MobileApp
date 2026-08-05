@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -143,7 +142,7 @@ class _CandidateBody extends StatelessWidget {
           const SizedBox(height: 22),
         ],
 
-        _AffidavitSection(candidate: c, accent: accent, colors: colors),
+        _AffidavitSection(candidate: c, colors: colors),
       ],
     );
   }
@@ -699,14 +698,12 @@ class _ContactSection extends StatelessWidget {
 
 class _AffidavitSection extends StatelessWidget {
   final CandidateDetail candidate;
-  final Color accent;
   final AppColorScheme colors;
-  const _AffidavitSection({required this.candidate, required this.accent, required this.colors});
+  const _AffidavitSection({required this.candidate, required this.colors});
 
   @override
   Widget build(BuildContext context) {
     final a = candidate.affidavit;
-    final sourceUrl = a?.sourceUrl ?? candidate.sourceUrl;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -739,56 +736,19 @@ class _AffidavitSection extends StatelessWidget {
               ],
               if (a?.filingDate != null)
                 KeyValueRow(label: 'Filed', value: _fmtDate(a!.filingDate!), colors: colors, dense: true),
-              if (sourceUrl != null && sourceUrl.trim().isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _LinkButton(label: 'View source document', url: sourceUrl, accent: accent, colors: colors),
-              ],
-              if (a?.originalPdfUrl != null && a!.originalPdfUrl!.trim().isNotEmpty) ...[
-                const SizedBox(height: 8),
-                _LinkButton(label: 'Original affidavit (PDF)', url: a.originalPdfUrl!, accent: accent, colors: colors),
-              ],
+              const SizedBox(height: 10),
+              Text(
+                'Figures are transcribed from the candidate\'s filed nomination '
+                'affidavit. Settings › Terms & data sources lists every register '
+                'this app draws on.',
+                style: AppTypography.caption(colors.inkFaint).copyWith(height: 1.45),
+              ),
             ],
           ),
         ),
       ],
     );
   }
-}
-
-class _LinkButton extends StatelessWidget {
-  final String label;
-  final String url;
-  final Color accent;
-  final AppColorScheme colors;
-  const _LinkButton({required this.label, required this.url, required this.accent, required this.colors});
-
-  Future<void> _open(BuildContext context) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not open $url')));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTap: () => _open(context),
-        behavior: HitTestBehavior.opaque,
-        child: Row(
-          children: [
-            Icon(Icons.open_in_new, size: 15, color: accent),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(label,
-                  style: AppTypography.bodyMed(accent, size: 13),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis),
-            ),
-          ],
-        ),
-      );
 }
 
 // ─── helpers ──────────────────────────────────────────────────────────────────

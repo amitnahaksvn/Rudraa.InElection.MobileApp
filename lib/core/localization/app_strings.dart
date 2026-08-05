@@ -44,6 +44,8 @@ const Map<String, String> _en = {
   'settings.account': 'Account',
   'settings.logout': 'Log out',
   'settings.general': 'General',
+  'settings.about': 'About',
+  'settings.terms': 'Terms & data sources',
 
   // Profile
   'profile.title': 'Profile',
@@ -172,6 +174,8 @@ const Map<String, String> _hi = {
   'settings.account': 'खाता',
   'settings.logout': 'लॉग आउट',
   'settings.general': 'सामान्य',
+  'settings.about': 'ऐप के बारे में',
+  'settings.terms': 'शर्तें और डेटा स्रोत',
 
   // Profile
   'profile.title': 'प्रोफ़ाइल',
