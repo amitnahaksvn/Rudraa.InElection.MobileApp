@@ -10,6 +10,7 @@ import '../../../../core/widgets/detail_widgets.dart';
 import '../../data/repositories/candidate_repository.dart';
 import '../../domain/entities/candidate_summary.dart';
 import 'candidate_detail_page.dart';
+import 'person_profile_page.dart';
 
 /// Browse / search the full candidature dataset — every contestant with their
 /// affidavit-derived record (assets, criminal cases, education). Tapping a row
@@ -200,7 +201,25 @@ class CandidateListTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Avatar(photoUrl: c.photoImageUrl, name: c.personName, accent: accent, size: 46),
+          // Tapping the photo opens the person's full profile (designation,
+          // bio, activity, timeline); tapping the row opens this one contest.
+          // Without this the enriched profiles are only reachable for the few
+          // candidates who also hold a party-leadership role.
+          GestureDetector(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => PersonProfilePage(
+                personId: c.personId,
+                previewName: c.personName,
+                previewPhotoUrl: c.photoImageUrl,
+                accent: accent,
+              ),
+            )),
+            child: Avatar(
+                photoUrl: c.photoImageUrl,
+                name: c.personName,
+                accent: accent,
+                size: 46),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

@@ -14,6 +14,7 @@ import '../../../reels/presentation/bloc/reel_bloc.dart';
 import '../../../reels/presentation/bloc/reel_event.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../widgets/language_picker_sheet.dart';
+import 'terms_page.dart';
 
 /// The "You" hub: profile summary, the new modules (manifesto, schemes, map),
 /// and app settings (in-app language switch, dark mode) plus logout.
@@ -63,6 +64,16 @@ class YouPage extends StatelessWidget {
                 colors: colors,
                 onChanged: (_) =>
                     context.read<ReelBloc>().add(const ReelThemeToggled()),
+              ),
+
+              const SizedBox(height: 14),
+              _SectionLabel(l.t('settings.about'), colors),
+              _Tile(
+                icon: Icons.gavel_outlined,
+                title: l.t('settings.terms'),
+                colors: colors,
+                onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const TermsPage())),
               ),
 
               const SizedBox(height: 24),

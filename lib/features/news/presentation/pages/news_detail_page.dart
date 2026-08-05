@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -12,8 +11,11 @@ import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../domain/entities/news_article.dart';
 
 /// Full read view for a single news article: cover photo, headline, the AI
-/// summary, source metadata, and a button out to the original article. Follows
-/// the main feed's light/dark theme.
+/// summary and source metadata. Follows the main feed's light/dark theme.
+///
+/// The article's publisher is credited by name only — the app never links out
+/// to the original page. The full list of outlets we aggregate is on the
+/// Terms & data sources screen in Settings.
 class NewsDetailPage extends StatelessWidget {
   final NewsArticle article;
 
@@ -25,23 +27,6 @@ class NewsDetailPage extends StatelessWidget {
     required this.article,
     this.related = const [],
   });
-
-  Future<void> _openArticle(BuildContext context) async {
-    final uri = Uri.tryParse(article.url);
-    if (uri == null || article.url.isEmpty) return;
-    // Open inside the app (SFSafariViewController on iOS / Custom Tabs on
-    // Android) — the Twitter/Inshorts-style in-app reader, not the system
-    // browser. Fall back to the external browser if that isn't available.
-    var ok = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
-    if (!ok) {
-      ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the article')),
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -163,15 +148,7 @@ class NewsDetailPage extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 24),
-                      _ReadButton(
-                        colors: colors,
-                        onTap: () => _openArticle(context),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Opens the original article at ${_host(a.url)}',
-                        style: AppTypography.caption(colors.inkFaint),
-                      ),
+                      _SourceNote(source: a.source, colors: colors),
                       if (related.isNotEmpty) ...[
                         const SizedBox(height: 30),
                         Text(
@@ -196,10 +173,6 @@ class NewsDetailPage extends StatelessWidget {
     );
   }
 
-  String _host(String url) {
-    final uri = Uri.tryParse(url);
-    return uri?.host.replaceFirst('www.', '') ?? 'the source';
-  }
 }
 
 /// A compact related-article row: thumbnail, headline, source · time. Tapping
@@ -278,40 +251,36 @@ class _RelatedRow extends StatelessWidget {
   }
 }
 
-class _ReadButton extends StatelessWidget {
+/// Credits the publisher without offering a way out of the app. The full
+/// register of outlets and datasets lives on the Terms & Data Sources screen.
+class _SourceNote extends StatelessWidget {
+  final String source;
   final AppColorScheme colors;
-  final VoidCallback onTap;
 
-  const _ReadButton({required this.colors, required this.onTap});
+  const _SourceNote({required this.source, required this.colors});
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        width: double.infinity,
-        height: 52,
-        decoration: BoxDecoration(
-          color: colors.accent,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        alignment: Alignment.center,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Read full article',
-              style: GoogleFonts.publicSans(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: colors.onAccent,
-              ),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.surface2,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline, size: 16, color: colors.inkFaint),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Summarised from reporting by $source. Settings › Terms & data '
+              'sources lists every outlet this feed aggregates.',
+              style: AppTypography.caption(colors.inkFaint).copyWith(height: 1.45),
             ),
-            const SizedBox(width: 8),
-            Icon(Icons.open_in_new, size: 18, color: colors.onAccent),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
