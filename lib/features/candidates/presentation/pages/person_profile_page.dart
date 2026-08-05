@@ -100,10 +100,20 @@ class _ProfileBody extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(p.fullName, style: AppTypography.headline(colors.ink, size: 22)),
+                  // Designation is the whole point of the card: "MP · Varanasi, Uttar Pradesh".
+                  if (p.currentOffice != null) ...[
+                    const SizedBox(height: 5),
+                    Text(p.currentOffice!.designationLine,
+                        style: AppTypography.body(colors.ink, size: 13.5)),
+                  ],
                   if (metaParts.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(metaParts.join(' · '),
                         style: AppTypography.body(colors.inkSoft, size: 13)),
+                  ],
+                  if (p.currentOffice != null) ...[
+                    const SizedBox(height: 8),
+                    _OfficeChips(office: p.currentOffice!, colors: colors),
                   ],
                 ],
               ),
@@ -127,11 +137,135 @@ class _ProfileBody extends StatelessWidget {
         ),
         const SizedBox(height: 22),
 
-        if (p.bio != null && p.bio!.trim().isNotEmpty) ...[
+        if (p.displayBio != null && p.displayBio!.trim().isNotEmpty) ...[
           SectionHeader('About', colors),
           InfoCard(
             colors: colors,
-            child: Text(p.bio!, style: AppTypography.body(colors.inkSoft, size: 13.5)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(p.displayBio!,
+                    style: AppTypography.body(colors.inkSoft, size: 13.5)),
+                // The long-form bio is worth keeping when it adds detail beyond
+                // the composed one-liner.
+                if (p.bioShort != null &&
+                    p.bio != null &&
+                    p.bio!.trim().isNotEmpty &&
+                    p.bio!.trim() != p.bioShort!.trim()) ...[
+                  const SizedBox(height: 10),
+                  Text(p.bio!,
+                      style: AppTypography.body(colors.inkSoft, size: 13)),
+                ],
+                if (p.educationSummary != null || p.professionSummary != null) ...[
+                  const SizedBox(height: 12),
+                  if (p.educationSummary != null)
+                    KeyValueRow(
+                        label: 'Education',
+                        value: p.educationSummary!,
+                        colors: colors),
+                  if (p.professionSummary != null)
+                    KeyValueRow(
+                        label: 'Occupation',
+                        value: _titleCase(p.professionSummary!),
+                        colors: colors),
+                  if (p.birthPlace != null)
+                    KeyValueRow(
+                        label: 'Birthplace', value: p.birthPlace!, colors: colors),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+        ],
+
+        // ── Parliamentary activity ─────────────────────────────────────────
+        // Absent for ministers by design: the API withholds those rows because a
+        // zero question count beside a national average would imply inactivity.
+        if (p.activities.isNotEmpty) ...[
+          SectionHeader('Parliamentary activity', colors),
+          _ActivityCard(activities: p.activities, accent: accent, colors: colors),
+          const SizedBox(height: 22),
+        ],
+
+        // ── Year-wise timeline with nested child events ────────────────────
+        if (p.timeline.isNotEmpty) ...[
+          SectionHeader('Timeline', colors),
+          _TimelineCard(profile: p, accent: accent, colors: colors),
+          const SizedBox(height: 22),
+        ],
+
+        if (p.achievements.isNotEmpty) ...[
+          SectionHeader('Key achievements', colors),
+          InfoCard(
+            colors: colors,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < p.achievements.length; i++) ...[
+                  _AchievementRow(item: p.achievements[i], colors: colors),
+                  if (i < p.achievements.length - 1)
+                    Divider(height: 16, color: colors.border),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+        ],
+
+        if (p.contacts.isNotEmpty || p.socialHandles.isNotEmpty) ...[
+          SectionHeader('Contact', colors),
+          InfoCard(
+            colors: colors,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final c in p.contacts)
+                  KeyValueRow(
+                    label: c.label ?? c.kind,
+                    value: c.value,
+                    colors: colors,
+                  ),
+                if (p.socialHandles.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final s in p.socialHandles)
+                        Pill('${s.platform} @${s.handle}', colors.info,
+                            icon: s.isPlatformVerified ? Icons.verified : null),
+                    ],
+                  ),
+                ],
+                if (p.contacts.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text('Official office contacts only, as published in the members directory.',
+                      style: AppTypography.body(colors.inkFaint, size: 11.5)),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+        ],
+
+        if (p.newsMentions.isNotEmpty) ...[
+          SectionHeader('In the news', colors),
+          InfoCard(
+            colors: colors,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < p.newsMentions.length; i++) ...[
+                  Text(p.newsMentions[i].headline,
+                      style: AppTypography.body(colors.ink, size: 13)),
+                  if (p.newsMentions[i].publisher != null)
+                    Text(p.newsMentions[i].publisher!,
+                        style: AppTypography.body(colors.inkFaint, size: 11.5)),
+                  if (i < p.newsMentions.length - 1)
+                    Divider(height: 16, color: colors.border),
+                ],
+              ],
+            ),
           ),
           const SizedBox(height: 22),
         ],
@@ -293,4 +427,239 @@ Color _resultColor(String result, AppColorScheme colors) {
     default:
       return colors.inkSoft;
   }
+}
+
+/// Normalises shouty source values ("SOCIAL WORKER") without mangling the
+/// separators the affidavit data uses ("Agriculturist / Engineer").
+String _titleCase(String s) {
+  return s
+      .split(RegExp(r'(?<=[/,])|\s+'))
+      .map((w) {
+        final t = w.trim();
+        if (t.isEmpty) return '';
+        if (t == '/' || t == ',') return t;
+        // Source values are often fully upper-case ("POLITICAL AND SOCIAL
+        // WORKER"), so join words must be lowered before the acronym rule sees
+        // them — otherwise "AND" survives as a fake acronym.
+        const joiners = {
+          'and', 'or', 'of', 'the', 'for', 'in', 'at', 'to', 'a', 'an', 'cum',
+        };
+        if (joiners.contains(t.toLowerCase())) return t.toLowerCase();
+        // leave genuine acronyms alone
+        if (t.length <= 3 && t == t.toUpperCase() && !RegExp(r'[a-z]').hasMatch(t)) {
+          return t;
+        }
+        return t[0].toUpperCase() + t.substring(1).toLowerCase();
+      })
+      .where((w) => w.isNotEmpty)
+      .join(' ')
+      .replaceAll(' / ', ' / ')
+      .replaceAll(' ,', ',');
+}
+
+/// Term, party and how well-sourced the office row is. Showing provenance is the
+/// point of the product: a row backed by one source should not look like a row
+/// corroborated by two.
+class _OfficeChips extends StatelessWidget {
+  final OfficeTerm office;
+  final AppColorScheme colors;
+  const _OfficeChips({required this.office, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final party = office.partyCode ?? office.partyName;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        if (party != null)
+          Pill(party, partyBrandColor(office.partyColors, fallback: colors.accent)),
+        if (office.termLabel != null) Pill(office.termLabel!, colors.inkSoft),
+        if (office.isVerified)
+          Pill(
+            office.sourceCount >= 2 ? '${office.sourceCount} sources' : 'Verified',
+            colors.verified,
+            icon: Icons.verified_outlined,
+          )
+        else
+          Pill('Unverified', colors.disputed, icon: Icons.help_outline),
+      ],
+    );
+  }
+}
+
+/// Headline metrics first, then the per-session attendance breakdown.
+class _ActivityCard extends StatelessWidget {
+  final List<PersonActivity> activities;
+  final Color accent;
+  final AppColorScheme colors;
+  const _ActivityCard(
+      {required this.activities, required this.accent, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final headline = activities.where((a) => !a.isSessionBreakdown).toList();
+    final sessions = activities.where((a) => a.isSessionBreakdown).toList();
+    final source = activities
+        .map((a) => a.sourceName)
+        .firstWhere((s) => s != null && s.isNotEmpty, orElse: () => null);
+
+    return InfoCard(
+      colors: colors,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final a in headline)
+            KeyValueRow(
+              label: a.title,
+              value: a.valueLabel,
+              colors: colors,
+              valueColor: accent,
+            ),
+          if (sessions.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('Attendance by session',
+                style: AppTypography.bodyMed(colors.inkSoft, size: 12.5)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final s in sessions)
+                  Pill(
+                    '${s.title.split('—').last.trim()} · ${s.valueLabel}',
+                    colors.info,
+                  ),
+              ],
+            ),
+          ],
+          if (source != null) ...[
+            const SizedBox(height: 12),
+            Text('Source: $source',
+                style: AppTypography.body(colors.inkFaint, size: 11.5)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Year-grouped timeline. Child events are indented under their parent, which is
+/// the nesting the profile spec asked for.
+class _TimelineCard extends StatelessWidget {
+  final PersonProfile profile;
+  final Color accent;
+  final AppColorScheme colors;
+  const _TimelineCard(
+      {required this.profile, required this.accent, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = profile.timelineByYear;
+    return InfoCard(
+      colors: colors,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var g = 0; g < groups.length; g++) ...[
+            Row(
+              children: [
+                Text('${groups[g].year}',
+                    style: AppTypography.headline(accent, size: 15)),
+                const SizedBox(width: 10),
+                Expanded(child: Divider(color: colors.border, height: 1)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            for (final node in groups[g].nodes) ...[
+              _TimelineNodeRow(node: node, colors: colors, indent: 0),
+              for (final child in node.children)
+                _TimelineNodeRow(node: child, colors: colors, indent: 1),
+            ],
+            if (g < groups.length - 1) const SizedBox(height: 16),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TimelineNodeRow extends StatelessWidget {
+  final PersonTimelineNode node;
+  final AppColorScheme colors;
+  final int indent;
+  const _TimelineNodeRow(
+      {required this.node, required this.colors, this.indent = 0});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(left: indent * 16.0, bottom: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 5, right: 8),
+              child: Icon(
+                indent == 0 ? Icons.circle : Icons.subdirectory_arrow_right,
+                size: indent == 0 ? 8 : 13,
+                color: indent == 0 ? colors.accent : colors.inkFaint,
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(node.title,
+                      style: AppTypography.bodyMed(colors.ink, size: 13)),
+                  if (node.description != null &&
+                      node.description!.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(node.description!,
+                          style: AppTypography.body(colors.inkSoft, size: 12)),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _AchievementRow extends StatelessWidget {
+  final PersonAchievement item;
+  final AppColorScheme colors;
+  const _AchievementRow({required this.item, required this.colors});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(item.title,
+                    style: AppTypography.bodyMed(colors.ink, size: 13)),
+              ),
+              if (item.year != null) ...[
+                const SizedBox(width: 8),
+                Pill('${item.year}', colors.inkSoft),
+              ],
+            ],
+          ),
+          if (item.description != null && item.description!.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(item.description!,
+                  style: AppTypography.body(colors.inkSoft, size: 12)),
+            ),
+          if (item.amountInr != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(inrFull(item.amountInr!),
+                  style: AppTypography.body(colors.inkFaint, size: 11.5)),
+            ),
+        ],
+      );
 }
