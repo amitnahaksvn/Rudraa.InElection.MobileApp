@@ -18,6 +18,15 @@ class ReelState extends Equatable {
   /// True when the initial feed load failed and there's nothing to show.
   final bool loadFailed;
 
+  /// Bumped each time the Home tab is re-tapped. The feed page watches this and
+  /// jumps back to the top — a counter rather than a bool because the same
+  /// request can arrive repeatedly and each one must be observable.
+  final int homeResetToken;
+
+  /// Set when a like/save couldn't be persisted, so the feed can say so. The
+  /// icon has already been reverted by the time this appears.
+  final String? interactionError;
+
   const ReelState({
     required this.cards,
     required this.activeIndex,
@@ -30,6 +39,8 @@ class ReelState extends Equatable {
     required this.activeNavTab,
     this.loading = false,
     this.loadFailed = false,
+    this.homeResetToken = 0,
+    this.interactionError,
   });
 
   factory ReelState.initial(List<ReelCard> cards) => ReelState(
@@ -74,6 +85,9 @@ class ReelState extends Equatable {
     int? activeNavTab,
     bool? loading,
     bool? loadFailed,
+    int? homeResetToken,
+    String? interactionError,
+    bool clearInteractionError = false,
   }) {
     return ReelState(
       cards: cards ?? this.cards,
@@ -87,6 +101,11 @@ class ReelState extends Equatable {
       activeNavTab: activeNavTab ?? this.activeNavTab,
       loading: loading ?? this.loading,
       loadFailed: loadFailed ?? this.loadFailed,
+      homeResetToken: homeResetToken ?? this.homeResetToken,
+      // A nullable field can't be cleared by passing null through copyWith —
+      // null means "unchanged" — so clearing needs its own flag.
+      interactionError:
+          clearInteractionError ? null : (interactionError ?? this.interactionError),
     );
   }
 
@@ -103,5 +122,7 @@ class ReelState extends Equatable {
         activeNavTab,
         loading,
         loadFailed,
+        homeResetToken,
+        interactionError,
       ];
 }

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../news/domain/entities/news_article.dart';
 import '../../domain/entities/reel_card.dart';
 
 abstract class ReelEvent extends Equatable {
@@ -20,20 +21,25 @@ class ReelThemeToggled extends ReelEvent {
   const ReelThemeToggled();
 }
 
+/// Toggle the like on an article. Carries the whole [NewsArticle] because the
+/// API stores a snapshot of it rather than a reference — see
+/// [NewsInteractionRepository].
 class ReelLikeToggled extends ReelEvent {
-  final String cardId;
-  const ReelLikeToggled(this.cardId);
+  final NewsArticle article;
+  const ReelLikeToggled(this.article);
 
   @override
-  List<Object?> get props => [cardId];
+  List<Object?> get props => [article.id];
 }
 
+/// Toggle the bookmark on an article. Carries the whole article for the same
+/// reason as [ReelLikeToggled].
 class ReelSaveToggled extends ReelEvent {
-  final String cardId;
-  const ReelSaveToggled(this.cardId);
+  final NewsArticle article;
+  const ReelSaveToggled(this.article);
 
   @override
-  List<Object?> get props => [cardId];
+  List<Object?> get props => [article.id];
 }
 
 class ReelPollVoted extends ReelEvent {
@@ -86,4 +92,21 @@ class ReelNewsRequested extends ReelEvent {
 /// Append the next page of news as the user nears the end of the feed.
 class ReelNewsLoadMore extends ReelEvent {
   const ReelNewsLoadMore();
+}
+
+/// Load which articles the signed-in user has already liked and saved, so the
+/// feed draws the right icons on first paint.
+class ReelInteractionsRequested extends ReelEvent {
+  const ReelInteractionsRequested();
+}
+
+/// The Home tab was tapped. Reloads the feed from the top rather than restoring
+/// the previous scroll position, so Home always means "latest news".
+class ReelHomeReselected extends ReelEvent {
+  const ReelHomeReselected();
+}
+
+/// Clear the transient "couldn't save that" banner after it has been shown.
+class ReelInteractionErrorCleared extends ReelEvent {
+  const ReelInteractionErrorCleared();
 }

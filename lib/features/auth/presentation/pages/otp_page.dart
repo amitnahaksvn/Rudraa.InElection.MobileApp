@@ -5,7 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/branding/app_logo.dart';
 import '../../../../core/theme/login_style.dart';
-import '../../../reels/presentation/pages/reels_page.dart';
+import '../../../news/presentation/pages/news_feed_page.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
@@ -69,7 +69,7 @@ class _OtpPageState extends State<OtpPage> {
           // relying on the pre-auth gate's listener firing while this route
           // is on top of it.
           Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const ReelsPage()),
+            MaterialPageRoute(builder: (_) => const NewsFeedPage()),
             (_) => false,
           );
           return;

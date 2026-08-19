@@ -44,6 +44,9 @@ const Map<String, String> _en = {
   'settings.account': 'Account',
   'settings.logout': 'Log out',
   'settings.general': 'General',
+  'you.activity': 'Your activity',
+  'you.savedArticles': 'Saved articles',
+  'you.likedArticles': 'Liked articles',
   'settings.about': 'About',
   'settings.terms': 'Terms & data sources',
 
@@ -174,6 +177,9 @@ const Map<String, String> _hi = {
   'settings.account': 'खाता',
   'settings.logout': 'लॉग आउट',
   'settings.general': 'सामान्य',
+  'you.activity': 'आपकी गतिविधि',
+  'you.savedArticles': 'सहेजे गए लेख',
+  'you.likedArticles': 'पसंद किए गए लेख',
   'settings.about': 'ऐप के बारे में',
   'settings.terms': 'शर्तें और डेटा स्रोत',
 

@@ -85,6 +85,19 @@ String newsTimeAgo(DateTime? dt) {
   return DateFormat('d MMM').format(dt.toLocal());
 }
 
+/// Clips [text] to at most [maxWords] words, appending an ellipsis if anything
+/// was dropped.
+///
+/// The feed shows the summary in full up to a word budget rather than clipping
+/// it to a fixed number of lines: line-clipping cuts mid-sentence at a point
+/// that depends on the device width, so the same story reads differently on
+/// different phones. A word budget is stable and lands on a word boundary.
+String clipToWords(String text, int maxWords) {
+  final words = text.trim().split(RegExp(r'\s+'));
+  if (words.length <= maxWords) return text.trim();
+  return '${words.take(maxWords).join(' ')}…';
+}
+
 class NewsFeedPage {
   final List<NewsArticle> items;
 
