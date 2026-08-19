@@ -10,16 +10,13 @@ import '../../../reels/presentation/bloc/reel_event.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../../reels/presentation/widgets/reel_bottom_nav.dart';
 import '../../../reels/presentation/widgets/reel_top_bar.dart';
-import '../widgets/news_article_view.dart';
+import '../widgets/article_tweet.dart';
 
-/// The app's home screen: one article per screen, swipe vertically for the next.
+/// The app's home screen: a continuously scrolling timeline of articles.
 ///
-/// Paging uses [PageView]'s own physics. The previous version of this feed
-/// disabled them and hand-rolled drag handling on an overlay above the pager,
-/// which was needed back when the whole card was one big tap target. Article
-/// content now has discrete tap targets (photo, headline, Like, Save) that the
-/// gesture arena resolves against a drag on its own, so the built-in physics —
-/// with its standard fling behaviour and platform feel — is the better choice.
+/// Posts are separated by a hairline rather than sitting in gapped cards, and
+/// scroll freely — several are visible at once and the list pages in more as the
+/// end approaches.
 class NewsFeedPage extends StatefulWidget {
   const NewsFeedPage({super.key});
 
@@ -28,21 +25,49 @@ class NewsFeedPage extends StatefulWidget {
 }
 
 class _NewsFeedPageState extends State<NewsFeedPage> {
-  final PageController _pager = PageController();
+  final ScrollController _scroll = ScrollController();
+
+  /// Distance from the bottom (px) at which the next page is requested — roughly
+  /// two posts' worth, so the next batch is usually in place before the user
+  /// reaches it.
+  static const double _prefetchExtent = 1400;
 
   /// The [ReelState.homeResetToken] we last acted on, so a rebuild doesn't
-  /// re-trigger the same jump back to the first article.
+  /// re-trigger the same jump back to the top.
   int _lastHomeResetToken = 0;
 
   @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+  }
+
+  @override
   void dispose() {
-    _pager.dispose();
+    _scroll.removeListener(_onScroll);
+    _scroll.dispose();
     super.dispose();
   }
 
-  void _jumpToFirst() {
-    if (!_pager.hasClients) return;
-    _pager.jumpToPage(0);
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final remaining = _scroll.position.maxScrollExtent - _scroll.position.pixels;
+    if (remaining < _prefetchExtent) {
+      context.read<ReelBloc>().add(const ReelNewsLoadMore());
+    }
+  }
+
+  /// Pull-to-refresh. Resolves when the reload finishes so the spinner tracks the
+  /// real request rather than a fixed timer.
+  Future<void> _refresh() async {
+    final bloc = context.read<ReelBloc>();
+    bloc.add(const ReelNewsRequested());
+    await bloc.stream.firstWhere((s) => !s.loading);
+  }
+
+  void _jumpToTop() {
+    if (!_scroll.hasClients) return;
+    _scroll.jumpTo(0);
   }
 
   @override
@@ -50,10 +75,10 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
     return BlocConsumer<ReelBloc, ReelState>(
       listener: (context, state) {
         // Home was re-tapped: the bloc has already kicked off a reload, so all
-        // that's left is to put the pager back on the first article.
+        // that's left here is to put the list back at the top.
         if (state.homeResetToken != _lastHomeResetToken) {
           _lastHomeResetToken = state.homeResetToken;
-          _jumpToFirst();
+          _jumpToTop();
         }
 
         final error = state.interactionError;
@@ -82,16 +107,28 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
               Expanded(
                 child: state.cards.isEmpty
                     ? _EmptyFeed(colors: colors, loading: state.loading)
-                    : PageView.builder(
-                        controller: _pager,
-                        scrollDirection: Axis.vertical,
-                        itemCount: state.cards.length,
-                        // Reported to the bloc, which advances activeIndex and
-                        // prefetches the next page as the end approaches.
-                        onPageChanged: (i) =>
-                            context.read<ReelBloc>().add(ReelPageChanged(i)),
-                        itemBuilder: (context, i) =>
-                            _articleFor(context, state, state.cards[i], colors),
+                    : RefreshIndicator(
+                        onRefresh: _refresh,
+                        color: colors.accent,
+                        backgroundColor: colors.surface,
+                        child: ListView.separated(
+                          controller: _scroll,
+                          // Always scrollable so pull-to-refresh works even on a
+                          // short feed.
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.only(top: 2, bottom: 24),
+                          // One extra slot for the trailing loading indicator.
+                          itemCount: state.cards.length + 1,
+                          separatorBuilder: (_, _) => Divider(
+                              height: 1, thickness: 1, color: colors.border),
+                          itemBuilder: (context, i) {
+                            if (i == state.cards.length) {
+                              return _FeedFooter(colors: colors);
+                            }
+                            return _articleFor(
+                                context, state, state.cards[i], colors);
+                          },
+                        ),
                       ),
               ),
             ],
@@ -110,7 +147,7 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
   ) {
     if (card is NewsCard) {
       final article = card.article;
-      return NewsArticleView(
+      return ArticleTweet(
         article: article,
         colors: colors,
         isLiked: state.isLiked(article.id),
@@ -121,23 +158,23 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
     }
     // Something the user composed. Not a crawled article, so no photo, source or
     // link — just their text.
-    return _UserPostPage(card: card, colors: colors);
+    return _UserPost(card: card, colors: colors);
   }
 }
 
-/// A full-screen page for a post the user wrote via the compose button.
-class _UserPostPage extends StatelessWidget {
+/// A post the user wrote via the compose button.
+class _UserPost extends StatelessWidget {
   final ReelCard card;
   final AppColorScheme colors;
 
-  const _UserPostPage({required this.card, required this.colors});
+  const _UserPost({required this.card, required this.colors});
 
   @override
   Widget build(BuildContext context) {
     final text = card is HookCard ? (card as HookCard).hook : '';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -157,15 +194,33 @@ class _UserPostPage extends StatelessWidget {
                   style: AppTypography.mono(colors.inkFaint, size: 10.5)),
             ],
           ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: Text(
-              text,
-              style:
-                  AppTypography.body(colors.ink, size: 17).copyWith(height: 1.5),
-            ),
+          const SizedBox(height: 12),
+          Text(
+            text,
+            style: AppTypography.body(colors.ink, size: 16).copyWith(height: 1.5),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Trailing row: a spinner while the next page of posts is on its way.
+class _FeedFooter extends StatelessWidget {
+  final AppColorScheme colors;
+
+  const _FeedFooter({required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 26),
+      child: Center(
+        child: SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2, color: colors.accent),
+        ),
       ),
     );
   }

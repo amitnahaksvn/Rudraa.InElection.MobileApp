@@ -30,6 +30,18 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   bool _hasMore = true;
   bool _loadingMore = false;
 
+  /// True while a full reload is in flight, so repeated Home taps don't stack up
+  /// reloads on top of each other.
+  bool _refreshing = false;
+
+  /// Incremented by every reload. Bloc's default event transformer runs handlers
+  /// concurrently, so without this a reload and an in-flight "load more" — or two
+  /// reloads — race on [_clusterer] and [_cursor]: a page fetched against a
+  /// superseded cursor gets appended to the rebuilt feed, which surfaces as
+  /// repeated stories. Async work captures the generation it started in and drops
+  /// its result if that's no longer current.
+  int _generation = 0;
+
   List<ReelCard> _cardsFromStories() => _clusterer.stories
       .map((s) => NewsCard(s.primary, related: s.related))
       .toList(growable: false);
@@ -82,15 +94,27 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
 
   Future<void> _onNewsRequested(
       ReelNewsRequested event, Emitter<ReelState> emit) async {
+    // Already reloading — the user's intent is being served, and starting a
+    // second reload would only churn the feed. The Home tap still jumps back to
+    // the first article, because that happens on the token, not here.
+    if (_refreshing) return;
+    _refreshing = true;
+    final generation = ++_generation;
+
     emit(state.copyWith(loading: true, loadFailed: false));
     try {
-      _clusterer = NewsClusterer();
-      _cursor = null;
-      _hasMore = true;
       final page = await _newsRepo.getFeed(limit: _pageSize);
+      if (generation != _generation) return;
+
+      // The clusterer is replaced only once the new first page is actually in
+      // hand. Swapping it before the await would let a "load more" still in
+      // flight write its (older) page into the freshly rebuilt feed.
+      final clusterer = NewsClusterer();
+      clusterer.addAll(page.items);
+      _clusterer = clusterer;
       _cursor = page.nextCursor;
       _hasMore = page.hasMore;
-      _clusterer.addAll(page.items);
+
       emit(state.copyWith(
         cards: _cardsFromStories(),
         activeIndex: 0,
@@ -100,14 +124,19 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       // the user reaches the end of the first one.
       add(const ReelNewsLoadMore());
     } catch (_) {
-      emit(state.copyWith(loading: false, loadFailed: true));
+      if (generation == _generation) {
+        emit(state.copyWith(loading: false, loadFailed: true));
+      }
+    } finally {
+      if (generation == _generation) _refreshing = false;
     }
   }
 
   Future<void> _onNewsLoadMore(
       ReelNewsLoadMore event, Emitter<ReelState> emit) async {
-    if (_loadingMore || !_hasMore || _cursor == null) return;
+    if (_loadingMore || _refreshing || !_hasMore || _cursor == null) return;
     _loadingMore = true;
+    final generation = _generation;
     try {
       // Keep fetching until at least one new story surfaces (a page can be all
       // duplicates of stories already in the feed) or we hit the retry cap.
@@ -116,6 +145,9 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       while (_hasMore && _cursor != null && fetches < _maxLoadMoreFetches) {
         fetches++;
         final page = await _newsRepo.getFeed(before: _cursor, limit: _pageSize);
+        // A reload landed while this was in flight; this page belongs to a feed
+        // that no longer exists. Appending it would duplicate stories.
+        if (generation != _generation) return;
         _cursor = page.nextCursor;
         _hasMore = page.hasMore;
         _clusterer.addAll(page.items);

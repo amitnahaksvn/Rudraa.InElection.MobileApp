@@ -9,7 +9,7 @@ import '../../../reels/presentation/bloc/reel_event.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../data/repositories/news_interaction_repository.dart';
 import '../../domain/entities/news_article.dart';
-import '../widgets/news_feed_card.dart';
+import '../widgets/article_tweet.dart';
 
 /// Which of the user's two lists to show.
 enum ArticleListKind { saved, liked }
@@ -119,12 +119,15 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                 backgroundColor: colors.surface,
                 child: ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+                  padding: const EdgeInsets.only(top: 4, bottom: 24),
                   itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 16),
+                  // A hairline between posts rather than gaps between cards —
+                  // matches how the feed itself now presents an article.
+                  separatorBuilder: (_, _) =>
+                      Divider(height: 1, thickness: 1, color: colors.border),
                   itemBuilder: (context, i) {
                     final a = items[i];
-                    return NewsFeedCard(
+                    return ArticleTweet(
                       article: a,
                       colors: colors,
                       isLiked: state.isLiked(a.id),
