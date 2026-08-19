@@ -98,6 +98,19 @@ String clipToWords(String text, int maxWords) {
   return '${words.take(maxWords).join(' ')}…';
 }
 
+/// The summary to show for [article], clipped to [maxWords] — or an empty string
+/// when there is nothing worth showing.
+///
+/// Some crawled items arrive with the summary set to a copy of the headline. The
+/// feed renders headline and summary one above the other, so passing that through
+/// prints the same sentence twice; better to show nothing.
+String articleDisplaySummary(NewsArticle article, {int maxWords = 100}) {
+  final summary = article.summary.trim();
+  if (summary.isEmpty) return '';
+  if (summary.toLowerCase() == article.title.trim().toLowerCase()) return '';
+  return clipToWords(summary, maxWords);
+}
+
 class NewsFeedPage {
   final List<NewsArticle> items;
 
