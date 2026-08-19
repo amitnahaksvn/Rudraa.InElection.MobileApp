@@ -5,6 +5,11 @@ import '../../../../core/theme/app_typography.dart';
 import '../bloc/reel_bloc.dart';
 import '../bloc/reel_event.dart';
 
+/// The feed header: brand mark and the light/dark toggle.
+///
+/// The "Following / For You" tabs and the search icon that used to live here are
+/// gone: neither was wired to anything, so both invited taps that did nothing.
+/// Search returns once it can actually filter the feed by title and summary.
 class ReelTopBar extends StatelessWidget {
   final AppColorScheme colors;
   final bool isDark;
@@ -15,103 +20,50 @@ class ReelTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final topPad = MediaQuery.of(context).padding.top;
     return Container(
-      // Height = status bar + 46px content row + 10px bottom fade buffer
-      height: topPad + 56,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            colors.bg.withValues(alpha: 0.72),
-            colors.bg.withValues(alpha: 0),
-          ],
-        ),
-      ),
+      // Solid rather than the old gradient scrim: the header now sits above the
+      // list instead of floating over a full-bleed photo, so there is nothing to
+      // fade into and the label contrast is fixed instead of photo-dependent.
+      color: colors.bg,
       padding: EdgeInsets.only(
-        top: topPad + 6,
-        bottom: 4,
+        top: topPad + 8,
+        bottom: 10,
         left: 18,
-        right: 16,
+        right: 10,
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Logo
-          Row(
-            children: [
-              Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(
-                  color: colors.accent,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.accent.withValues(alpha: 0.7),
-                      blurRadius: 10,
-                    )
-                  ],
-                ),
-              ),
-              const SizedBox(width: 7),
-              Text(
-                'InElection',
-                style: AppTypography.headline(colors.ink, size: 16),
-              ),
-            ],
-          ),
-          // Following / For You tabs
-          Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Following',
-                  style: AppTypography.bodyMed(
-                    colors.ink.withValues(alpha: 0.5),
-                    size: 14,
-                  ),
-                ),
-                const SizedBox(width: 18),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'For You',
-                      style: AppTypography.bodyMed(colors.ink, size: 14),
-                    ),
-                    const SizedBox(height: 3),
-                    Container(
-                      height: 2.5,
-                      width: 48,
-                      decoration: BoxDecoration(
-                        color: colors.accent,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                  ],
-                ),
+          Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(
+              color: colors.accent,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: colors.accent.withValues(alpha: 0.7),
+                  blurRadius: 10,
+                )
               ],
             ),
           ),
-          // Theme toggle
+          const SizedBox(width: 8),
+          Text(
+            'InElection',
+            style: AppTypography.headline(colors.ink, size: 17),
+          ),
+          const Spacer(),
           GestureDetector(
             onTap: () => context.read<ReelBloc>().add(const ReelThemeToggled()),
+            behavior: HitTestBehavior.opaque,
             child: SizedBox(
-              width: 38,
-              height: 38,
+              width: 42,
+              height: 42,
               child: Icon(
                 isDark ? Icons.wb_sunny_outlined : Icons.nightlight_round,
-                color: colors.ink,
-                size: 21,
+                color: colors.inkSoft,
+                size: 20,
               ),
             ),
-          ),
-          // Search
-          SizedBox(
-            width: 38,
-            height: 38,
-            child: Icon(Icons.search, color: colors.ink, size: 22),
           ),
         ],
       ),

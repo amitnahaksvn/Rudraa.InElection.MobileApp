@@ -54,6 +54,18 @@ class ApiClient {
     return jsonDecode(res.body);
   }
 
+  Future<dynamic> delete(String path) async {
+    var future = http.delete(
+      Uri.parse('$baseUrl$path'),
+      headers: _headers,
+    );
+    if (timeout != null) future = future.timeout(timeout!);
+    final res = await future;
+    _assertOk(res);
+    if (res.body.isEmpty) return null;
+    return jsonDecode(res.body);
+  }
+
   void _assertOk(http.Response res) {
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException(res.statusCode, res.body);

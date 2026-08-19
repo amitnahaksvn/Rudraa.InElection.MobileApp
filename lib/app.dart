@@ -13,10 +13,11 @@ import 'features/auth/presentation/pages/phone_page.dart';
 import 'features/onboarding/presentation/pages/language_page.dart';
 import 'features/profile/data/profile_repository.dart';
 import 'features/profile/presentation/cubit/profile_cubit.dart';
+import 'features/news/data/repositories/news_interaction_repository.dart';
 import 'features/news/data/repositories/news_repository.dart';
+import 'features/news/presentation/pages/news_feed_page.dart';
 import 'features/reels/presentation/bloc/reel_bloc.dart';
 import 'features/reels/presentation/bloc/reel_state.dart';
-import 'features/reels/presentation/pages/reels_page.dart';
 
 class InElectionApp extends StatelessWidget {
   const InElectionApp({super.key});
@@ -31,7 +32,8 @@ class InElectionApp extends StatelessWidget {
           create: (_) => AuthBloc(AuthRepository(apiClient)),
         ),
         BlocProvider(
-          create: (_) => ReelBloc(NewsRepository()),
+          create: (_) =>
+              ReelBloc(NewsRepository(), NewsInteractionRepository(apiClient)),
         ),
         BlocProvider(
           create: (_) => LocaleCubit(),
@@ -98,7 +100,7 @@ class _AuthGate extends StatelessWidget {
       child: BlocBuilder<AuthBloc, AuthState>(
         builder: (context, state) {
           if (state.status == AuthStatus.authenticated) {
-            return const ReelsPage();
+            return const NewsFeedPage();
           }
           return _unauthenticatedStart();
         },

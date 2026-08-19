@@ -24,14 +24,8 @@ class ReelBottomNav extends StatelessWidget {
         return Container(
           height: 64 + MediaQuery.of(context).padding.bottom,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                colors.bg.withValues(alpha: 0),
-                colors.bg.withValues(alpha: 0.92),
-              ],
-            ),
+            color: colors.surface,
+            border: Border(top: BorderSide(color: colors.border)),
           ),
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(context).padding.bottom + 6,
@@ -46,9 +40,10 @@ class ReelBottomNav extends StatelessWidget {
                 label: context.l10n.t('nav.home'),
                 active: state.activeNavTab == 0,
                 colors: colors,
-                onTap: () => context
-                    .read<ReelBloc>()
-                    .add(const ReelBottomNavTapped(0)),
+                // Home always means "latest news": reload from the top rather
+                // than restoring wherever the user had scrolled to.
+                onTap: () =>
+                    context.read<ReelBloc>().add(const ReelHomeReselected()),
               ),
               _NavItem(
                 icon: Icons.search,

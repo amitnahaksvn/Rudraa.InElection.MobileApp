@@ -85,6 +85,32 @@ String newsTimeAgo(DateTime? dt) {
   return DateFormat('d MMM').format(dt.toLocal());
 }
 
+/// Clips [text] to at most [maxWords] words, appending an ellipsis if anything
+/// was dropped.
+///
+/// The feed shows the summary in full up to a word budget rather than clipping
+/// it to a fixed number of lines: line-clipping cuts mid-sentence at a point
+/// that depends on the device width, so the same story reads differently on
+/// different phones. A word budget is stable and lands on a word boundary.
+String clipToWords(String text, int maxWords) {
+  final words = text.trim().split(RegExp(r'\s+'));
+  if (words.length <= maxWords) return text.trim();
+  return '${words.take(maxWords).join(' ')}…';
+}
+
+/// The summary to show for [article], clipped to [maxWords] — or an empty string
+/// when there is nothing worth showing.
+///
+/// Some crawled items arrive with the summary set to a copy of the headline. The
+/// feed renders headline and summary one above the other, so passing that through
+/// prints the same sentence twice; better to show nothing.
+String articleDisplaySummary(NewsArticle article, {int maxWords = 100}) {
+  final summary = article.summary.trim();
+  if (summary.isEmpty) return '';
+  if (summary.toLowerCase() == article.title.trim().toLowerCase()) return '';
+  return clipToWords(summary, maxWords);
+}
+
 class NewsFeedPage {
   final List<NewsArticle> items;
 

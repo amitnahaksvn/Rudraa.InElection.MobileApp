@@ -15,6 +15,7 @@ import '../../../reels/presentation/bloc/reel_event.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../widgets/language_picker_sheet.dart';
 import 'terms_page.dart';
+import '../../../news/presentation/pages/saved_articles_page.dart';
 
 /// The "You" hub: profile summary, the new modules (manifesto, schemes, map),
 /// and app settings (in-app language switch, dark mode) plus logout.
@@ -44,6 +45,35 @@ class YouPage extends StatelessWidget {
               _ProfileHeader(colors: colors),
               const SizedBox(height: 24),
 
+              // The user's own reading lists, populated by the Like and Save
+              // buttons in the feed.
+              _SectionLabel(l.t('you.activity'), colors),
+              _Tile(
+                icon: Icons.bookmark_border,
+                title: l.t('you.savedArticles'),
+                trailingText: reelState.saved.isEmpty
+                    ? null
+                    : '${reelState.saved.length}',
+                colors: colors,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) =>
+                      const SavedArticlesPage(kind: ArticleListKind.saved),
+                )),
+              ),
+              _Tile(
+                icon: Icons.favorite_border,
+                title: l.t('you.likedArticles'),
+                trailingText: reelState.liked.isEmpty
+                    ? null
+                    : '${reelState.liked.length}',
+                colors: colors,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) =>
+                      const SavedArticlesPage(kind: ArticleListKind.liked),
+                )),
+              ),
+
+              const SizedBox(height: 14),
               _SectionLabel(l.t('settings.title'), colors),
               BlocBuilder<LocaleCubit, Locale>(
                 builder: (context, locale) {
