@@ -10,16 +10,17 @@ import '../../../reels/presentation/bloc/reel_event.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../../reels/presentation/widgets/reel_bottom_nav.dart';
 import '../../../reels/presentation/widgets/reel_top_bar.dart';
-import '../widgets/news_article_view.dart';
+import '../../domain/entities/news_article.dart';
+import '../widgets/immersive_article_view.dart';
+import 'news_search_page.dart';
 
-/// The app's home screen: one article per screen, swipe vertically for the next.
+/// The app's home screen: one article filling the screen, swipe up for the next.
 ///
-/// Paging uses [PageView]'s own physics. The previous version of this feed
-/// disabled them and hand-rolled drag handling on an overlay above the pager,
-/// which was needed back when the whole card was one big tap target. Article
-/// content now has discrete tap targets (photo, headline, Like, Save) that the
-/// gesture arena resolves against a drag on its own, so the built-in physics —
-/// with its standard fling behaviour and platform feel — is the better choice.
+/// A full-bleed presentation only works one article at a time — a screen-filling
+/// photo leaves no room for a second — so this pages rather than scrolls freely.
+/// [PageView]'s own physics do the paging; the article's tap targets (photo,
+/// headline, rail buttons) are discrete, so the gesture arena separates a tap from
+/// a drag without the hand-rolled overlay this feed used to carry.
 class NewsFeedPage extends StatefulWidget {
   const NewsFeedPage({super.key});
 
@@ -29,6 +30,9 @@ class NewsFeedPage extends StatefulWidget {
 
 class _NewsFeedPageState extends State<NewsFeedPage> {
   final PageController _pager = PageController();
+
+  /// 0 = For You, 1 = Following.
+  int _tab = 0;
 
   /// The [ReelState.homeResetToken] we last acted on, so a rebuild doesn't
   /// re-trigger the same jump back to the first article.
@@ -41,9 +45,22 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
   }
 
   void _jumpToFirst() {
-    if (!_pager.hasClients) return;
-    _pager.jumpToPage(0);
+    if (_pager.hasClients) _pager.jumpToPage(0);
   }
+
+  void _openSearch(ReelState state, AppColorScheme colors) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => NewsSearchPage(
+        articles: _loadedArticles(state),
+        colors: colors,
+      ),
+    ));
+  }
+
+  List<NewsArticle> _loadedArticles(ReelState state) => state.cards
+      .whereType<NewsCard>()
+      .map((c) => c.article)
+      .toList(growable: false);
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +71,7 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
         if (state.homeResetToken != _lastHomeResetToken) {
           _lastHomeResetToken = state.homeResetToken;
           _jumpToFirst();
+          if (_tab != 0) setState(() => _tab = 0);
         }
 
         final error = state.interactionError;
@@ -76,41 +94,64 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
 
         return Scaffold(
           backgroundColor: colors.bg,
-          body: Column(
+          body: Stack(
             children: [
-              ReelTopBar(colors: colors, isDark: state.isDark),
-              Expanded(
-                child: state.cards.isEmpty
-                    ? _EmptyFeed(colors: colors, loading: state.loading)
-                    : PageView.builder(
-                        controller: _pager,
-                        scrollDirection: Axis.vertical,
-                        itemCount: state.cards.length,
-                        // Reported to the bloc, which advances activeIndex and
-                        // prefetches the next page as the end approaches.
-                        onPageChanged: (i) =>
-                            context.read<ReelBloc>().add(ReelPageChanged(i)),
-                        itemBuilder: (context, i) =>
-                            _articleFor(context, state, state.cards[i], colors),
-                      ),
+              // The article runs edge to edge, behind the header and nav.
+              Positioned.fill(child: _body(state, colors)),
+
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: ReelTopBar(
+                  isDark: state.isDark,
+                  colors: colors,
+                  // White chrome only reads against the article's own top scrim.
+                  // On the Following tab or an empty feed there's no imagery
+                  // behind the header, so it uses theme colours instead.
+                  overPhoto: _tab == 0 &&
+                      state.cards.isNotEmpty &&
+                      state.activeCard is NewsCard,
+                  activeTab: _tab,
+                  onTabChanged: (t) => setState(() => _tab = t),
+                  onSearchTap: () => _openSearch(state, colors),
+                ),
+              ),
+
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: ReelBottomNav(colors: colors),
               ),
             ],
           ),
-          bottomNavigationBar: ReelBottomNav(colors: colors),
         );
       },
     );
   }
 
-  Widget _articleFor(
-    BuildContext context,
-    ReelState state,
-    ReelCard card,
-    AppColorScheme colors,
-  ) {
+  Widget _body(ReelState state, AppColorScheme colors) {
+    if (_tab == 1) return _FollowingEmpty(colors: colors);
+    if (state.cards.isEmpty) {
+      return _EmptyFeed(colors: colors, loading: state.loading);
+    }
+
+    return PageView.builder(
+      controller: _pager,
+      scrollDirection: Axis.vertical,
+      itemCount: state.cards.length,
+      // Reported to the bloc, which advances activeIndex and prefetches the next
+      // page as the end approaches.
+      onPageChanged: (i) => context.read<ReelBloc>().add(ReelPageChanged(i)),
+      itemBuilder: (context, i) => _articleFor(state, state.cards[i], colors),
+    );
+  }
+
+  Widget _articleFor(ReelState state, ReelCard card, AppColorScheme colors) {
     if (card is NewsCard) {
       final article = card.article;
-      return NewsArticleView(
+      return ImmersiveArticleView(
         article: article,
         colors: colors,
         isLiked: state.isLiked(article.id),
@@ -119,9 +160,47 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
         onSave: () => context.read<ReelBloc>().add(ReelSaveToggled(article)),
       );
     }
-    // Something the user composed. Not a crawled article, so no photo, source or
-    // link — just their text.
+    // Something the user composed — not a crawled article, so no photo, source
+    // or link, just their text.
     return _UserPostPage(card: card, colors: colors);
+  }
+}
+
+/// The Following tab. There is no follow graph yet, so rather than a tab that
+/// silently does nothing, it says plainly that there's nothing to show.
+class _FollowingEmpty extends StatelessWidget {
+  final AppColorScheme colors;
+
+  const _FollowingEmpty({required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.group_outlined,
+                size: 34, color: colors.inkFaint.withValues(alpha: 0.8)),
+            const SizedBox(height: 14),
+            Text(
+              'Nothing here yet',
+              textAlign: TextAlign.center,
+              style: AppTypography.bodyMed(colors.inkSoft, size: 15),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              "Following will show stories from sources and parties you follow. "
+              "You aren't following anything yet.",
+              textAlign: TextAlign.center,
+              style: AppTypography.body(colors.inkFaint, size: 13)
+                  .copyWith(height: 1.5),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -135,9 +214,10 @@ class _UserPostPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = card is HookCard ? (card as HookCard).hook : '';
+    final topInset = MediaQuery.of(context).padding.top;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+      padding: EdgeInsets.fromLTRB(22, topInset + 96, 22, 110),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
