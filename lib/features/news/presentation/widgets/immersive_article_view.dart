@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -133,27 +134,33 @@ class ImmersiveArticleView extends StatelessWidget {
   }
 }
 
-/// Intrinsic aspect ratios already measured, keyed by URL.
-///
-/// Paging back to an article would otherwise re-measure it and briefly resize the
-/// band, which reads as a flicker.
-final Map<String, double> _aspectCache = {};
+/// What we know about a photo once it has been decoded once: its aspect ratio and
+/// the pixel width actually available (the source width, or the screen's pixel
+/// width if the source is larger — beyond that the extra pixels can't be shown).
+typedef _PhotoMeta = ({double aspect, int usableWidthPx});
 
-/// The imagery band: the photo at its natural size, with the headline directly
-/// below it over a blurred continuation of the same photo.
+/// Measured photos, keyed by URL, so paging back doesn't re-measure and resize the
+/// band — which reads as a flicker.
+final Map<String, _PhotoMeta> _photoMetaCache = {};
+
+/// The imagery band: the photo, with the headline directly below it over a blurred
+/// continuation of the same photo.
 ///
 /// The band's height is the photo's height plus whatever the headline needs, so
 /// there is never a strip of blur with nothing in it.
 ///
-/// Putting the headline inside the band is what makes the imagery region large
-/// without touching the photo. Growing the picture itself is not an option: the
-/// feed's images are small — median 1200px wide, a quarter of them under 800px,
-/// and 34 of 40 sampled were already narrower than this screen's 1290px — so
-/// cropping to a taller band would mean upscaling around 1.4x on a typical image
-/// and over 2x on a poor one, which is the softness this layout was fixed to
-/// avoid. Extending the band with blur and setting the headline on it costs
-/// nothing in sharpness and echoes the original design, where the headline sat
-/// over the picture.
+/// **How tall the photo gets.** Enlarging it means cropping the sides and scaling
+/// up, and how far that can go before it looks grainy depends entirely on the
+/// source. So the limit is a floor on the *rendered pixel density* rather than a
+/// fixed height: the photo grows until it would fall below [_minPixelDensity]
+/// device pixels per logical point, then stops.
+///
+/// That is what makes it safe. This feed's images are small — median 1200px wide,
+/// a quarter under 800px — but a 1200px source across a 430pt screen is still
+/// 2.79 px/pt, well above what the eye resolves, so it has real headroom to be
+/// scaled. A 500px source has none, and is left at its natural size rather than
+/// stretched into mush. Measured over 40 live articles this puts the median photo
+/// at ~40% of the screen and leaves the 9 genuinely low-resolution ones untouched.
 class _MediaBand extends StatefulWidget {
   final String imageUrl;
   final AppColorScheme colors;
@@ -176,18 +183,32 @@ class _MediaBand extends StatefulWidget {
 }
 
 class _MediaBandState extends State<_MediaBand> {
-  /// Assume 16:9 until measured — the median for this feed — so the band is
-  /// usually the right size on the first frame and never visibly resizes.
-  static const double _assumedAspect = 16 / 9;
+  /// Minimum device pixels per logical point for the enlarged photo. Native is the
+  /// device ratio (3 on this class of phone); 1.8 keeps a photograph looking clean
+  /// while leaving real room to grow. Text would need more, but no text is scaled.
+  static const double _minPixelDensity = 1.8;
 
-  double? _aspect;
+  /// Ceiling on the photo alone, as a fraction of the screen — the headline still
+  /// sits under it and the summary below that.
+  static const double _maxPhotoFraction = 0.48;
+
+  /// Until measured, assume the feed's median: 16:9 at 1200px wide. Being close to
+  /// typical means the band rarely resizes once the real numbers land.
+  static const _assumed = (aspect: 16 / 9, usableWidthPx: 1200);
+
+  _PhotoMeta? _meta;
   ImageStream? _stream;
   ImageStreamListener? _listener;
+  bool _measured = false;
 
   @override
-  void initState() {
-    super.initState();
-    _resolveAspect();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Needs MediaQuery, so not initState.
+    if (!_measured) {
+      _measured = true;
+      _measure();
+    }
   }
 
   @override
@@ -198,45 +219,66 @@ class _MediaBandState extends State<_MediaBand> {
     super.dispose();
   }
 
-  void _resolveAspect() {
-    final cached = _aspectCache[widget.imageUrl];
+  /// The provider used for both measuring and displaying, so the photo is decoded
+  /// once. Bounded to the screen's pixel width: a pager of full-screen photos
+  /// decoded at full source resolution piles up in memory, and pixels beyond the
+  /// screen's own can't be shown anyway.
+  ImageProvider _provider(int decodeWidthPx) => ResizeImage(
+        CachedNetworkImageProvider(widget.imageUrl),
+        width: decodeWidthPx,
+        allowUpscaling: false,
+      );
+
+  int _decodeWidthPx(BuildContext context) =>
+      (MediaQuery.sizeOf(context).width *
+              MediaQuery.devicePixelRatioOf(context))
+          .round();
+
+  void _measure() {
+    final cached = _photoMetaCache[widget.imageUrl];
     if (cached != null) {
-      _aspect = cached;
+      _meta = cached;
       return;
     }
 
-    // Measured off a 64px-wide copy: resizing preserves the aspect ratio, and it
-    // avoids holding a second full-resolution decode of every photo in memory
-    // just to read two numbers off it.
-    final provider = ResizeImage(
-      CachedNetworkImageProvider(widget.imageUrl),
-      width: 64,
-      allowUpscaling: false,
-    );
     _listener = ImageStreamListener(
       (info, _) {
-        final aspect = info.image.width / info.image.height;
-        _aspectCache[widget.imageUrl] = aspect;
-        if (mounted) setState(() => _aspect = aspect);
+        final meta = (
+          aspect: info.image.width / info.image.height,
+          // With upscaling disallowed this is min(source width, screen width) —
+          // exactly the pixels available to work with.
+          usableWidthPx: info.image.width,
+        );
+        _photoMetaCache[widget.imageUrl] = meta;
+        if (mounted) setState(() => _meta = meta);
       },
-      // A photo that won't load falls back to the assumed ratio; the band still
-      // renders and the error widget shows inside it.
+      // A photo that won't load falls back to the assumed numbers; the band still
+      // renders and the error builder shows inside it.
       onError: (_, _) {},
     );
-    _stream = provider.resolve(ImageConfiguration.empty)
+    _stream = _provider(_decodeWidthPx(context))
+        .resolve(ImageConfiguration.empty)
       ..addListener(_listener!);
+  }
+
+  /// How tall the photo may be drawn: as large as its pixels allow, never below its
+  /// natural full-width height, never past the ceiling.
+  double _photoHeight(double width, double screenHeight, _PhotoMeta meta) {
+    final natural = width / meta.aspect;
+    final allowedByPixels =
+        meta.usableWidthPx / (_minPixelDensity * meta.aspect);
+    return math.min(
+      _maxPhotoFraction * screenHeight,
+      math.max(natural, allowedByPixels),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
-    final width = MediaQuery.sizeOf(context).width;
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final aspect = _aspect ?? _assumedAspect;
-
-    // The photo's height at full width — its natural size, so it is only ever
-    // scaled down. Capped so a squarer image can't push everything off-screen.
-    final photoHeight = (width / aspect).clamp(0.0, widget.maxHeight * 0.78);
+    final size = MediaQuery.sizeOf(context);
+    final meta = _meta ?? _assumed;
+    final photoHeight = _photoHeight(size.width, size.height, meta);
 
     return Stack(
       children: [
@@ -259,8 +301,8 @@ class _MediaBandState extends State<_MediaBand> {
             ),
           ),
         ),
-        // Darkens the blurred part so the white headline reads on it. Sits under
-        // the photo, so it only shows where the blur does.
+        // Darkens the blurred part so the white headline reads on it. Sits under the
+        // photo, so it only shows where the blur does.
         Positioned.fill(
           child: Container(color: Colors.black.withValues(alpha: 0.42)),
         ),
@@ -274,19 +316,13 @@ class _MediaBandState extends State<_MediaBand> {
               onTap: widget.onTap,
               behavior: HitTestBehavior.opaque,
               child: SizedBox(
-                width: width,
+                width: size.width,
                 height: photoHeight,
-                // Not wrapped in a Center: that hands the image loose
-                // constraints, so it lays out at its intrinsic decoded size
-                // instead of filling the box, and any source narrower than the
-                // screen floats undersized with blur around it.
-                child: CachedNetworkImage(
-                  imageUrl: widget.imageUrl,
+                child: Image(
+                  image: _provider(_decodeWidthPx(context)),
                   fit: BoxFit.cover,
-                  memCacheWidth: (width * dpr).round(),
-                  fadeInDuration: const Duration(milliseconds: 220),
-                  placeholder: (_, _) => const SizedBox.shrink(),
-                  errorWidget: (_, _, _) => Center(
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => Center(
                     child: Icon(
                       Icons.image_not_supported_outlined,
                       size: 26,
@@ -300,7 +336,7 @@ class _MediaBandState extends State<_MediaBand> {
               onTap: widget.onHeadlineTap,
               behavior: HitTestBehavior.opaque,
               child: Container(
-                width: width,
+                width: size.width,
                 padding: const EdgeInsets.fromLTRB(22, 14, 22, 18),
                 child: Text(
                   widget.headline,
