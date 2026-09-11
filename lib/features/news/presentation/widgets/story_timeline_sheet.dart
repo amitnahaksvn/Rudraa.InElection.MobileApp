@@ -182,8 +182,13 @@ class _TimelineEntry extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // The time takes the place the Incident/Event label held.
+                  // The label named a distinction the reader had not asked
+                  // about, above a headline that already says what happened;
+                  // when each entry landed is the useful thing to know while
+                  // reading down a chronology.
                   Text(
-                    '${article.storyKind == 'incident' ? 'Incident · The beginning' : 'Event · A development'}${current ? ' · You’re here' : ''}',
+                    '${newsTimeAgo(article.displayTime)}${current ? ' · You’re here' : ''}',
                     style: const TextStyle(
                       color: Color(0xFF60E5D9),
                       fontSize: 11,
@@ -201,7 +206,7 @@ class _TimelineEntry extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '${article.source} · ${newsTimeAgo(article.displayTime)}',
+                    article.source,
                     style: const TextStyle(color: Colors.white60, fontSize: 11),
                   ),
                 ],
