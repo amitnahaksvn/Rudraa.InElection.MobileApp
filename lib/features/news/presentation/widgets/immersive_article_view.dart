@@ -212,14 +212,16 @@ class ImmersiveArticleView extends StatelessWidget {
                                         ),
                                         if (summary.isNotEmpty && !compact) ...[
                                           const SizedBox(height: 12),
-                                          // Held to six lines so the sheet
-                                          // stays short and leaves the
-                                          // photograph room. The rest of the
-                                          // summary is on the story itself,
-                                          // which the card opens.
+                                          // Clipped rather than shrunk: the
+                                          // rest of the summary is on the
+                                          // story itself, which the card
+                                          // opens. Eight lines is what the
+                                          // smaller headline leaves room for
+                                          // without the sheet climbing back
+                                          // over the photograph.
                                           Text(
                                             summary,
-                                            maxLines: 6,
+                                            maxLines: 8,
                                             overflow: TextOverflow.ellipsis,
                                             style: _summaryStyle(14),
                                           ),

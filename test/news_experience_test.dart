@@ -403,7 +403,7 @@ void main() {
     final rendered = tester.widget<Text>(find.text(shown));
     // Clipped by line count rather than shrunk: the rest of the summary is on
     // the story, which the card opens.
-    expect(rendered.maxLines, 6);
+    expect(rendered.maxLines, 8);
     expect(rendered.overflow, TextOverflow.ellipsis);
     expect(rendered.style!.fontSize, 14);
     // The headline is the part that must still arrive whole.
