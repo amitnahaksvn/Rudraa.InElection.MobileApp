@@ -415,6 +415,50 @@ void main() {
     expect(find.text('Loading more stories\u2026'), findsOneWidget);
   });
 
+  testWidgets('The photo starts below the camera cut-out and runs full width', (
+    tester,
+  ) async {
+    const cutout = 59.0;
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(padding: const EdgeInsets.only(top: cutout)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: ImmersiveArticleView(
+            article: photoArticle,
+            colors: AppColorScheme.dark,
+            isLiked: false,
+            isSaved: false,
+            onLike: () {},
+            onSave: () {},
+            onNext: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final photo = find.byKey(articlePhotoDriftKey);
+    expect(
+      tester.getTopLeft(photo).dy,
+      cutout,
+      reason: 'the picture should begin where the hardware stops covering it',
+    );
+    expect(
+      tester.getSize(photo).width,
+      402,
+      reason: 'the picture should run the full width of the screen',
+    );
+  });
+
   testWidgets('The photo drifts, so the page does not sit dead still', (
     tester,
   ) async {

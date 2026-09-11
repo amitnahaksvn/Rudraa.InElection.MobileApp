@@ -50,7 +50,8 @@ class ImmersiveArticleView extends StatelessWidget {
     final summary = articleDisplaySummary(a, maxWords: summaryWordLimit);
     // Flush with the top of the bottom nav, which is 64 plus the safe area.
     final bottom = MediaQuery.paddingOf(context).bottom + 64;
-    final top = MediaQuery.paddingOf(context).top + 96;
+    final safeTop = MediaQuery.paddingOf(context).top;
+    final top = safeTop + 96;
     void expand() => Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => NewsDetailPage(article: a)));
@@ -64,10 +65,7 @@ class ImmersiveArticleView extends StatelessWidget {
           children: [
             const ColoredBox(color: Color(0xFF091314)),
             if (hasImage)
-              _ArticlePhoto(
-                url: a.imageUrl!,
-                maxPhotoHeight: constraints.maxHeight * 0.46,
-              )
+              _ArticlePhoto(url: a.imageUrl!, topInset: safeTop)
             else
               const _NoPhoto(),
             const IgnorePointer(
@@ -450,9 +448,12 @@ const Key articlePhotoDriftKey = ValueKey('articlePhotoDrift');
 /// as sharp as the source, and the sheet still reads as resting on the image.
 class _ArticlePhoto extends StatefulWidget {
   final String url;
-  final double maxPhotoHeight;
 
-  const _ArticlePhoto({required this.url, required this.maxPhotoHeight});
+  /// Where the status bar and camera cut-out end. The picture starts below it
+  /// so nothing of the photograph is hidden behind the hardware.
+  final double topInset;
+
+  const _ArticlePhoto({required this.url, required this.topInset});
 
   @override
   State<_ArticlePhoto> createState() => _ArticlePhotoState();
@@ -465,10 +466,6 @@ class _ArticlePhotoState extends State<_ArticlePhoto>
     vsync: this,
     duration: const Duration(seconds: 18),
   );
-
-  /// The photo is inset by this much, so growing by [_growth] lands back
-  /// inside the screen instead of trimming the edges it just stopped cropping.
-  static const double _inset = 10;
 
   static const double _growth = 0.045;
 
@@ -521,13 +518,16 @@ class _ArticlePhotoState extends State<_ArticlePhoto>
             ),
           ),
           const ColoredBox(color: Color(0x3D000000)),
-          Align(
-            alignment: Alignment.topCenter,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: _inset),
-              child: SizedBox(
-                height: widget.maxPhotoHeight,
-                width: double.infinity,
+          Positioned(
+            top: widget.topInset,
+            left: 0,
+            right: 0,
+            // Four by three runs the picture the full width of the screen and
+            // still reaches far enough down that the sheet always laps over
+            // its lower edge, so no band of background is left between them.
+            child: AspectRatio(
+              aspectRatio: 4 / 3,
+              child: ClipRect(
                 child: AnimatedBuilder(
                   animation: _drift,
                   builder: (context, child) => Transform.scale(
@@ -537,12 +537,11 @@ class _ArticlePhotoState extends State<_ArticlePhoto>
                   ),
                   child: CachedNetworkImage(
                     imageUrl: widget.url,
-                    fit: BoxFit.contain,
-                    alignment: Alignment.topCenter,
-                    // Decoded for the width it is actually drawn at, so the
-                    // picture is never upscaled into softness.
+                    fit: BoxFit.cover,
+                    // Decoded for the width it is actually drawn at, rather
+                    // than for a frame it then had to be upscaled to fill.
                     memCacheWidth:
-                        ((constraints.maxWidth - _inset * 2) *
+                        (constraints.maxWidth *
                                 devicePixelRatio *
                                 (1 + _growth))
                             .round(),
