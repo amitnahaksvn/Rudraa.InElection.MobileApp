@@ -193,8 +193,8 @@ class ImmersiveArticleView extends StatelessWidget {
                                       children: [
                                         _FittedText(
                                           a.title,
-                                          maxSize: compact ? 19 : 22,
-                                          minSize: 14,
+                                          maxSize: compact ? 17 : 19,
+                                          minSize: 13,
                                           maxLines: compact ? 5 : 6,
                                           styleFor: _headlineStyle,
                                         ),
@@ -212,14 +212,16 @@ class ImmersiveArticleView extends StatelessWidget {
                                         ),
                                         if (summary.isNotEmpty && !compact) ...[
                                           const SizedBox(height: 12),
-                                          // Held to six lines so the sheet
-                                          // stays short and leaves the
-                                          // photograph room. The rest of the
-                                          // summary is on the story itself,
-                                          // which the card opens.
+                                          // Clipped rather than shrunk: the
+                                          // rest of the summary is on the
+                                          // story itself, which the card
+                                          // opens. Eight lines is what the
+                                          // smaller headline leaves room for
+                                          // without the sheet climbing back
+                                          // over the photograph.
                                           Text(
                                             summary,
-                                            maxLines: 6,
+                                            maxLines: 8,
                                             overflow: TextOverflow.ellipsis,
                                             style: _summaryStyle(14),
                                           ),
@@ -528,7 +530,7 @@ class _ArticlePhotoState extends State<_ArticlePhoto>
             // picture's own shape, so a wide photograph is trimmed at the
             // sides; the whole frame is a tap away on the expand control.
             child: AspectRatio(
-              aspectRatio: 1.15,
+              aspectRatio: 1.12,
               child: ClipRect(
                 child: AnimatedBuilder(
                   animation: _drift,
