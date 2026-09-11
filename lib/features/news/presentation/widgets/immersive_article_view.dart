@@ -152,17 +152,10 @@ class ImmersiveArticleView extends StatelessWidget {
                                   const SizedBox(height: 12),
                                   InkWell(
                                     onTap: expand,
-                                    child: Text(
+                                    child: _Headline(
                                       a.title,
-                                      maxLines: compact ? 3 : 4,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.lora(
-                                        color: Colors.white,
-                                        fontSize: compact ? 25 : 30,
-                                        fontWeight: FontWeight.w600,
-                                        height: 1.12,
-                                        letterSpacing: -0.6,
-                                      ),
+                                      maxSize: compact ? 22 : 26,
+                                      maxLines: compact ? 4 : 5,
                                     ),
                                   ),
                                   const SizedBox(height: 10),
@@ -289,37 +282,40 @@ class ImmersiveArticleView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Center(
-                    child: TextButton(
-                      onPressed: onNext,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.white70,
-                        disabledForegroundColor: Colors.white54,
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            onNext == null
-                                ? Icons.check
-                                : Icons.keyboard_arrow_up,
-                            size: 22,
-                          ),
-                          Text(
-                            loadingMore
-                                ? 'Loading more stories…'
-                                : onNext == null
-                                ? 'You’re up to date'
-                                : hasNext
-                                ? 'Swipe up for next story'
-                                : 'Load more stories',
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                        ],
+                  // Once the next story is loaded the swipe needs no caption,
+                  // and the row costs a chunk of the photo. Keep the row only
+                  // when it reports progress, the end of the feed, or offers
+                  // the tap that loads more.
+                  if (loadingMore || onNext == null || !hasNext)
+                    Center(
+                      child: TextButton(
+                        onPressed: onNext,
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.white70,
+                          disabledForegroundColor: Colors.white54,
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              onNext == null
+                                  ? Icons.check
+                                  : Icons.keyboard_arrow_up,
+                              size: 22,
+                            ),
+                            Text(
+                              loadingMore
+                                  ? 'Loading more stories…'
+                                  : onNext == null
+                                  ? 'You’re up to date'
+                                  : 'Load more stories',
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -328,6 +324,60 @@ class ImmersiveArticleView extends StatelessWidget {
       },
     );
   }
+}
+
+/// The headline at the largest size that still fits, instead of one fixed size
+/// that clips.
+///
+/// Feed headlines run from a few words to a full sentence, so a single size
+/// either shrinks the short ones needlessly or ellipsises the long ones. Step
+/// down from [maxSize] and keep the first size that fits [maxLines] at the
+/// width actually available.
+class _Headline extends StatelessWidget {
+  final String text;
+  final double maxSize;
+  final int maxLines;
+
+  const _Headline(this.text, {required this.maxSize, required this.maxLines});
+
+  /// Below this the headline stops reading as the page's title, so a headline
+  /// long enough to need it keeps the ellipsis instead.
+  static const double _minSize = 16;
+
+  static TextStyle styleFor(double size) => GoogleFonts.lora(
+    color: Colors.white,
+    fontSize: size,
+    fontWeight: FontWeight.w600,
+    height: 1.12,
+    letterSpacing: -0.02 * size,
+  );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final scaler = MediaQuery.textScalerOf(context);
+      final direction = Directionality.of(context);
+      var size = _minSize;
+      for (var candidate = maxSize; candidate >= _minSize; candidate -= 1) {
+        size = candidate;
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: styleFor(candidate)),
+          maxLines: maxLines,
+          textScaler: scaler,
+          textDirection: direction,
+        )..layout(maxWidth: constraints.maxWidth);
+        final fits = !painter.didExceedMaxLines;
+        painter.dispose();
+        if (fits) break;
+      }
+      return Text(
+        text,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        style: styleFor(size),
+      );
+    },
+  );
 }
 
 class _Badge extends StatelessWidget {

@@ -48,6 +48,20 @@ const nextArticle = model.NewsArticle(
   newsFeed: true,
 );
 
+void _noop() {}
+
+const longArticle = model.NewsArticle(
+  id: 'long',
+  title:
+      'Andhra Pradesh Government Releases Six Hundred Twenty Crores To Clear '
+      'Pending Bills Of Rural Water Supply Contractors Across The State',
+  summary: 'A long headline of the kind the feed routinely carries.',
+  source: 'Example source',
+  url: 'https://example.com/long',
+  category: 'City',
+  newsFeed: true,
+);
+
 class FakeFeed extends NewsRepository {
   @override
   Future<model.NewsFeedPage> getFeed({String? before, int limit = 25}) async =>
@@ -260,6 +274,86 @@ void main() {
     expect(call?.arguments['text'], contains(article.url));
     expect(call?.arguments['originWidth'], greaterThan(0));
     expect(TokenStorage.isAuthenticated, isFalse);
+  });
+
+  Future<void> pumpArticle(
+    WidgetTester tester,
+    model.NewsArticle item, {
+    VoidCallback? onNext = _noop,
+    bool hasNext = true,
+    bool loadingMore = false,
+  }) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: ImmersiveArticleView(
+            article: item,
+            colors: AppColorScheme.dark,
+            isLiked: false,
+            isSaved: false,
+            onLike: () {},
+            onSave: () {},
+            onNext: onNext,
+            hasNext: hasNext,
+            loadingMore: loadingMore,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('A long headline shrinks to fit instead of being cut off', (
+    tester,
+  ) async {
+    const longTitle =
+        'Andhra Pradesh Government Releases Six Hundred Twenty Crores To Clear '
+        'Pending Bills Of Rural Water Supply Contractors Across The State';
+    await pumpArticle(tester, longArticle);
+
+    final rendered = tester.widget<Text>(find.text(longTitle));
+    final painter = TextPainter(
+      text: TextSpan(text: longTitle, style: rendered.style),
+      maxLines: rendered.maxLines,
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: tester.getSize(find.text(longTitle)).width);
+    addTearDown(painter.dispose);
+    expect(
+      painter.didExceedMaxLines,
+      isFalse,
+      reason: 'the headline should have shrunk until it fit',
+    );
+  });
+
+  testWidgets('A short headline keeps the larger editorial size', (
+    tester,
+  ) async {
+    await pumpArticle(tester, article);
+    final short = tester.widget<Text>(find.text(article.title)).style!.fontSize!;
+    await pumpArticle(tester, longArticle);
+    final long = tester.widget<Text>(find.text(longArticle.title)).style!.fontSize!;
+    expect(short, greaterThan(long));
+  });
+
+  testWidgets('The swipe caption only appears when it has something to say', (
+    tester,
+  ) async {
+    await pumpArticle(tester, article);
+    expect(find.text('Swipe up for next story'), findsNothing);
+
+    await pumpArticle(tester, article, hasNext: false);
+    expect(find.text('Load more stories'), findsOneWidget);
+
+    await pumpArticle(tester, article, onNext: null);
+    expect(find.text('You\u2019re up to date'), findsOneWidget);
+
+    await pumpArticle(tester, article, loadingMore: true);
+    expect(find.text('Loading more stories\u2026'), findsOneWidget);
   });
 
   for (final size in [const Size(320, 568), const Size(390, 844)]) {
