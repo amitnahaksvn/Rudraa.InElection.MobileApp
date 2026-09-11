@@ -57,19 +57,32 @@ const longArticle = model.NewsArticle(
   title:
       'Andhra Pradesh Government Releases Six Hundred Twenty Crores To Clear '
       'Pending Bills Of Rural Water Supply Contractors Across The State',
-  // About eighty words, matching what the live feed actually returns.
+  // The longest summary the live feed returns (621 characters), so the fit
+  // is held to the real worst case rather than a comfortable invention.
   summary:
-      'The state government has released the funds to clear pending bills for '
-      'rural water supply contractors across every district of the state, '
-      'following several months of representations from contractor '
-      'associations who had paused work on a number of drinking water schemes '
-      'while awaiting payment for stages they had already completed and had '
-      'certified by departmental engineers. Officials said the release covers '
-      'arrears accumulated over the previous two financial years, and that '
-      'work on the paused schemes is expected to resume within a fortnight '
-      'once the payments reach the contractors concerned.',
+      'The Maharashtra state government has announced plans to establish '
+      'expansive five thousand acre chemical parks together with a '
+      'substantial one thousand crore rupee innovation fund to boost '
+      'industrial growth and economic development. This strategic policy '
+      'initiative aims to attract significant investments, enhance '
+      'manufacturing capabilities, and foster technological advancement '
+      'within the state. State ministers and administrative authorities '
+      'have outlined the framework to support local businesses, encourage '
+      'research and development, and generate large scale employment '
+      'opportunities across various industrial sectors.',
   source: 'Example source',
   url: 'https://example.com/long',
+  category: 'City',
+  newsFeed: true,
+);
+
+const photoArticle = model.NewsArticle(
+  id: 'photo',
+  title: 'A story that carries a photograph',
+  summary: 'Short enough to keep the layout simple.',
+  source: 'Example source',
+  url: 'https://example.com/photo',
+  imageUrl: 'https://example.com/photo.jpg',
   category: 'City',
   newsFeed: true,
 );
@@ -362,7 +375,10 @@ void main() {
     tester,
   ) async {
     await pumpArticle(tester, article);
-    final short = tester.widget<Text>(find.text(article.title)).style!.fontSize!;
+    final short = tester
+        .widget<Text>(find.text(article.title))
+        .style!
+        .fontSize!;
     await pumpArticle(tester, extremeArticle);
     final rendered = tester.widget<Text>(find.text(extremeArticle.title));
     expect(
@@ -397,6 +413,45 @@ void main() {
 
     await pumpArticle(tester, article, loadingMore: true);
     expect(find.text('Loading more stories\u2026'), findsOneWidget);
+  });
+
+  testWidgets('The photo drifts, so the page does not sit dead still', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: ImmersiveArticleView(
+            article: photoArticle,
+            colors: AppColorScheme.dark,
+            isLiked: false,
+            isSaved: false,
+            onLike: () {},
+            onSave: () {},
+            onNext: () {},
+          ),
+        ),
+      ),
+    );
+    // Never settle here: the drift repeats for as long as the story is on
+    // screen, so pumpAndSettle would wait forever.
+    await tester.pump();
+    double scale() => tester
+        .widget<Transform>(find.byKey(articlePhotoDriftKey))
+        .transform
+        .getMaxScaleOnAxis();
+    final atRest = scale();
+    await tester.pump(const Duration(seconds: 9));
+    expect(
+      scale(),
+      greaterThan(atRest),
+      reason: 'the photo should have grown part way through the drift',
+    );
   });
 
   for (final size in [const Size(320, 568), const Size(390, 844)]) {

@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -62,17 +64,9 @@ class ImmersiveArticleView extends StatelessWidget {
           children: [
             const ColoredBox(color: Color(0xFF091314)),
             if (hasImage)
-              CachedNetworkImage(
-                imageUrl: a.imageUrl!,
-                fit: BoxFit.cover,
-                alignment: const Alignment(0, -0.35),
-                memCacheWidth:
-                    (constraints.maxWidth *
-                            MediaQuery.devicePixelRatioOf(context))
-                        .round(),
-                placeholder: (_, _) =>
-                    const ColoredBox(color: Color(0xFF183132)),
-                errorWidget: (_, _, _) => const _NoPhoto(),
+              _ArticlePhoto(
+                url: a.imageUrl!,
+                maxPhotoHeight: constraints.maxHeight * 0.46,
               )
             else
               const _NoPhoto(),
@@ -83,12 +77,12 @@ class ImmersiveArticleView extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Color(0xC9000000),
-                      Color(0x10000000),
-                      Color(0x70000000),
-                      Color(0xFF071011),
+                      Color(0xC4000000),
+                      Color(0x00000000),
+                      Color(0x26000000),
+                      Color(0xCC071011),
                     ],
-                    stops: [0, 0.27, 0.48, 1],
+                    stops: [0, 0.16, 0.45, 1],
                   ),
                 ),
               ),
@@ -124,7 +118,7 @@ class ImmersiveArticleView extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xF2101D1E),
+                        color: const Color(0xD9101D1E),
                         borderRadius: const BorderRadius.vertical(
                           top: Radius.circular(28),
                         ),
@@ -224,7 +218,10 @@ class ImmersiveArticleView extends StatelessWidget {
                                             summary,
                                             maxSize: 14,
                                             minSize: 11,
-                                            maxLines: 10,
+                                            // Twelve lines at the smallest
+                                            // size clears the longest summary
+                                            // the feed returns.
+                                            maxLines: 12,
                                             styleFor: _summaryStyle,
                                           ),
                                         ],
@@ -437,6 +434,129 @@ class _Action extends StatelessWidget {
     ),
     icon: Icon(icon, size: 22),
   );
+}
+
+/// Marks the transform that drifts the photo, so a test can watch the motion
+/// rather than trust that it was wired up.
+const Key articlePhotoDriftKey = ValueKey('articlePhotoDrift');
+
+/// The article's photo, shown whole and kept gently in motion.
+///
+/// Cover-cropping a wide press photo into a full-height frame did two things
+/// wrong: it decoded to the screen's width and then upscaled to fill the
+/// screen's height, which softened the picture, and it cut the edges the
+/// subject usually sits near. The photo now runs at its own aspect ratio over
+/// an enlarged, blurred copy of itself, so nothing is cropped, the picture is
+/// as sharp as the source, and the sheet still reads as resting on the image.
+class _ArticlePhoto extends StatefulWidget {
+  final String url;
+  final double maxPhotoHeight;
+
+  const _ArticlePhoto({required this.url, required this.maxPhotoHeight});
+
+  @override
+  State<_ArticlePhoto> createState() => _ArticlePhotoState();
+}
+
+class _ArticlePhotoState extends State<_ArticlePhoto>
+    with SingleTickerProviderStateMixin {
+  /// Slow enough to read as the page breathing rather than as an animation.
+  late final AnimationController _drift = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 18),
+  );
+
+  /// The photo is inset by this much, so growing by [_growth] lands back
+  /// inside the screen instead of trimming the edges it just stopped cropping.
+  static const double _inset = 10;
+
+  static const double _growth = 0.045;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _drift
+        ..stop()
+        ..value = 0;
+    } else if (!_drift.isAnimating) {
+      _drift.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _drift.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) => Stack(
+        fit: StackFit.expand,
+        children: [
+          // Something for the sheet to sit on. It is blurred past recognition,
+          // so it decodes small and stays still: no reason to pay for detail
+          // or for re-blurring every frame.
+          RepaintBoundary(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(
+                sigmaX: 18,
+                sigmaY: 18,
+                tileMode: TileMode.decal,
+              ),
+              child: Transform.scale(
+                scale: 1.2,
+                child: CachedNetworkImage(
+                  imageUrl: widget.url,
+                  fit: BoxFit.cover,
+                  memCacheWidth: 220,
+                  placeholder: (_, _) =>
+                      const ColoredBox(color: Color(0xFF183132)),
+                  errorWidget: (_, _, _) => const _NoPhoto(),
+                ),
+              ),
+            ),
+          ),
+          const ColoredBox(color: Color(0x3D000000)),
+          Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _inset),
+              child: SizedBox(
+                height: widget.maxPhotoHeight,
+                width: double.infinity,
+                child: AnimatedBuilder(
+                  animation: _drift,
+                  builder: (context, child) => Transform.scale(
+                    key: articlePhotoDriftKey,
+                    scale: 1 + _growth * _drift.value,
+                    child: child,
+                  ),
+                  child: CachedNetworkImage(
+                    imageUrl: widget.url,
+                    fit: BoxFit.contain,
+                    alignment: Alignment.topCenter,
+                    // Decoded for the width it is actually drawn at, so the
+                    // picture is never upscaled into softness.
+                    memCacheWidth:
+                        ((constraints.maxWidth - _inset * 2) *
+                                devicePixelRatio *
+                                (1 + _growth))
+                            .round(),
+                    placeholder: (_, _) => const SizedBox.shrink(),
+                    errorWidget: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _NoPhoto extends StatelessWidget {
