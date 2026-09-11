@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/network/api_client.dart';
+import '../../../../core/storage/token_storage.dart';
+import '../article_actions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../reels/presentation/bloc/reel_bloc.dart';
-import '../../../reels/presentation/bloc/reel_event.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../data/repositories/news_interaction_repository.dart';
 import '../../domain/entities/news_article.dart';
@@ -39,7 +40,9 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
     _future = _load();
   }
 
-  Future<List<NewsArticle>> _load() => widget.kind == ArticleListKind.saved
+  Future<List<NewsArticle>> _load() => !TokenStorage.isAuthenticated
+      ? Future.value([])
+      : widget.kind == ArticleListKind.saved
       ? _repo.getSaved()
       : _repo.getLiked();
 
@@ -48,14 +51,17 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
     await _future;
   }
 
-  String get _title =>
-      widget.kind == ArticleListKind.saved ? 'Saved articles' : 'Liked articles';
+  String get _title => widget.kind == ArticleListKind.saved
+      ? 'Saved articles'
+      : 'Liked articles';
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ReelBloc, ReelState>(
       builder: (context, state) {
-        final colors = state.isDark ? AppColorScheme.dark : AppColorScheme.light;
+        final colors = state.isDark
+            ? AppColorScheme.dark
+            : AppColorScheme.light;
 
         return Scaffold(
           backgroundColor: colors.bg,
@@ -68,8 +74,10 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
               icon: const Icon(Icons.arrow_back_ios_new, size: 18),
               onPressed: () => Navigator.of(context).maybePop(),
             ),
-            title: Text(_title,
-                style: AppTypography.headline(colors.ink, size: 17)),
+            title: Text(
+              _title,
+              style: AppTypography.headline(colors.ink, size: 17),
+            ),
           ),
           body: FutureBuilder<List<NewsArticle>>(
             future: _future,
@@ -77,7 +85,9 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
               if (snap.connectionState == ConnectionState.waiting) {
                 return Center(
                   child: CircularProgressIndicator(
-                      strokeWidth: 2, color: colors.accent),
+                    strokeWidth: 2,
+                    color: colors.accent,
+                  ),
                 );
               }
 
@@ -88,7 +98,8 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                   title: "Couldn't load your list",
                   // An expired session is by far the likeliest cause here, and
                   // it isn't obvious from a generic network message.
-                  body: snap.error is ApiException &&
+                  body:
+                      snap.error is ApiException &&
                           (snap.error as ApiException).statusCode == 401
                       ? 'Your session has expired. Sign in again to see your saved articles.'
                       : 'Check your connection and try again.',
@@ -130,9 +141,8 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                       isLiked: state.isLiked(a.id),
                       isSaved: state.isSaved(a.id),
                       onLike: () =>
-                          context.read<ReelBloc>().add(ReelLikeToggled(a)),
-                      onSave: () =>
-                          context.read<ReelBloc>().add(ReelSaveToggled(a)),
+                          interactWithArticle(context, a, save: false),
+                      onSave: () => interactWithArticle(context, a, save: true),
                     );
                   },
                 ),
@@ -172,27 +182,35 @@ class _Message extends StatelessWidget {
           children: [
             Icon(icon, size: 34, color: colors.inkFaint.withValues(alpha: 0.8)),
             const SizedBox(height: 14),
-            Text(title,
-                textAlign: TextAlign.center,
-                style: AppTypography.bodyMed(colors.inkSoft, size: 15)),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: AppTypography.bodyMed(colors.inkSoft, size: 15),
+            ),
             const SizedBox(height: 6),
-            Text(body,
-                textAlign: TextAlign.center,
-                style: AppTypography.body(colors.inkFaint, size: 13)),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: AppTypography.body(colors.inkFaint, size: 13),
+            ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 18),
               GestureDetector(
                 onTap: onAction,
                 behavior: HitTestBehavior.opaque,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 22, vertical: 11),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 11,
+                  ),
                   decoration: BoxDecoration(
                     color: colors.accent,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text(actionLabel!,
-                      style: AppTypography.bodyMed(colors.onAccent, size: 14)),
+                  child: Text(
+                    actionLabel!,
+                    style: AppTypography.bodyMed(colors.onAccent, size: 14),
+                  ),
                 ),
               ),
             ],

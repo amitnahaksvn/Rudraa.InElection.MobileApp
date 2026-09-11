@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/network/api_client.dart';
 import '../domain/entities/user_profile.dart';
+import '../../../core/storage/token_storage.dart';
 
 /// Loads and persists the user's profile.
 ///
@@ -17,6 +18,7 @@ class ProfileRepository {
   const ProfileRepository(this._client);
 
   Future<UserProfile> loadProfile() async {
+    if (!TokenStorage.isAuthenticated) return UserProfile.empty;
     final cached = await _readCache();
     try {
       final data = await _client.get('/api/Users/me') as Map<String, dynamic>;

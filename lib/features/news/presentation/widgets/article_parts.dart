@@ -35,8 +35,8 @@ class ArticleCoverPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final decodeWidth =
-        (displayWidth * MediaQuery.devicePixelRatioOf(context)).round();
+    final decodeWidth = (displayWidth * MediaQuery.devicePixelRatioOf(context))
+        .round();
 
     return GestureDetector(
       onTap: onTap,
@@ -54,8 +54,11 @@ class ArticleCoverPhoto extends StatelessWidget {
               placeholder: (_, _) => Container(color: colors.surface2),
               errorWidget: (_, _, _) => Container(
                 color: colors.surface2,
-                child: Icon(Icons.image_not_supported_outlined,
-                    size: 22, color: colors.inkFaint),
+                child: Icon(
+                  Icons.image_not_supported_outlined,
+                  size: 22,
+                  color: colors.inkFaint,
+                ),
               ),
             ),
             // Hints that the photo itself opens full-screen.
@@ -68,8 +71,11 @@ class ArticleCoverPhoto extends StatelessWidget {
                   color: Colors.black.withValues(alpha: 0.42),
                   shape: BoxShape.circle,
                 ),
-                child:
-                    const Icon(Icons.zoom_out_map, size: 13, color: Colors.white),
+                child: const Icon(
+                  Icons.zoom_out_map,
+                  size: 13,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
@@ -141,6 +147,7 @@ class ArticleActionRow extends StatelessWidget {
   final bool isSaved;
   final VoidCallback onLike;
   final VoidCallback onSave;
+  final VoidCallback? onShare;
 
   const ArticleActionRow({
     super.key,
@@ -149,11 +156,12 @@ class ArticleActionRow extends StatelessWidget {
     required this.isSaved,
     required this.onLike,
     required this.onSave,
+    this.onShare,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Wrap(
       children: [
         _ActionButton(
           icon: isLiked ? Icons.favorite : Icons.favorite_border,
@@ -172,6 +180,15 @@ class ArticleActionRow extends StatelessWidget {
           colors: colors,
           onTap: onSave,
         ),
+        if (onShare != null)
+          _ActionButton(
+            icon: Icons.ios_share,
+            label: 'Share',
+            active: false,
+            activeColor: colors.accent,
+            colors: colors,
+            onTap: onShare!,
+          ),
       ],
     );
   }

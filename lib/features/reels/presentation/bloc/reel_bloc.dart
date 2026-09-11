@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/storage/token_storage.dart';
 import '../../../news/data/repositories/news_interaction_repository.dart';
 import '../../../news/data/repositories/news_repository.dart';
 import '../../../news/domain/entities/news_article.dart';
@@ -47,7 +48,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       .toList(growable: false);
 
   ReelBloc(this._newsRepo, this._interactionRepo)
-      : super(ReelState.initial(const [])) {
+    : super(ReelState.initial(const [])) {
     on<ReelPageChanged>(_onPageChanged);
     on<ReelThemeToggled>(_onThemeToggled);
     on<ReelLikeToggled>(_onLikeToggled);
@@ -70,30 +71,51 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   /// from the first frame. Failure is silent and non-blocking: an unauthenticated
   /// or offline user still gets the feed, just with everything drawn un-liked.
   Future<void> _onInteractionsRequested(
-      ReelInteractionsRequested event, Emitter<ReelState> emit) async {
+    ReelInteractionsRequested event,
+    Emitter<ReelState> emit,
+  ) async {
+    final token = TokenStorage.token;
+    if (token == null) {
+      emit(state.copyWith(liked: {}, saved: {}));
+      return;
+    }
     try {
       final s = await _interactionRepo.getState();
+      if (token != TokenStorage.token) return;
       emit(state.copyWith(liked: s.liked, saved: s.saved));
     } catch (_) {
-      // Leave the sets empty.
+      // Reading stays available when account state cannot be fetched.
+    }
+    if (token != TokenStorage.token) return;
+    final article = event.pendingArticle;
+    if (article != null) {
+      // A guest's intent is to add, even if this account already saved/liked it.
+      if (event.save && !state.isSaved(article.id)) {
+        await _onSaveToggled(ReelSaveToggled(article), emit);
+      } else if (!event.save && !state.isLiked(article.id)) {
+        await _onLikeToggled(ReelLikeToggled(article), emit);
+      }
     }
   }
 
   void _onHomeReselected(ReelHomeReselected event, Emitter<ReelState> emit) {
-    emit(state.copyWith(
-      activeNavTab: 0,
-      homeResetToken: state.homeResetToken + 1,
-    ));
+    emit(
+      state.copyWith(activeNavTab: 0, homeResetToken: state.homeResetToken + 1),
+    );
     add(const ReelNewsRequested());
   }
 
   void _onInteractionErrorCleared(
-      ReelInteractionErrorCleared event, Emitter<ReelState> emit) {
+    ReelInteractionErrorCleared event,
+    Emitter<ReelState> emit,
+  ) {
     emit(state.copyWith(clearInteractionError: true));
   }
 
   Future<void> _onNewsRequested(
-      ReelNewsRequested event, Emitter<ReelState> emit) async {
+    ReelNewsRequested event,
+    Emitter<ReelState> emit,
+  ) async {
     // Already reloading — the user's intent is being served, and starting a
     // second reload would only churn the feed. The Home tap still jumps back to
     // the first article, because that happens on the token, not here.
@@ -115,11 +137,15 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       _cursor = page.nextCursor;
       _hasMore = page.hasMore;
 
-      emit(state.copyWith(
-        cards: _cardsFromStories(),
-        activeIndex: 0,
-        loading: false,
-      ));
+      emit(
+        state.copyWith(
+          cards: _cardsFromStories(),
+          activeIndex: 0,
+          loading: false,
+          hasMore: _hasMore,
+          loadingMore: false,
+        ),
+      );
       // Eagerly pull a second page so there's a buffer of stories ready before
       // the user reaches the end of the first one.
       add(const ReelNewsLoadMore());
@@ -133,9 +159,12 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   }
 
   Future<void> _onNewsLoadMore(
-      ReelNewsLoadMore event, Emitter<ReelState> emit) async {
+    ReelNewsLoadMore event,
+    Emitter<ReelState> emit,
+  ) async {
     if (_loadingMore || _refreshing || !_hasMore || _cursor == null) return;
     _loadingMore = true;
+    emit(state.copyWith(loadingMore: true));
     final generation = _generation;
     try {
       // Keep fetching until at least one new story surfaces (a page can be all
@@ -153,11 +182,23 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
         _clusterer.addAll(page.items);
         if (_clusterer.storyCount > before) break;
       }
-      if (_clusterer.storyCount > before) {
-        emit(state.copyWith(cards: _cardsFromStories()));
-      }
+      emit(
+        state.copyWith(
+          cards: _cardsFromStories(),
+          hasMore: _hasMore,
+          loadingMore: false,
+        ),
+      );
     } catch (_) {
-      // Leave the feed as-is; the next page change retries.
+      if (generation == _generation) {
+        emit(
+          state.copyWith(
+            loadingMore: false,
+            interactionError:
+                'More stories couldn’t load. Tap Load more stories to retry.',
+          ),
+        );
+      }
     } finally {
       _loadingMore = false;
     }
@@ -175,7 +216,9 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   }
 
   Future<void> _onLikeToggled(
-      ReelLikeToggled event, Emitter<ReelState> emit) async {
+    ReelLikeToggled event,
+    Emitter<ReelState> emit,
+  ) async {
     await _toggleInteraction(
       emit,
       article: event.article,
@@ -187,7 +230,9 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   }
 
   Future<void> _onSaveToggled(
-      ReelSaveToggled event, Emitter<ReelState> emit) async {
+    ReelSaveToggled event,
+    Emitter<ReelState> emit,
+  ) async {
     await _toggleInteraction(
       emit,
       article: event.article,
@@ -217,6 +262,8 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     required Future<void> Function(NewsArticle, bool) persist,
     required String failureMessage,
   }) async {
+    final token = TokenStorage.token;
+    if (token == null) return;
     final wasOn = read().contains(article.id);
 
     emit(apply(_withMembership(read(), article.id, !wasOn)));
@@ -224,8 +271,12 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     try {
       await persist(article, !wasOn);
     } catch (_) {
-      emit(apply(_withMembership(read(), article.id, wasOn))
-          .copyWith(interactionError: failureMessage));
+      if (token != TokenStorage.token) return;
+      emit(
+        apply(
+          _withMembership(read(), article.id, wasOn),
+        ).copyWith(interactionError: failureMessage),
+      );
     }
   }
 
@@ -256,7 +307,10 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     emit(state.copyWith(revealed: updated));
   }
 
-  void _onSentimentReacted(ReelSentimentReacted event, Emitter<ReelState> emit) {
+  void _onSentimentReacted(
+    ReelSentimentReacted event,
+    Emitter<ReelState> emit,
+  ) {
     final updated = Map<String, int>.from(state.sentimentReacts);
     updated[event.cardId] = event.emojiIndex;
     emit(state.copyWith(sentimentReacts: updated));

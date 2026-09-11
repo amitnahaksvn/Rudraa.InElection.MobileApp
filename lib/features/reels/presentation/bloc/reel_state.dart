@@ -17,6 +17,8 @@ class ReelState extends Equatable {
 
   /// True when the initial feed load failed and there's nothing to show.
   final bool loadFailed;
+  final bool hasMore;
+  final bool loadingMore;
 
   /// Bumped each time the Home tab is re-tapped. The feed page watches this and
   /// jumps back to the top — a counter rather than a bool because the same
@@ -39,22 +41,26 @@ class ReelState extends Equatable {
     required this.activeNavTab,
     this.loading = false,
     this.loadFailed = false,
+    this.hasMore = true,
+    this.loadingMore = false,
     this.homeResetToken = 0,
     this.interactionError,
   });
 
   factory ReelState.initial(List<ReelCard> cards) => ReelState(
-        cards: cards,
-        activeIndex: 0,
-        isDark: false,
-        liked: const {},
-        saved: const {},
-        pollVotes: const {},
-        revealed: const {},
-        sentimentReacts: const {},
-        activeNavTab: 0,
-        loading: true,
-      );
+    cards: cards,
+    activeIndex: 0,
+    // Dark is the app's default look; the header toggle switches away from
+    // it for the session.
+    isDark: true,
+    liked: const {},
+    saved: const {},
+    pollVotes: const {},
+    revealed: const {},
+    sentimentReacts: const {},
+    activeNavTab: 0,
+    loading: true,
+  );
 
   bool isLiked(String id) => liked.contains(id);
   bool isSaved(String id) => saved.contains(id);
@@ -85,6 +91,8 @@ class ReelState extends Equatable {
     int? activeNavTab,
     bool? loading,
     bool? loadFailed,
+    bool? hasMore,
+    bool? loadingMore,
     int? homeResetToken,
     String? interactionError,
     bool clearInteractionError = false,
@@ -101,28 +109,33 @@ class ReelState extends Equatable {
       activeNavTab: activeNavTab ?? this.activeNavTab,
       loading: loading ?? this.loading,
       loadFailed: loadFailed ?? this.loadFailed,
+      hasMore: hasMore ?? this.hasMore,
+      loadingMore: loadingMore ?? this.loadingMore,
       homeResetToken: homeResetToken ?? this.homeResetToken,
       // A nullable field can't be cleared by passing null through copyWith —
       // null means "unchanged" — so clearing needs its own flag.
-      interactionError:
-          clearInteractionError ? null : (interactionError ?? this.interactionError),
+      interactionError: clearInteractionError
+          ? null
+          : (interactionError ?? this.interactionError),
     );
   }
 
   @override
   List<Object?> get props => [
-        cards,
-        activeIndex,
-        isDark,
-        liked,
-        saved,
-        pollVotes,
-        revealed,
-        sentimentReacts,
-        activeNavTab,
-        loading,
-        loadFailed,
-        homeResetToken,
-        interactionError,
-      ];
+    cards,
+    activeIndex,
+    isDark,
+    liked,
+    saved,
+    pollVotes,
+    revealed,
+    sentimentReacts,
+    activeNavTab,
+    loading,
+    loadFailed,
+    hasMore,
+    loadingMore,
+    homeResetToken,
+    interactionError,
+  ];
 }

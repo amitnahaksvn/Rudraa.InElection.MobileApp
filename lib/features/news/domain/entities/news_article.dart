@@ -10,6 +10,12 @@ import 'package:intl/intl.dart';
 
 class NewsArticle {
   final String id;
+  final bool newsFeed;
+  final String? incidentId;
+  final String? eventId;
+  final String? incidentName;
+  final String? storyKind;
+  final int? eventCount;
   final String title;
   final String summary;
   final String source;
@@ -27,6 +33,12 @@ class NewsArticle {
 
   const NewsArticle({
     required this.id,
+    this.newsFeed = false,
+    this.incidentId,
+    this.eventId,
+    this.incidentName,
+    this.storyKind,
+    this.eventCount,
     required this.title,
     required this.summary,
     required this.source,
@@ -53,25 +65,30 @@ class NewsArticle {
   }
 
   factory NewsArticle.fromJson(Map<String, dynamic> json) => NewsArticle(
-        id: json['id'] as String? ?? '',
-        title: json['title'] as String? ?? '',
-        summary: json['summary'] as String? ?? '',
-        source: json['source'] as String? ?? '',
-        url: json['url'] as String? ?? '',
-        sourceType: json['sourceType'] as String?,
-        feedName: json['feedName'] as String?,
-        language: json['language'] as String?,
-        country: json['country'] as String?,
-        imageUrl: json['imageUrl'] as String?,
-        category: json['category'] as String? ?? 'General',
-        tags: (json['tags'] as List<dynamic>?)
-                ?.map((e) => e.toString())
-                .toList() ??
-            const [],
-        isAiProcessed: json['isAiProcessed'] as bool? ?? false,
-        publishedAt: _parseDate(json['publishedAt']),
-        crawledAt: _parseDate(json['crawledAt']),
-      );
+    id: json['id'] as String? ?? '',
+    newsFeed: (json['newsFeed'] ?? json['NewsFeed']) == true,
+    incidentId: json['incidentId'] as String?,
+    eventId: json['eventId'] as String?,
+    incidentName: json['incidentName'] as String?,
+    storyKind: json['storyKind'] as String?,
+    eventCount: json['eventCount'] as int?,
+    title: json['title'] as String? ?? '',
+    summary: json['summary'] as String? ?? '',
+    source: json['source'] as String? ?? '',
+    url: json['url'] as String? ?? '',
+    sourceType: json['sourceType'] as String?,
+    feedName: json['feedName'] as String?,
+    language: json['language'] as String?,
+    country: json['country'] as String?,
+    imageUrl: json['imageUrl'] as String?,
+    category: json['category'] as String? ?? 'General',
+    tags:
+        (json['tags'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
+        const [],
+    isAiProcessed: json['isAiProcessed'] as bool? ?? false,
+    publishedAt: _parseDate(json['publishedAt']),
+    crawledAt: _parseDate(json['crawledAt']),
+  );
 }
 
 /// A compact "time since publish" label (e.g. `5m ago`, `3h ago`, `12 Jul`).
@@ -123,12 +140,13 @@ class NewsFeedPage {
   bool get hasMore => nextCursor != null;
 
   factory NewsFeedPage.fromJson(Map<String, dynamic> json) => NewsFeedPage(
-        items: (json['items'] as List<dynamic>?)
-                ?.map((e) => NewsArticle.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            const [],
-        nextCursor: json['nextCursor'] as String?,
-      );
+    items:
+        (json['items'] as List<dynamic>?)
+            ?.map((e) => NewsArticle.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        const [],
+    nextCursor: json['nextCursor'] as String?,
+  );
 }
 
 /// A single filterable value with how many articles carry it.
@@ -168,4 +186,22 @@ class NewsFilterOptions {
         sources: _list(json['sources']),
         categories: _list(json['categories']),
       );
+}
+
+class StoryTimeline {
+  final String description;
+  final List<NewsArticle> items;
+  final String? nextCursor;
+  const StoryTimeline({
+    required this.description,
+    required this.items,
+    this.nextCursor,
+  });
+  factory StoryTimeline.fromJson(Map<String, dynamic> json) => StoryTimeline(
+    description: json['description'] as String? ?? '',
+    items: (json['items'] as List<dynamic>? ?? [])
+        .map((item) => NewsArticle.fromJson(item as Map<String, dynamic>))
+        .toList(),
+    nextCursor: json['nextCursor'] as String?,
+  );
 }

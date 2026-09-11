@@ -97,7 +97,11 @@ class ReelNewsLoadMore extends ReelEvent {
 /// Load which articles the signed-in user has already liked and saved, so the
 /// feed draws the right icons on first paint.
 class ReelInteractionsRequested extends ReelEvent {
-  const ReelInteractionsRequested();
+  final NewsArticle? pendingArticle;
+  final bool save;
+  const ReelInteractionsRequested({this.pendingArticle, this.save = false});
+  @override
+  List<Object?> get props => [pendingArticle?.id, save];
 }
 
 /// The Home tab was tapped. Reloads the feed from the top rather than restoring
