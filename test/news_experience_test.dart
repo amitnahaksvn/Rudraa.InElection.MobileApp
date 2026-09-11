@@ -18,6 +18,8 @@ import 'package:in_election/features/news/data/repositories/news_repository.dart
 import 'package:in_election/features/news/data/repositories/news_interaction_repository.dart';
 import 'package:in_election/features/news/domain/entities/news_article.dart'
     as model;
+import 'package:in_election/features/news/domain/entities/news_article.dart'
+    show articleDisplaySummary;
 import 'package:in_election/features/news/domain/news_clusterer.dart';
 import 'package:in_election/features/news/presentation/article_actions.dart';
 import 'package:in_election/features/news/presentation/pages/news_feed_page.dart';
@@ -44,6 +46,56 @@ const nextArticle = model.NewsArticle(
   summary: '',
   source: 'Example source',
   url: 'https://example.com/two',
+  category: 'City',
+  newsFeed: true,
+);
+
+void _noop() {}
+
+const longArticle = model.NewsArticle(
+  id: 'long',
+  title:
+      'Andhra Pradesh Government Releases Six Hundred Twenty Crores To Clear '
+      'Pending Bills Of Rural Water Supply Contractors Across The State',
+  // The longest summary the live feed returns (621 characters), so the fit
+  // is held to the real worst case rather than a comfortable invention.
+  summary:
+      'The Maharashtra state government has announced plans to establish '
+      'expansive five thousand acre chemical parks together with a '
+      'substantial one thousand crore rupee innovation fund to boost '
+      'industrial growth and economic development. This strategic policy '
+      'initiative aims to attract significant investments, enhance '
+      'manufacturing capabilities, and foster technological advancement '
+      'within the state. State ministers and administrative authorities '
+      'have outlined the framework to support local businesses, encourage '
+      'research and development, and generate large scale employment '
+      'opportunities across various industrial sectors.',
+  source: 'Example source',
+  url: 'https://example.com/long',
+  category: 'City',
+  newsFeed: true,
+);
+
+const photoArticle = model.NewsArticle(
+  id: 'photo',
+  title: 'A story that carries a photograph',
+  summary: 'Short enough to keep the layout simple.',
+  source: 'Example source',
+  url: 'https://example.com/photo',
+  imageUrl: 'https://example.com/photo.jpg',
+  category: 'City',
+  newsFeed: true,
+);
+
+const extremeArticle = model.NewsArticle(
+  id: 'extreme',
+  title:
+      'Andhra Pradesh Government Releases Six Hundred And Twenty Crores Of '
+      'Rupees To Clear The Long Pending Bills Of Rural Water Supply Scheme '
+      'Contractors Working Across Every District Of The State This Quarter',
+  summary: 'A headline far beyond what the feed usually carries.',
+  source: 'Example source',
+  url: 'https://example.com/extreme',
   category: 'City',
   newsFeed: true,
 );
@@ -262,6 +314,202 @@ void main() {
     expect(TokenStorage.isAuthenticated, isFalse);
   });
 
+  Future<void> pumpArticle(
+    WidgetTester tester,
+    model.NewsArticle item, {
+    VoidCallback? onNext = _noop,
+    bool hasNext = true,
+    bool loadingMore = false,
+  }) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: ImmersiveArticleView(
+            article: item,
+            colors: AppColorScheme.dark,
+            isLiked: false,
+            isSaved: false,
+            onLike: () {},
+            onSave: () {},
+            onNext: onNext,
+            hasNext: hasNext,
+            loadingMore: loadingMore,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  void expectFits(WidgetTester tester, String text, Text rendered) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: rendered.style),
+      maxLines: rendered.maxLines,
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: tester.getSize(find.text(text)).width);
+    addTearDown(painter.dispose);
+    expect(
+      painter.didExceedMaxLines,
+      isFalse,
+      reason: 'should have been sized to fit, not ellipsised',
+    );
+  }
+
+  testWidgets('A long headline shrinks to fit instead of being cut off', (
+    tester,
+  ) async {
+    const longTitle =
+        'Andhra Pradesh Government Releases Six Hundred Twenty Crores To Clear '
+        'Pending Bills Of Rural Water Supply Contractors Across The State';
+    await pumpArticle(tester, longArticle);
+
+    expectFits(tester, longTitle, tester.widget<Text>(find.text(longTitle)));
+  });
+
+  testWidgets('An extreme headline shrinks rather than losing words', (
+    tester,
+  ) async {
+    await pumpArticle(tester, article);
+    final short = tester
+        .widget<Text>(find.text(article.title))
+        .style!
+        .fontSize!;
+    await pumpArticle(tester, extremeArticle);
+    final rendered = tester.widget<Text>(find.text(extremeArticle.title));
+    expect(
+      rendered.style!.fontSize!,
+      lessThan(short),
+      reason: 'a headline this long has to give up some size',
+    );
+    expectFits(tester, extremeArticle.title, rendered);
+  });
+
+  testWidgets('The summary is held short so the photograph keeps its room', (
+    tester,
+  ) async {
+    await pumpArticle(tester, longArticle);
+    final shown = articleDisplaySummary(
+      longArticle,
+      maxWords: ImmersiveArticleView.summaryWordLimit,
+    );
+    final rendered = tester.widget<Text>(find.text(shown));
+    // Clipped by line count rather than shrunk: the rest of the summary is on
+    // the story, which the card opens.
+    expect(rendered.maxLines, 6);
+    expect(rendered.overflow, TextOverflow.ellipsis);
+    expect(rendered.style!.fontSize, 14);
+    // The headline is the part that must still arrive whole.
+    expectFits(
+      tester,
+      longArticle.title,
+      tester.widget<Text>(find.text(longArticle.title)),
+    );
+  });
+
+  testWidgets('The swipe caption only appears when it has something to say', (
+    tester,
+  ) async {
+    await pumpArticle(tester, article);
+    expect(find.text('Swipe up for next story'), findsNothing);
+
+    await pumpArticle(tester, article, hasNext: false);
+    expect(find.text('Load more stories'), findsOneWidget);
+
+    await pumpArticle(tester, article, onNext: null);
+    expect(find.text('You\u2019re up to date'), findsOneWidget);
+
+    await pumpArticle(tester, article, loadingMore: true);
+    expect(find.text('Loading more stories\u2026'), findsOneWidget);
+  });
+
+  testWidgets('The photo starts below the camera cut-out and runs full width', (
+    tester,
+  ) async {
+    const cutout = 59.0;
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(padding: const EdgeInsets.only(top: cutout)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: ImmersiveArticleView(
+            article: photoArticle,
+            colors: AppColorScheme.dark,
+            isLiked: false,
+            isSaved: false,
+            onLike: () {},
+            onSave: () {},
+            onNext: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final photo = find.byKey(articlePhotoDriftKey);
+    expect(
+      tester.getTopLeft(photo).dy,
+      cutout,
+      reason: 'the picture should begin where the hardware stops covering it',
+    );
+    expect(
+      tester.getSize(photo).width,
+      402,
+      reason: 'the picture should run the full width of the screen',
+    );
+  });
+
+  testWidgets('The photo drifts, so the page does not sit dead still', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: ImmersiveArticleView(
+            article: photoArticle,
+            colors: AppColorScheme.dark,
+            isLiked: false,
+            isSaved: false,
+            onLike: () {},
+            onSave: () {},
+            onNext: () {},
+          ),
+        ),
+      ),
+    );
+    // Never settle here: the drift repeats for as long as the story is on
+    // screen, so pumpAndSettle would wait forever.
+    await tester.pump();
+    double scale() => tester
+        .widget<Transform>(find.byKey(articlePhotoDriftKey))
+        .transform
+        .getMaxScaleOnAxis();
+    final atRest = scale();
+    await tester.pump(const Duration(seconds: 9));
+    expect(
+      scale(),
+      greaterThan(atRest),
+      reason: 'the photo should have grown part way through the drift',
+    );
+  });
+
   for (final size in [const Size(320, 568), const Size(390, 844)]) {
     testWidgets('Reading controls fit at $size', (tester) async {
       tester.view.physicalSize = size;
@@ -292,8 +540,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      // The story opens from the headline now, so it has to stay reachable
+      // alongside the three actions.
+      expect(find.text(article.title).hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Like').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Save').hitTestable(), findsOneWidget);
       expect(find.byTooltip('Share').hitTestable(), findsOneWidget);
-      expect(find.text('Read story ↗').hitTestable(), findsOneWidget);
     });
   }
 }
