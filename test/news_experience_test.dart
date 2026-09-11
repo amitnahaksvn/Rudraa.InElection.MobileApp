@@ -389,14 +389,26 @@ void main() {
     expectFits(tester, extremeArticle.title, rendered);
   });
 
-  testWidgets('The summary arrives whole', (tester) async {
+  testWidgets('The summary is held short so the photograph keeps its room', (
+    tester,
+  ) async {
     await pumpArticle(tester, longArticle);
     final shown = articleDisplaySummary(
       longArticle,
       maxWords: ImmersiveArticleView.summaryWordLimit,
     );
-    expect(shown, isNot(endsWith('\u2026')), reason: 'not clipped by words');
-    expectFits(tester, shown, tester.widget<Text>(find.text(shown)));
+    final rendered = tester.widget<Text>(find.text(shown));
+    // Clipped by line count rather than shrunk: the rest of the summary is on
+    // the story, which the card opens.
+    expect(rendered.maxLines, 6);
+    expect(rendered.overflow, TextOverflow.ellipsis);
+    expect(rendered.style!.fontSize, 14);
+    // The headline is the part that must still arrive whole.
+    expectFits(
+      tester,
+      longArticle.title,
+      tester.widget<Text>(find.text(longArticle.title)),
+    );
   });
 
   testWidgets('The swipe caption only appears when it has something to say', (

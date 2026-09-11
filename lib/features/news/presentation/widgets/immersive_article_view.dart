@@ -212,15 +212,16 @@ class ImmersiveArticleView extends StatelessWidget {
                                         ),
                                         if (summary.isNotEmpty && !compact) ...[
                                           const SizedBox(height: 12),
-                                          _FittedText(
+                                          // Held to six lines so the sheet
+                                          // stays short and leaves the
+                                          // photograph room. The rest of the
+                                          // summary is on the story itself,
+                                          // which the card opens.
+                                          Text(
                                             summary,
-                                            maxSize: 14,
-                                            minSize: 11,
-                                            // Twelve lines at the smallest
-                                            // size clears the longest summary
-                                            // the feed returns.
-                                            maxLines: 12,
-                                            styleFor: _summaryStyle,
+                                            maxLines: 6,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: _summaryStyle(14),
                                           ),
                                         ],
                                       ],
@@ -522,11 +523,12 @@ class _ArticlePhotoState extends State<_ArticlePhoto>
             top: widget.topInset,
             left: 0,
             right: 0,
-            // Four by three runs the picture the full width of the screen and
-            // still reaches far enough down that the sheet always laps over
-            // its lower edge, so no band of background is left between them.
+            // Full width, and tall enough that the sheet still laps over its
+            // lower edge now that the sheet is shorter. Taller than the
+            // picture's own shape, so a wide photograph is trimmed at the
+            // sides; the whole frame is a tap away on the expand control.
             child: AspectRatio(
-              aspectRatio: 4 / 3,
+              aspectRatio: 1.15,
               child: ClipRect(
                 child: AnimatedBuilder(
                   animation: _drift,
