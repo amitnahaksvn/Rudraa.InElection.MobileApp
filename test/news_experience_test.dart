@@ -89,10 +89,13 @@ const photoArticle = model.NewsArticle(
 
 const extremeArticle = model.NewsArticle(
   id: 'extreme',
+  // Longer than anything the feed has returned, so the fit is forced to give
+  // up size rather than words.
   title:
       'Andhra Pradesh Government Releases Six Hundred And Twenty Crores Of '
       'Rupees To Clear The Long Pending Bills Of Rural Water Supply Scheme '
-      'Contractors Working Across Every District Of The State This Quarter',
+      'Contractors Working Across Every District Of The State This Quarter, '
+      'Following Months Of Representations From Contractor Associations',
   summary: 'A headline far beyond what the feed usually carries.',
   source: 'Example source',
   url: 'https://example.com/extreme',

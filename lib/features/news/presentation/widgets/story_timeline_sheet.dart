@@ -152,14 +152,29 @@ class _TimelineEntry extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The time sits on the rail rather than under the headline: read down
+        // the left edge and the chronology is the first thing you get.
+        SizedBox(
+          width: 56,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: Text(
+              newsTimeAgo(article.displayTime),
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: Colors.white60,
+                fontSize: 11,
+                height: 1.45,
+              ),
+            ),
+          ),
+        ),
         SizedBox(
           width: 24,
           child: Column(
             children: [
               Icon(
-                article.storyKind == 'incident'
-                    ? Icons.radio_button_checked
-                    : Icons.circle_outlined,
+                current ? Icons.radio_button_checked : Icons.circle_outlined,
                 size: 18,
                 color: const Color(0xFF60E5D9),
               ),
@@ -183,15 +198,6 @@ class _TimelineEntry extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${article.storyKind == 'incident' ? 'Incident · The beginning' : 'Event · A development'}${current ? ' · You’re here' : ''}',
-                    style: const TextStyle(
-                      color: Color(0xFF60E5D9),
-                      fontSize: 11,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
                     article.title,
                     style: const TextStyle(
                       color: Colors.white,
@@ -200,8 +206,18 @@ class _TimelineEntry extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    '${article.source} · ${newsTimeAgo(article.displayTime)}',
+                  Text.rich(
+                    TextSpan(
+                      text: article.source,
+                      children: current
+                          ? const [
+                              TextSpan(
+                                text: ' · You’re here',
+                                style: TextStyle(color: Color(0xFF60E5D9)),
+                              ),
+                            ]
+                          : null,
+                    ),
                     style: const TextStyle(color: Colors.white60, fontSize: 11),
                   ),
                 ],

@@ -193,8 +193,8 @@ class ImmersiveArticleView extends StatelessWidget {
                                       children: [
                                         _FittedText(
                                           a.title,
-                                          maxSize: compact ? 19 : 22,
-                                          minSize: 14,
+                                          maxSize: compact ? 17 : 19,
+                                          minSize: 13,
                                           maxLines: compact ? 5 : 6,
                                           styleFor: _headlineStyle,
                                         ),
@@ -528,7 +528,7 @@ class _ArticlePhotoState extends State<_ArticlePhoto>
             // picture's own shape, so a wide photograph is trimmed at the
             // sides; the whole frame is a tap away on the expand control.
             child: AspectRatio(
-              aspectRatio: 1.15,
+              aspectRatio: 1.12,
               child: ClipRect(
                 child: AnimatedBuilder(
                   animation: _drift,
