@@ -18,6 +18,8 @@ import 'package:in_election/features/news/data/repositories/news_repository.dart
 import 'package:in_election/features/news/data/repositories/news_interaction_repository.dart';
 import 'package:in_election/features/news/domain/entities/news_article.dart'
     as model;
+import 'package:in_election/features/news/domain/entities/news_article.dart'
+    show articleDisplaySummary;
 import 'package:in_election/features/news/domain/news_clusterer.dart';
 import 'package:in_election/features/news/presentation/article_actions.dart';
 import 'package:in_election/features/news/presentation/pages/news_feed_page.dart';
@@ -55,9 +57,32 @@ const longArticle = model.NewsArticle(
   title:
       'Andhra Pradesh Government Releases Six Hundred Twenty Crores To Clear '
       'Pending Bills Of Rural Water Supply Contractors Across The State',
-  summary: 'A long headline of the kind the feed routinely carries.',
+  // About eighty words, matching what the live feed actually returns.
+  summary:
+      'The state government has released the funds to clear pending bills for '
+      'rural water supply contractors across every district of the state, '
+      'following several months of representations from contractor '
+      'associations who had paused work on a number of drinking water schemes '
+      'while awaiting payment for stages they had already completed and had '
+      'certified by departmental engineers. Officials said the release covers '
+      'arrears accumulated over the previous two financial years, and that '
+      'work on the paused schemes is expected to resume within a fortnight '
+      'once the payments reach the contractors concerned.',
   source: 'Example source',
   url: 'https://example.com/long',
+  category: 'City',
+  newsFeed: true,
+);
+
+const extremeArticle = model.NewsArticle(
+  id: 'extreme',
+  title:
+      'Andhra Pradesh Government Releases Six Hundred And Twenty Crores Of '
+      'Rupees To Clear The Long Pending Bills Of Rural Water Supply Scheme '
+      'Contractors Working Across Every District Of The State This Quarter',
+  summary: 'A headline far beyond what the feed usually carries.',
+  source: 'Example source',
+  url: 'https://example.com/extreme',
   category: 'City',
   newsFeed: true,
 );
@@ -308,6 +333,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  void expectFits(WidgetTester tester, String text, Text rendered) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: rendered.style),
+      maxLines: rendered.maxLines,
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: tester.getSize(find.text(text)).width);
+    addTearDown(painter.dispose);
+    expect(
+      painter.didExceedMaxLines,
+      isFalse,
+      reason: 'should have been sized to fit, not ellipsised',
+    );
+  }
+
   testWidgets('A long headline shrinks to fit instead of being cut off', (
     tester,
   ) async {
@@ -316,28 +355,32 @@ void main() {
         'Pending Bills Of Rural Water Supply Contractors Across The State';
     await pumpArticle(tester, longArticle);
 
-    final rendered = tester.widget<Text>(find.text(longTitle));
-    final painter = TextPainter(
-      text: TextSpan(text: longTitle, style: rendered.style),
-      maxLines: rendered.maxLines,
-      textDirection: TextDirection.ltr,
-    )..layout(maxWidth: tester.getSize(find.text(longTitle)).width);
-    addTearDown(painter.dispose);
-    expect(
-      painter.didExceedMaxLines,
-      isFalse,
-      reason: 'the headline should have shrunk until it fit',
-    );
+    expectFits(tester, longTitle, tester.widget<Text>(find.text(longTitle)));
   });
 
-  testWidgets('A short headline keeps the larger editorial size', (
+  testWidgets('An extreme headline shrinks rather than losing words', (
     tester,
   ) async {
     await pumpArticle(tester, article);
     final short = tester.widget<Text>(find.text(article.title)).style!.fontSize!;
+    await pumpArticle(tester, extremeArticle);
+    final rendered = tester.widget<Text>(find.text(extremeArticle.title));
+    expect(
+      rendered.style!.fontSize!,
+      lessThan(short),
+      reason: 'a headline this long has to give up some size',
+    );
+    expectFits(tester, extremeArticle.title, rendered);
+  });
+
+  testWidgets('The summary arrives whole', (tester) async {
     await pumpArticle(tester, longArticle);
-    final long = tester.widget<Text>(find.text(longArticle.title)).style!.fontSize!;
-    expect(short, greaterThan(long));
+    final shown = articleDisplaySummary(
+      longArticle,
+      maxWords: ImmersiveArticleView.summaryWordLimit,
+    );
+    expect(shown, isNot(endsWith('\u2026')), reason: 'not clipped by words');
+    expectFits(tester, shown, tester.widget<Text>(find.text(shown)));
   });
 
   testWidgets('The swipe caption only appears when it has something to say', (

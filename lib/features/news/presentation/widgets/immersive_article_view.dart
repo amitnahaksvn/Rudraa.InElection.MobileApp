@@ -21,7 +21,9 @@ class ImmersiveArticleView extends StatelessWidget {
   final VoidCallback? onNext;
   final bool loadingMore;
   final bool hasNext;
-  static const int summaryWordLimit = 45;
+  /// Feed summaries run to about eighty words, so this is a guard against an
+  /// outlier rather than a trim applied to ordinary articles.
+  static const int summaryWordLimit = 120;
 
   const ImmersiveArticleView({
     super.key,
@@ -43,7 +45,8 @@ class ImmersiveArticleView extends StatelessWidget {
     final a = article;
     final hasImage = a.imageUrl?.trim().isNotEmpty ?? false;
     final summary = articleDisplaySummary(a, maxWords: summaryWordLimit);
-    final bottom = MediaQuery.paddingOf(context).bottom + 70;
+    // Flush with the top of the bottom nav, which is 64 plus the safe area.
+    final bottom = MediaQuery.paddingOf(context).bottom + 64;
     final top = MediaQuery.paddingOf(context).top + 96;
     void expand() => Navigator.of(
       context,
@@ -108,8 +111,8 @@ class ImmersiveArticleView extends StatelessWidget {
                 ),
               ),
             Positioned(
-              left: 20,
-              right: 20,
+              left: 0,
+              right: 0,
               bottom: bottom,
               top: top + 64,
               child: Column(
@@ -118,12 +121,16 @@ class ImmersiveArticleView extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xDF101D1E),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.15),
+                        color: const Color(0xF2101D1E),
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(28),
+                        ),
+                        border: Border(
+                          top: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.15),
+                          ),
                         ),
                       ),
                       child: Column(
@@ -152,10 +159,12 @@ class ImmersiveArticleView extends StatelessWidget {
                                   const SizedBox(height: 12),
                                   InkWell(
                                     onTap: expand,
-                                    child: _Headline(
+                                    child: _FittedText(
                                       a.title,
-                                      maxSize: compact ? 22 : 26,
-                                      maxLines: compact ? 4 : 5,
+                                      maxSize: compact ? 19 : 22,
+                                      minSize: 14,
+                                      maxLines: compact ? 5 : 6,
+                                      styleFor: _headlineStyle,
                                     ),
                                   ),
                                   const SizedBox(height: 10),
@@ -173,15 +182,12 @@ class ImmersiveArticleView extends StatelessWidget {
                                   ),
                                   if (summary.isNotEmpty && !compact) ...[
                                     const SizedBox(height: 12),
-                                    Text(
+                                    _FittedText(
                                       summary,
-                                      maxLines: 3,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.publicSans(
-                                        color: const Color(0xFFE0E9E8),
-                                        fontSize: 14,
-                                        height: 1.45,
-                                      ),
+                                      maxSize: 14,
+                                      minSize: 11,
+                                      maxLines: 10,
+                                      styleFor: _summaryStyle,
                                     ),
                                   ],
                                   if (a.incidentId != null) ...[
@@ -326,39 +332,35 @@ class ImmersiveArticleView extends StatelessWidget {
   }
 }
 
-/// The headline at the largest size that still fits, instead of one fixed size
-/// that clips.
+/// Text at the largest size that still fits, instead of one fixed size that
+/// clips.
 ///
-/// Feed headlines run from a few words to a full sentence, so a single size
-/// either shrinks the short ones needlessly or ellipsises the long ones. Step
-/// down from [maxSize] and keep the first size that fits [maxLines] at the
-/// width actually available.
-class _Headline extends StatelessWidget {
+/// Feed headlines and summaries run from a few words to several sentences, so
+/// a single size either shrinks the short ones needlessly or ellipsises the
+/// long ones. Step down from [maxSize] and keep the first size that fits
+/// [maxLines] at the width actually available.
+class _FittedText extends StatelessWidget {
   final String text;
   final double maxSize;
+  final double minSize;
   final int maxLines;
+  final TextStyle Function(double size) styleFor;
 
-  const _Headline(this.text, {required this.maxSize, required this.maxLines});
-
-  /// Below this the headline stops reading as the page's title, so a headline
-  /// long enough to need it keeps the ellipsis instead.
-  static const double _minSize = 16;
-
-  static TextStyle styleFor(double size) => GoogleFonts.lora(
-    color: Colors.white,
-    fontSize: size,
-    fontWeight: FontWeight.w600,
-    height: 1.12,
-    letterSpacing: -0.02 * size,
-  );
+  const _FittedText(
+    this.text, {
+    required this.maxSize,
+    required this.minSize,
+    required this.maxLines,
+    required this.styleFor,
+  });
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final scaler = MediaQuery.textScalerOf(context);
       final direction = Directionality.of(context);
-      var size = _minSize;
-      for (var candidate = maxSize; candidate >= _minSize; candidate -= 1) {
+      var size = minSize;
+      for (var candidate = maxSize; candidate >= minSize; candidate -= 1) {
         size = candidate;
         final painter = TextPainter(
           text: TextSpan(text: text, style: styleFor(candidate)),
@@ -379,6 +381,22 @@ class _Headline extends StatelessWidget {
     },
   );
 }
+
+/// Lora, sized to the headline's own length.
+TextStyle _headlineStyle(double size) => GoogleFonts.lora(
+  color: Colors.white,
+  fontSize: size,
+  fontWeight: FontWeight.w600,
+  height: 1.14,
+  letterSpacing: -0.02 * size,
+);
+
+/// Public Sans, sized to the summary's own length.
+TextStyle _summaryStyle(double size) => GoogleFonts.publicSans(
+  color: const Color(0xFFE0E9E8),
+  fontSize: size,
+  height: 1.42,
+);
 
 class _Badge extends StatelessWidget {
   final String text;
