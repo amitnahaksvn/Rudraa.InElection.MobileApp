@@ -429,8 +429,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      // The story opens from the headline now, so it has to stay reachable
+      // alongside the three actions.
+      expect(find.text(article.title).hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Like').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Save').hitTestable(), findsOneWidget);
       expect(find.byTooltip('Share').hitTestable(), findsOneWidget);
-      expect(find.text('Read story ↗').hitTestable(), findsOneWidget);
     });
   }
 }

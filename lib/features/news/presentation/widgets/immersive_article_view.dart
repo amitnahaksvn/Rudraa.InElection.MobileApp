@@ -21,6 +21,7 @@ class ImmersiveArticleView extends StatelessWidget {
   final VoidCallback? onNext;
   final bool loadingMore;
   final bool hasNext;
+
   /// Feed summaries run to about eighty words, so this is a guard against an
   /// outlier rather than a trim applied to ordinary articles.
   static const int summaryWordLimit = 120;
@@ -143,53 +144,93 @@ class ImmersiveArticleView extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 6,
+                                  Row(
                                     children: [
-                                      _Badge(a.category, filled: true),
-                                      if (a.storyKind != null)
-                                        _Badge(
-                                          a.storyKind == 'incident'
-                                              ? 'Incident · Story begins'
-                                              : 'Event · Story update',
+                                      Expanded(
+                                        child: Wrap(
+                                          spacing: 8,
+                                          runSpacing: 6,
+                                          children: [
+                                            _Badge(a.category, filled: true),
+                                            if (a.storyKind != null)
+                                              _Badge(
+                                                a.storyKind == 'incident'
+                                                    ? 'Incident · Story begins'
+                                                    : 'Event · Story update',
+                                              ),
+                                          ],
                                         ),
+                                      ),
+                                      _Action(
+                                        icon: isLiked
+                                            ? Icons.favorite
+                                            : Icons.favorite_border,
+                                        label: isLiked ? 'Unlike' : 'Like',
+                                        active: isLiked,
+                                        onTap: onLike,
+                                      ),
+                                      _Action(
+                                        icon: isSaved
+                                            ? Icons.bookmark
+                                            : Icons.bookmark_border,
+                                        label: isSaved ? 'Unsave' : 'Save',
+                                        active: isSaved,
+                                        onTap: onSave,
+                                      ),
+                                      Builder(
+                                        builder: (buttonContext) => _Action(
+                                          icon: Icons.ios_share,
+                                          label: 'Share',
+                                          onTap: () =>
+                                              shareArticle(buttonContext, a),
+                                        ),
+                                      ),
                                     ],
                                   ),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 6),
+                                  // The headline was already the way into the
+                                  // story; with the button gone the whole block
+                                  // of text opens it, so the target is not a
+                                  // single line of type.
                                   InkWell(
                                     onTap: expand,
-                                    child: _FittedText(
-                                      a.title,
-                                      maxSize: compact ? 19 : 22,
-                                      minSize: 14,
-                                      maxLines: compact ? 5 : 6,
-                                      styleFor: _headlineStyle,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        _FittedText(
+                                          a.title,
+                                          maxSize: compact ? 19 : 22,
+                                          minSize: 14,
+                                          maxLines: compact ? 5 : 6,
+                                          styleFor: _headlineStyle,
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Text(
+                                          [a.source, newsTimeAgo(a.displayTime)]
+                                              .where((s) => s.isNotEmpty)
+                                              .join(' · '),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.publicSans(
+                                            color: Colors.white70,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                        if (summary.isNotEmpty && !compact) ...[
+                                          const SizedBox(height: 12),
+                                          _FittedText(
+                                            summary,
+                                            maxSize: 14,
+                                            minSize: 11,
+                                            maxLines: 10,
+                                            styleFor: _summaryStyle,
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    [
-                                      a.source,
-                                      newsTimeAgo(a.displayTime),
-                                    ].where((s) => s.isNotEmpty).join(' · '),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.publicSans(
-                                      color: Colors.white70,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  if (summary.isNotEmpty && !compact) ...[
-                                    const SizedBox(height: 12),
-                                    _FittedText(
-                                      summary,
-                                      maxSize: 14,
-                                      minSize: 11,
-                                      maxLines: 10,
-                                      styleFor: _summaryStyle,
-                                    ),
-                                  ],
                                   if (a.incidentId != null) ...[
                                     const SizedBox(height: 12),
                                     const Divider(
@@ -235,54 +276,6 @@ class ImmersiveArticleView extends StatelessWidget {
                                 ],
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: FilledButton(
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: accent,
-                                    foregroundColor: const Color(0xFF082222),
-                                    minimumSize: const Size(0, 46),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                    ),
-                                  ),
-                                  onPressed: expand,
-                                  child: const Text(
-                                    'Read story ↗',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              _Action(
-                                icon: isLiked
-                                    ? Icons.favorite
-                                    : Icons.favorite_border,
-                                label: isLiked ? 'Unlike' : 'Like',
-                                active: isLiked,
-                                onTap: onLike,
-                              ),
-                              _Action(
-                                icon: isSaved
-                                    ? Icons.bookmark
-                                    : Icons.bookmark_border,
-                                label: isSaved ? 'Unsave' : 'Save',
-                                active: isSaved,
-                                onTap: onSave,
-                              ),
-                              Builder(
-                                builder: (buttonContext) => _Action(
-                                  icon: Icons.ios_share,
-                                  label: 'Share',
-                                  onTap: () => shareArticle(buttonContext, a),
-                                ),
-                              ),
-                            ],
                           ),
                         ],
                       ),
