@@ -1,13 +1,18 @@
 // API base URL.
 //
-// Production points at the backend on Azure App Service. For local development
-// against the Docker backend on the host, swap kBaseUrl to the localhost URL
-// below (reachable as localhost from the iOS Simulator and macOS; use 10.0.2.2
-// for the Android emulator).
-const String kBaseUrl =
-    'https://rudraa-webapi-f2adaudhg3cxcbad.southindia-01.azurewebsites.net';
-
-// Local dev (Docker on host): 'http://localhost:5001'
+// Defaults to the backend on Azure App Service, so an ordinary build is
+// already pointed at production. Override it at compile time to run against
+// another host:
+//
+//   flutter run --dart-define=API_BASE_URL=http://localhost:5001
+//
+// The Docker backend on the host is reachable as localhost from the iOS
+// Simulator and macOS; use 10.0.2.2 for the Android emulator.
+const String kBaseUrl = String.fromEnvironment(
+  'API_BASE_URL',
+  defaultValue:
+      'https://rudraa-webapi-f2adaudhg3cxcbad.southindia-01.azurewebsites.net',
+);
 
 // The live news-feed service is a separate deployment (the ingestion pipeline
 // that crawls RSS/API sources). It exposes the public /api/news-feed endpoints

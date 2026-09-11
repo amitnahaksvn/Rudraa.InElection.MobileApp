@@ -9,7 +9,7 @@ import '../../../../features/settings/presentation/pages/you_page.dart';
 import '../bloc/reel_bloc.dart';
 import '../bloc/reel_event.dart';
 import '../bloc/reel_state.dart';
-import '../pages/create_post_page.dart';
+import '../../../news/presentation/pages/saved_articles_page.dart';
 
 class ReelBottomNav extends StatelessWidget {
   final AppColorScheme colors;
@@ -24,7 +24,7 @@ class ReelBottomNav extends StatelessWidget {
         return Container(
           height: 64 + MediaQuery.of(context).padding.bottom,
           decoration: BoxDecoration(
-            color: colors.surface,
+            color: const Color(0xF20B1718),
             border: Border(top: BorderSide(color: colors.border)),
           ),
           padding: EdgeInsets.only(
@@ -55,12 +55,25 @@ class ReelBottomNav extends StatelessWidget {
                   final reelBloc = context.read<ReelBloc>();
                   reelBloc.add(const ReelBottomNavTapped(1));
                   Navigator.of(context)
-                      .push(MaterialPageRoute(
-                          builder: (_) => const ExplorePage()))
+                      .push(
+                        MaterialPageRoute(builder: (_) => const ExplorePage()),
+                      )
                       .then((_) => reelBloc.add(const ReelBottomNavTapped(0)));
                 },
               ),
-              _ComposeButton(colors: colors),
+              _NavItem(
+                icon: Icons.bookmark_border,
+                iconFilled: Icons.bookmark,
+                label: 'Saved',
+                active: state.activeNavTab == 2,
+                colors: colors,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        const SavedArticlesPage(kind: ArticleListKind.saved),
+                  ),
+                ),
+              ),
               _NavItem(
                 icon: Icons.map_outlined,
                 iconFilled: Icons.map,
@@ -76,8 +89,7 @@ class ReelBottomNav extends StatelessWidget {
                           builder: (_) => const PoliticalMapPage(),
                         ),
                       )
-                      .then((_) =>
-                          reelBloc.add(const ReelBottomNavTapped(0)));
+                      .then((_) => reelBloc.add(const ReelBottomNavTapped(0)));
                 },
               ),
               _NavItem(
@@ -121,7 +133,9 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? colors.ink : colors.ink.withValues(alpha: 0.5);
+    final color = active
+        ? const Color(0xFF60E5D9)
+        : colors.ink.withValues(alpha: 0.65);
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -131,53 +145,11 @@ class _NavItem extends StatelessWidget {
           children: [
             Icon(active ? iconFilled : icon, color: color, size: 24),
             const SizedBox(height: 3),
-            Text(label,
-                style: AppTypography.caption(color).copyWith(fontSize: 9.5)),
+            Text(
+              label,
+              style: AppTypography.caption(color).copyWith(fontSize: 9.5),
+            ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ComposeButton extends StatelessWidget {
-  final AppColorScheme colors;
-
-  const _ComposeButton({required this.colors});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          final reelBloc = context.read<ReelBloc>();
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => BlocProvider.value(
-                value: reelBloc,
-                child: const CreatePostPage(),
-              ),
-            ),
-          );
-        },
-        child: Center(
-          child: Container(
-            width: 46,
-            height: 46,
-            margin: const EdgeInsets.only(bottom: 10),
-            decoration: BoxDecoration(
-              color: colors.accent,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: colors.accent.withValues(alpha: 0.5),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Icon(Icons.add, color: colors.onAccent, size: 24),
-          ),
         ),
       ),
     );

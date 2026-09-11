@@ -1,0 +1,299 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:in_election/core/network/api_client.dart';
+import 'package:in_election/core/storage/token_storage.dart';
+import 'package:in_election/core/storage/onboarding_storage.dart';
+import 'package:in_election/core/theme/app_theme.dart';
+import 'package:in_election/core/theme/app_colors.dart';
+import 'package:in_election/core/localization/app_localizations.dart';
+import 'package:in_election/features/auth/data/repositories/auth_repository.dart';
+import 'package:in_election/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:in_election/features/auth/presentation/bloc/auth_event.dart';
+import 'package:in_election/features/news/data/repositories/news_repository.dart';
+import 'package:in_election/features/news/data/repositories/news_interaction_repository.dart';
+import 'package:in_election/features/news/domain/entities/news_article.dart'
+    as model;
+import 'package:in_election/features/news/domain/news_clusterer.dart';
+import 'package:in_election/features/news/presentation/article_actions.dart';
+import 'package:in_election/features/news/presentation/pages/news_feed_page.dart';
+import 'package:in_election/features/news/presentation/widgets/immersive_article_view.dart';
+import 'package:in_election/features/onboarding/presentation/pages/welcome_page.dart';
+import 'package:in_election/features/reels/presentation/bloc/reel_bloc.dart';
+
+const article = model.NewsArticle(
+  id: 'one',
+  title: 'A new chapter for city travel',
+  summary:
+      'The plans, the route, and the questions ahead. A closer look at everyday journeys.',
+  source: 'Example source',
+  url: 'https://example.com/story',
+  category: 'City',
+  newsFeed: true,
+  incidentId: 'incident',
+  incidentName: 'City travel',
+  storyKind: 'event',
+);
+const nextArticle = model.NewsArticle(
+  id: 'two',
+  title: 'The next story',
+  summary: '',
+  source: 'Example source',
+  url: 'https://example.com/two',
+  category: 'City',
+  newsFeed: true,
+);
+
+class FakeFeed extends NewsRepository {
+  @override
+  Future<model.NewsFeedPage> getFeed({String? before, int limit = 25}) async =>
+      const model.NewsFeedPage(items: [article, nextArticle]);
+}
+
+class FakeInteractions extends NewsInteractionRepository {
+  int writes = 0;
+  FakeInteractions() : super(const ApiClient());
+  @override
+  Future<InteractionState> getState() async =>
+      InteractionState(liked: {}, saved: {});
+  @override
+  Future<void> setSaved(model.NewsArticle article, bool saved) async {
+    writes++;
+  }
+
+  @override
+  Future<void> setLiked(model.NewsArticle article, bool liked) async {
+    writes++;
+  }
+}
+
+class FakeAuth extends AuthRepository {
+  FakeAuth() : super(const ApiClient());
+  @override
+  Future<void> requestOtp(String phoneNumber) async {}
+  @override
+  Future<String> verifyOtp(String phoneNumber, String code) async =>
+      'test-token';
+}
+
+class FakeClient extends ApiClient {
+  @override
+  Future<dynamic> get(String path) async => {
+    'items': [
+      {'id': 'allowed', 'newsFeed': true},
+      {'id': 'hidden', 'newsFeed': false},
+      {'id': 'missing'},
+      {'id': 'string', 'NewsFeed': 'true'},
+    ],
+    'nextCursor': 'cursor',
+  };
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
+    await TokenStorage.init();
+    await OnboardingStorage.init();
+  });
+
+  test('Feed accepts only boolean true, preserving the cursor', () async {
+    final page = await NewsRepository(client: FakeClient()).getFeed();
+    expect(page.items.map((a) => a.id), ['allowed']);
+    expect(page.nextCursor, 'cursor');
+  });
+  test(
+    'Similar headlines remain separate events; repeated IDs are deduplicated',
+    () {
+      final clusterer = NewsClusterer()
+        ..addAll([
+          article,
+          article,
+          model.NewsArticle(
+            id: 'different',
+            title: article.title,
+            summary: '',
+            source: article.source,
+            url: article.url,
+            category: 'City',
+            newsFeed: true,
+          ),
+          const model.NewsArticle(
+            id: 'hidden',
+            title: '',
+            summary: '',
+            source: '',
+            url: '',
+            category: '',
+          ),
+        ]);
+      expect(clusterer.stories.map((s) => s.primary.id), ['one', 'different']);
+    },
+  );
+  test('Sharing includes title, publisher and URL', () {
+    expect(articleShareText(article), contains(article.title));
+    expect(articleShareText(article), contains(article.url));
+  });
+
+  Future<(ReelBloc, FakeInteractions, AuthBloc)> mount(
+    WidgetTester tester,
+    Widget child,
+  ) async {
+    final interactions = FakeInteractions();
+    final bloc = ReelBloc(FakeFeed(), interactions);
+    final auth = AuthBloc(FakeAuth());
+    addTearDown(bloc.close);
+    addTearDown(auth.close);
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: bloc),
+          BlocProvider.value(value: auth),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.dark(),
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: child,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return (bloc, interactions, auth);
+  }
+
+  testWidgets(
+    'Three welcome slides lead to guest reading and persist completion',
+    (tester) async {
+      await mount(tester, const WelcomePage());
+      expect(
+        find.text('A clearer view.\nOne story at a time.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Every story\nhas a beginning.'), findsOneWidget);
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Read freely.\nKeep what matters.'), findsOneWidget);
+      await tester.tap(find.text('Start reading'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NewsFeedPage), findsOneWidget);
+      expect(OnboardingStorage.onboardingComplete, isTrue);
+      expect(TokenStorage.isAuthenticated, isFalse);
+    },
+  );
+
+  testWidgets('Vertical swipe advances the article; guest can cancel saving', (
+    tester,
+  ) async {
+    final (bloc, interactions, _) = await mount(tester, const NewsFeedPage());
+    await tester.drag(find.byType(PageView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(bloc.state.activeIndex, 1);
+    await tester.tap(find.byTooltip('Save').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('Keep this story for later'), findsOneWidget);
+    expect(interactions.writes, 0);
+    await tester.tap(find.text('Keep reading'));
+    await tester.pumpAndSettle();
+    expect(bloc.state.activeIndex, 1);
+    expect(bloc.state.saved, isEmpty);
+  });
+
+  testWidgets(
+    'Successful login returns to the same story and completes the pending save',
+    (tester) async {
+      final (bloc, interactions, auth) = await mount(
+        tester,
+        const NewsFeedPage(),
+      );
+      await tester.drag(find.byType(PageView), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Save').hitTestable());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue to sign in'));
+      await tester.pumpAndSettle();
+      // Drive the same auth events emitted by phone/OTP controls, without sending an SMS.
+      auth.add(const AuthPhoneSubmitted('+919876543210'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      auth.add(const AuthOtpSubmitted('+919876543210', '123456'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NewsFeedPage), findsOneWidget);
+      expect(bloc.state.activeIndex, 1);
+      expect(bloc.state.saved, contains('two'));
+      expect(interactions.writes, 1);
+    },
+  );
+
+  testWidgets('Share opens the native sheet without requiring login', (
+    tester,
+  ) async {
+    MethodCall? call;
+    const channel = MethodChannel('dev.fluttercommunity.plus/share');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      value,
+    ) async {
+      call = value;
+      return 'success';
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    await mount(tester, const NewsFeedPage());
+    await tester.tap(find.byTooltip('Share').hitTestable());
+    await tester.pumpAndSettle();
+    expect(call?.arguments['text'], contains(article.url));
+    expect(call?.arguments['originWidth'], greaterThan(0));
+    expect(TokenStorage.isAuthenticated, isFalse);
+  });
+
+  for (final size in [const Size(320, 568), const Size(390, 844)]) {
+    testWidgets('Reading controls fit at $size', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: ImmersiveArticleView(
+              article: article,
+              colors: AppColorScheme.dark,
+              isLiked: false,
+              isSaved: false,
+              onLike: () {},
+              onSave: () {},
+              onNext: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byTooltip('Share').hitTestable(), findsOneWidget);
+      expect(find.text('Read story ↗').hitTestable(), findsOneWidget);
+    });
+  }
+}

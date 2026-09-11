@@ -20,6 +20,7 @@ class PhonePage extends StatefulWidget {
 class _PhonePageState extends State<PhonePage> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
+  bool _otpOpen = false;
 
   @override
   void dispose() {
@@ -54,15 +55,24 @@ class _PhonePageState extends State<PhonePage> {
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
-        if (state.status == AuthStatus.otpSent) {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => BlocProvider.value(
-                value: context.read<AuthBloc>(),
-                child: OtpPage(phoneNumber: state.phoneNumber!),
-              ),
-            ),
-          );
+        if (state.status == AuthStatus.authenticated && !_otpOpen) {
+          Navigator.of(context).pop(true);
+          return;
+        }
+        if (state.status == AuthStatus.otpSent && !_otpOpen) {
+          _otpOpen = true;
+          Navigator.of(context)
+              .push<bool>(
+                MaterialPageRoute(
+                  builder: (_) => OtpPage(phoneNumber: state.phoneNumber!),
+                ),
+              )
+              .then((signedIn) {
+                _otpOpen = false;
+                if (signedIn == true && context.mounted) {
+                  Navigator.of(context).pop(true);
+                }
+              });
         }
         if (state.status == AuthStatus.error) {
           showLoginError(context, state.errorMessage ?? 'Something went wrong');
@@ -73,7 +83,16 @@ class _PhonePageState extends State<PhonePage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 10),
-            const AppWordmark(logoSize: 46),
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'Back to reading',
+                  onPressed: () => Navigator.of(context).pop(false),
+                  icon: const Icon(Icons.close, color: kLoginText),
+                ),
+                const AppWordmark(logoSize: 36),
+              ],
+            ),
             const SizedBox(height: 26),
             Text(
               'Enter your mobile\nnumber',
@@ -125,8 +144,9 @@ class _PhonePageState extends State<PhonePage> {
               const SizedBox(height: 12),
               Center(
                 child: GestureDetector(
-                  onTap: () =>
-                      context.read<AuthBloc>().add(const AuthDevBypassRequested()),
+                  onTap: () => context.read<AuthBloc>().add(
+                    const AuthDevBypassRequested(),
+                  ),
                   child: Text(
                     'Skip for now (dev)',
                     style: GoogleFonts.publicSans(
@@ -184,8 +204,11 @@ class _PhoneField extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Icon(Icons.keyboard_arrow_down,
-                    size: 16, color: kLoginTextFaint),
+                const Icon(
+                  Icons.keyboard_arrow_down,
+                  size: 16,
+                  color: kLoginTextFaint,
+                ),
               ],
             ),
           ),

@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/branding/app_logo.dart';
 import '../../../../core/theme/login_style.dart';
-import '../../../news/presentation/pages/news_feed_page.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
@@ -65,13 +64,7 @@ class _OtpPageState extends State<OtpPage> {
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
         if (state.status == AuthStatus.authenticated) {
-          // Own the OTP → home hand-off from the page itself rather than
-          // relying on the pre-auth gate's listener firing while this route
-          // is on top of it.
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const NewsFeedPage()),
-            (_) => false,
-          );
+          Navigator.of(context).pop(true);
           return;
         }
         if (state.status == AuthStatus.error) {
@@ -248,8 +241,8 @@ class _OtpBoxes extends StatelessWidget {
                       color: isActive
                           ? kAccent
                           : filled
-                              ? kAccent.withValues(alpha: 0.5)
-                              : kLoginBorder,
+                          ? kAccent.withValues(alpha: 0.5)
+                          : kLoginBorder,
                       width: 2,
                     ),
                   ),
@@ -264,8 +257,8 @@ class _OtpBoxes extends StatelessWidget {
                           ),
                         )
                       : isActive
-                          ? _BlinkingCursor()
-                          : null,
+                      ? _BlinkingCursor()
+                      : null,
                 );
               }),
             ),

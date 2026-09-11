@@ -9,8 +9,8 @@ import 'core/theme/app_theme.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
-import 'features/auth/presentation/pages/phone_page.dart';
-import 'features/onboarding/presentation/pages/language_page.dart';
+import 'features/reels/presentation/bloc/reel_event.dart';
+import 'features/onboarding/presentation/pages/welcome_page.dart';
 import 'features/profile/data/profile_repository.dart';
 import 'features/profile/presentation/cubit/profile_cubit.dart';
 import 'features/news/data/repositories/news_interaction_repository.dart';
@@ -28,16 +28,12 @@ class InElectionApp extends StatelessWidget {
 
     return MultiBlocProvider(
       providers: [
-        BlocProvider(
-          create: (_) => AuthBloc(AuthRepository(apiClient)),
-        ),
+        BlocProvider(create: (_) => AuthBloc(AuthRepository(apiClient))),
         BlocProvider(
           create: (_) =>
               ReelBloc(NewsRepository(), NewsInteractionRepository(apiClient)),
         ),
-        BlocProvider(
-          create: (_) => LocaleCubit(),
-        ),
+        BlocProvider(create: (_) => LocaleCubit()),
         BlocProvider(
           create: (_) => ProfileCubit(ProfileRepository(apiClient))..load(),
         ),
@@ -74,37 +70,19 @@ class InElectionApp extends StatelessWidget {
 class _AuthGate extends StatelessWidget {
   const _AuthGate();
 
-  /// The pre-auth landing page: brand-new users start the onboarding flow
-  /// (language → welcome → phone); users who've already finished onboarding
-  /// (e.g. after a logout) go straight to the phone screen.
-  Widget _unauthenticatedStart() {
-    return OnboardingStorage.onboardingComplete
-        ? const PhonePage()
-        : const LanguagePage();
-  }
-
   @override
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
-      // The authenticated → home transition is owned by OtpPage (the route on
-      // top when it happens). Here we only need to handle logout, sending the
-      // user back to the start of the pre-auth flow.
+      listenWhen: (previous, current) =>
+          previous.status == AuthStatus.authenticated &&
+          current.status == AuthStatus.unauthenticated,
       listener: (context, state) {
-        if (state.status == AuthStatus.unauthenticated) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => _unauthenticatedStart()),
-            (_) => false,
-          );
-        }
+        context.read<ReelBloc>().add(const ReelInteractionsRequested());
+        Navigator.of(context).popUntil((route) => route.isFirst);
       },
-      child: BlocBuilder<AuthBloc, AuthState>(
-        builder: (context, state) {
-          if (state.status == AuthStatus.authenticated) {
-            return const NewsFeedPage();
-          }
-          return _unauthenticatedStart();
-        },
-      ),
+      child: OnboardingStorage.onboardingComplete
+          ? const NewsFeedPage()
+          : const WelcomePage(),
     );
   }
 }

@@ -6,6 +6,7 @@ import '../../../../core/widgets/full_screen_image_viewer.dart';
 import '../../domain/entities/news_article.dart';
 import '../pages/article_web_page.dart';
 import 'article_parts.dart';
+import '../article_actions.dart';
 
 /// An article as a card in a scrolling list.
 ///
@@ -47,12 +48,8 @@ class NewsFeedCard extends StatelessWidget {
     final hasImage = a.imageUrl != null && a.imageUrl!.trim().isNotEmpty;
     final summary = articleDisplaySummary(a, maxWords: summaryWordLimit);
 
-    void openArticle() => openArticleUrl(
-          context,
-          url: a.url,
-          source: a.source,
-          colors: colors,
-        );
+    void openArticle() =>
+        openArticleUrl(context, url: a.url, source: a.source, colors: colors);
 
     return Container(
       decoration: BoxDecoration(
@@ -91,15 +88,19 @@ class NewsFeedCard extends StatelessWidget {
                         a.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTypography.headline(colors.ink, size: 17.5)
-                            .copyWith(height: 1.28),
+                        style: AppTypography.headline(
+                          colors.ink,
+                          size: 17.5,
+                        ).copyWith(height: 1.28),
                       ),
                       if (summary.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Text(
                           summary,
-                          style: AppTypography.body(colors.inkSoft, size: 14.5)
-                              .copyWith(height: 1.52),
+                          style: AppTypography.body(
+                            colors.inkSoft,
+                            size: 14.5,
+                          ).copyWith(height: 1.52),
                         ),
                       ],
                     ],
@@ -112,6 +113,7 @@ class NewsFeedCard extends StatelessWidget {
                   isSaved: isSaved,
                   onLike: onLike,
                   onSave: onSave,
+                  onShare: () => shareArticle(context, a),
                 ),
               ],
             ),
