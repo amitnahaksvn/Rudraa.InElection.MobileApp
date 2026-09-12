@@ -101,7 +101,7 @@ class BrandLogo extends StatelessWidget {
         SizedBox(width: size * 0.28),
         Text(
           'InElection',
-          style: GoogleFonts.publicSans(
+          style: GoogleFonts.inter(
             fontSize: size * 0.625,
             fontWeight: FontWeight.w700,
             color: kLoginText,
@@ -154,7 +154,7 @@ class LoginPrimaryButton extends StatelessWidget {
               )
             : Text(
                 label,
-                style: GoogleFonts.publicSans(
+                style: GoogleFonts.inter(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,

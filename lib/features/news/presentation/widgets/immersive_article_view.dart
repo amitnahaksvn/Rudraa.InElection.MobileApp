@@ -43,7 +43,7 @@ class ImmersiveArticleView extends StatelessWidget {
   final bool inFeed;
 
   /// Share of the screen the photograph takes, leaving the rest to the story.
-  static const double photoHeightFraction = 0.35;
+  static const double photoHeightFraction = 0.40;
 
   /// Ingestion caps summaries near seventy-five words, so this is a guard
   /// against an outlier rather than a trim applied to ordinary articles.
@@ -241,7 +241,7 @@ class ImmersiveArticleView extends StatelessWidget {
                               ].where((s) => s.isNotEmpty).join(' · '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.publicSans(
+                              style: GoogleFonts.inter(
                                 color: Colors.white70,
                                 fontSize: 11.5,
                               ),
@@ -414,7 +414,7 @@ TextStyle _headlineStyle(double size) => GoogleFonts.lora(
 );
 
 /// Public Sans, sized to the summary's own length.
-TextStyle _summaryStyle(double size) => GoogleFonts.publicSans(
+TextStyle _summaryStyle(double size) => GoogleFonts.inter(
   color: const Color(0xFFE0E9E8),
   fontSize: size,
   height: 1.45,
@@ -492,7 +492,7 @@ class _Tag extends StatelessWidget {
       maxLines: 1,
       softWrap: false,
       overflow: TextOverflow.ellipsis,
-      style: GoogleFonts.publicSans(
+      style: GoogleFonts.inter(
         color: const Color(0xFFB8F0EB),
         fontSize: 10,
         fontWeight: FontWeight.w600,

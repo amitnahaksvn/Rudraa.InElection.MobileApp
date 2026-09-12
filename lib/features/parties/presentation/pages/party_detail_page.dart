@@ -141,7 +141,7 @@ class _PartyDetailPageState extends State<PartyDetailPage>
                 party.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.publicSans(
+                style: GoogleFonts.inter(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: colors.ink,
@@ -170,9 +170,9 @@ class _PartyDetailPageState extends State<PartyDetailPage>
                 labelColor: partyColor,
                 unselectedLabelColor: colors.inkFaint,
                 indicatorColor: partyColor,
-                labelStyle: GoogleFonts.publicSans(fontSize: 13.5, fontWeight: FontWeight.w700),
+                labelStyle: GoogleFonts.inter(fontSize: 13.5, fontWeight: FontWeight.w700),
                 unselectedLabelStyle:
-                    GoogleFonts.publicSans(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    GoogleFonts.inter(fontSize: 13.5, fontWeight: FontWeight.w600),
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
                 tabs: const [
@@ -596,7 +596,7 @@ class _RulingStatusRow extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               label,
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.inter(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 color: partyColor,
@@ -688,7 +688,7 @@ class _ProfileHeader extends StatelessWidget {
                     children: [
                       Text(
                         party.name,
-                        style: GoogleFonts.publicSans(
+                        style: GoogleFonts.inter(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
                           color: colors.ink,
@@ -714,7 +714,7 @@ class _ProfileHeader extends StatelessWidget {
                         ),
                         child: Text(
                           abbr,
-                          style: GoogleFonts.publicSans(
+                          style: GoogleFonts.inter(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
@@ -740,7 +740,7 @@ class _ProfileHeader extends StatelessWidget {
                                     ),
                                     child: Text(
                                       i,
-                                      style: GoogleFonts.publicSans(
+                                      style: GoogleFonts.inter(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w600,
                                         color: partyColor,
@@ -795,7 +795,7 @@ class _ProfileHeader extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 slogan,
-                                style: GoogleFonts.publicSans(
+                                style: GoogleFonts.inter(
                                   fontSize: 13,
                                   fontStyle: FontStyle.italic,
                                   fontWeight: FontWeight.w500,
@@ -824,7 +824,7 @@ class _ProfileHeader extends StatelessWidget {
                     alignment: Alignment.center,
                     child: Text(
                       following ? 'Following' : 'Follow',
-                      style: GoogleFonts.publicSans(
+                      style: GoogleFonts.inter(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: following ? colors.inkSoft : Colors.white,
@@ -882,7 +882,7 @@ class _AbbrText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         abbr.length > 3 ? abbr.substring(0, 3) : abbr,
-        style: GoogleFonts.publicSans(
+        style: GoogleFonts.inter(
           fontSize: 20,
           fontWeight: FontWeight.w700,
           color: Colors.white,
@@ -1200,7 +1200,7 @@ class _PhilosophyCard extends StatelessWidget {
                         ),
                         child: Text(
                           i,
-                          style: GoogleFonts.publicSans(
+                          style: GoogleFonts.inter(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             color: partyColor,
@@ -1544,7 +1544,7 @@ class _LeaderInitials extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         initials,
-        style: GoogleFonts.publicSans(
+        style: GoogleFonts.inter(
           fontSize: 13,
           fontWeight: FontWeight.w700,
           color: partyColor,
@@ -1737,7 +1737,7 @@ class _StateChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.publicSans(
+        style: GoogleFonts.inter(
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: filled ? color : colors.inkSoft,
@@ -1791,7 +1791,7 @@ class _VoteShareCard extends StatelessWidget {
                 children: [
                   Text(
                     '${latest.voteSharePercent!.toStringAsFixed(1)}%',
-                    style: GoogleFonts.publicSans(
+                    style: GoogleFonts.inter(
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
                       color: partyColor,
@@ -2255,7 +2255,7 @@ class _FounderCard extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               founder.initials,
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.inter(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: partyColor,
