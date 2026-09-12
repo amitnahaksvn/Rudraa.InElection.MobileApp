@@ -60,5 +60,23 @@
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- Shared article links. `inelection://article/<id>` is what the share
+	     landing page uses to hand a story to an install the platform's
+	     Universal Link association has not reached; see ArticleLink. Claiming
+	     https://<host>/a/* directly needs the Associated Domains capability on
+	     the App ID as well — docs/shared-article-links.md. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>com.inelection.app.article</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>inelection</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

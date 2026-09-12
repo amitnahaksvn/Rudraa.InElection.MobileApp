@@ -20,10 +20,19 @@ class ReelState extends Equatable {
   final bool hasMore;
   final bool loadingMore;
 
-  /// Bumped each time the Home tab is re-tapped. The feed page watches this and
-  /// jumps back to the top — a counter rather than a bool because the same
-  /// request can arrive repeatedly and each one must be observable.
-  final int homeResetToken;
+  /// Bumped each time [cards] is replaced wholesale by a reload, as opposed to
+  /// being appended to or having a single story removed.
+  ///
+  /// The feed page shows a brand-new pager for each token and cross-fades
+  /// between them, which is what makes a Home tap land on the latest story
+  /// without the reader first watching the pager scroll back through the feed
+  /// they had just left. A counter rather than a bool because two reloads in a
+  /// row must each be observable.
+  final int feedToken;
+
+  /// True while a reload is in flight over a feed that is already on screen.
+  /// Distinct from [loading], which means there is nothing to show at all.
+  final bool refreshing;
 
   /// Set when a like/save couldn't be persisted, so the feed can say so. The
   /// icon has already been reverted by the time this appears.
@@ -43,7 +52,8 @@ class ReelState extends Equatable {
     this.loadFailed = false,
     this.hasMore = true,
     this.loadingMore = false,
-    this.homeResetToken = 0,
+    this.feedToken = 0,
+    this.refreshing = false,
     this.interactionError,
   });
 
@@ -93,7 +103,8 @@ class ReelState extends Equatable {
     bool? loadFailed,
     bool? hasMore,
     bool? loadingMore,
-    int? homeResetToken,
+    int? feedToken,
+    bool? refreshing,
     String? interactionError,
     bool clearInteractionError = false,
   }) {
@@ -111,7 +122,8 @@ class ReelState extends Equatable {
       loadFailed: loadFailed ?? this.loadFailed,
       hasMore: hasMore ?? this.hasMore,
       loadingMore: loadingMore ?? this.loadingMore,
-      homeResetToken: homeResetToken ?? this.homeResetToken,
+      feedToken: feedToken ?? this.feedToken,
+      refreshing: refreshing ?? this.refreshing,
       // A nullable field can't be cleared by passing null through copyWith —
       // null means "unchanged" — so clearing needs its own flag.
       interactionError: clearInteractionError
@@ -135,7 +147,8 @@ class ReelState extends Equatable {
     loadFailed,
     hasMore,
     loadingMore,
-    homeResetToken,
+    feedToken,
+    refreshing,
     interactionError,
   ];
 }

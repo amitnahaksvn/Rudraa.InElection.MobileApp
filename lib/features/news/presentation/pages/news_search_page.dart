@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/news_article.dart';
-import 'article_web_page.dart';
+import 'article_page.dart';
 
 /// Search across the stories currently loaded in the feed, matching on headline
 /// and summary.
@@ -128,12 +128,12 @@ class _ResultRow extends StatelessWidget {
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => openArticleUrl(
+      // The story in the app, not the publisher's web page. A result row shows
+      // this app's headline and summary, so that is what the tap has to open;
+      // the publisher is one tap further on, from the story itself.
+      onTap: () => Navigator.of(
         context,
-        url: a.url,
-        source: a.source,
-        colors: colors,
-      ),
+      ).push(MaterialPageRoute(builder: (_) => ArticlePage(article: a))),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(

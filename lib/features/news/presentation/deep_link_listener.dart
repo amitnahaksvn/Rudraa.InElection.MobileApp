@@ -1,0 +1,72 @@
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
+import 'package:flutter/material.dart';
+
+import '../domain/article_link.dart';
+import 'pages/article_page.dart';
+
+/// Opens the story a shared link names, whether the app was already running or
+/// the link is what started it.
+///
+/// Wraps the app's home rather than living in `main`, because a link has to be
+/// pushed onto a navigator that exists — and because a link can arrive at any
+/// moment while someone is reading, not only at launch.
+class DeepLinkListener extends StatefulWidget {
+  final GlobalKey<NavigatorState> navigatorKey;
+  final Widget child;
+
+  const DeepLinkListener({
+    super.key,
+    required this.navigatorKey,
+    required this.child,
+  });
+
+  @override
+  State<DeepLinkListener> createState() => _DeepLinkListenerState();
+}
+
+class _DeepLinkListenerState extends State<DeepLinkListener> {
+  StreamSubscription<Uri>? _links;
+
+  /// The last article opened from a link. iOS hands the launch link to both
+  /// `getInitialLink` and the stream, so without this a cold start on a shared
+  /// link opens the same story twice, one route on top of the other.
+  String? _opened;
+
+  @override
+  void initState() {
+    super.initState();
+    final appLinks = AppLinks();
+    _links = appLinks.uriLinkStream.listen(_open, onError: (_) {});
+    appLinks.getInitialLink().then((uri) {
+      if (uri != null) _open(uri);
+    }, onError: (_) {});
+  }
+
+  @override
+  void dispose() {
+    _links?.cancel();
+    super.dispose();
+  }
+
+  void _open(Uri uri) {
+    final articleId = ArticleLink.articleIdOf(uri);
+    // Anything else is not ours to act on. A link that names no article is
+    // dropped rather than guessed at: it arrives from outside the app, so
+    // treating a shape we don't recognise as a story id would turn any tapped
+    // URL into a lookup we then perform.
+    if (articleId == null || articleId == _opened) return;
+    final navigator = widget.navigatorKey.currentState;
+    if (navigator == null) return;
+    _opened = articleId;
+    navigator.push(
+      MaterialPageRoute(
+        builder: (_) => ArticlePage.fromLink(articleId: articleId),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

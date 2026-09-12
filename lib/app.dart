@@ -15,12 +15,17 @@ import 'features/profile/data/profile_repository.dart';
 import 'features/profile/presentation/cubit/profile_cubit.dart';
 import 'features/news/data/repositories/news_interaction_repository.dart';
 import 'features/news/data/repositories/news_repository.dart';
+import 'features/news/presentation/deep_link_listener.dart';
 import 'features/news/presentation/pages/news_feed_page.dart';
 import 'features/reels/presentation/bloc/reel_bloc.dart';
 import 'features/reels/presentation/bloc/reel_state.dart';
 
 class InElectionApp extends StatelessWidget {
   const InElectionApp({super.key});
+
+  /// A shared link is pushed from outside the widget tree, so the navigator it
+  /// lands on has to be reachable without a [BuildContext].
+  static final navigatorKey = GlobalKey<NavigatorState>();
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +50,7 @@ class InElectionApp extends StatelessWidget {
             builder: (context, reelState) {
               return MaterialApp(
                 title: 'InElection',
+                navigatorKey: navigatorKey,
                 debugShowCheckedModeBanner: false,
                 theme: AppTheme.light(),
                 darkTheme: AppTheme.dark(),
@@ -57,7 +63,10 @@ class InElectionApp extends StatelessWidget {
                   GlobalWidgetsLocalizations.delegate,
                   GlobalCupertinoLocalizations.delegate,
                 ],
-                home: const _AuthGate(),
+                home: DeepLinkListener(
+                  navigatorKey: navigatorKey,
+                  child: const _AuthGate(),
+                ),
               );
             },
           );

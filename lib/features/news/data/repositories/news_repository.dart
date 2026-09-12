@@ -24,15 +24,33 @@ class NewsRepository {
             as Map<String, dynamic>;
     final page = NewsFeedPage.fromJson(data);
     return NewsFeedPage(
-      items: page.items.where((article) => article.newsFeed).toList(),
+      // The API already requires both of these, so on a current deployment
+      // nothing is dropped here. Kept because the app has no presentation for
+      // an article without a photograph, and an older API — or a cached
+      // response from one — would otherwise put blank frames in the feed.
+      items: page.items
+          .where((article) => article.newsFeed && article.hasFetchableImage)
+          .toList(),
       nextCursor: page.nextCursor,
     );
   }
 
-  Future<StoryTimeline> getTimeline(String incidentId, {String? after}) async {
-    final query = after == null
+  /// One article by id, for a shared link opened in the app.
+  Future<NewsArticle> getArticle(String articleId) async {
+    final data =
+        await _client.get(
+              '/api/NewsFeed/articles/${Uri.encodeComponent(articleId)}',
+            )
+            as Map<String, dynamic>;
+    return NewsArticle.fromJson(data);
+  }
+
+  /// The incident's events, newest first. [before] walks back through older
+  /// developments, mirroring the feed's cursor.
+  Future<StoryTimeline> getTimeline(String incidentId, {String? before}) async {
+    final query = before == null
         ? ''
-        : '?after=${Uri.encodeQueryComponent(after)}';
+        : '?before=${Uri.encodeQueryComponent(before)}';
     final data =
         await _client.get(
               '/api/NewsFeed/incidents/${Uri.encodeComponent(incidentId)}$query',

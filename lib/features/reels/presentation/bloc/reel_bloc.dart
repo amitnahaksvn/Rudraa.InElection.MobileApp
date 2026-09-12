@@ -62,6 +62,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     on<ReelNewsLoadMore>(_onNewsLoadMore);
     on<ReelInteractionsRequested>(_onInteractionsRequested);
     on<ReelHomeReselected>(_onHomeReselected);
+    on<ReelArticleDropped>(_onArticleDropped);
     on<ReelInteractionErrorCleared>(_onInteractionErrorCleared);
     add(const ReelNewsRequested());
     add(const ReelInteractionsRequested());
@@ -98,11 +99,27 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     }
   }
 
+  /// Home means "latest news", so it reloads rather than restoring a position.
+  ///
+  /// The reload is announced but not acted on here. Putting the pager back to
+  /// the first story at this point showed the reader the *old* first story for
+  /// as long as the fetch took, and then swapped the whole feed underneath it.
+  /// The feed is replaced and repositioned in one move, when the new page
+  /// actually arrives; all this does is turn the progress hairline on.
   void _onHomeReselected(ReelHomeReselected event, Emitter<ReelState> emit) {
-    emit(
-      state.copyWith(activeNavTab: 0, homeResetToken: state.homeResetToken + 1),
-    );
+    emit(state.copyWith(activeNavTab: 0, refreshing: true));
     add(const ReelNewsRequested());
+  }
+
+  /// Takes a story out of the feed without disturbing the reader's place in it.
+  ///
+  /// No new feed token: this is a removal, not a reload, so the pager keeps its
+  /// controller and the reader stays on the page they are looking at — which,
+  /// the dropped story having been that page, is now the next story.
+  void _onArticleDropped(ReelArticleDropped event, Emitter<ReelState> emit) {
+    if (!state.cards.any((card) => card.id == event.articleId)) return;
+    _clusterer.remove(event.articleId);
+    emit(state.copyWith(cards: _cardsFromStories()));
   }
 
   void _onInteractionErrorCleared(
@@ -117,13 +134,22 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     Emitter<ReelState> emit,
   ) async {
     // Already reloading — the user's intent is being served, and starting a
-    // second reload would only churn the feed. The Home tap still jumps back to
-    // the first article, because that happens on the token, not here.
+    // second reload would only churn the feed. The reload in flight will still
+    // reposition the feed when it lands, because that happens on its token.
     if (_refreshing) return;
     _refreshing = true;
     final generation = ++_generation;
 
-    emit(state.copyWith(loading: true, loadFailed: false));
+    // `loading` empties the screen, so it is only for the first load. A reload
+    // over a feed the reader is already looking at keeps that feed on screen
+    // and reports itself as `refreshing`.
+    emit(
+      state.copyWith(
+        loading: state.cards.isEmpty,
+        refreshing: true,
+        loadFailed: false,
+      ),
+    );
     try {
       final page = await _newsRepo.getFeed(limit: _pageSize);
       if (generation != _generation) return;
@@ -142,6 +168,10 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
           cards: _cardsFromStories(),
           activeIndex: 0,
           loading: false,
+          refreshing: false,
+          // Replaced wholesale, so the feed page builds a fresh pager and
+          // cross-fades to it rather than scrolling the old one back.
+          feedToken: state.feedToken + 1,
           hasMore: _hasMore,
           loadingMore: false,
         ),
@@ -151,7 +181,18 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       add(const ReelNewsLoadMore());
     } catch (_) {
       if (generation == _generation) {
-        emit(state.copyWith(loading: false, loadFailed: true));
+        // A failed *re*load leaves the stories already on screen alone and says
+        // so; only a failed first load has an empty screen to explain.
+        emit(
+          state.copyWith(
+            loading: false,
+            refreshing: false,
+            loadFailed: state.cards.isEmpty,
+            interactionError: state.cards.isEmpty
+                ? null
+                : 'The feed couldn’t refresh. Check your connection.',
+          ),
+        );
       }
     } finally {
       if (generation == _generation) _refreshing = false;

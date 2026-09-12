@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
-import '../pages/news_detail_page.dart';
+import '../pages/article_web_page.dart';
+import 'source_avatars.dart';
+
+const _accent = Color(0xFF60E5D9);
+const _sheetBackground = Color(0xFF101D1E);
 
 Future<void> showStoryTimeline(BuildContext context, NewsArticle article) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: const Color(0xFF101D1E),
+      backgroundColor: _sheetBackground,
       showDragHandle: true,
       builder: (_) => _StoryTimeline(article: article),
     );
@@ -43,9 +48,11 @@ class _StoryTimelineState extends State<_StoryTimeline> {
       _failed = false;
     });
     try {
+      // The API answers newest first, so pages append in reading order and the
+      // latest development is the first row without any reordering here.
       final data = await _repository.getTimeline(
         widget.article.incidentId!,
-        after: _cursor,
+        before: _cursor,
       );
       if (!mounted) return;
       setState(() {
@@ -74,52 +81,53 @@ class _StoryTimelineState extends State<_StoryTimeline> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         children: [
+          // The incident's own name is the heading. A "Story so far" title
+          // above it said in three words what the reader had just tapped, and
+          // cost a line of the chronology it was introducing.
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Text(
-                  'Story so far',
+                  widget.article.incidentName ?? 'The story behind this article',
                   style: GoogleFonts.lora(
                     color: Colors.white,
-                    fontSize: 27,
+                    fontSize: 19,
+                    height: 1.25,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               IconButton(
                 tooltip: 'Close timeline',
+                visualDensity: VisualDensity.compact,
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close, color: Colors.white70),
+                icon: const Icon(Icons.close, color: Colors.white70, size: 20),
               ),
             ],
           ),
-          Text(
-            widget.article.incidentName ?? 'The story behind this article',
-            style: const TextStyle(
-              color: Color(0xFF60E5D9),
-              fontSize: 16,
-              height: 1.4,
+          if (_description.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              _description,
+              style: const TextStyle(
+                color: Colors.white70,
+                height: 1.45,
+                fontSize: 13,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            _description.isEmpty
-                ? 'From the first report to the developments that followed.'
-                : _description,
-            style: const TextStyle(color: Colors.white70, height: 1.5),
-          ),
-          const SizedBox(height: 24),
+          ],
+          const SizedBox(height: 18),
           for (final article in _items)
             _TimelineEntry(
               article: article,
               current: article.id == widget.article.id,
+              last: article.id == _items.last.id && _cursor == null,
             ),
           if (_loading)
             const Padding(
               padding: EdgeInsets.all(20),
-              child: Center(
-                child: CircularProgressIndicator(color: Color(0xFF60E5D9)),
-              ),
+              child: Center(child: CircularProgressIndicator(color: _accent)),
             ),
           if (_failed) ...[
             const Text(
@@ -130,7 +138,7 @@ class _StoryTimelineState extends State<_StoryTimeline> {
           ] else if (!_loading && _cursor != null)
             OutlinedButton(
               onPressed: _load,
-              child: const Text('More developments'),
+              child: const Text('Earlier developments'),
             ),
           if (_loaded && _items.isEmpty)
             const Text(
@@ -146,7 +154,17 @@ class _StoryTimelineState extends State<_StoryTimeline> {
 class _TimelineEntry extends StatelessWidget {
   final NewsArticle article;
   final bool current;
-  const _TimelineEntry({required this.article, required this.current});
+
+  /// The oldest entry loaded, with nothing older to come — so the rail stops
+  /// here rather than trailing off into empty space.
+  final bool last;
+
+  const _TimelineEntry({
+    required this.article,
+    required this.current,
+    required this.last,
+  });
+
   @override
   Widget build(BuildContext context) => IntrinsicHeight(
     child: Row(
@@ -161,24 +179,24 @@ class _TimelineEntry extends StatelessWidget {
                     ? Icons.radio_button_checked
                     : Icons.circle_outlined,
                 size: 18,
-                color: const Color(0xFF60E5D9),
+                color: _accent,
               ),
-              const Expanded(
-                child: VerticalDivider(color: Color(0xFF2D5350), width: 1),
-              ),
+              if (!last)
+                const Expanded(
+                  child: VerticalDivider(color: Color(0xFF2D5350), width: 1),
+                ),
             ],
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: const EdgeInsets.only(bottom: 22),
             child: InkWell(
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => NewsDetailPage(article: article),
-                ),
-              ),
+              // Opening the event names its publishers rather than picking one
+              // for the reader: on a widely covered development, which outlet
+              // reported it is part of the story.
+              onTap: () => showEventSources(context, article),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -190,7 +208,7 @@ class _TimelineEntry extends StatelessWidget {
                   Text(
                     '${newsTimeAgo(article.displayTime)}${current ? ' · You’re here' : ''}',
                     style: const TextStyle(
-                      color: Color(0xFF60E5D9),
+                      color: _accent,
                       fontSize: 11,
                       height: 1.5,
                     ),
@@ -200,21 +218,115 @@ class _TimelineEntry extends StatelessWidget {
                     article.title,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 15,
-                      height: 1.4,
+                      fontSize: 14.5,
+                      height: 1.35,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    article.source,
-                    style: const TextStyle(color: Colors.white60, fontSize: 11),
-                  ),
+                  const SizedBox(height: 9),
+                  if (article.sources.isNotEmpty)
+                    SourceAvatars(sources: article.sources)
+                  else
+                    Text(
+                      article.source,
+                      style: const TextStyle(
+                        color: Colors.white60,
+                        fontSize: 11,
+                      ),
+                    ),
                 ],
               ),
             ),
           ),
         ),
       ],
+    ),
+  );
+}
+
+/// The publishers that reported one event, each a way into their own report.
+Future<void> showEventSources(BuildContext context, NewsArticle article) {
+  final sources = article.sources.isNotEmpty
+      ? article.sources
+      : [
+          NewsArticleSource(
+            id: article.id,
+            name: article.source,
+            url: article.url,
+          ),
+        ];
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: _sheetBackground,
+    showDragHandle: true,
+    builder: (sheetContext) => SafeArea(
+      top: false,
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              article.title,
+              style: GoogleFonts.lora(
+                color: Colors.white,
+                fontSize: 16.5,
+                height: 1.3,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              sources.length == 1
+                  ? 'Reported by 1 source'
+                  : 'Reported by ${sources.length} sources',
+              style: const TextStyle(color: Colors.white60, fontSize: 12),
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (final source in sources)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              leading: SourceAvatars(
+                sources: [source],
+                size: 30,
+                maxShown: 1,
+                // The name is right beside it; "1 source" would only repeat it.
+                showCount: false,
+              ),
+              horizontalTitleGap: 12,
+              title: Text(
+                source.name.isEmpty ? (source.host ?? 'Unknown') : source.name,
+                style: const TextStyle(color: Colors.white, fontSize: 14.5),
+              ),
+              subtitle: source.host == null
+                  ? null
+                  : Text(
+                      source.host!,
+                      style: const TextStyle(
+                        color: Colors.white54,
+                        fontSize: 11.5,
+                      ),
+                    ),
+              trailing: const Icon(
+                Icons.open_in_new,
+                color: _accent,
+                size: 18,
+              ),
+              onTap: () => openArticleUrl(
+                sheetContext,
+                url: source.url,
+                source: source.name,
+                colors: AppColorScheme.dark,
+              ),
+            ),
+        ],
+      ),
     ),
   );
 }

@@ -11,8 +11,8 @@ import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../../reels/presentation/widgets/reel_bottom_nav.dart';
 import '../../../reels/presentation/widgets/reel_top_bar.dart';
 import '../../domain/entities/news_article.dart';
-import '../widgets/immersive_article_view.dart';
 import '../article_actions.dart';
+import '../widgets/immersive_article_view.dart';
 import 'news_search_page.dart';
 
 /// The app's home screen: one article filling the screen, swipe up for the next.
@@ -30,24 +30,8 @@ class NewsFeedPage extends StatefulWidget {
 }
 
 class _NewsFeedPageState extends State<NewsFeedPage> {
-  final PageController _pager = PageController();
-
   /// 0 = For You, 1 = Following.
   int _tab = 0;
-
-  /// The [ReelState.homeResetToken] we last acted on, so a rebuild doesn't
-  /// re-trigger the same jump back to the first article.
-  int _lastHomeResetToken = 0;
-
-  @override
-  void dispose() {
-    _pager.dispose();
-    super.dispose();
-  }
-
-  void _jumpToFirst() {
-    if (_pager.hasClients) _pager.jumpToPage(0);
-  }
 
   void _openSearch(ReelState state, AppColorScheme colors) {
     Navigator.of(context).push(
@@ -65,8 +49,7 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
     if (state.cards.isEmpty) return false;
     final card = state.activeCard;
     if (card is! NewsCard) return false;
-    final url = card.article.imageUrl;
-    return url != null && url.trim().isNotEmpty;
+    return card.article.hasFetchableImage;
   }
 
   List<NewsArticle> _loadedArticles(ReelState state) => state.cards
@@ -78,13 +61,7 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
   Widget build(BuildContext context) {
     return BlocConsumer<ReelBloc, ReelState>(
       listener: (context, state) {
-        // Home was re-tapped: the bloc has already kicked off a reload, so all
-        // that's left is to put the pager back on the first article.
-        if (state.homeResetToken != _lastHomeResetToken) {
-          _lastHomeResetToken = state.homeResetToken;
-          _jumpToFirst();
-          if (_tab != 0) setState(() => _tab = 0);
-        }
+        if (state.feedToken != 0 && _tab != 0) setState(() => _tab = 0);
 
         final error = state.interactionError;
         if (error != null) {
@@ -129,6 +106,7 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
                   // falls back to theme colours.
                   overPhoto: _tab == 0 && _articleBehindHeaderHasPhoto(state),
                   activeTab: _tab,
+                  refreshing: state.refreshing,
                   onTabChanged: (t) => setState(() => _tab = t),
                   onSearchTap: () => _openSearch(state, colors),
                 ),
@@ -147,16 +125,66 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
     );
   }
 
+  /// The feed, cross-faded whenever it is replaced rather than appended to.
+  ///
+  /// A reload hands back a different list of stories and a different place in
+  /// it. Scrolling the existing pager back to the top to meet it meant watching
+  /// the old feed rewind and then seeing the stories change underneath — the
+  /// "previous items, then the refreshed items" that made a Home tap look
+  /// broken. Each generation of the feed instead gets its own pager, already at
+  /// its first story, and the switcher dissolves one into the other.
   Widget _body(ReelState state, AppColorScheme colors) {
     if (_tab == 1) return _FollowingEmpty(colors: colors);
-    if (state.cards.isEmpty) {
-      return _EmptyFeed(
-        colors: colors,
-        loading: state.loading,
-        failed: state.loadFailed,
-      );
-    }
 
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 280),
+      // Otherwise the outgoing feed is sized by the incoming one mid-fade,
+      // which relays out every article on screen.
+      layoutBuilder: (current, previous) =>
+          Stack(fit: StackFit.expand, children: [...previous, ?current]),
+      child: state.cards.isEmpty
+          ? _EmptyFeed(
+              key: const ValueKey('empty'),
+              colors: colors,
+              loading: state.loading,
+              failed: state.loadFailed,
+            )
+          : _FeedPager(
+              key: ValueKey('feed-${state.feedToken}'),
+              state: state,
+              colors: colors,
+            ),
+    );
+  }
+}
+
+/// One generation of the feed, with the pager position that belongs to it.
+///
+/// Owns its own [PageController] so that a replaced feed cannot inherit the
+/// scroll position of the feed it replaced, and so the outgoing pager keeps a
+/// live controller for as long as it is still being drawn during the fade.
+class _FeedPager extends StatefulWidget {
+  final ReelState state;
+  final AppColorScheme colors;
+
+  const _FeedPager({super.key, required this.state, required this.colors});
+
+  @override
+  State<_FeedPager> createState() => _FeedPagerState();
+}
+
+class _FeedPagerState extends State<_FeedPager> {
+  final PageController _pager = PageController();
+
+  @override
+  void dispose() {
+    _pager.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
     return PageView.builder(
       controller: _pager,
       scrollDirection: Axis.vertical,
@@ -164,21 +192,26 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
       // Reported to the bloc, which advances activeIndex and prefetches the next
       // page as the end approaches.
       onPageChanged: (i) => context.read<ReelBloc>().add(ReelPageChanged(i)),
-      itemBuilder: (context, i) => _articleFor(state, state.cards[i], colors),
+      itemBuilder: (context, i) => _articleFor(state.cards[i]),
     );
   }
 
-  Widget _articleFor(ReelState state, ReelCard card, AppColorScheme colors) {
+  Widget _articleFor(ReelCard card) {
+    final state = widget.state;
     if (card is NewsCard) {
       final article = card.article;
+      final index = state.cards.indexOf(card);
+      final hasNext = index < state.cards.length - 1;
       return ImmersiveArticleView(
         article: article,
-        colors: colors,
+        colors: widget.colors,
         isLiked: state.isLiked(article.id),
         isSaved: state.isSaved(article.id),
         onLike: () => interactWithArticle(context, article, save: false),
         onSave: () => interactWithArticle(context, article, save: true),
-        onNext: state.cards.indexOf(card) < state.cards.length - 1
+        onPhotoUnavailable: (a) =>
+            context.read<ReelBloc>().add(ReelArticleDropped(a.id)),
+        onNext: hasNext
             ? () => _pager.nextPage(
                 duration: const Duration(milliseconds: 280),
                 curve: Curves.easeOut,
@@ -186,15 +219,13 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
             : state.hasMore
             ? () => context.read<ReelBloc>().add(const ReelNewsLoadMore())
             : null,
-        hasNext: state.cards.indexOf(card) < state.cards.length - 1,
-        loadingMore:
-            state.loadingMore &&
-            state.cards.indexOf(card) == state.cards.length - 1,
+        hasNext: hasNext,
+        loadingMore: state.loadingMore && index == state.cards.length - 1,
       );
     }
     // Something the user composed — not a crawled article, so no photo, source
     // or link, just their text.
-    return _UserPostPage(card: card, colors: colors);
+    return _UserPostPage(card: card, colors: widget.colors);
   }
 }
 
@@ -302,6 +333,7 @@ class _EmptyFeed extends StatelessWidget {
   final bool failed;
 
   const _EmptyFeed({
+    super.key,
     required this.colors,
     required this.loading,
     required this.failed,

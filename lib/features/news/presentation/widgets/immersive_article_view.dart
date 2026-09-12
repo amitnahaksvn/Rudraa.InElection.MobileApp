@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -8,11 +6,17 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/full_screen_image_viewer.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
-import '../pages/news_detail_page.dart';
+import '../pages/article_web_page.dart';
 import 'story_timeline_sheet.dart';
 
-/// One photo-led, vertically paged article. Expanded reading lives in a separate
-/// route so scrolling text never competes with swiping to the next article.
+/// One photo-led, vertically paged article — the whole of it.
+///
+/// The story arrives already sized for this screen: ingestion holds headlines
+/// to about twelve words and summaries to about seventy-five, so everything the
+/// app has to say about an article fits under its photograph. There is no
+/// expanded reading route, and the text is not a teaser for one — tapping it
+/// goes where a reader who has finished the summary wants to go, which is the
+/// publisher's own report.
 class ImmersiveArticleView extends StatelessWidget {
   final NewsArticle article;
   final AppColorScheme colors;
@@ -24,9 +28,34 @@ class ImmersiveArticleView extends StatelessWidget {
   final bool loadingMore;
   final bool hasNext;
 
-  /// Feed summaries run to about eighty words, so this is a guard against an
-  /// outlier rather than a trim applied to ordinary articles.
-  static const int summaryWordLimit = 120;
+  /// Called when the photograph turns out not to be loadable.
+  ///
+  /// The feed only carries articles that came with an image URL, but a URL is
+  /// not a photograph: publishers expire their CDN links, hotlink-protect them,
+  /// and return HTML error pages with image content types. Nothing about the
+  /// article can be checked until it is fetched, so the feed drops the story at
+  /// that point rather than leaving a blank frame where the photo should be.
+  final ValueChanged<NewsArticle>? onPhotoUnavailable;
+
+  /// Whether this view is a page of the feed, and so should report the feed's
+  /// progress at the bottom. False for a single story opened from a search
+  /// result or a shared link, where "you're up to date" would be nonsense.
+  final bool inFeed;
+
+  /// Share of the screen the photograph takes, leaving the rest to the story.
+  static const double photoHeightFraction = 0.35;
+
+  /// Ingestion caps summaries near seventy-five words, so this is a guard
+  /// against an outlier rather than a trim applied to ordinary articles.
+  static const int summaryWordLimit = 90;
+
+  /// Headlines run to about twelve words, which fits two lines at this size on
+  /// a phone. [_FittedText] steps down from here for the ones that don't.
+  static const double headlineMaxSize = 18;
+
+  /// How many tags to name. Enough to place a story; past three they stop
+  /// being a label and start being a wall of chips over the photograph.
+  static const int maxTags = 3;
 
   const ImmersiveArticleView({
     super.key,
@@ -39,281 +68,234 @@ class ImmersiveArticleView extends StatelessWidget {
     this.onNext,
     this.loadingMore = false,
     this.hasNext = true,
+    this.onPhotoUnavailable,
+    this.inFeed = true,
   });
 
   static const accent = Color(0xFF60E5D9);
 
+  /// Marks the panel the story is told in, so a test can check the share of
+  /// the screen it and the photograph above it are each given.
+  static const Key storyPanelKey = ValueKey('articleStoryPanel');
+
   @override
   Widget build(BuildContext context) {
     final a = article;
-    final hasImage = a.imageUrl?.trim().isNotEmpty ?? false;
     final summary = articleDisplaySummary(a, maxWords: summaryWordLimit);
-    // Flush with the top of the bottom nav, which is 64 plus the safe area.
-    final bottom = MediaQuery.paddingOf(context).bottom + 64;
     final safeTop = MediaQuery.paddingOf(context).top;
-    final top = safeTop + 96;
-    void expand() => Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => NewsDetailPage(article: a)));
+    // Flush with the top of the bottom nav, which is 64 plus the safe area.
+    final navHeight = MediaQuery.paddingOf(context).bottom + 64;
+    final tags = a.tags
+        .map((tag) => tag.trim())
+        .where((tag) => tag.isNotEmpty)
+        .take(maxTags)
+        .toList();
+
+    void openSource() =>
+        openArticleUrl(context, url: a.url, source: a.source, colors: colors);
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact =
-            constraints.maxHeight < 740 ||
-            MediaQuery.textScalerOf(context).scale(16) > 22;
+        final photoHeight = constraints.maxHeight * photoHeightFraction;
         return Stack(
           fit: StackFit.expand,
           children: [
             const ColoredBox(color: Color(0xFF091314)),
-            if (hasImage)
-              _ArticlePhoto(url: a.imageUrl!, topInset: safeTop)
-            else
-              const _NoPhoto(),
-            const IgnorePointer(
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: photoHeight,
+              // Nothing to fetch, nothing to animate: an article that arrived
+              // without a usable image URL gets the plain panel rather than a
+              // drifting frame around a request that cannot succeed. The feed
+              // filters these out, so this is the standalone-story case.
+              child: a.hasFetchableImage
+                  ? _ArticlePhoto(
+                      url: a.imageUrl!,
+                      topInset: safeTop,
+                      // The photograph is its own control now: the expand
+                      // button that used to sit over the top-right corner
+                      // covered part of the picture to say what tapping the
+                      // picture already does.
+                      onTap: () => showFullScreenImage(
+                        context,
+                        a.imageUrl!,
+                        caption: a.title,
+                      ),
+                      onUnavailable: onPhotoUnavailable == null
+                          ? null
+                          : () => onPhotoUnavailable!(a),
+                    )
+                  : const _NoPhoto(),
+            ),
+            // Like, save and share, on the photograph rather than in the
+            // panel. They used to take a third of the panel's first row, which
+            // is the row the tags need; over the picture they cost the story
+            // nothing, and they land under the reader's thumb either way.
+            Positioned(
+              top: photoHeight - 52,
+              right: 10,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0xC4000000),
-                      Color(0x00000000),
-                      Color(0x26000000),
-                      Color(0xCC071011),
-                    ],
-                    stops: [0, 0.16, 0.45, 1],
-                  ),
+                  // A photograph can be any colour, so the icons bring their
+                  // own contrast rather than trusting the one underneath.
+                  color: const Color(0x59000000),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _Action(
+                      icon: isLiked ? Icons.favorite : Icons.favorite_border,
+                      label: isLiked ? 'Unlike' : 'Like',
+                      active: isLiked,
+                      onTap: onLike,
+                    ),
+                    _Action(
+                      icon: isSaved ? Icons.bookmark : Icons.bookmark_border,
+                      label: isSaved ? 'Unsave' : 'Save',
+                      active: isSaved,
+                      onTap: onSave,
+                    ),
+                    Builder(
+                      builder: (buttonContext) => _Action(
+                        icon: Icons.ios_share,
+                        label: 'Share',
+                        onTap: () => shareArticle(buttonContext, a),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            if (hasImage)
-              Positioned(
-                top: top + 8,
-                right: 16,
-                child: IconButton(
-                  tooltip: 'View full photo',
-                  style: IconButton.styleFrom(
-                    backgroundColor: Colors.black38,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () => showFullScreenImage(
-                    context,
-                    a.imageUrl!,
-                    caption: a.title,
-                  ),
-                  icon: const Icon(Icons.open_in_full, size: 19),
-                ),
-              ),
             Positioned(
+              key: storyPanelKey,
+              top: photoHeight,
               left: 0,
               right: 0,
-              bottom: bottom,
-              top: top + 64,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xD9101D1E),
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(28),
-                        ),
-                        border: Border(
-                          top: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.15),
-                          ),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: SingleChildScrollView(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Wrap(
-                                          spacing: 8,
-                                          runSpacing: 6,
-                                          children: [
-                                            _Badge(a.category, filled: true),
-                                            if (a.storyKind != null)
-                                              _Badge(
-                                                a.storyKind == 'incident'
-                                                    ? 'Incident · Story begins'
-                                                    : 'Event · Story update',
-                                              ),
-                                          ],
-                                        ),
-                                      ),
-                                      _Action(
-                                        icon: isLiked
-                                            ? Icons.favorite
-                                            : Icons.favorite_border,
-                                        label: isLiked ? 'Unlike' : 'Like',
-                                        active: isLiked,
-                                        onTap: onLike,
-                                      ),
-                                      _Action(
-                                        icon: isSaved
-                                            ? Icons.bookmark
-                                            : Icons.bookmark_border,
-                                        label: isSaved ? 'Unsave' : 'Save',
-                                        active: isSaved,
-                                        onTap: onSave,
-                                      ),
-                                      Builder(
-                                        builder: (buttonContext) => _Action(
-                                          icon: Icons.ios_share,
-                                          label: 'Share',
-                                          onTap: () =>
-                                              shareArticle(buttonContext, a),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6),
-                                  // The headline was already the way into the
-                                  // story; with the button gone the whole block
-                                  // of text opens it, so the target is not a
-                                  // single line of type.
-                                  InkWell(
-                                    onTap: expand,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        _FittedText(
-                                          a.title,
-                                          maxSize: compact ? 17 : 19,
-                                          minSize: 13,
-                                          maxLines: compact ? 5 : 6,
-                                          styleFor: _headlineStyle,
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          [a.source, newsTimeAgo(a.displayTime)]
-                                              .where((s) => s.isNotEmpty)
-                                              .join(' · '),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.publicSans(
-                                            color: Colors.white70,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                        if (summary.isNotEmpty && !compact) ...[
-                                          const SizedBox(height: 12),
-                                          // Clipped rather than shrunk: the
-                                          // rest of the summary is on the
-                                          // story itself, which the card
-                                          // opens. Eight lines is what the
-                                          // smaller headline leaves room for
-                                          // without the sheet climbing back
-                                          // over the photograph.
-                                          Text(
-                                            summary,
-                                            maxLines: 8,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: _summaryStyle(14),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                  if (a.incidentId != null) ...[
-                                    const SizedBox(height: 12),
-                                    const Divider(
-                                      color: Colors.white24,
-                                      height: 1,
-                                    ),
-                                    ListTile(
-                                      contentPadding: EdgeInsets.zero,
-                                      minLeadingWidth: 20,
-                                      leading: const Icon(
-                                        Icons.timeline,
-                                        color: accent,
-                                        size: 23,
-                                      ),
-                                      title: const Text(
-                                        'Story so far',
-                                        style: TextStyle(
-                                          color: accent,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      subtitle: Text(
-                                        a.incidentName ??
-                                            'See the incident and its events',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white70,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                      trailing: const Icon(
-                                        Icons.chevron_right,
-                                        color: accent,
-                                        size: 20,
-                                      ),
-                                      onTap: () =>
-                                          showStoryTimeline(context, a),
-                                    ),
-                                  ] else
-                                    const SizedBox(height: 12),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+              bottom: 0,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xF2101D1E),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(26),
+                  ),
+                  border: Border(
+                    top: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.15),
                     ),
                   ),
-                  // Once the next story is loaded the swipe needs no caption,
-                  // and the row costs a chunk of the photo. Keep the row only
-                  // when it reports progress, the end of the feed, or offers
-                  // the tap that loads more.
-                  if (loadingMore || onNext == null || !hasNext)
-                    Center(
-                      child: TextButton(
-                        onPressed: onNext,
-                        style: TextButton.styleFrom(
-                          foregroundColor: Colors.white70,
-                          disabledForegroundColor: Colors.white54,
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                        ),
+                ),
+                // Nothing here scrolls vertically. An inner scroll view
+                // competed with the pager for the same drag, so a story long
+                // enough to overflow was also a story you could not swipe
+                // past; and whatever it pushed below the fold — the way into
+                // the chronology, usually — was invisible until you found the
+                // drag. The panel is a fixed height, the summary takes what is
+                // left after everything else has its room, and the chronology
+                // link is laid out before the summary gets a say.
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // What the story is about, from the tags the ingestion
+                    // service assigns. They replace a category chip and an
+                    // Incident/Event label that named distinctions internal to
+                    // the pipeline rather than anything a reader asked about.
+                    //
+                    // The full width of the panel, because three tags is a
+                    // normal tag set and sharing the row with the action
+                    // buttons left barely enough for two.
+                    _TagStrip(
+                      tags: tags,
+                      // So `bsp` can render as `BSP` where the story itself
+                      // writes it that way.
+                      prose: '${a.title} ${a.summary}',
+                    ),
+                    const SizedBox(height: 10),
+                    // The headline, the attribution and the summary are one
+                    // tap target: all three go to the publisher, so a gap
+                    // between them that swallowed taps would be a bug.
+                    Expanded(
+                      child: InkWell(
+                        onTap: openSource,
                         child: Column(
-                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              onNext == null
-                                  ? Icons.check
-                                  : Icons.keyboard_arrow_up,
-                              size: 22,
+                            _FittedText(
+                              a.title,
+                              maxSize: headlineMaxSize,
+                              minSize: 13,
+                              // Two lines, never three: a headline is the one
+                              // thing on the page that has to be taken in at a
+                              // glance.
+                              maxLines: 2,
+                              styleFor: _headlineStyle,
                             ),
+                            const SizedBox(height: 8),
                             Text(
-                              loadingMore
-                                  ? 'Loading more stories…'
-                                  : onNext == null
-                                  ? 'You’re up to date'
-                                  : 'Load more stories',
-                              style: const TextStyle(fontSize: 11),
+                              [
+                                a.source,
+                                newsTimeAgo(a.displayTime),
+                              ].where((s) => s.isNotEmpty).join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.publicSans(
+                                color: Colors.white70,
+                                fontSize: 11.5,
+                              ),
                             ),
+                            if (summary.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              Expanded(child: _FittedSummary(text: summary)),
+                            ],
                           ],
                         ),
                       ),
                     ),
-                ],
+                    if (a.hasTimeline) ...[
+                      const Divider(color: Colors.white24, height: 1),
+                      _TimelineLink(article: a),
+                    ],
+                    // Once the next story is loaded the swipe needs no caption.
+                    // Keep the row only when it reports progress, the end of
+                    // the feed, or offers the tap that loads more.
+                    if (inFeed && (loadingMore || onNext == null || !hasNext))
+                      Center(
+                        child: TextButton(
+                          onPressed: onNext,
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white70,
+                            disabledForegroundColor: Colors.white54,
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                onNext == null
+                                    ? Icons.check
+                                    : Icons.keyboard_arrow_up,
+                                size: 20,
+                              ),
+                              Text(
+                                loadingMore
+                                    ? 'Loading more stories…'
+                                    : onNext == null
+                                    ? 'You’re up to date'
+                                    : 'Load more stories',
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    // Clears the bottom navigation, which floats over this
+                    // panel rather than taking height from it.
+                    SizedBox(height: navHeight - 10),
+                  ],
+                ),
               ),
             ),
           ],
@@ -323,13 +305,62 @@ class ImmersiveArticleView extends StatelessWidget {
   }
 }
 
+/// The way into the incident's chronology.
+///
+/// Only shown for a story with more than two linked events: with one or two,
+/// the "chronology" is the article already on screen, told again.
+///
+/// One line, and a plain row rather than a [ListTile]. This has to stay on
+/// screen whenever it is present, so it cannot afford a minimum height it does
+/// not control or a second line for the incident's name — which is the heading
+/// of the sheet this opens anyway, a tap away.
+class _TimelineLink extends StatelessWidget {
+  final NewsArticle article;
+  const _TimelineLink({required this.article});
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: () => showStoryTimeline(context, article),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.timeline,
+            color: ImmersiveArticleView.accent,
+            size: 19,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Story so far · ${article.eventCount} developments',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: ImmersiveArticleView.accent,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const Icon(
+            Icons.chevron_right,
+            color: ImmersiveArticleView.accent,
+            size: 18,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// Text at the largest size that still fits, instead of one fixed size that
 /// clips.
 ///
-/// Feed headlines and summaries run from a few words to several sentences, so
-/// a single size either shrinks the short ones needlessly or ellipsises the
-/// long ones. Step down from [maxSize] and keep the first size that fits
-/// [maxLines] at the width actually available.
+/// Headlines run from a few words to a dozen, so a single size either shrinks
+/// the short ones needlessly or ellipsises the long ones. Step down from
+/// [maxSize] and keep the first size that fits [maxLines] at the width actually
+/// available.
 class _FittedText extends StatelessWidget {
   final String text;
   final double maxSize;
@@ -351,7 +382,7 @@ class _FittedText extends StatelessWidget {
       final scaler = MediaQuery.textScalerOf(context);
       final direction = Directionality.of(context);
       var size = minSize;
-      for (var candidate = maxSize; candidate >= minSize; candidate -= 1) {
+      for (var candidate = maxSize; candidate >= minSize; candidate -= 0.5) {
         size = candidate;
         final painter = TextPainter(
           text: TextSpan(text: text, style: styleFor(candidate)),
@@ -378,7 +409,7 @@ TextStyle _headlineStyle(double size) => GoogleFonts.lora(
   color: Colors.white,
   fontSize: size,
   fontWeight: FontWeight.w600,
-  height: 1.14,
+  height: 1.18,
   letterSpacing: -0.02 * size,
 );
 
@@ -386,31 +417,126 @@ TextStyle _headlineStyle(double size) => GoogleFonts.lora(
 TextStyle _summaryStyle(double size) => GoogleFonts.publicSans(
   color: const Color(0xFFE0E9E8),
   fontSize: size,
-  height: 1.42,
+  height: 1.45,
 );
 
-class _Badge extends StatelessWidget {
+/// The story's tags, always on one line.
+///
+/// Wrapping them read as a ragged stack rather than a label, and each extra run
+/// took a line off the story below. A tag set wider than the space beside the
+/// action buttons scrolls sideways instead — which is a gesture the pager does
+/// not use, so it costs the swipe nothing.
+class _TagStrip extends StatelessWidget {
+  final List<String> tags;
+
+  /// Prose from the same article, so a tag can take its acronym casing from
+  /// the story rather than from a list of party names — see [articleTagLabel].
+  final String prose;
+
+  const _TagStrip({required this.tags, this.prose = ''});
+
+  @override
+  Widget build(BuildContext context) {
+    if (tags.isEmpty) return const SizedBox.shrink();
+    // Full width whether or not the tags need it. Left to size itself to its
+    // content, the strip ended where the last chip ended — and the fade below,
+    // measured from the strip's own right edge, then took a bite out of that
+    // chip while empty space sat beside it.
+    return SizedBox(
+      width: double.infinity,
+      child: ShaderMask(
+        // A tag cut off square at the edge reads as a rendering fault; faded,
+        // it reads as a row that carries on. Measured from the right edge of
+        // the full-width strip, so a row that fits has only empty space under
+        // the gradient.
+        shaderCallback: (bounds) => const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [Colors.white, Colors.white, Colors.transparent],
+          stops: [0, 0.93, 1],
+        ).createShader(bounds),
+        blendMode: BlendMode.dstIn,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          // Bounces would read as the row being loose rather than clipped.
+          physics: const ClampingScrollPhysics(),
+          child: Row(
+            children: [
+              for (final tag in tags) ...[
+                _Tag(tag, prose: prose),
+                if (tag != tags.last) const SizedBox(width: 6),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One of the story's tags.
+class _Tag extends StatelessWidget {
   final String text;
-  final bool filled;
-  const _Badge(this.text, {this.filled = false});
+  final String prose;
+  const _Tag(this.text, {this.prose = ''});
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
-      color: filled ? const Color(0xFF116B65) : Colors.white10,
+      color: const Color(0x33116B65),
       borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: const Color(0x5560E5D9)),
     ),
     child: Text(
-      text,
+      articleTagLabel(text, context: prose),
       maxLines: 1,
+      softWrap: false,
       overflow: TextOverflow.ellipsis,
       style: GoogleFonts.publicSans(
-        color: Colors.white,
+        color: const Color(0xFFB8F0EB),
         fontSize: 10,
         fontWeight: FontWeight.w600,
       ),
     ),
   );
+}
+
+/// The summary, held to the whole lines that fit the space left for it.
+///
+/// A fixed `maxLines` cannot work here: what is left after the photograph, the
+/// tags, the headline and the chronology link depends on the device and on the
+/// reader's text size. Computing the count from the real constraints means the
+/// text ends on a line boundary with a proper ellipsis instead of being cut
+/// through the middle of a glyph — and means nothing has to scroll.
+class _FittedSummary extends StatelessWidget {
+  final String text;
+
+  const _FittedSummary({required this.text});
+
+  static const double _fontSize = 14;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = _summaryStyle(_fontSize);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final lineHeight = MediaQuery.textScalerOf(
+          context,
+        ).scale(_fontSize * (style.height ?? 1));
+        final fits = constraints.maxHeight.isFinite
+            ? (constraints.maxHeight / lineHeight).floor()
+            : 8;
+        // No room for even one line: better to show none than a clipped one.
+        if (fits < 1) return const SizedBox.shrink();
+        return Text(
+          text,
+          maxLines: fits,
+          overflow: TextOverflow.ellipsis,
+          style: style,
+        );
+      },
+    );
+  }
 }
 
 class _Action extends StatelessWidget {
@@ -430,10 +556,10 @@ class _Action extends StatelessWidget {
     onPressed: onTap,
     style: IconButton.styleFrom(
       foregroundColor: active ? ImmersiveArticleView.accent : Colors.white,
-      minimumSize: const Size(44, 48),
-      padding: const EdgeInsets.all(8),
+      minimumSize: const Size(42, 44),
+      padding: const EdgeInsets.all(7),
     ),
-    icon: Icon(icon, size: 22),
+    icon: Icon(icon, size: 21),
   );
 }
 
@@ -441,14 +567,14 @@ class _Action extends StatelessWidget {
 /// rather than trust that it was wired up.
 const Key articlePhotoDriftKey = ValueKey('articlePhotoDrift');
 
-/// The article's photo, shown whole and kept gently in motion.
+/// The article's photo, filling the band above the story and kept gently in
+/// motion.
 ///
-/// Cover-cropping a wide press photo into a full-height frame did two things
-/// wrong: it decoded to the screen's width and then upscaled to fill the
-/// screen's height, which softened the picture, and it cut the edges the
-/// subject usually sits near. The photo now runs at its own aspect ratio over
-/// an enlarged, blurred copy of itself, so nothing is cropped, the picture is
-/// as sharp as the source, and the sheet still reads as resting on the image.
+/// Decoded for the width it is actually drawn at rather than for a taller frame
+/// it then has to be upscaled to fill — that upscaling is what made feed photos
+/// look soft next to the same photo elsewhere in the app. Press photos are
+/// overwhelmingly landscape and this band is close to 16:9 on a phone, so
+/// covering it crops very little; the whole frame is one tap away.
 class _ArticlePhoto extends StatefulWidget {
   final String url;
 
@@ -456,7 +582,17 @@ class _ArticlePhoto extends StatefulWidget {
   /// so nothing of the photograph is hidden behind the hardware.
   final double topInset;
 
-  const _ArticlePhoto({required this.url, required this.topInset});
+  final VoidCallback? onTap;
+
+  /// The photo could not be fetched, so there is no story to show.
+  final VoidCallback? onUnavailable;
+
+  const _ArticlePhoto({
+    required this.url,
+    required this.topInset,
+    this.onTap,
+    this.onUnavailable,
+  });
 
   @override
   State<_ArticlePhoto> createState() => _ArticlePhotoState();
@@ -493,45 +629,20 @@ class _ArticlePhotoState extends State<_ArticlePhoto>
   @override
   Widget build(BuildContext context) {
     final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
-    return LayoutBuilder(
-      builder: (context, constraints) => Stack(
+    return GestureDetector(
+      onTap: widget.onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Stack(
         fit: StackFit.expand,
         children: [
-          // Something for the sheet to sit on. It is blurred past recognition,
-          // so it decodes small and stays still: no reason to pay for detail
-          // or for re-blurring every frame.
-          RepaintBoundary(
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(
-                sigmaX: 18,
-                sigmaY: 18,
-                tileMode: TileMode.decal,
-              ),
-              child: Transform.scale(
-                scale: 1.2,
-                child: CachedNetworkImage(
-                  imageUrl: widget.url,
-                  fit: BoxFit.cover,
-                  memCacheWidth: 220,
-                  placeholder: (_, _) =>
-                      const ColoredBox(color: Color(0xFF183132)),
-                  errorWidget: (_, _, _) => const _NoPhoto(),
-                ),
-              ),
-            ),
-          ),
-          const ColoredBox(color: Color(0x3D000000)),
+          const _NoPhoto(),
           Positioned(
             top: widget.topInset,
             left: 0,
             right: 0,
-            // Full width, and tall enough that the sheet still laps over its
-            // lower edge now that the sheet is shorter. Taller than the
-            // picture's own shape, so a wide photograph is trimmed at the
-            // sides; the whole frame is a tap away on the expand control.
-            child: AspectRatio(
-              aspectRatio: 1.12,
-              child: ClipRect(
+            bottom: 0,
+            child: LayoutBuilder(
+              builder: (context, constraints) => ClipRect(
                 child: AnimatedBuilder(
                   animation: _drift,
                   builder: (context, child) => Transform.scale(
@@ -542,16 +653,28 @@ class _ArticlePhotoState extends State<_ArticlePhoto>
                   child: CachedNetworkImage(
                     imageUrl: widget.url,
                     fit: BoxFit.cover,
-                    // Decoded for the width it is actually drawn at, rather
-                    // than for a frame it then had to be upscaled to fill.
                     memCacheWidth:
                         (constraints.maxWidth *
                                 devicePixelRatio *
                                 (1 + _growth))
                             .round(),
                     placeholder: (_, _) => const SizedBox.shrink(),
-                    errorWidget: (_, _, _) => const SizedBox.shrink(),
+                    errorWidget: (_, _, _) =>
+                        _PhotoUnavailable(onUnavailable: widget.onUnavailable),
                   ),
+                ),
+              ),
+            ),
+          ),
+          // Keeps the header's white chrome readable over a bright photograph.
+          const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xB3000000), Color(0x00000000)],
+                  stops: [0, 0.55],
                 ),
               ),
             ),
@@ -560,6 +683,34 @@ class _ArticlePhotoState extends State<_ArticlePhoto>
       ),
     );
   }
+}
+
+/// Reports an unloadable photo once, after the frame that discovered it.
+///
+/// A widget rather than a callback straight out of `errorWidget`: the error
+/// arrives during build, and asking the feed to drop a story mid-build would
+/// mutate the list being built.
+class _PhotoUnavailable extends StatefulWidget {
+  final VoidCallback? onUnavailable;
+  const _PhotoUnavailable({this.onUnavailable});
+
+  @override
+  State<_PhotoUnavailable> createState() => _PhotoUnavailableState();
+}
+
+class _PhotoUnavailableState extends State<_PhotoUnavailable> {
+  @override
+  void initState() {
+    super.initState();
+    final report = widget.onUnavailable;
+    if (report == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) report();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const _NoPhoto();
 }
 
 class _NoPhoto extends StatelessWidget {
@@ -572,10 +723,6 @@ class _NoPhoto extends StatelessWidget {
         end: Alignment.bottomRight,
         colors: [Color(0xFF285251), Color(0xFF132B2B), Color(0xFF071011)],
       ),
-    ),
-    child: Align(
-      alignment: Alignment(0.6, -0.5),
-      child: Icon(Icons.newspaper, size: 120, color: Color(0x185FE5D9)),
     ),
   );
 }
