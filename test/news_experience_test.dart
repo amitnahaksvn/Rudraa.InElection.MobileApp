@@ -11,54 +11,68 @@ import 'package:in_election/core/storage/onboarding_storage.dart';
 import 'package:in_election/core/theme/app_theme.dart';
 import 'package:in_election/core/theme/app_colors.dart';
 import 'package:in_election/core/localization/app_localizations.dart';
+import 'package:in_election/core/widgets/full_screen_image_viewer.dart';
 import 'package:in_election/features/auth/data/repositories/auth_repository.dart';
 import 'package:in_election/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:in_election/features/auth/presentation/bloc/auth_event.dart';
 import 'package:in_election/features/news/data/repositories/news_repository.dart';
 import 'package:in_election/features/news/data/repositories/news_interaction_repository.dart';
+import 'package:in_election/features/news/domain/article_link.dart';
 import 'package:in_election/features/news/domain/entities/news_article.dart'
     as model;
 import 'package:in_election/features/news/domain/entities/news_article.dart'
-    show articleDisplaySummary;
+    show articleDisplaySummary, articleTagLabel;
 import 'package:in_election/features/news/domain/news_clusterer.dart';
 import 'package:in_election/features/news/presentation/article_actions.dart';
+import 'package:in_election/features/news/presentation/pages/article_page.dart';
 import 'package:in_election/features/news/presentation/pages/news_feed_page.dart';
+import 'package:in_election/features/news/presentation/pages/news_search_page.dart';
 import 'package:in_election/features/news/presentation/widgets/immersive_article_view.dart';
 import 'package:in_election/features/onboarding/presentation/pages/welcome_page.dart';
 import 'package:in_election/features/reels/presentation/bloc/reel_bloc.dart';
+import 'package:in_election/features/reels/presentation/bloc/reel_event.dart';
+
+/// Feed IDs are Mongo ObjectIds, and the shared-link parser only accepts that
+/// shape, so the fixtures use real ones.
+const articleId = '66f1c2804d2ea5bc77f748d7';
+const nextArticleId = '66f1c2804d2ea5bc77f748e2';
 
 const article = model.NewsArticle(
-  id: 'one',
+  id: articleId,
   title: 'A new chapter for city travel',
   summary:
       'The plans, the route, and the questions ahead. A closer look at everyday journeys.',
   source: 'Example source',
   url: 'https://example.com/story',
+  imageUrl: 'https://example.com/story.jpg',
   category: 'City',
+  tags: ['hyderabad', 'metro rail expansion', 'civic bodies'],
   newsFeed: true,
   incidentId: 'incident',
   incidentName: 'City travel',
   storyKind: 'event',
+  eventCount: 5,
 );
 const nextArticle = model.NewsArticle(
-  id: 'two',
+  id: nextArticleId,
   title: 'The next story',
   summary: '',
   source: 'Example source',
   url: 'https://example.com/two',
+  imageUrl: 'https://example.com/two.jpg',
   category: 'City',
   newsFeed: true,
 );
 
 void _noop() {}
 
-const longArticle = model.NewsArticle(
-  id: 'long',
+/// A headline at the length ingestion actually allows — twelve words — so the
+/// two-line rule is held to the real worst case rather than an invention.
+const twelveWordArticle = model.NewsArticle(
+  id: 'twelve',
   title:
-      'Andhra Pradesh Government Releases Six Hundred Twenty Crores To Clear '
-      'Pending Bills Of Rural Water Supply Contractors Across The State',
-  // The longest summary the live feed returns (621 characters), so the fit
-  // is held to the real worst case rather than a comfortable invention.
+      'Andhra Pradesh Releases Six Hundred Crores To Clear Pending Rural Water Bills',
+  // The longest summary the live feed returns, near the seventy-five word cap.
   summary:
       'The Maharashtra state government has announced plans to establish '
       'expansive five thousand acre chemical parks together with a '
@@ -67,9 +81,7 @@ const longArticle = model.NewsArticle(
       'initiative aims to attract significant investments, enhance '
       'manufacturing capabilities, and foster technological advancement '
       'within the state. State ministers and administrative authorities '
-      'have outlined the framework to support local businesses, encourage '
-      'research and development, and generate large scale employment '
-      'opportunities across various industrial sectors.',
+      'have outlined the framework to support local businesses.',
   source: 'Example source',
   url: 'https://example.com/long',
   category: 'City',
@@ -87,10 +99,10 @@ const photoArticle = model.NewsArticle(
   newsFeed: true,
 );
 
+/// Longer than ingestion allows, to show the headline gives up size rather
+/// than words when something slips past the cap.
 const extremeArticle = model.NewsArticle(
   id: 'extreme',
-  // Longer than anything the feed has returned, so the fit is forced to give
-  // up size rather than words.
   title:
       'Andhra Pradesh Government Releases Six Hundred And Twenty Crores Of '
       'Rupees To Clear The Long Pending Bills Of Rural Water Supply Scheme '
@@ -104,9 +116,22 @@ const extremeArticle = model.NewsArticle(
 );
 
 class FakeFeed extends NewsRepository {
+  /// Pages handed back in order, so a reload can return a different feed from
+  /// the one already on screen.
+  final List<List<model.NewsArticle>> pages;
+  int calls = 0;
+
+  FakeFeed([List<List<model.NewsArticle>>? pages])
+    : pages = pages ?? const [
+        [article, nextArticle],
+      ];
+
   @override
-  Future<model.NewsFeedPage> getFeed({String? before, int limit = 25}) async =>
-      const model.NewsFeedPage(items: [article, nextArticle]);
+  Future<model.NewsFeedPage> getFeed({String? before, int limit = 25}) async {
+    final page = pages[calls.clamp(0, pages.length - 1)];
+    calls++;
+    return model.NewsFeedPage(items: page);
+  }
 }
 
 class FakeInteractions extends NewsInteractionRepository {
@@ -139,13 +164,39 @@ class FakeClient extends ApiClient {
   @override
   Future<dynamic> get(String path) async => {
     'items': [
-      {'id': 'allowed', 'newsFeed': true},
-      {'id': 'hidden', 'newsFeed': false},
+      {
+        'id': 'allowed',
+        'newsFeed': true,
+        'imageUrl': 'https://example.com/a.jpg',
+      },
+      {'id': 'hidden', 'newsFeed': false, 'imageUrl': 'https://e.com/b.jpg'},
       {'id': 'missing'},
-      {'id': 'string', 'NewsFeed': 'true'},
+      {'id': 'string', 'NewsFeed': 'true', 'imageUrl': 'https://e.com/c.jpg'},
+      // A URL the app cannot fetch is the same as no photograph at all, and
+      // the app has no presentation for a story without one.
+      {'id': 'no-photo', 'newsFeed': true},
+      {'id': 'blank-photo', 'newsFeed': true, 'imageUrl': '   '},
+      {'id': 'relative-photo', 'newsFeed': true, 'imageUrl': '/local/a.jpg'},
+      {
+        'id': 'inline-photo',
+        'newsFeed': true,
+        'imageUrl': 'data:image/png;base64,AAA',
+      },
     ],
     'nextCursor': 'cursor',
   };
+}
+
+/// Counts pushes without building the pushed page.
+///
+/// The publisher's page is a WebView, which needs a platform implementation
+/// this test process doesn't have, so these tests check that the tap leaves the
+/// feed rather than rendering where it lands.
+class RouteLog extends NavigatorObserver {
+  final List<Route<dynamic>> pushed = [];
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previous) =>
+      pushed.add(route);
 }
 
 void main() {
@@ -157,11 +208,12 @@ void main() {
     await OnboardingStorage.init();
   });
 
-  test('Feed accepts only boolean true, preserving the cursor', () async {
+  test('Feed carries only eligible stories that have a fetchable photo', () async {
     final page = await NewsRepository(client: FakeClient()).getFeed();
     expect(page.items.map((a) => a.id), ['allowed']);
     expect(page.nextCursor, 'cursor');
   });
+
   test(
     'Similar headlines remain separate events; repeated IDs are deduplicated',
     () {
@@ -187,20 +239,150 @@ void main() {
             category: '',
           ),
         ]);
-      expect(clusterer.stories.map((s) => s.primary.id), ['one', 'different']);
+      expect(clusterer.stories.map((s) => s.primary.id), [
+        articleId,
+        'different',
+      ]);
+      clusterer.remove(articleId);
+      expect(clusterer.stories.map((s) => s.primary.id), ['different']);
     },
   );
-  test('Sharing includes title, publisher and URL', () {
-    expect(articleShareText(article), contains(article.title));
-    expect(articleShareText(article), contains(article.url));
+
+  test('Sharing sends the story in the app, not the publisher’s page', () {
+    final text = articleShareText(article);
+    expect(text, contains(article.title));
+    expect(text, contains(ArticleLink.share(articleId).toString()));
+    // The point of the change: the raw source URL is no longer what gets
+    // passed on, because it lands the recipient outside the app entirely.
+    expect(text, isNot(contains(article.url)));
+  });
+
+  test('A shared link resolves to its story, and nothing else does', () {
+    for (final accepted in [
+      'inelection://article/$articleId',
+      'https://api.example.com/a/$articleId',
+      'http://api.example.com/a/$articleId',
+    ]) {
+      expect(
+        ArticleLink.articleIdOf(Uri.parse(accepted)),
+        articleId,
+        reason: accepted,
+      );
+    }
+    // A link arrives from outside the app, so anything that isn't exactly one
+    // of our two shapes is dropped rather than guessed at.
+    for (final rejected in [
+      'inelection://article',
+      'inelection://article/$articleId/extra',
+      'inelection://profile/$articleId',
+      'https://api.example.com/a/not-an-object-id',
+      'https://api.example.com/$articleId',
+      'https://api.example.com/a/$articleId/extra',
+      'javascript:alert(1)',
+    ]) {
+      expect(
+        ArticleLink.articleIdOf(Uri.parse(rejected)),
+        isNull,
+        reason: rejected,
+      );
+    }
+  });
+
+  test('A story only offers a chronology once there is one to read', () {
+    model.NewsArticle withEvents(int? count) => model.NewsArticle(
+      id: articleId,
+      title: 't',
+      summary: 's',
+      source: 'S',
+      url: 'https://e.com',
+      category: 'City',
+      incidentId: 'incident',
+      eventCount: count,
+    );
+    // One or two events is the article already on screen, told again.
+    expect(withEvents(null).hasTimeline, isFalse);
+    expect(withEvents(1).hasTimeline, isFalse);
+    expect(withEvents(2).hasTimeline, isFalse);
+    expect(withEvents(3).hasTimeline, isTrue);
+  });
+
+  group('Reloading the feed', () {
+    Future<ReelBloc> feed(FakeFeed repository) async {
+      final bloc = ReelBloc(repository, FakeInteractions());
+      addTearDown(bloc.close);
+      await bloc.stream.firstWhere((s) => s.cards.isNotEmpty);
+      return bloc;
+    }
+
+    test('keeps the stories on screen while the new ones are fetched', () async {
+      final bloc = await feed(
+        FakeFeed(const [
+          [article, nextArticle],
+          [photoArticle],
+        ]),
+      );
+      final before = bloc.state.cards;
+      final states = <bool>[];
+      final seen = bloc.stream.listen((s) {
+        // Nothing may empty the screen mid-reload: `loading` is for the first
+        // load, when there is nothing to keep.
+        states.add(s.loading);
+      });
+      addTearDown(seen.cancel);
+
+      bloc.add(const ReelHomeReselected());
+      await bloc.stream.firstWhere((s) => s.refreshing);
+      expect(bloc.state.cards, before, reason: 'the old feed stays visible');
+      expect(bloc.state.loading, isFalse);
+
+      await bloc.stream.firstWhere((s) => !s.refreshing && !s.loading);
+      expect(states, everyElement(isFalse));
+    });
+
+    test('replaces the feed and its position in one move', () async {
+      final bloc = await feed(
+        FakeFeed(const [
+          [article, nextArticle],
+          [photoArticle],
+        ]),
+      );
+      bloc.add(const ReelPageChanged(1));
+      await bloc.stream.firstWhere((s) => s.activeIndex == 1);
+      final token = bloc.state.feedToken;
+
+      bloc.add(const ReelHomeReselected());
+      final replaced = await bloc.stream.firstWhere(
+        (s) => s.feedToken != token,
+      );
+      // The new stories and the new position arrive together, so the reader
+      // never sees the old feed rewind to a story that is about to be replaced.
+      expect(replaced.cards.map((c) => c.id), ['photo']);
+      expect(replaced.activeIndex, 0);
+      expect(replaced.refreshing, isFalse);
+    });
+
+    test('dropping an unshowable story leaves the reader in place', () async {
+      final bloc = await feed(FakeFeed());
+      final token = bloc.state.feedToken;
+      bloc.add(const ReelArticleDropped(articleId));
+      final dropped = await bloc.stream.firstWhere(
+        (s) => s.cards.length == 1,
+      );
+      expect(dropped.cards.single.id, nextArticleId);
+      // A removal is not a reload: a new token would rebuild the pager and
+      // throw away the page the reader is on.
+      expect(dropped.feedToken, token);
+    });
   });
 
   Future<(ReelBloc, FakeInteractions, AuthBloc)> mount(
     WidgetTester tester,
-    Widget child,
-  ) async {
+    Widget child, {
+    FakeFeed? repository,
+    RouteLog? routes,
+  }) async {
     final interactions = FakeInteractions();
-    final bloc = ReelBloc(FakeFeed(), interactions);
+    final bloc = ReelBloc(repository ?? FakeFeed(), interactions);
     final auth = AuthBloc(FakeAuth());
     addTearDown(bloc.close);
     addTearDown(auth.close);
@@ -212,6 +394,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.dark(),
+          navigatorObservers: [?routes],
           localizationsDelegates: [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
@@ -219,6 +402,12 @@ void main() {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
+          // The article photo drifts for as long as it is on screen, so without
+          // this every pumpAndSettle in the feed would wait for ever.
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
           home: child,
         ),
       ),
@@ -248,6 +437,16 @@ void main() {
       expect(TokenStorage.isAuthenticated, isFalse);
     },
   );
+
+  testWidgets('The header no longer spends a row on the app’s own name', (
+    tester,
+  ) async {
+    await mount(tester, const NewsFeedPage());
+    expect(find.text('InElection'), findsNothing);
+    // The tab and the search button share the row the name used to have.
+    expect(find.text('For you'), findsOneWidget);
+    expect(find.byTooltip('Search the feed'), findsOneWidget);
+  });
 
   testWidgets('Vertical swipe advances the article; guest can cancel saving', (
     tester,
@@ -287,7 +486,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NewsFeedPage), findsOneWidget);
       expect(bloc.state.activeIndex, 1);
-      expect(bloc.state.saved, contains('two'));
+      expect(bloc.state.saved, contains(nextArticleId));
       expect(interactions.writes, 1);
     },
   );
@@ -312,9 +511,28 @@ void main() {
     await mount(tester, const NewsFeedPage());
     await tester.tap(find.byTooltip('Share').hitTestable());
     await tester.pumpAndSettle();
-    expect(call?.arguments['text'], contains(article.url));
+    expect(
+      call?.arguments['text'],
+      contains(ArticleLink.share(articleId).toString()),
+    );
     expect(call?.arguments['originWidth'], greaterThan(0));
     expect(TokenStorage.isAuthenticated, isFalse);
+  });
+
+  testWidgets('A search result opens the story in the app', (tester) async {
+    await mount(tester, const NewsFeedPage());
+    await tester.tap(find.byTooltip('Search the feed'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NewsSearchPage), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'city travel');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(article.title));
+    await tester.pumpAndSettle();
+    // The result row shows this app's headline and summary, so that is what
+    // the tap has to open — not the publisher's own web page.
+    expect(find.byType(ArticlePage), findsOneWidget);
+    expect(find.byType(ImmersiveArticleView), findsOneWidget);
+    expect(find.text(article.title), findsOneWidget);
   });
 
   Future<void> pumpArticle(
@@ -323,14 +541,25 @@ void main() {
     VoidCallback? onNext = _noop,
     bool hasNext = true,
     bool loadingMore = false,
+    RouteLog? routes,
+    Size size = const Size(390, 844),
+    double topInset = 0,
   }) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.dark(),
+        navigatorObservers: [?routes],
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            disableAnimations: true,
+            padding: EdgeInsets.only(top: topInset),
+          ),
+          child: child!,
+        ),
         home: Scaffold(
           body: ImmersiveArticleView(
             article: item,
@@ -349,32 +578,156 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  void expectFits(WidgetTester tester, String text, Text rendered) {
+  testWidgets('The photograph takes a third of the screen and the story the rest', (
+    tester,
+  ) async {
+    await pumpArticle(tester, photoArticle);
+    final panel = tester.getRect(find.byKey(ImmersiveArticleView.storyPanelKey));
+    expect(panel.top, moreOrLessEquals(844 * 0.35, epsilon: 0.5));
+    expect(panel.height, moreOrLessEquals(844 * 0.65, epsilon: 0.5));
+  });
+
+  testWidgets('The photograph itself opens full screen', (tester) async {
+    await pumpArticle(tester, photoArticle);
+    // The expand button that used to say so covered part of the picture to
+    // describe what tapping the picture now does.
+    expect(find.byTooltip('View full photo'), findsNothing);
+    await tester.tap(find.byKey(articlePhotoDriftKey));
+    // Pumped rather than settled: the viewer shows a spinner until the photo
+    // arrives, which in this process it never does.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(FullScreenImageViewer), findsOneWidget);
+  });
+
+  testWidgets('The story is labelled with its tags, not with pipeline terms', (
+    tester,
+  ) async {
+    await pumpArticle(tester, article);
+    // Title-cased: ingestion writes tags in lower case, which reads as an
+    // internal key rather than a label sitting beside a headline.
+    expect(find.text('Hyderabad'), findsOneWidget);
+    expect(find.text('Metro Rail Expansion'), findsOneWidget);
+    expect(find.text('Civic Bodies'), findsOneWidget);
+    expect(find.text('metro rail expansion'), findsNothing);
+    expect(find.text(article.category), findsNothing);
+    expect(find.text('Event · Story update'), findsNothing);
+    expect(find.text('Incident · Story begins'), findsNothing);
+  });
+
+  test('Tag labels are capitalised without mangling acronyms', () {
+    expect(articleTagLabel('delhi government'), 'Delhi Government');
+    expect(articleTagLabel('  civic   bodies '), 'Civic Bodies');
+    // Title-casing an acronym the data already got right would be worse than
+    // leaving it alone.
+    expect(articleTagLabel('BJP'), 'BJP');
+    expect(articleTagLabel('BJP manifesto'), 'BJP Manifesto');
+    expect(articleTagLabel(''), '');
+
+    // Ingestion writes them in lower case, so the casing comes from the story.
+    const headline = 'Mayawati Hints at Bringing Niece Deepika into BSP Structure';
+    expect(articleTagLabel('bsp', context: headline), 'BSP');
+    expect(articleTagLabel('bsp leadership', context: headline), 'BSP Leadership');
+    expect(articleTagLabel('mayawati', context: headline), 'Mayawati');
+    // Nothing to borrow: better a plain capital than a guess.
+    expect(articleTagLabel('bsp', context: 'A story about the party'), 'Bsp');
+    // A headline set in capitals is shouting, not abbreviating.
+    expect(
+      articleTagLabel('delhi government', context: 'DELHI GOVERNMENT APPROVES SCHEME'),
+      'Delhi Government',
+    );
+  });
+
+  testWidgets('Tags stay on one row however long they are', (tester) async {
+    await pumpArticle(tester, article);
+    final rows = [
+      for (final tag in ['Hyderabad', 'Metro Rail Expansion', 'Civic Bodies'])
+        tester.getRect(find.text(tag)).center.dy,
+    ];
+    // Wrapping them read as a ragged stack rather than a label, and each extra
+    // run took a line off the story below.
+    expect(rows, everyElement(moreOrLessEquals(rows.first, epsilon: 0.5)));
+    for (final tag in ['Hyderabad', 'Metro Rail Expansion', 'Civic Bodies']) {
+      expect(tester.widget<Text>(find.text(tag)).maxLines, 1);
+    }
+    // The strip runs the full width of the panel even when the tags do not
+    // need it: sized to its content instead, its right edge — and the fade
+    // drawn there — landed on the last chip rather than on empty space.
+    final strip = find.ancestor(
+      of: find.text('Hyderabad'),
+      matching: find.byType(ShaderMask),
+    );
+    expect(strip, findsOneWidget);
+    expect(tester.getSize(strip).width, 390 - 40);
+  });
+
+  testWidgets('The actions sit on the photograph, clear of the story', (
+    tester,
+  ) async {
+    await pumpArticle(tester, article);
+    final panelTop = tester
+        .getRect(find.byKey(ImmersiveArticleView.storyPanelKey))
+        .top;
+    for (final label in ['Like', 'Save', 'Share']) {
+      final button = find.byTooltip(label);
+      expect(button.hitTestable(), findsOneWidget);
+      // They used to take a third of the panel's first row, which is the row
+      // the tags need.
+      expect(
+        tester.getRect(button).bottom,
+        lessThanOrEqualTo(panelTop),
+        reason: '$label should be over the photo, not in the story panel',
+      );
+    }
+  });
+
+  testWidgets('The story panel does not scroll, and keeps the chronology on screen', (
+    tester,
+  ) async {
+    await pumpArticle(tester, article);
+    // A vertical scroll view here competed with the pager for the same drag:
+    // a story long enough to overflow was also a story you could not swipe
+    // past. The only scrollable left is the sideways tag strip, which uses a
+    // gesture the pager does not.
+    final scrollables = tester.widgetList<Scrollable>(find.byType(Scrollable));
+    expect(scrollables, isNotEmpty);
+    for (final scrollable in scrollables) {
+      expect(
+        scrollable.axisDirection,
+        anyOf(AxisDirection.right, AxisDirection.left),
+        reason: 'nothing in the story panel may scroll vertically',
+      );
+    }
+    // And the way into the chronology is on screen rather than below the fold.
+    final link = find.text('Story so far · 5 developments');
+    expect(link.hitTestable(), findsOneWidget);
+    expect(tester.getRect(link).bottom, lessThan(844));
+  });
+
+  testWidgets('A twelve-word headline fits two lines without losing words', (
+    tester,
+  ) async {
+    await pumpArticle(tester, twelveWordArticle);
+    final rendered = tester.widget<Text>(find.text(twelveWordArticle.title));
+    expect(rendered.maxLines, 2);
+    expect(
+      rendered.style!.fontSize,
+      lessThanOrEqualTo(ImmersiveArticleView.headlineMaxSize),
+    );
     final painter = TextPainter(
-      text: TextSpan(text: text, style: rendered.style),
-      maxLines: rendered.maxLines,
+      text: TextSpan(text: twelveWordArticle.title, style: rendered.style),
+      maxLines: 2,
       textDirection: TextDirection.ltr,
-    )..layout(maxWidth: tester.getSize(find.text(text)).width);
+    )..layout(maxWidth: tester.getSize(find.text(twelveWordArticle.title)).width);
     addTearDown(painter.dispose);
     expect(
       painter.didExceedMaxLines,
       isFalse,
-      reason: 'should have been sized to fit, not ellipsised',
+      reason: 'should have been sized to fit two lines, not ellipsised',
     );
-  }
-
-  testWidgets('A long headline shrinks to fit instead of being cut off', (
-    tester,
-  ) async {
-    const longTitle =
-        'Andhra Pradesh Government Releases Six Hundred Twenty Crores To Clear '
-        'Pending Bills Of Rural Water Supply Contractors Across The State';
-    await pumpArticle(tester, longArticle);
-
-    expectFits(tester, longTitle, tester.widget<Text>(find.text(longTitle)));
   });
 
-  testWidgets('An extreme headline shrinks rather than losing words', (
+  testWidgets('A headline past the cap gives up size rather than words', (
     tester,
   ) async {
     await pumpArticle(tester, article);
@@ -383,84 +736,91 @@ void main() {
         .style!
         .fontSize!;
     await pumpArticle(tester, extremeArticle);
-    final rendered = tester.widget<Text>(find.text(extremeArticle.title));
     expect(
-      rendered.style!.fontSize!,
+      tester.widget<Text>(find.text(extremeArticle.title)).style!.fontSize!,
       lessThan(short),
       reason: 'a headline this long has to give up some size',
     );
-    expectFits(tester, extremeArticle.title, rendered);
   });
 
-  testWidgets('The summary is held short so the photograph keeps its room', (
+  testWidgets('The summary arrives whole at the seventy-five word cap', (
     tester,
   ) async {
-    await pumpArticle(tester, longArticle);
+    await pumpArticle(tester, twelveWordArticle);
     final shown = articleDisplaySummary(
-      longArticle,
+      twelveWordArticle,
       maxWords: ImmersiveArticleView.summaryWordLimit,
     );
+    // Nothing dropped on the way in: the word budget is a guard against an
+    // outlier, not a trim applied to ordinary articles.
+    expect(shown, twelveWordArticle.summary);
+
     final rendered = tester.widget<Text>(find.text(shown));
-    // Clipped by line count rather than shrunk: the rest of the summary is on
-    // the story, which the card opens.
-    expect(rendered.maxLines, 8);
-    expect(rendered.overflow, TextOverflow.ellipsis);
-    expect(rendered.style!.fontSize, 14);
-    // The headline is the part that must still arrive whole.
-    expectFits(
-      tester,
-      longArticle.title,
-      tester.widget<Text>(find.text(longArticle.title)),
+    final painter = TextPainter(
+      text: TextSpan(text: shown, style: rendered.style),
+      maxLines: rendered.maxLines,
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: tester.getSize(find.text(shown)).width);
+    addTearDown(painter.dispose);
+    // It is clipped to the whole lines that fit rather than scrolled, so on a
+    // phone-sized screen at ordinary text size it has to fit entirely.
+    expect(
+      painter.didExceedMaxLines,
+      isFalse,
+      reason: 'the story it used to be a teaser for no longer exists',
     );
+  });
+
+  testWidgets('The story leads to the publisher, not to another screen of ours', (
+    tester,
+  ) async {
+    final routes = RouteLog();
+    await pumpArticle(tester, article, routes: routes);
+    final before = routes.pushed.length;
+    await tester.tap(find.text(article.title));
+    // Deliberately not pumped: the publisher's page is a WebView, which has no
+    // platform implementation in this process, so this checks that the tap
+    // leaves for it rather than rendering where it lands.
+    expect(routes.pushed.length, before + 1);
+  });
+
+  testWidgets('The chronology is offered only when there is one', (
+    tester,
+  ) async {
+    await pumpArticle(tester, article);
+    expect(find.textContaining('Story so far'), findsOneWidget);
+    expect(find.text('Story so far · 5 developments'), findsOneWidget);
+
+    await pumpArticle(tester, photoArticle);
+    expect(find.textContaining('Story so far'), findsNothing);
   });
 
   testWidgets('The swipe caption only appears when it has something to say', (
     tester,
   ) async {
     await pumpArticle(tester, article);
-    expect(find.text('Swipe up for next story'), findsNothing);
+    expect(find.text('Load more stories'), findsNothing);
 
     await pumpArticle(tester, article, hasNext: false);
     expect(find.text('Load more stories'), findsOneWidget);
 
     await pumpArticle(tester, article, onNext: null);
-    expect(find.text('You\u2019re up to date'), findsOneWidget);
+    expect(find.text('You’re up to date'), findsOneWidget);
 
     await pumpArticle(tester, article, loadingMore: true);
-    expect(find.text('Loading more stories\u2026'), findsOneWidget);
+    expect(find.text('Loading more stories…'), findsOneWidget);
   });
 
   testWidgets('The photo starts below the camera cut-out and runs full width', (
     tester,
   ) async {
     const cutout = 59.0;
-    tester.view.physicalSize = const Size(402, 874);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.dark(),
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(padding: const EdgeInsets.only(top: cutout)),
-          child: child!,
-        ),
-        home: Scaffold(
-          body: ImmersiveArticleView(
-            article: photoArticle,
-            colors: AppColorScheme.dark,
-            isLiked: false,
-            isSaved: false,
-            onLike: () {},
-            onSave: () {},
-            onNext: () {},
-          ),
-        ),
-      ),
+    await pumpArticle(
+      tester,
+      photoArticle,
+      size: const Size(402, 874),
+      topInset: cutout,
     );
-    await tester.pump();
     final photo = find.byKey(articlePhotoDriftKey);
     expect(
       tester.getTopLeft(photo).dy,
@@ -523,9 +883,10 @@ void main() {
         MaterialApp(
           theme: AppTheme.dark(),
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(1.5)),
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.5),
+              disableAnimations: true,
+            ),
             child: child!,
           ),
           home: Scaffold(

@@ -110,6 +110,16 @@ class ReelHomeReselected extends ReelEvent {
   const ReelHomeReselected();
 }
 
+/// An article can't be shown after all — its photograph turned out not to be
+/// fetchable — so take it out of the feed.
+class ReelArticleDropped extends ReelEvent {
+  final String articleId;
+  const ReelArticleDropped(this.articleId);
+
+  @override
+  List<Object?> get props => [articleId];
+}
+
 /// Clear the transient "couldn't save that" banner after it has been shown.
 class ReelInteractionErrorCleared extends ReelEvent {
   const ReelInteractionErrorCleared();

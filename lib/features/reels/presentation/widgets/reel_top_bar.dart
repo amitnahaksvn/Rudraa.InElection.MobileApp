@@ -19,8 +19,18 @@ class ReelTopBar extends StatelessWidget {
     required this.activeTab,
     required this.onTabChanged,
     required this.onSearchTap,
+    this.refreshing = false,
   });
 
+  /// Whether the feed is reloading behind this bar.
+  final bool refreshing;
+
+  /// One row, not two.
+  ///
+  /// The app's own name used to take a row of its own above the tab. It told a
+  /// reader looking at the app which app they had open, and it did it over the
+  /// top third of every photograph — so the tab and the search button now share
+  /// that row and the picture keeps the height.
   @override
   Widget build(BuildContext context) => SafeArea(
     bottom: false,
@@ -30,12 +40,28 @@ class ReelTopBar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              const Icon(Icons.circle, color: Color(0xFF60E5D9), size: 12),
-              const SizedBox(width: 8),
-              Text(
-                'InElection',
-                style: AppTypography.headline(Colors.white, size: 20),
+              InkWell(
+                onTap: () => onTabChanged(0),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'For you',
+                        style: AppTypography.bodyMed(Colors.white, size: 14),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        width: 44,
+                        height: 2,
+                        color: const Color(0xFF60E5D9),
+                      ),
+                    ],
+                  ),
+                ),
               ),
               const Spacer(),
               IconButton(
@@ -45,26 +71,18 @@ class ReelTopBar extends StatelessWidget {
               ),
             ],
           ),
-          InkWell(
-            onTap: () => onTabChanged(0),
-            child: Padding(
-              padding: const EdgeInsets.only(top: 3, bottom: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'For you',
-                    style: AppTypography.bodyMed(Colors.white, size: 13),
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    width: 44,
-                    height: 2,
-                    color: const Color(0xFF60E5D9),
-                  ),
-                ],
-              ),
-            ),
+          // A hairline while the feed reloads, so a Home tap is visibly doing
+          // something during the fetch instead of appearing to do nothing and
+          // then replacing the screen.
+          SizedBox(
+            height: 2,
+            child: refreshing
+                ? const LinearProgressIndicator(
+                    minHeight: 2,
+                    backgroundColor: Colors.transparent,
+                    valueColor: AlwaysStoppedAnimation(Color(0xFF60E5D9)),
+                  )
+                : null,
           ),
         ],
       ),

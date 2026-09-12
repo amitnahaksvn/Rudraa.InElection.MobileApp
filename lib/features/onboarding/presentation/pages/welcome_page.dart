@@ -264,12 +264,17 @@ class _WelcomePageState extends State<WelcomePage> {
                           : () {
                               if (_index == 2) {
                                 _finish();
+                              } else if (MediaQuery.disableAnimationsOf(
+                                context,
+                              )) {
+                                // Not `nextPage` with a zero duration: a driven
+                                // scroll asserts on one, so a reader with
+                                // Reduce Motion turned on could not get past
+                                // the first slide.
+                                _pager.jumpToPage(_index + 1);
                               } else {
                                 _pager.nextPage(
-                                  duration:
-                                      MediaQuery.disableAnimationsOf(context)
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 250),
+                                  duration: const Duration(milliseconds: 250),
                                   curve: Curves.easeOut,
                                 );
                               }

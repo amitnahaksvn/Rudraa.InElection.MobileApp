@@ -15,6 +15,10 @@ class NewsClusterer {
       .map((article) => ClusteredArticle(article, const []))
       .toList(growable: false);
 
+  /// Drops a story that turned out not to be showable — see
+  /// [ImmersiveArticleView.onPhotoUnavailable].
+  void remove(String id) => _articles.remove(id);
+
   void addAll(Iterable<NewsArticle> articles) {
     for (final article in articles) {
       if (article.newsFeed && article.id.isNotEmpty) {

@@ -6,6 +6,7 @@ import '../../../core/storage/token_storage.dart';
 import '../../auth/presentation/pages/phone_page.dart';
 import '../../reels/presentation/bloc/reel_bloc.dart';
 import '../../reels/presentation/bloc/reel_event.dart';
+import '../domain/article_link.dart';
 import '../domain/entities/news_article.dart';
 
 /// Keeps the reading route (and its current page) alive while signing in.
@@ -67,13 +68,17 @@ Future<void> interactWithArticle(
   }
 }
 
+/// What gets shared: the headline, the publisher, and a link back into the app.
+///
+/// The link is ours rather than the publisher's. Sharing the source URL sent
+/// the recipient to a page that knows nothing about this app — no timeline, no
+/// saving, no way back — and threw away the one thing the sender was actually
+/// passing on, which is a story as this app tells it. [ArticleLink] still gets
+/// a recipient without the app to the publisher, one tap further on.
 String articleShareText(NewsArticle article) => [
   article.title,
   if (article.source.isNotEmpty) article.source,
-  if (Uri.tryParse(article.url) case final uri?
-      when (uri.scheme == 'https' || uri.scheme == 'http') &&
-          uri.host.isNotEmpty)
-    article.url,
+  if (article.id.isNotEmpty) ArticleLink.share(article.id).toString(),
 ].join('\n\n');
 
 Future<void> shareArticle(BuildContext context, NewsArticle article) async {

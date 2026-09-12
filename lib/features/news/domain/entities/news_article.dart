@@ -8,6 +8,39 @@ import 'package:intl/intl.dart';
 // opaque `nextCursor` used to fetch older items; [NewsFilterOptions] lists the
 // distinct sources/categories (with counts) the feed can be narrowed by.
 
+/// One publisher's report of a timeline event.
+///
+/// The ingestion service keeps every outlet's coverage of an event but promotes
+/// only one report into the feed. These are the rest: the timeline names them so
+/// a reader can see how widely an event was covered and go to any single
+/// outlet's own page.
+class NewsArticleSource {
+  final String id;
+  final String name;
+  final String url;
+
+  const NewsArticleSource({
+    required this.id,
+    required this.name,
+    required this.url,
+  });
+
+  factory NewsArticleSource.fromJson(Map<String, dynamic> json) =>
+      NewsArticleSource(
+        id: json['id'] as String? ?? '',
+        name: json['source'] as String? ?? '',
+        url: json['url'] as String? ?? '',
+      );
+
+  /// The publisher's own domain, used to find its favicon and to show the
+  /// reader where a tap is about to take them.
+  String? get host {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.host.isEmpty) return null;
+    return uri.host.startsWith('www.') ? uri.host.substring(4) : uri.host;
+  }
+}
+
 class NewsArticle {
   final String id;
   final bool newsFeed;
@@ -31,6 +64,10 @@ class NewsArticle {
   final DateTime? publishedAt;
   final DateTime? crawledAt;
 
+  /// Every outlet that reported this article's event. Populated by the story
+  /// timeline; empty everywhere else, because the feed query never looked.
+  final List<NewsArticleSource> sources;
+
   const NewsArticle({
     required this.id,
     this.newsFeed = false,
@@ -53,11 +90,34 @@ class NewsArticle {
     this.isAiProcessed = false,
     this.publishedAt,
     this.crawledAt,
+    this.sources = const [],
   });
 
   /// Best available timestamp to show/sort by — when the item was published,
   /// falling back to when it was crawled.
   DateTime? get displayTime => publishedAt ?? crawledAt;
+
+  /// Whether this article has a photograph the app can actually fetch.
+  ///
+  /// Every story is presented photo-led, so an item without one has no
+  /// presentation and is dropped rather than shown as an empty frame. A URL
+  /// that isn't http(s) — a `data:` blob, a path relative to the publisher's
+  /// own site — can't be loaded from here, so it counts as absent.
+  bool get hasFetchableImage {
+    final url = imageUrl?.trim() ?? '';
+    if (url.isEmpty) return false;
+    final uri = Uri.tryParse(url);
+    return uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.isNotEmpty;
+  }
+
+  /// How many events the ingestion service has linked to this story's incident.
+  ///
+  /// A chronology needs somewhere to go: one or two entries is the article the
+  /// reader is already looking at, told twice. [NewsArticle.eventCount] counts
+  /// the incident's events, so the timeline is worth opening past two.
+  bool get hasTimeline => incidentId != null && (eventCount ?? 0) > 2;
 
   static DateTime? _parseDate(dynamic v) {
     if (v is! String || v.isEmpty) return null;
@@ -88,6 +148,11 @@ class NewsArticle {
     isAiProcessed: json['isAiProcessed'] as bool? ?? false,
     publishedAt: _parseDate(json['publishedAt']),
     crawledAt: _parseDate(json['crawledAt']),
+    sources:
+        (json['sources'] as List<dynamic>?)
+            ?.map((e) => NewsArticleSource.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        const [],
   );
 }
 
@@ -126,6 +191,51 @@ String articleDisplaySummary(NewsArticle article, {int maxWords = 100}) {
   if (summary.isEmpty) return '';
   if (summary.toLowerCase() == article.title.trim().toLowerCase()) return '';
   return clipToWords(summary, maxWords);
+}
+
+/// A tag as it should be shown: `delhi government` becomes `Delhi Government`.
+///
+/// Ingestion writes tags in lower case, which reads as an internal key rather
+/// than a label once it is sitting on a chip beside a headline.
+///
+/// [context] is prose from the same article — its headline and summary. Indian
+/// political tags are full of acronyms (`bsp`, `bjp`, `ysrcp`), and title-casing
+/// those to `Bsp` beside a headline that says `BSP` looks like a mistake. Rather
+/// than keep a list of party names that will always be one short, the tag
+/// borrows the casing the article itself uses for the same word.
+String articleTagLabel(String tag, {String context = ''}) {
+  final acronyms = _acronymsIn(context);
+  return tag
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((word) => word.isNotEmpty)
+      .map(
+        (word) => acronyms.contains(word.toUpperCase())
+            ? word.toUpperCase()
+            : _capitalised(word),
+      )
+      .join(' ');
+}
+
+/// The words [text] writes in capitals, which is how it marks an abbreviation.
+Set<String> _acronymsIn(String text) {
+  final words = text
+      .split(RegExp(r'[^A-Za-z]+'))
+      .where((word) => word.length > 1)
+      .toList();
+  final capitalised = words
+      .where((word) => word == word.toUpperCase())
+      .toSet();
+  // A headline set entirely in capitals is shouting, not abbreviating, and
+  // taking its word for it would upper-case the whole tag.
+  return capitalised.length > words.length / 2 ? const {} : capitalised;
+}
+
+String _capitalised(String word) {
+  // Already an acronym in the data — title-casing `BJP` to `Bjp` would be
+  // worse than leaving it alone.
+  if (word == word.toUpperCase()) return word;
+  return word[0].toUpperCase() + word.substring(1);
 }
 
 class NewsFeedPage {
