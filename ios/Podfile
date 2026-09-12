@@ -1,5 +1,9 @@
-# Uncomment this line to define a global platform for your project
-# platform :ios, '13.0'
+# Apple requires a MinimumOSVersion of 15.0 or later for App Store Connect
+# uploads from Spring 2027 (ITMS-90068). Pinned here as well as in the Runner
+# target so the pods are built against the same floor — without it, pods take
+# Flutter's own minimum, which is lower, and a dependency can drag the built
+# app's MinimumOSVersion back down.
+platform :ios, '15.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -39,5 +43,15 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
+    target.build_configurations.each do |config|
+      # flutter_additional_ios_build_settings raises a pod to Flutter's own
+      # minimum, which is lower than ours, and leaves anything already above it
+      # alone — so a plugin whose podspec pins iOS 12 or 13 ships an embedded
+      # framework declaring that. Harmless for the app's own MinimumOSVersion,
+      # but it leaves the bundle claiming support this build does not have.
+      # Raising is always safe: a newer floor is a subset of what the pod
+      # already compiles against.
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+    end
   end
 end
