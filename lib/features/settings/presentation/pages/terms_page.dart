@@ -308,7 +308,7 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         text,
-        style: GoogleFonts.publicSans(
+        style: GoogleFonts.inter(
           fontSize: 17,
           fontWeight: FontWeight.w800,
           color: colors.ink,

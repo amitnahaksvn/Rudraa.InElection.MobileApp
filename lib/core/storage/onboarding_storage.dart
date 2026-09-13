@@ -33,38 +33,31 @@ const List<AppLanguage> kAppLanguages = [
 const AppLanguage kDefaultLanguage =
     AppLanguage(code: 'en', nativeName: 'English', englishName: 'English');
 
-/// Persists first-run onboarding state (chosen language + whether the user has
-/// finished the language/welcome screens). Mirrors [TokenStorage]'s static,
+/// Persists first-run onboarding state (whether the user has finished the
+/// language/welcome screens). Mirrors [TokenStorage]'s static,
 /// synchronously-readable pattern so the auth gate can decide the start page
 /// without awaiting.
+///
+/// The app is locked to English: [languageCode]/[language] always report
+/// [kDefaultLanguage] and [setLanguage] is a no-op, regardless of what a
+/// previous install may have persisted under the old language key.
 class OnboardingStorage {
-  static const _langKey = 'onboarding_language';
   static const _completeKey = 'onboarding_complete';
 
-  static String _languageCode = kDefaultLanguage.code;
   static bool _onboardingComplete = false;
 
   static Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    _languageCode = prefs.getString(_langKey) ?? kDefaultLanguage.code;
     _onboardingComplete = prefs.getBool(_completeKey) ?? false;
   }
 
-  static String get languageCode => _languageCode;
+  static String get languageCode => kDefaultLanguage.code;
 
   static bool get onboardingComplete => _onboardingComplete;
 
-  /// The full [AppLanguage] for the stored code, falling back to the default.
-  static AppLanguage get language => kAppLanguages.firstWhere(
-        (l) => l.code == _languageCode,
-        orElse: () => kDefaultLanguage,
-      );
+  static AppLanguage get language => kDefaultLanguage;
 
-  static Future<void> setLanguage(String code) async {
-    _languageCode = code;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_langKey, code);
-  }
+  static Future<void> setLanguage(String code) async {}
 
   static Future<void> completeOnboarding() async {
     _onboardingComplete = true;

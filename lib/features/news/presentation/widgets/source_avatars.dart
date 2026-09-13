@@ -58,7 +58,7 @@ class SourceAvatars extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             sources.length == 1 ? '1 source' : '${sources.length} sources',
-            style: GoogleFonts.publicSans(
+            style: GoogleFonts.inter(
               color: Colors.white60,
               fontSize: 11,
               fontWeight: FontWeight.w500,
@@ -117,7 +117,7 @@ class _Initial extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: Text(
       name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase(),
-      style: GoogleFonts.publicSans(
+      style: GoogleFonts.inter(
         color: Colors.white,
         fontSize: size * 0.5,
         fontWeight: FontWeight.w700,

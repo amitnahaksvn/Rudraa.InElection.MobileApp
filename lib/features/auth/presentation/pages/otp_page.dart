@@ -118,7 +118,7 @@ class _OtpPageState extends State<OtpPage> {
             const SizedBox(height: 16),
             Text(
               'Verify your number',
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.inter(
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
                 color: kLoginText,
@@ -129,7 +129,7 @@ class _OtpPageState extends State<OtpPage> {
             const SizedBox(height: 8),
             RichText(
               text: TextSpan(
-                style: GoogleFonts.publicSans(
+                style: GoogleFonts.inter(
                   fontSize: 14,
                   color: kLoginTextSoft,
                   height: 1.5,
@@ -138,7 +138,7 @@ class _OtpPageState extends State<OtpPage> {
                   const TextSpan(text: 'OTP sent to '),
                   TextSpan(
                     text: formatIndianPhone(widget.phoneNumber),
-                    style: GoogleFonts.publicSans(
+                    style: GoogleFonts.inter(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: kLoginText,
@@ -151,7 +151,7 @@ class _OtpPageState extends State<OtpPage> {
                         padding: const EdgeInsets.only(left: 8),
                         child: Text(
                           'Edit',
-                          style: GoogleFonts.publicSans(
+                          style: GoogleFonts.inter(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: kAccent,
@@ -171,7 +171,7 @@ class _OtpPageState extends State<OtpPage> {
               child: _secondsLeft > 0
                   ? RichText(
                       text: TextSpan(
-                        style: GoogleFonts.publicSans(
+                        style: GoogleFonts.inter(
                           fontSize: 13,
                           color: kLoginTextFaint,
                         ),
@@ -193,7 +193,7 @@ class _OtpPageState extends State<OtpPage> {
                       onTap: () => _resend(context),
                       child: Text(
                         'Resend OTP',
-                        style: GoogleFonts.publicSans(
+                        style: GoogleFonts.inter(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: kAccent,
@@ -250,7 +250,7 @@ class _OtpBoxes extends StatelessWidget {
                   child: filled
                       ? Text(
                           text[i],
-                          style: GoogleFonts.publicSans(
+                          style: GoogleFonts.inter(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
                             color: kLoginText,

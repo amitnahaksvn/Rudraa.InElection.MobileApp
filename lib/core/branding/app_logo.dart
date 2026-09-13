@@ -48,7 +48,7 @@ class AppWordmark extends StatelessWidget {
         SizedBox(width: logoSize * 0.32),
         Text(
           'InElection',
-          style: GoogleFonts.publicSans(
+          style: GoogleFonts.inter(
             fontSize: logoSize * 0.6,
             fontWeight: FontWeight.w700,
             color: textColor ?? kLoginText,

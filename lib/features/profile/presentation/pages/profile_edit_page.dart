@@ -377,7 +377,7 @@ class _GenderChips extends StatelessWidget {
             ),
             child: Text(
               o.value,
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.inter(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
                 color: selected ? colors.accent : colors.inkSoft,

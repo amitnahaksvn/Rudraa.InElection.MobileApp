@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTypography {
-  static TextStyle display(Color color) => GoogleFonts.publicSans(
+  static TextStyle display(Color color) => GoogleFonts.inter(
         fontSize: 30,
         fontWeight: FontWeight.w700,
         color: color,
@@ -11,7 +11,7 @@ class AppTypography {
       );
 
   static TextStyle headline(Color color, {double size = 24}) =>
-      GoogleFonts.publicSans(
+      GoogleFonts.inter(
         fontSize: size,
         fontWeight: FontWeight.w700,
         color: color,
@@ -26,20 +26,20 @@ class AppTypography {
         height: 1.45,
       );
 
-  static TextStyle body(Color color, {double size = 15}) => GoogleFonts.publicSans(
+  static TextStyle body(Color color, {double size = 15}) => GoogleFonts.inter(
         fontSize: size,
         fontWeight: FontWeight.w400,
         color: color,
         height: 1.47,
       );
 
-  static TextStyle bodyMed(Color color, {double size = 15}) => GoogleFonts.publicSans(
+  static TextStyle bodyMed(Color color, {double size = 15}) => GoogleFonts.inter(
         fontSize: size,
         fontWeight: FontWeight.w600,
         color: color,
       );
 
-  static TextStyle caption(Color color) => GoogleFonts.publicSans(
+  static TextStyle caption(Color color) => GoogleFonts.inter(
         fontSize: 13,
         fontWeight: FontWeight.w400,
         color: color,
