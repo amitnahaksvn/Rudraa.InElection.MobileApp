@@ -1,31 +1,35 @@
-// API base URL.
+// API base URLs.
 //
-// Defaults to the backend on Azure App Service, so an ordinary build is
-// already pointed at production. Override it at compile time to run against
-// another host:
+// Plain constants on purpose. To run against a backend on your own machine,
+// comment out the live line and uncomment the local one below it; put it back
+// before building anything you intend to ship.
 //
-//   flutter run --dart-define=API_BASE_URL=http://localhost:5001
-//
-// The Docker backend on the host is reachable as localhost from the iOS
-// Simulator and macOS; use 10.0.2.2 for the Android emulator.
-const String kBaseUrl = String.fromEnvironment(
-  'API_BASE_URL',
-  defaultValue:
-      'https://rudraa-webapi-f2adaudhg3cxcbad.southindia-01.azurewebsites.net',
-);
+// These used to be `String.fromEnvironment` with a `--dart-define` override,
+// which is how a TestFlight build went out pointing at localhost. Flutter
+// persists the last `--dart-define` into `ios/Flutter/Generated.xcconfig`, and
+// an Xcode archive silently inherits it — so a build days later can carry a
+// flag nobody typed. A plain constant cannot be overridden that way: what you
+// read here is what ships.
 
-// The live news-feed service is a separate deployment (the ingestion pipeline
-// that crawls RSS/API sources). It exposes the public /api/news-feed endpoints
-// and is unrelated to the election WebAPI above, so it gets its own base URL.
+/// The election API: news feed, parties, profiles, auth.
+///
+/// The iOS Simulator and macOS reach the host machine as `localhost`; the
+/// Android emulator needs `10.0.2.2`.
+const String kBaseUrl =
+    'https://rudraa-webapi-f2adaudhg3cxcbad.southindia-01.azurewebsites.net';
+// const String kBaseUrl = 'http://localhost:5001'; // local (iOS Simulator / macOS)
+// const String kBaseUrl = 'http://10.0.2.2:5001'; // local (Android emulator)
+
+/// The live news-feed service is a separate deployment (the ingestion pipeline
+/// that crawls RSS/API sources). It exposes the public /api/news-feed endpoints
+/// and is unrelated to the election WebAPI above, so it gets its own base URL.
 const String kNewsBaseUrl =
     'https://rudraa-livestream-c6efdfe9ahbubde0.southindia-01.azurewebsites.net';
 
-// Host that serves shared article links (`/a/{articleId}`) and the platform
-// association files that let a tapped link open the app instead of a browser.
-// The election API serves both, so this follows [kBaseUrl] unless a deployment
-// puts them behind a shorter, friendlier domain — these URLs are pasted into
-// chat apps and read by people.
-const String kShareBaseUrl = String.fromEnvironment(
-  'SHARE_BASE_URL',
-  defaultValue: kBaseUrl,
-);
+/// Host that serves shared article links (`/a/{articleId}`) and the platform
+/// association files that let a tapped link open the app instead of a browser.
+///
+/// The election API serves both, so this follows [kBaseUrl] unless a deployment
+/// puts them behind a shorter, friendlier domain — these URLs are pasted into
+/// chat apps and read by people, and must stay reachable from outside.
+const String kShareBaseUrl = kBaseUrl;
