@@ -405,12 +405,19 @@ class _FittedText extends StatelessWidget {
 }
 
 /// Lora, sized to the headline's own length.
+///
+/// The leading and tracking here were set for a display-sized headline. At the
+/// 13–18pt this actually renders at they crowded it: 1.18 left a two-line
+/// headline's descenders nearly touching the ascenders below, and -2% tracking
+/// on a serif closed up the letterfit. Tight tracking is a convention for very
+/// large sans display type and works against a serif at subhead size, so it is
+/// now only a hair of optical correction. Lora's own metrics do the rest.
 TextStyle _headlineStyle(double size) => GoogleFonts.lora(
   color: Colors.white,
   fontSize: size,
   fontWeight: FontWeight.w600,
-  height: 1.18,
-  letterSpacing: -0.02 * size,
+  height: 1.3,
+  letterSpacing: -0.005 * size,
 );
 
 /// Public Sans, sized to the summary's own length.
