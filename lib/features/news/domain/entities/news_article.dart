@@ -41,6 +41,33 @@ class NewsArticleSource {
   }
 }
 
+/// How consequential the ingestion service judged an event to be.
+///
+/// Drives two things: which stories lead the feed, and how much room an entry
+/// is given in a story's chronology. [unknown] covers both a missing value and
+/// one the pipeline starts writing after this build ships — an unrecognised
+/// band must still render, at the bottom, rather than disappear.
+enum ArticleImpact {
+  critical,
+  high,
+  medium,
+  low,
+  unknown;
+
+  static ArticleImpact parse(String? value) => switch (value?.trim().toLowerCase()) {
+    // "Breaking" predates the four-band vocabulary and still appears on a
+    // handful of records; it belongs at the top, not in the catch-all.
+    'breaking' || 'critical' => ArticleImpact.critical,
+    'high' => ArticleImpact.high,
+    'medium' => ArticleImpact.medium,
+    'low' => ArticleImpact.low,
+    _ => ArticleImpact.unknown,
+  };
+
+  /// Whether this is a development a reader should not have to hunt for.
+  bool get isMajor => this == ArticleImpact.critical || this == ArticleImpact.high;
+}
+
 class NewsArticle {
   final String id;
   final bool newsFeed;
@@ -49,6 +76,18 @@ class NewsArticle {
   final String? incidentName;
   final String? storyKind;
   final int? eventCount;
+
+  /// When the event this article reports actually happened, as recorded on the
+  /// event itself.
+  ///
+  /// This — not [publishedAt] — is the date the app shows. A publisher's
+  /// timestamp is when they filed, and the crawler's is when it noticed, so
+  /// ordering or labelling by either put the same day's stories out of sequence.
+  final DateTime? eventDate;
+
+  /// The event's impact band, falling back to the article's own for the older
+  /// records whose event no longer resolves.
+  final ArticleImpact impact;
   final String title;
   final String summary;
   final String source;
@@ -76,6 +115,8 @@ class NewsArticle {
     this.incidentName,
     this.storyKind,
     this.eventCount,
+    this.eventDate,
+    this.impact = ArticleImpact.unknown,
     required this.title,
     required this.summary,
     required this.source,
@@ -93,9 +134,12 @@ class NewsArticle {
     this.sources = const [],
   });
 
-  /// Best available timestamp to show/sort by — when the item was published,
-  /// falling back to when it was crawled.
-  DateTime? get displayTime => publishedAt ?? crawledAt;
+  /// The timestamp to show and sort by: when the event happened, falling back
+  /// to the publisher's own time and then to when the crawler saw it.
+  ///
+  /// The fallbacks only cover records whose event is missing or unresolvable;
+  /// on a current feed page [eventDate] is always present.
+  DateTime? get displayTime => eventDate ?? publishedAt ?? crawledAt;
 
   /// Whether this article has a photograph the app can actually fetch.
   ///
@@ -132,6 +176,8 @@ class NewsArticle {
     incidentName: json['incidentName'] as String?,
     storyKind: json['storyKind'] as String?,
     eventCount: json['eventCount'] as int?,
+    eventDate: _parseDate(json['eventDate']),
+    impact: ArticleImpact.parse(json['impact'] as String?),
     title: json['title'] as String? ?? '',
     summary: json['summary'] as String? ?? '',
     source: json['source'] as String? ?? '',
