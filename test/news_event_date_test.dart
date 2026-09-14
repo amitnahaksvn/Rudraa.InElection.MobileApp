@@ -1,0 +1,237 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/core/network/api_client.dart';
+import 'package:in_election/features/news/data/repositories/news_repository.dart';
+import 'package:in_election/features/news/domain/entities/news_article.dart';
+import 'package:in_election/features/news/presentation/widgets/story_timeline_sheet.dart';
+
+/// The date a reader sees is the event's, and how much room a development gets
+/// in a chronology follows from its impact.
+///
+/// Both come from the same place — the event the article reports — so they are
+/// covered together.
+
+NewsArticle entry({
+  required String id,
+  required String title,
+  required ArticleImpact impact,
+  DateTime? eventDate,
+}) => NewsArticle(
+  id: id,
+  title: title,
+  summary: '',
+  source: 'Example source',
+  url: 'https://example.com/$id',
+  category: 'City',
+  impact: impact,
+  eventDate: eventDate ?? DateTime.utc(2026, 9, 13, 12),
+  incidentId: 'incident',
+);
+
+class FakeTimeline extends NewsRepository {
+  final List<NewsArticle> items;
+  FakeTimeline(this.items) : super(client: const ApiClient());
+
+  @override
+  Future<StoryTimeline> getTimeline(String incidentId, {String? before}) async =>
+      StoryTimeline(description: 'What has happened so far', items: items);
+}
+
+/// Opens the sheet the way the article view does, so the test exercises the
+/// real route rather than a widget lifted out of it.
+Future<void> openTimeline(
+  WidgetTester tester,
+  List<NewsArticle> items, {
+  NewsArticle? from,
+}) async {
+  final article = from ?? items.first;
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: ElevatedButton(
+              onPressed: () => showStoryTimeline(
+                context,
+                article,
+                repository: FakeTimeline(items),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+}
+
+double titleSize(WidgetTester tester, String title) =>
+    tester.widget<Text>(find.text(title)).style!.fontSize!;
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
+
+  group('The date shown is the event’s', () {
+    test('the event’s date wins over the publisher’s and the crawler’s', () {
+      final article = NewsArticle(
+        id: 'a',
+        title: 'A development',
+        summary: '',
+        source: 'Example source',
+        url: 'https://example.com/a',
+        category: 'City',
+        eventDate: DateTime.utc(2026, 9, 13, 17, 13),
+        publishedAt: DateTime.utc(2026, 9, 13, 21, 40),
+        crawledAt: DateTime.utc(2026, 9, 14, 2, 5),
+      );
+      expect(article.displayTime, DateTime.utc(2026, 9, 13, 17, 13));
+    });
+
+    test('an unresolvable event falls back rather than showing no date', () {
+      NewsArticle withDates({DateTime? published, DateTime? crawled}) =>
+          NewsArticle(
+            id: 'a',
+            title: 'A development',
+            summary: '',
+            source: 'Example source',
+            url: 'https://example.com/a',
+            category: 'City',
+            publishedAt: published,
+            crawledAt: crawled,
+          );
+      final published = DateTime.utc(2026, 9, 13, 21, 40);
+      final crawled = DateTime.utc(2026, 9, 14, 2, 5);
+      expect(withDates(published: published, crawled: crawled).displayTime, published);
+      expect(withDates(crawled: crawled).displayTime, crawled);
+      expect(withDates().displayTime, isNull);
+    });
+
+    test('the feed payload carries the event date and impact through', () {
+      final article = NewsArticle.fromJson(const {
+        'id': 'a',
+        'title': 'A development',
+        'summary': '',
+        'source': 'Example source',
+        'url': 'https://example.com/a',
+        'category': 'City',
+        'eventDate': '2026-09-13T17:13:00Z',
+        'publishedAt': '2026-09-13T21:40:00Z',
+        'impact': 'High',
+      });
+      expect(article.eventDate, DateTime.utc(2026, 9, 13, 17, 13));
+      expect(article.displayTime, article.eventDate);
+      expect(article.impact, ArticleImpact.high);
+    });
+  });
+
+  group('Impact bands', () {
+    test('the four bands rank, and the stray fifth rides with Critical', () {
+      expect(ArticleImpact.parse('Critical'), ArticleImpact.critical);
+      expect(ArticleImpact.parse('High'), ArticleImpact.high);
+      expect(ArticleImpact.parse('Medium'), ArticleImpact.medium);
+      expect(ArticleImpact.parse('Low'), ArticleImpact.low);
+      // Still written on a handful of records by the ingestion pipeline.
+      expect(ArticleImpact.parse('Breaking'), ArticleImpact.critical);
+      expect(ArticleImpact.parse(' high '), ArticleImpact.high);
+      expect(ArticleImpact.parse('HIGH'), ArticleImpact.high);
+    });
+
+    test('a band this build has never heard of is not mistaken for a real one', () {
+      expect(ArticleImpact.parse(null), ArticleImpact.unknown);
+      expect(ArticleImpact.parse(''), ArticleImpact.unknown);
+      expect(ArticleImpact.parse('Moderate'), ArticleImpact.unknown);
+      expect(ArticleImpact.unknown.isMajor, isFalse);
+      expect(ArticleImpact.critical.isMajor, isTrue);
+      expect(ArticleImpact.high.isMajor, isTrue);
+      expect(ArticleImpact.medium.isMajor, isFalse);
+    });
+  });
+
+  group('The chronology gives each development room by impact', () {
+    final major = entry(
+      id: 'major',
+      title: 'The ruling lands',
+      impact: ArticleImpact.high,
+    );
+    final middling = entry(
+      id: 'middling',
+      title: 'A minister responds',
+      impact: ArticleImpact.medium,
+    );
+    final minorOne = entry(
+      id: 'minor-one',
+      title: 'A spokesman confirms the date',
+      impact: ArticleImpact.low,
+    );
+    final minorTwo = entry(
+      id: 'minor-two',
+      title: 'A local body notes the order',
+      impact: ArticleImpact.low,
+    );
+
+    testWidgets('a run of low developments folds into its count', (tester) async {
+      await openTimeline(tester, [major, middling, minorOne, minorTwo]);
+      expect(find.text('2 more events'), findsOneWidget);
+      // Folded, not dropped — but not spending a row each either.
+      expect(find.text(minorOne.title), findsNothing);
+      expect(find.text(minorTwo.title), findsNothing);
+      // The developments that carry the story keep their rows.
+      expect(find.text(major.title), findsOneWidget);
+      expect(find.text(middling.title), findsOneWidget);
+    });
+
+    testWidgets('opening the count shows what it was hiding', (tester) async {
+      await openTimeline(tester, [major, middling, minorOne, minorTwo]);
+      await tester.tap(find.text('2 more events'));
+      await tester.pumpAndSettle();
+      expect(find.text(minorOne.title), findsOneWidget);
+      expect(find.text(minorTwo.title), findsOneWidget);
+    });
+
+    testWidgets('one folded development is counted in the singular', (tester) async {
+      await openTimeline(tester, [major, minorOne]);
+      expect(find.text('1 more event'), findsOneWidget);
+    });
+
+    testWidgets('a medium development is set smaller than a high one', (tester) async {
+      await openTimeline(tester, [major, middling, minorOne, minorTwo]);
+      expect(
+        titleSize(tester, middling.title),
+        lessThan(titleSize(tester, major.title)),
+        reason: 'the eye should run past the middling entries to the ones that matter',
+      );
+    });
+
+    testWidgets('the reader’s own place in the story is never folded away', (
+      tester,
+    ) async {
+      // Arriving from a low-impact development and finding it hidden would
+      // leave the reader unable to see where they are.
+      await openTimeline(
+        tester,
+        [major, middling, minorOne, minorTwo],
+        from: minorTwo,
+      );
+      expect(find.text('2 more events'), findsNothing);
+      expect(find.text(minorTwo.title), findsOneWidget);
+      expect(find.textContaining('You’re here'), findsOneWidget);
+    });
+
+    testWidgets('an ungraded development stays visible rather than folding', (
+      tester,
+    ) async {
+      final ungraded = entry(
+        id: 'ungraded',
+        title: 'Something the pipeline has not graded',
+        impact: ArticleImpact.unknown,
+      );
+      await openTimeline(tester, [major, ungraded]);
+      expect(find.text(ungraded.title), findsOneWidget);
+      expect(find.textContaining('more event'), findsNothing);
+    });
+  });
+}
