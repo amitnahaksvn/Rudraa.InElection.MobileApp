@@ -513,7 +513,10 @@ class _FittedSummary extends StatelessWidget {
 
   const _FittedSummary({required this.text});
 
-  static const double _fontSize = 14;
+  // The summary is the only long-form prose on the screen and the thing a
+  // reader actually stays with, so it is set a shade larger than the compact
+  // Saved-list card rather than a shade smaller.
+  static const double _fontSize = 15;
 
   @override
   Widget build(BuildContext context) {
