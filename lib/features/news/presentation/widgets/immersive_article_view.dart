@@ -303,8 +303,18 @@ class ImmersiveArticleView extends StatelessWidget {
                         ),
                       ),
                     // Clears the bottom navigation, which floats over this
-                    // panel rather than taking height from it.
-                    SizedBox(height: navHeight - 10),
+                    // panel rather than taking height from it — and only over
+                    // the feed. On a story's own route there is no navigation
+                    // to clear, and the reserved band was dead space at the
+                    // foot of the panel; what has to be cleared there is the
+                    // home indicator, which swallows a tap that lands on it.
+                    // Inside a card the enclosing route has already taken that
+                    // inset off, and the card's own margin stands in for it.
+                    SizedBox(
+                      height: inFeed
+                          ? navHeight - 10
+                          : MediaQuery.paddingOf(context).bottom + 10,
+                    ),
                   ],
                 ),
               ),
