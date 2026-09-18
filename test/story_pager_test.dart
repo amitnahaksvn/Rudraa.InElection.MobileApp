@@ -114,12 +114,17 @@ void main() {
     expect(find.text(latest.title), findsOneWidget);
   });
 
+  // Every card in the deck carries a rail, and the neighbours' are on screen
+  // at the edges — so the one the reader can actually reach is the one whose
+  // centre is hit-testable.
+  Finder step(String label) => find.text(label).hitTestable();
+
   testWidgets('The rail steps the same way the swipe does', (tester) async {
     await open(tester);
-    await tester.tap(find.text('Earlier'));
+    await tester.tap(step('Earlier'));
     await tester.pumpAndSettle();
     expect(find.text(oldest.title), findsOneWidget);
-    await tester.tap(find.text('Later'));
+    await tester.tap(step('Later'));
     await tester.pumpAndSettle();
     expect(find.text(middle.title), findsOneWidget);
   });
@@ -130,9 +135,9 @@ void main() {
     // Nothing later than the latest development, and the row still holds its
     // place rather than shifting under the reader's thumb.
     await open(tester, at: 0);
-    expect(find.text('Later'), findsOneWidget);
-    expect(find.text('Earlier'), findsOneWidget);
-    await tester.tap(find.text('Later'));
+    expect(step('Later'), findsOneWidget);
+    expect(step('Earlier'), findsOneWidget);
+    await tester.tap(step('Later'));
     await tester.pumpAndSettle();
     expect(find.text(latest.title), findsOneWidget);
   });
@@ -165,6 +170,16 @@ void main() {
     expect(find.text(oldest.title), findsOneWidget);
     await swipe(tester, towardsEarlier: true);
     // Still there: there is nothing earlier to reach.
+    expect(find.text(oldest.title), findsOneWidget);
+  });
+
+  testWidgets('The neighbouring developments show at the edges', (
+    tester,
+  ) async {
+    // What makes the swipe legible before the reader has touched anything.
+    await open(tester);
+    expect(find.text(latest.title), findsOneWidget);
+    expect(find.text(middle.title), findsOneWidget);
     expect(find.text(oldest.title), findsOneWidget);
   });
 

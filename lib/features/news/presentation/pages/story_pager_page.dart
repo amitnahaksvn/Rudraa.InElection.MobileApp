@@ -48,8 +48,14 @@ class StoryPagerPage extends StatefulWidget {
 
 class _StoryPagerPageState extends State<StoryPagerPage> {
   late final NewsRepository _repository = widget.repository ?? NewsRepository();
+
+  /// The neighbours show at the edges, so a development is visibly one of a
+  /// series rather than a screen that happens to move.
+  static const double _viewport = 0.9;
+
   late final PageController _pager = PageController(
     initialPage: widget.initialIndex,
+    viewportFraction: _viewport,
   );
   late final List<NewsArticle> _events = [...widget.events];
   late String? _cursor = widget.cursor;
@@ -122,30 +128,37 @@ class _StoryPagerPageState extends State<StoryPagerPage> {
             onPageChanged: _onPageChanged,
             itemBuilder: (context, index) {
               final article = _events[index];
-              return BlocBuilder<ReelBloc, ReelState>(
-                builder: (context, state) => ImmersiveArticleView(
-                  article: article,
-                  colors: colors,
-                  isLiked: state.isLiked(article.id),
-                  isSaved: state.isSaved(article.id),
-                  onLike: () =>
-                      interactWithArticle(context, article, save: false),
-                  onSave: () =>
-                      interactWithArticle(context, article, save: true),
-                  // A place in a story, not in the feed: nothing to page up to
-                  // and no feed progress to report.
-                  inFeed: false,
-                  onNext: null,
-                  hasNext: false,
-                  footer: _Rail(
-                    hasEarlier: _hasEarlier,
-                    hasLater: _hasLater,
-                    loading: _loading,
-                    onEarlier: () =>
-                        _pager.nextPage(duration: _step, curve: Curves.easeOut),
-                    onLater: () => _pager.previousPage(
-                      duration: _step,
-                      curve: Curves.easeOut,
+              return _Card(
+                pager: _pager,
+                index: index,
+                resting: widget.initialIndex.toDouble(),
+                child: BlocBuilder<ReelBloc, ReelState>(
+                  builder: (context, state) => ImmersiveArticleView(
+                    article: article,
+                    colors: colors,
+                    isLiked: state.isLiked(article.id),
+                    isSaved: state.isSaved(article.id),
+                    onLike: () =>
+                        interactWithArticle(context, article, save: false),
+                    onSave: () =>
+                        interactWithArticle(context, article, save: true),
+                    // A place in a story, not in the feed: nothing to page up to
+                    // and no feed progress to report.
+                    inFeed: false,
+                    onNext: null,
+                    hasNext: false,
+                    footer: _Rail(
+                      hasEarlier: _hasEarlier,
+                      hasLater: _hasLater,
+                      loading: _loading,
+                      onEarlier: () => _pager.nextPage(
+                        duration: _step,
+                        curve: Curves.easeOut,
+                      ),
+                      onLater: () => _pager.previousPage(
+                        duration: _step,
+                        curve: Curves.easeOut,
+                      ),
                     ),
                   ),
                 ),
@@ -153,8 +166,8 @@ class _StoryPagerPageState extends State<StoryPagerPage> {
             },
           ),
           Positioned(
-            top: MediaQuery.paddingOf(context).top + 4,
-            left: 6,
+            top: MediaQuery.paddingOf(context).top + 16,
+            left: 18,
             child: IconButton(
               tooltip: 'Back to the chronology',
               onPressed: () => Navigator.of(context).maybePop(),
@@ -166,6 +179,90 @@ class _StoryPagerPageState extends State<StoryPagerPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One development, as a card in a deck.
+///
+/// The card is what makes the swipe legible: a development sits in a stack of
+/// them, its neighbours showing at both edges, so the reader can see there is
+/// something either side before they have touched anything.
+///
+/// The neighbours are set back — smaller and dimmer — rather than merely
+/// clipped. Left flat they read as a seam down the edge of the screen, because
+/// the panel below the photograph is one dark colour and a strip of it looks
+/// like a rendering fault. Set back, the same strip reads as the card behind
+/// this one.
+///
+/// It is a deck, not a Tinder hand: the swipe moves through a sequence and the
+/// reader must be able to come back, so nothing is thrown away and nothing
+/// rotates.
+class _Card extends StatelessWidget {
+  final PageController pager;
+  final int index;
+
+  /// Where the deck sits before the controller has been laid out and can
+  /// report a page of its own.
+  final double resting;
+
+  final Widget child;
+
+  const _Card({
+    required this.pager,
+    required this.index,
+    required this.resting,
+    required this.child,
+  });
+
+  /// How far back a neighbour sits, and how far it fades.
+  static const double _setBack = 0.055;
+  static const double _fade = 0.42;
+
+  @override
+  Widget build(BuildContext context) {
+    final safeTop = MediaQuery.paddingOf(context).top;
+    return AnimatedBuilder(
+      animation: pager,
+      builder: (context, card) {
+        final page = pager.hasClients && pager.position.haveDimensions
+            ? pager.page ?? resting
+            : resting;
+        // 0 while this card is the one being read, 1 once it is fully a
+        // neighbour — and everything between, so the deck settles as the
+        // reader drags rather than after they let go.
+        final away = (page - index).abs().clamp(0.0, 1.0);
+        return Transform.scale(
+          scale: 1 - _setBack * away,
+          child: Opacity(opacity: 1 - _fade * away, child: card),
+        );
+      },
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(5, safeTop + 8, 5, 12),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x66000000),
+                blurRadius: 22,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            // The card supplies its own top inset now, so the photograph must
+            // not add the status bar's again inside it.
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              removeBottom: true,
+              child: child,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -265,8 +362,16 @@ class _Step extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: iconFirst
-              ? [Icon(icon, color: color, size: 19), const SizedBox(width: 2), text]
-              : [text, const SizedBox(width: 2), Icon(icon, color: color, size: 19)],
+              ? [
+                  Icon(icon, color: color, size: 19),
+                  const SizedBox(width: 2),
+                  text,
+                ]
+              : [
+                  text,
+                  const SizedBox(width: 2),
+                  Icon(icon, color: color, size: 19),
+                ],
         ),
       ),
     );
