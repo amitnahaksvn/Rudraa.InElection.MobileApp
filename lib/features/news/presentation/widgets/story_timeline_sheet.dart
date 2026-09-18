@@ -449,29 +449,23 @@ Future<void> showEventSources(BuildContext context, NewsArticle article) {
         shrinkWrap: true,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         children: [
+          // The count alone, where the development's headline used to sit
+          // above it. Every row now carries a headline of its own, and the
+          // first of them is this event's — so the heading read as a stutter
+          // rather than as context.
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              article.title,
-              style: GoogleFonts.lora(
-                color: Colors.white,
-                fontSize: 16.5,
-                height: 1.3,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
             child: Text(
               sources.length == 1
                   ? 'Reported by 1 source'
                   : 'Reported by ${sources.length} sources',
-              style: const TextStyle(color: Colors.white60, fontSize: 12),
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 13,
+                letterSpacing: 0.1,
+              ),
             ),
           ),
-          const SizedBox(height: 10),
           for (final source in sources)
             _ReportRow(
               source: source,
