@@ -9,6 +9,7 @@ import 'package:in_election/features/news/data/repositories/news_repository.dart
 import 'package:in_election/features/news/domain/entities/news_article.dart';
 import 'package:in_election/features/news/presentation/pages/article_page.dart';
 import 'package:in_election/features/news/presentation/pages/article_web_page.dart';
+import 'package:in_election/features/news/presentation/pages/story_pager_page.dart';
 import 'package:in_election/features/news/presentation/widgets/source_avatars.dart';
 import 'package:in_election/features/news/presentation/widgets/story_timeline_sheet.dart';
 import 'package:in_election/features/reels/presentation/bloc/reel_bloc.dart';
@@ -64,6 +65,43 @@ const loneEvent = NewsArticle(
   category: 'City',
 );
 
+/// The developments either side of [event] in its chronology.
+final earlierStill = NewsArticle(
+  id: 'earlier',
+  title: 'The contractors down tools',
+  summary: '',
+  source: 'Deccan Herald',
+  url: 'https://deccanherald.com/earlier',
+  category: 'City',
+  incidentId: 'incident',
+  publishedAt: DateTime.utc(2026, 9, 10),
+);
+
+/// NDTV's account of the same development, as the app holds it — which the
+/// panel knows only by id until it is fetched.
+final ndtvReport = NewsArticle(
+  id: 'b',
+  title: 'Dues cleared, say officials, as protest enters second month',
+  summary: 'NDTV on the same development.',
+  source: 'NDTV',
+  url: 'https://ndtv.com/news/two',
+  category: 'City',
+  incidentId: 'incident',
+  publishedAt: DateTime.utc(2026, 9, 12),
+);
+
+class FakeArticles extends NewsRepository {
+  final Map<String, NewsArticle> byId;
+  int calls = 0;
+  FakeArticles(this.byId) : super(client: const ApiClient());
+
+  @override
+  Future<NewsArticle> getArticle(String articleId) async {
+    calls++;
+    return byId[articleId]!;
+  }
+}
+
 Future<void> pump(WidgetTester tester, Widget child) async {
   GoogleFonts.config.allowRuntimeFetching = false;
   await tester.pumpWidget(
@@ -88,12 +126,27 @@ Future<void> pump(WidgetTester tester, Widget child) async {
 }
 
 /// Opens a development the way a chronology row does.
-Future<void> openEvent(WidgetTester tester, NewsArticle article) async {
+///
+/// [inChronology] is what the sheet passes when it knows the developments
+/// around this one; without it the article has nowhere to be opened but on its
+/// own.
+Future<void> openEvent(
+  WidgetTester tester,
+  NewsArticle article, {
+  List<NewsArticle>? inChronology,
+  NewsRepository? repository,
+}) async {
   await pump(
     tester,
     Builder(
       builder: (context) => TextButton(
-        onPressed: () => openEventStory(context, article),
+        onPressed: () => openEventStory(
+          context,
+          article,
+          chronology: inChronology,
+          incidentId: inChronology == null ? null : 'incident',
+          repository: repository,
+        ),
         child: const Text('open'),
       ),
     ),
@@ -234,6 +287,48 @@ void main() {
     expect(find.textContaining('Reported by'), findsNothing);
     expect(find.byType(ArticlePage), findsOneWidget);
     expect(find.text(loneEvent.title), findsOneWidget);
+  });
+
+  testWidgets('A report picked from the panel opens inside the story', (
+    tester,
+  ) async {
+    // The gap this closes: a report chosen here used to open on a screen of
+    // its own, with no way to the developments either side and a link back
+    // into the chronology the reader had just come from.
+    final repository = FakeArticles({'b': ndtvReport});
+    await openEvent(
+      tester,
+      event,
+      inChronology: [event, earlierStill],
+      repository: repository,
+    );
+    await tester.tap(find.text(ndtvReport.title));
+    await tester.pumpAndSettle();
+    expect(repository.calls, 1, reason: 'the panel knows the report by id only');
+    expect(find.byType(StoryPagerPage), findsOneWidget);
+    // The account the reader asked for, in the place this development holds:
+    // the one before it is a swipe away.
+    expect(find.text(ndtvReport.title), findsOneWidget);
+    expect(find.text(earlierStill.title), findsOneWidget);
+    expect(find.textContaining('Story so far'), findsNothing);
+  });
+
+  testWidgets('The promoted report opens without being fetched again', (
+    tester,
+  ) async {
+    // It is the development the chronology already handed over.
+    final repository = FakeArticles({});
+    await openEvent(
+      tester,
+      event,
+      inChronology: [event, earlierStill],
+      repository: repository,
+    );
+    await tester.tap(find.text(sources.first.title));
+    await tester.pumpAndSettle();
+    expect(repository.calls, 0);
+    expect(find.byType(StoryPagerPage), findsOneWidget);
+    expect(find.text(event.title), findsOneWidget);
   });
 
   testWidgets('A development opens the app’s own story, not the publisher’s '
