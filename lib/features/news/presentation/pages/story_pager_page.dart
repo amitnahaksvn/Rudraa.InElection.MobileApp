@@ -24,6 +24,14 @@ class StoryPagerPage extends StatefulWidget {
   /// Which of them the reader opened.
   final int initialIndex;
 
+  /// The outlet's report the reader picked, when they picked one.
+  ///
+  /// A widely covered development has several accounts and the publishers panel
+  /// asks which; that choice stands in for the promoted report at
+  /// [initialIndex], so the deck opens on the account the reader asked for
+  /// while the developments either side stay the chronology's own.
+  final NewsArticle? report;
+
   /// The chronology's cursor, so this route can keep fetching the earlier
   /// developments the sheet had not reached.
   final String? cursor;
@@ -38,6 +46,7 @@ class StoryPagerPage extends StatefulWidget {
     required this.events,
     required this.initialIndex,
     required this.incidentId,
+    this.report,
     this.cursor,
     this.repository,
   });
@@ -58,9 +67,19 @@ class _StoryPagerPageState extends State<StoryPagerPage> {
     viewportFraction: _viewport,
   );
   late final List<NewsArticle> _events = [...widget.events];
+
   late String? _cursor = widget.cursor;
   late int _index = widget.initialIndex;
   bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The reader's chosen account of this development stands in for the
+    // promoted one; its neighbours are untouched.
+    final report = widget.report;
+    if (report != null) _events[widget.initialIndex] = report;
+  }
 
   /// How close to the oldest loaded development the reader must get before the
   /// next page of the chronology is fetched. Two, so the swipe that needs it

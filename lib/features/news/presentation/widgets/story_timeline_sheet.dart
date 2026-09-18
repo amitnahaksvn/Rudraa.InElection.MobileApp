@@ -155,7 +155,8 @@ class _StoryTimelineState extends State<_StoryTimeline> {
             children: [
               Expanded(
                 child: Text(
-                  widget.article.incidentName ?? 'The story behind this article',
+                  widget.article.incidentName ??
+                      'The story behind this article',
                   style: GoogleFonts.lora(
                     color: Colors.white,
                     fontSize: 19,
@@ -422,9 +423,12 @@ class _MinorEventsState extends State<_MinorEvents> {
 /// still one tap further on, from the story itself.
 ///
 /// Given [chronology] — the developments the sheet has loaded — the story opens
-/// inside it, swipeable to the developments either side. Without it the article
-/// opens on its own, which is what a report chosen from the publishers panel
-/// is: one outlet's account of a single event, not a place in the sequence.
+/// inside it, swipeable to the developments either side, whichever way the
+/// reader got there: straight from the row, or through the panel of publishers.
+/// A report picked from that panel is still a place in the sequence — it is
+/// this development, told by the outlet the reader chose — so it opens in the
+/// same deck rather than on a screen of its own. Without a chronology the
+/// article opens alone, which is all that can be done for it.
 Future<void> openEventStory(
   BuildContext context,
   NewsArticle article, {
@@ -433,16 +437,55 @@ Future<void> openEventStory(
   String? incidentId,
   NewsRepository? repository,
 }) {
-  if (article.sources.length > 1) return showEventSources(context, article);
+  if (article.sources.length > 1) {
+    return showEventSources(
+      context,
+      article,
+      chronology: chronology,
+      cursor: cursor,
+      incidentId: incidentId,
+      repository: repository,
+    );
+  }
+  return openStoredArticle(
+    context,
+    article,
+    chronology: chronology,
+    cursor: cursor,
+    incidentId: incidentId,
+    repository: repository,
+  );
+}
+
+/// Opens [article] where it belongs: inside its chronology when one is known,
+/// and on its own when it is not.
+///
+/// [report] is the outlet's account the reader chose, when they chose one; the
+/// development it belongs to is still [article], which is what fixes its place
+/// in the sequence.
+Future<void> openStoredArticle(
+  BuildContext context,
+  NewsArticle article, {
+  NewsArticle? report,
+  List<NewsArticle>? chronology,
+  String? cursor,
+  String? incidentId,
+  NewsRepository? repository,
+}) {
   final index = chronology?.indexWhere((a) => a.id == article.id) ?? -1;
   if (chronology == null || index < 0 || incidentId == null) {
-    return openStoredArticle(context, article);
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ArticlePage(article: report ?? article),
+      ),
+    );
   }
   return Navigator.of(context).push(
     MaterialPageRoute(
       builder: (_) => StoryPagerPage(
         events: chronology,
         initialIndex: index,
+        report: report,
         cursor: cursor,
         incidentId: incidentId,
         repository: repository,
@@ -450,13 +493,6 @@ Future<void> openEventStory(
     ),
   );
 }
-
-/// The app's article view for [article], which the chronology already holds in
-/// full — nothing to fetch.
-Future<void> openStoredArticle(BuildContext context, NewsArticle article) =>
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ArticlePage(article: article)),
-    );
 
 /// One outlet's mark, at whatever size the row gives it.
 class _Mark extends StatelessWidget {
@@ -477,23 +513,107 @@ class _Mark extends StatelessWidget {
 
 /// The publishers that reported one event, each a way into that outlet's
 /// report as the app holds it.
-Future<void> showEventSources(BuildContext context, NewsArticle article) {
-  final sources = article.sources.isNotEmpty
-      ? article.sources
+Future<void> showEventSources(
+  BuildContext context,
+  NewsArticle article, {
+  List<NewsArticle>? chronology,
+  String? cursor,
+  String? incidentId,
+  NewsRepository? repository,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: _sheetBackground,
+  showDragHandle: true,
+  builder: (_) => _SourcesSheet(
+    article: article,
+    chronology: chronology,
+    cursor: cursor,
+    incidentId: incidentId,
+    repository: repository,
+  ),
+);
+
+class _SourcesSheet extends StatefulWidget {
+  final NewsArticle article;
+  final List<NewsArticle>? chronology;
+  final String? cursor;
+  final String? incidentId;
+  final NewsRepository? repository;
+
+  const _SourcesSheet({
+    required this.article,
+    this.chronology,
+    this.cursor,
+    this.incidentId,
+    this.repository,
+  });
+
+  @override
+  State<_SourcesSheet> createState() => _SourcesSheetState();
+}
+
+class _SourcesSheetState extends State<_SourcesSheet> {
+  /// The report being fetched, if any. Only the row that was tapped shows it,
+  /// so the reader can see which of their taps is being answered.
+  String? _opening;
+
+  List<NewsArticleSource> get _sources => widget.article.sources.isNotEmpty
+      ? widget.article.sources
       : [
           NewsArticleSource(
-            id: article.id,
-            name: article.source,
-            url: article.url,
+            id: widget.article.id,
+            name: widget.article.source,
+            url: widget.article.url,
+            title: widget.article.title,
           ),
         ];
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: _sheetBackground,
-    showDragHandle: true,
-    builder: (sheetContext) => SafeArea(
+
+  /// Resolves the chosen report and opens it in the story.
+  ///
+  /// The panel knows an outlet's report only by id — a headline and a link are
+  /// not a story — so any report but the promoted one is fetched before the
+  /// route opens. Fetching first, rather than opening onto a spinner, keeps the
+  /// reader on a screen that still makes sense if the request fails.
+  Future<void> _open(NewsArticleSource source) async {
+    if (_opening != null) return;
+    var report = source.id == widget.article.id ? widget.article : null;
+    if (report == null) {
+      setState(() => _opening = source.id);
+      try {
+        report = await (widget.repository ?? NewsRepository()).getArticle(
+          source.id,
+        );
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _opening = null);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("${source.name}'s report couldn't be opened."),
+          ),
+        );
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _opening = null);
+    }
+    if (!mounted) return;
+    await openStoredArticle(
+      context,
+      widget.article,
+      report: report,
+      chronology: widget.chronology,
+      cursor: widget.cursor,
+      incidentId: widget.incidentId,
+      repository: widget.repository,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sources = _sources;
+    return SafeArea(
       top: false,
       child: ListView(
         shrinkWrap: true,
@@ -519,22 +639,13 @@ Future<void> showEventSources(BuildContext context, NewsArticle article) {
           for (final source in sources)
             _ReportRow(
               source: source,
-              // The promoted report is the one the chronology already carries,
-              // so that row opens without a round trip; the rest are fetched by
-              // id, which is all the timeline knows about them.
-              onTap: () => source.id == article.id
-                  ? openStoredArticle(sheetContext, article)
-                  : Navigator.of(sheetContext).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            ArticlePage.fromLink(articleId: source.id),
-                      ),
-                    ),
+              opening: _opening == source.id,
+              onTap: () => _open(source),
             ),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// One outlet's report of the event, led by its own headline.
@@ -547,7 +658,15 @@ class _ReportRow extends StatelessWidget {
   final NewsArticleSource source;
   final VoidCallback onTap;
 
-  const _ReportRow({required this.source, required this.onTap});
+  /// This report is being fetched: the chevron becomes a spinner, so the
+  /// reader can see which of their taps is being answered.
+  final bool opening;
+
+  const _ReportRow({
+    required this.source,
+    required this.onTap,
+    this.opening = false,
+  });
 
   /// Marks the headline, so a test can check it is set above the attribution.
   static const Key headlineKey = ValueKey('reportHeadline');
@@ -580,7 +699,9 @@ class _ReportRow extends StatelessWidget {
             if (headline.isEmpty) ...[
               _Mark(source: source, size: 28),
               const SizedBox(width: 11),
-              Expanded(child: Text(publisher, key: headlineKey, style: _lead)),
+              Expanded(
+                child: Text(publisher, key: headlineKey, style: _lead),
+              ),
             ] else
               Expanded(
                 child: Column(
@@ -618,7 +739,17 @@ class _ReportRow extends StatelessWidget {
               ),
             const SizedBox(width: 10),
             // A chevron, not an open-in-new: the tap stays in the app.
-            const Icon(Icons.chevron_right, color: _accent, size: 20),
+            if (opening)
+              const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 1.8,
+                  color: _accent,
+                ),
+              )
+            else
+              const Icon(Icons.chevron_right, color: _accent, size: 20),
           ],
         ),
       ),
