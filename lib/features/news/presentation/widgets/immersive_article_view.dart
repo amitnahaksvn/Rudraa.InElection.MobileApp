@@ -42,6 +42,13 @@ class ImmersiveArticleView extends StatelessWidget {
   /// result or a shared link, where "you're up to date" would be nonsense.
   final bool inFeed;
 
+  /// What sits below the story, in place of the way into the chronology.
+  ///
+  /// Supplied by the chronology's own reading route, which replaces that link
+  /// with a rail through the incident: from inside a story, "Story so far"
+  /// would point at the screen the reader has just come from.
+  final Widget? footer;
+
   /// Share of the screen the photograph takes, leaving the rest to the story.
   static const double photoHeightFraction = 0.40;
 
@@ -70,6 +77,7 @@ class ImmersiveArticleView extends StatelessWidget {
     this.hasNext = true,
     this.onPhotoUnavailable,
     this.inFeed = true,
+    this.footer,
   });
 
   static const accent = Color(0xFF60E5D9);
@@ -254,7 +262,10 @@ class ImmersiveArticleView extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (a.hasTimeline) ...[
+                    if (footer != null) ...[
+                      const Divider(color: Colors.white24, height: 1),
+                      footer!,
+                    ] else if (a.hasTimeline) ...[
                       const Divider(color: Colors.white24, height: 1),
                       _TimelineLink(article: a),
                     ],
