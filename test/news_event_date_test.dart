@@ -37,6 +37,21 @@ class FakeTimeline extends NewsRepository {
       StoryTimeline(description: 'What has happened so far', items: items);
 }
 
+/// Pads a chronology out past the length at which thinning begins, with
+/// developments that carry a story rather than crowd it.
+///
+/// The folding and the smaller rows are for long stories; a test that means to
+/// exercise them has to hand the sheet one.
+List<NewsArticle> longStory(List<NewsArticle> items) => [
+  ...items,
+  for (var index = items.length; index < 12; index++)
+    entry(
+      id: 'earlier-$index',
+      title: 'An earlier ruling, number $index',
+      impact: ArticleImpact.high,
+    ),
+];
+
 /// Opens the sheet the way the article view does, so the test exercises the
 /// real route rather than a widget lifted out of it.
 Future<void> openTimeline(
@@ -163,6 +178,7 @@ void main() {
   });
 
   group('The chronology gives each development room by impact', () {
+    // Only once it is long enough to need to: see the short-story tests below.
     final major = entry(
       id: 'major',
       title: 'The ruling lands',
@@ -185,7 +201,7 @@ void main() {
     );
 
     testWidgets('a run of low developments folds into its count', (tester) async {
-      await openTimeline(tester, [major, middling, minorOne, minorTwo]);
+      await openTimeline(tester, longStory([major, middling, minorOne, minorTwo]));
       expect(find.text('2 more events'), findsOneWidget);
       // Folded, not dropped — but not spending a row each either.
       expect(find.text(minorOne.title), findsNothing);
@@ -196,7 +212,7 @@ void main() {
     });
 
     testWidgets('opening the count shows what it was hiding', (tester) async {
-      await openTimeline(tester, [major, middling, minorOne, minorTwo]);
+      await openTimeline(tester, longStory([major, middling, minorOne, minorTwo]));
       await tester.tap(find.text('2 more events'));
       await tester.pumpAndSettle();
       expect(find.text(minorOne.title), findsOneWidget);
@@ -204,12 +220,12 @@ void main() {
     });
 
     testWidgets('one folded development is counted in the singular', (tester) async {
-      await openTimeline(tester, [major, minorOne]);
+      await openTimeline(tester, longStory([major, minorOne]));
       expect(find.text('1 more event'), findsOneWidget);
     });
 
     testWidgets('a medium development is set smaller than a high one', (tester) async {
-      await openTimeline(tester, [major, middling, minorOne, minorTwo]);
+      await openTimeline(tester, longStory([major, middling, minorOne, minorTwo]));
       expect(
         titleSize(tester, middling.title),
         lessThan(titleSize(tester, major.title)),
@@ -224,12 +240,54 @@ void main() {
       // leave the reader unable to see where they are.
       await openTimeline(
         tester,
-        [major, middling, minorOne, minorTwo],
+        longStory([major, middling, minorOne, minorTwo]),
         from: minorTwo,
       );
       expect(find.text('2 more events'), findsNothing);
       expect(find.text(minorTwo.title), findsOneWidget);
       expect(find.textContaining('You’re here'), findsOneWidget);
+    });
+
+    testWidgets('a short story is left alone, whatever its impacts', (
+      tester,
+    ) async {
+      // Four developments crowd nothing, so none of them is folded away and
+      // none is set smaller than the others. The grading still arrives on
+      // every row; it simply has no work to do here.
+      await openTimeline(tester, [major, middling, minorOne, minorTwo]);
+      expect(find.textContaining('more event'), findsNothing);
+      expect(find.text(minorOne.title), findsOneWidget);
+      expect(find.text(minorTwo.title), findsOneWidget);
+      expect(titleSize(tester, middling.title), titleSize(tester, major.title));
+      expect(titleSize(tester, minorOne.title), titleSize(tester, major.title));
+    });
+
+    // The minor development leads in both of these, so the assertion is about
+    // the threshold rather than about how far down the sheet a row happens to
+    // sit — and the reader arrives from the one below it, since their own
+    // place in a story is never folded away.
+    List<NewsArticle> story(int length) => [
+      minorOne,
+      for (var index = 1; index < length; index++)
+        entry(
+          id: 'ruling-$index',
+          title: 'A ruling, number $index',
+          impact: ArticleImpact.high,
+        ),
+    ];
+
+    testWidgets('ten developments is still a short story', (tester) async {
+      final ten = story(10);
+      await openTimeline(tester, ten, from: ten[1]);
+      expect(find.text(minorOne.title), findsOneWidget);
+      expect(find.textContaining('more event'), findsNothing);
+    });
+
+    testWidgets('eleven is where the folding starts', (tester) async {
+      final eleven = story(11);
+      await openTimeline(tester, eleven, from: eleven[1]);
+      expect(find.textContaining('1 more event'), findsOneWidget);
+      expect(find.text(minorOne.title), findsNothing);
     });
 
     testWidgets('an ungraded development stays visible rather than folding', (
@@ -240,7 +298,7 @@ void main() {
         title: 'Something the pipeline has not graded',
         impact: ArticleImpact.unknown,
       );
-      await openTimeline(tester, [major, ungraded]);
+      await openTimeline(tester, longStory([major, ungraded]));
       expect(find.text(ungraded.title), findsOneWidget);
       expect(find.textContaining('more event'), findsNothing);
     });
