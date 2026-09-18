@@ -6,11 +6,10 @@ import 'package:in_election/features/news/data/repositories/news_repository.dart
 import 'package:in_election/features/news/domain/entities/news_article.dart';
 import 'package:in_election/features/news/presentation/widgets/story_timeline_sheet.dart';
 
-/// The date a reader sees is the event's, and how much room a development gets
-/// in a chronology follows from its impact.
+/// The time a reader sees is the publisher's, and how much room a development
+/// gets in a chronology follows from the event's impact.
 ///
-/// Both come from the same place — the event the article reports — so they are
-/// covered together.
+/// The two travel together on every feed row, so they are covered together.
 
 NewsArticle entry({
   required String id,
@@ -75,8 +74,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-  group('The date shown is the event’s', () {
-    test('the event’s date wins over the publisher’s and the crawler’s', () {
+  group('The time shown is the publisher’s', () {
+    test('the publisher’s timestamp wins over the event’s and the crawler’s', () {
+      // Ingestion writes roughly half of all events with a date but no clock,
+      // stored as midnight UTC, so an event date is often not a time at all.
+      // The article carries the real one, and the feed orders a day by it.
       final article = NewsArticle(
         id: 'a',
         title: 'A development',
@@ -84,33 +86,42 @@ void main() {
         source: 'Example source',
         url: 'https://example.com/a',
         category: 'City',
-        eventDate: DateTime.utc(2026, 9, 13, 17, 13),
+        eventDate: DateTime.utc(2026, 9, 13),
         publishedAt: DateTime.utc(2026, 9, 13, 21, 40),
         crawledAt: DateTime.utc(2026, 9, 14, 2, 5),
       );
-      expect(article.displayTime, DateTime.utc(2026, 9, 13, 17, 13));
+      expect(article.displayTime, DateTime.utc(2026, 9, 13, 21, 40));
     });
 
-    test('an unresolvable event falls back rather than showing no date', () {
-      NewsArticle withDates({DateTime? published, DateTime? crawled}) =>
-          NewsArticle(
-            id: 'a',
-            title: 'A development',
-            summary: '',
-            source: 'Example source',
-            url: 'https://example.com/a',
-            category: 'City',
-            publishedAt: published,
-            crawledAt: crawled,
-          );
+    test('a report filed without a time falls back rather than showing none', () {
+      NewsArticle withDates({
+        DateTime? published,
+        DateTime? event,
+        DateTime? crawled,
+      }) => NewsArticle(
+        id: 'a',
+        title: 'A development',
+        summary: '',
+        source: 'Example source',
+        url: 'https://example.com/a',
+        category: 'City',
+        eventDate: event,
+        publishedAt: published,
+        crawledAt: crawled,
+      );
       final published = DateTime.utc(2026, 9, 13, 21, 40);
+      final happened = DateTime.utc(2026, 9, 13, 17, 13);
       final crawled = DateTime.utc(2026, 9, 14, 2, 5);
-      expect(withDates(published: published, crawled: crawled).displayTime, published);
+      expect(
+        withDates(published: published, event: happened, crawled: crawled).displayTime,
+        published,
+      );
+      expect(withDates(event: happened, crawled: crawled).displayTime, happened);
       expect(withDates(crawled: crawled).displayTime, crawled);
       expect(withDates().displayTime, isNull);
     });
 
-    test('the feed payload carries the event date and impact through', () {
+    test('the feed payload carries both times and the impact through', () {
       final article = NewsArticle.fromJson(const {
         'id': 'a',
         'title': 'A development',
@@ -123,7 +134,7 @@ void main() {
         'impact': 'High',
       });
       expect(article.eventDate, DateTime.utc(2026, 9, 13, 17, 13));
-      expect(article.displayTime, article.eventDate);
+      expect(article.displayTime, article.publishedAt);
       expect(article.impact, ArticleImpact.high);
     });
   });

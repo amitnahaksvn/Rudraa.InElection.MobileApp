@@ -12,17 +12,28 @@ import 'package:intl/intl.dart';
 ///
 /// The ingestion service keeps every outlet's coverage of an event but promotes
 /// only one report into the feed. These are the rest: the timeline names them so
-/// a reader can see how widely an event was covered and go to any single
-/// outlet's own page.
+/// a reader can see how widely an event was covered and open any one outlet's
+/// report — [id] is that report's article id, so it opens in the app rather
+/// than on the publisher's site.
 class NewsArticleSource {
   final String id;
   final String name;
   final String url;
 
+  /// This report's own headline, as the app holds it.
+  ///
+  /// What the reader is actually choosing between: eight outlets on one event
+  /// are eight accounts of it, and a list of brand names says nothing about how
+  /// they differ. Empty for a record the service has no headline for, and for
+  /// an API deployment that predates the field — the row then leads with the
+  /// publisher's name, as it used to.
+  final String title;
+
   const NewsArticleSource({
     required this.id,
     required this.name,
     required this.url,
+    this.title = '',
   });
 
   factory NewsArticleSource.fromJson(Map<String, dynamic> json) =>
@@ -30,10 +41,11 @@ class NewsArticleSource {
         id: json['id'] as String? ?? '',
         name: json['source'] as String? ?? '',
         url: json['url'] as String? ?? '',
+        title: json['title'] as String? ?? '',
       );
 
-  /// The publisher's own domain, used to find its favicon and to show the
-  /// reader where a tap is about to take them.
+  /// The publisher's own domain, used to find its favicon and to mark whose
+  /// report a row is.
   String? get host {
     final uri = Uri.tryParse(url);
     if (uri == null || uri.host.isEmpty) return null;
@@ -80,9 +92,8 @@ class NewsArticle {
   /// When the event this article reports actually happened, as recorded on the
   /// event itself.
   ///
-  /// This — not [publishedAt] — is the date the app shows. A publisher's
-  /// timestamp is when they filed, and the crawler's is when it noticed, so
-  /// ordering or labelling by either put the same day's stories out of sequence.
+  /// Settles which day a story belongs to in the feed, and is the fallback for
+  /// the label when the publisher filed no time of their own.
   final DateTime? eventDate;
 
   /// The event's impact band, falling back to the article's own for the older
@@ -134,12 +145,15 @@ class NewsArticle {
     this.sources = const [],
   });
 
-  /// The timestamp to show and sort by: when the event happened, falling back
-  /// to the publisher's own time and then to when the crawler saw it.
+  /// The timestamp to show: when the publisher filed, falling back to the
+  /// event's own date and then to when the crawler saw it.
   ///
-  /// The fallbacks only cover records whose event is missing or unresolvable;
-  /// on a current feed page [eventDate] is always present.
-  DateTime? get displayTime => eventDate ?? publishedAt ?? crawledAt;
+  /// [publishedAt] rather than [eventDate] because ingestion writes roughly
+  /// half of all events with a date but no clock, stored as midnight UTC: those
+  /// rows all printed the same relative time, wrong by up to a day. Where an
+  /// event does carry a clock the two agree. The feed orders a day the same
+  /// way, so the times run monotonically down the list.
+  DateTime? get displayTime => publishedAt ?? eventDate ?? crawledAt;
 
   /// Whether this article has a photograph the app can actually fetch.
   ///

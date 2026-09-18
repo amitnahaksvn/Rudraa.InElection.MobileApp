@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
-import '../pages/article_web_page.dart';
+import '../pages/article_page.dart';
 import 'source_avatars.dart';
 
 const _accent = Color(0xFF60E5D9);
@@ -273,10 +272,7 @@ class _TimelineEntry extends StatelessWidget {
     last: last,
     bottomPadding: compact ? 15 : 22,
     child: InkWell(
-      // Opening the event names its publishers rather than picking one
-      // for the reader: on a widely covered development, which outlet
-      // reported it is part of the story.
-      onTap: () => showEventSources(context, article),
+      onTap: () => openEventStory(context, article),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -388,7 +384,49 @@ class _MinorEventsState extends State<_MinorEvents> {
   }
 }
 
-/// The publishers that reported one event, each a way into their own report.
+/// Opens a development from the chronology.
+///
+/// The app's own account of the story, not the publisher's page. A tap here was
+/// a tap inside the app's reading of an incident, and answering it with a web
+/// view of an outlet's site dropped the reader out of that reading — no
+/// summary, no chronology to go back up into, no saving or liking.
+///
+/// Where several outlets reported the event, which one to read is the reader's
+/// choice and the panel asks it; each row then opens that outlet's report as
+/// the app holds it. Where only one did there is nothing to choose, so the
+/// panel is skipped and the story opens directly. The publisher's own page is
+/// still one tap further on, from the story itself.
+Future<void> openEventStory(BuildContext context, NewsArticle article) =>
+    article.sources.length > 1
+    ? showEventSources(context, article)
+    : openStoredArticle(context, article);
+
+/// The app's article view for [article], which the chronology already holds in
+/// full — nothing to fetch.
+Future<void> openStoredArticle(BuildContext context, NewsArticle article) =>
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => ArticlePage(article: article)),
+    );
+
+/// One outlet's mark, at whatever size the row gives it.
+class _Mark extends StatelessWidget {
+  final NewsArticleSource source;
+  final double size;
+
+  const _Mark({required this.source, required this.size});
+
+  @override
+  Widget build(BuildContext context) => SourceAvatars(
+    sources: [source],
+    size: size,
+    maxShown: 1,
+    // The name is right beside it; "1 source" would only repeat it.
+    showCount: false,
+  );
+}
+
+/// The publishers that reported one event, each a way into that outlet's
+/// report as the app holds it.
 Future<void> showEventSources(BuildContext context, NewsArticle article) {
   final sources = article.sources.isNotEmpty
       ? article.sources
@@ -411,67 +449,129 @@ Future<void> showEventSources(BuildContext context, NewsArticle article) {
         shrinkWrap: true,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         children: [
+          // The count alone, where the development's headline used to sit
+          // above it. Every row now carries a headline of its own, and the
+          // first of them is this event's — so the heading read as a stutter
+          // rather than as context.
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              article.title,
-              style: GoogleFonts.lora(
-                color: Colors.white,
-                fontSize: 16.5,
-                height: 1.3,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
             child: Text(
               sources.length == 1
                   ? 'Reported by 1 source'
                   : 'Reported by ${sources.length} sources',
-              style: const TextStyle(color: Colors.white60, fontSize: 12),
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 13,
+                letterSpacing: 0.1,
+              ),
             ),
           ),
-          const SizedBox(height: 10),
           for (final source in sources)
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-              leading: SourceAvatars(
-                sources: [source],
-                size: 30,
-                maxShown: 1,
-                // The name is right beside it; "1 source" would only repeat it.
-                showCount: false,
-              ),
-              horizontalTitleGap: 12,
-              title: Text(
-                source.name.isEmpty ? (source.host ?? 'Unknown') : source.name,
-                style: const TextStyle(color: Colors.white, fontSize: 14.5),
-              ),
-              subtitle: source.host == null
-                  ? null
-                  : Text(
-                      source.host!,
-                      style: const TextStyle(
-                        color: Colors.white54,
-                        fontSize: 11.5,
+            _ReportRow(
+              source: source,
+              // The promoted report is the one the chronology already carries,
+              // so that row opens without a round trip; the rest are fetched by
+              // id, which is all the timeline knows about them.
+              onTap: () => source.id == article.id
+                  ? openStoredArticle(sheetContext, article)
+                  : Navigator.of(sheetContext).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            ArticlePage.fromLink(articleId: source.id),
                       ),
                     ),
-              trailing: const Icon(
-                Icons.open_in_new,
-                color: _accent,
-                size: 18,
-              ),
-              onTap: () => openArticleUrl(
-                sheetContext,
-                url: source.url,
-                source: source.name,
-                colors: AppColorScheme.dark,
-              ),
             ),
         ],
       ),
     ),
   );
+}
+
+/// One outlet's report of the event, led by its own headline.
+///
+/// The headline is what the reader is choosing between; the outlet is who to
+/// weigh it by, which is a smaller question and gets a smaller line. Led by the
+/// publisher's name instead, the list asked the reader to pick a brand and told
+/// them nothing about how the eight accounts of one event differ.
+class _ReportRow extends StatelessWidget {
+  final NewsArticleSource source;
+  final VoidCallback onTap;
+
+  const _ReportRow({required this.source, required this.onTap});
+
+  /// Marks the headline, so a test can check it is set above the attribution.
+  static const Key headlineKey = ValueKey('reportHeadline');
+
+  static const TextStyle _lead = TextStyle(
+    color: Colors.white,
+    fontSize: 14.5,
+    height: 1.32,
+    fontWeight: FontWeight.w500,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    // An API deployment without stored headlines, or a record that has none:
+    // the row reads as it always did rather than showing a blank line.
+    final headline = source.title.trim();
+    final publisher = source.name.isEmpty
+        ? (source.host ?? 'Unknown')
+        : source.name;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // With no headline to lead on there is nothing to demote the
+            // publisher below, so it takes the row and keeps its mark beside
+            // it — the list as it read before headlines were carried.
+            if (headline.isEmpty) ...[
+              _Mark(source: source, size: 28),
+              const SizedBox(width: 11),
+              Expanded(child: Text(publisher, key: headlineKey, style: _lead)),
+            ] else
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      headline,
+                      key: headlineKey,
+                      // Two lines: enough to tell two accounts of one event
+                      // apart, not so many that eight of them stop being a list.
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _lead,
+                    ),
+                    const SizedBox(height: 7),
+                    Row(
+                      children: [
+                        _Mark(source: source, size: 17),
+                        const SizedBox(width: 7),
+                        Flexible(
+                          child: Text(
+                            publisher,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white60,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(width: 10),
+            // A chevron, not an open-in-new: the tap stays in the app.
+            const Icon(Icons.chevron_right, color: _accent, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
 }
