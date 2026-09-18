@@ -80,22 +80,33 @@ class _StoryTimelineState extends State<_StoryTimeline> {
     }
   }
 
-  /// The chronology's rows, with the minor entries folded away.
+  /// How long a chronology has to be before it is worth thinning.
   ///
-  /// A long story's low-impact entries are mostly reaction and procedural
-  /// follow-up — worth keeping, not worth a full row each. Critical and high
-  /// developments keep the row they have always had, medium ones are set
-  /// smaller, and a run of low ones collapses behind a count the reader can
-  /// open. Unrecognised bands are set small rather than folded: hiding an
-  /// entry the pipeline simply has not graded yet would be worse than showing
-  /// it quietly.
+  /// Folding the minor entries away, and setting the middling ones smaller,
+  /// earns its keep on a long story, where reaction and procedural follow-up
+  /// crowd out the developments that carry it. A short story has nothing to
+  /// crowd: every entry fits, so every entry gets a full row and nothing is
+  /// put behind a count the reader has to open.
+  static const int _thinningThreshold = 10;
+
+  /// The chronology's rows, with the minor entries folded away once the story
+  /// is long enough to need it.
+  ///
+  /// Past [_thinningThreshold] developments: critical and high ones keep the
+  /// row they have always had, medium ones are set smaller, and a run of low
+  /// ones collapses behind a count the reader can open. Unrecognised bands are
+  /// set small rather than folded: hiding an entry the pipeline simply has not
+  /// graded yet would be worse than showing it quietly.
+  ///
+  /// At or below it, impact changes nothing about how a row is drawn.
   List<Widget> _rows() {
     final rows = <Widget>[];
     // Only the oldest entry of a fully loaded timeline ends the rail; while
     // there are earlier developments to fetch, it keeps running.
     final complete = _cursor == null;
+    final thin = _items.length > _thinningThreshold;
     for (var index = 0; index < _items.length;) {
-      if (_items[index].impact == ArticleImpact.low) {
+      if (thin && _items[index].impact == ArticleImpact.low) {
         final run = <NewsArticle>[];
         while (index < _items.length &&
             _items[index].impact == ArticleImpact.low) {
@@ -115,7 +126,7 @@ class _StoryTimelineState extends State<_StoryTimeline> {
           _TimelineEntry(
             article: article,
             current: article.id == widget.article.id,
-            compact: !article.impact.isMajor,
+            compact: thin && !article.impact.isMajor,
             last: complete && index == _items.length,
             onOpen: _open,
           ),
