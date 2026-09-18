@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
 import '../pages/article_page.dart';
+import '../pages/story_pager_page.dart';
 import 'source_avatars.dart';
 
 const _accent = Color(0xFF60E5D9);
@@ -105,6 +106,7 @@ class _StoryTimelineState extends State<_StoryTimeline> {
             articles: run,
             currentId: widget.article.id,
             last: complete && index == _items.length,
+            onOpen: _open,
           ),
         );
       } else {
@@ -115,12 +117,27 @@ class _StoryTimelineState extends State<_StoryTimeline> {
             current: article.id == widget.article.id,
             compact: !article.impact.isMajor,
             last: complete && index == _items.length,
+            onOpen: _open,
           ),
         );
       }
     }
     return rows;
   }
+
+  /// Opens a development, with the chronology around it.
+  ///
+  /// Only this sheet knows that chronology — the developments it has loaded and
+  /// the cursor to the earlier ones — so the route it opens is built here
+  /// rather than from the row.
+  void _open(NewsArticle article) => openEventStory(
+    context,
+    article,
+    chronology: _items,
+    cursor: _cursor,
+    incidentId: widget.article.incidentId,
+    repository: widget.repository,
+  );
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -245,6 +262,9 @@ class _TimelineEntry extends StatelessWidget {
   final NewsArticle article;
   final bool current;
 
+  /// Supplied by the sheet, which knows what surrounds this development.
+  final void Function(NewsArticle) onOpen;
+
   /// A development the story can be told without: set smaller so the eye runs
   /// past it to the ones that matter.
   final bool compact;
@@ -257,6 +277,7 @@ class _TimelineEntry extends StatelessWidget {
     required this.article,
     required this.current,
     required this.last,
+    required this.onOpen,
     this.compact = false,
   });
 
@@ -272,7 +293,7 @@ class _TimelineEntry extends StatelessWidget {
     last: last,
     bottomPadding: compact ? 15 : 22,
     child: InkWell(
-      onTap: () => openEventStory(context, article),
+      onTap: () => onOpen(article),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -328,11 +349,13 @@ class _MinorEvents extends StatefulWidget {
   /// story would leave them unable to find it.
   final String currentId;
   final bool last;
+  final void Function(NewsArticle) onOpen;
 
   const _MinorEvents({
     required this.articles,
     required this.currentId,
     required this.last,
+    required this.onOpen,
   });
 
   @override
@@ -353,6 +376,7 @@ class _MinorEventsState extends State<_MinorEvents> {
               current: widget.articles[index].id == widget.currentId,
               compact: true,
               last: widget.last && index == widget.articles.length - 1,
+              onOpen: widget.onOpen,
             ),
         ],
       );
@@ -396,10 +420,36 @@ class _MinorEventsState extends State<_MinorEvents> {
 /// the app holds it. Where only one did there is nothing to choose, so the
 /// panel is skipped and the story opens directly. The publisher's own page is
 /// still one tap further on, from the story itself.
-Future<void> openEventStory(BuildContext context, NewsArticle article) =>
-    article.sources.length > 1
-    ? showEventSources(context, article)
-    : openStoredArticle(context, article);
+///
+/// Given [chronology] — the developments the sheet has loaded — the story opens
+/// inside it, swipeable to the developments either side. Without it the article
+/// opens on its own, which is what a report chosen from the publishers panel
+/// is: one outlet's account of a single event, not a place in the sequence.
+Future<void> openEventStory(
+  BuildContext context,
+  NewsArticle article, {
+  List<NewsArticle>? chronology,
+  String? cursor,
+  String? incidentId,
+  NewsRepository? repository,
+}) {
+  if (article.sources.length > 1) return showEventSources(context, article);
+  final index = chronology?.indexWhere((a) => a.id == article.id) ?? -1;
+  if (chronology == null || index < 0 || incidentId == null) {
+    return openStoredArticle(context, article);
+  }
+  return Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => StoryPagerPage(
+        events: chronology,
+        initialIndex: index,
+        cursor: cursor,
+        incidentId: incidentId,
+        repository: repository,
+      ),
+    ),
+  );
+}
 
 /// The app's article view for [article], which the chronology already holds in
 /// full — nothing to fetch.
