@@ -27,7 +27,9 @@ class CandidateSummary {
   final double? voteSharePercent;
   final int? ageAtNomination;
 
-  final int criminalCaseCount;
+  /// Pending criminal cases the candidate declared. `null` means no source stated a number,
+  /// which is not the same as none — see [criminalCaseLabel].
+  final int? criminalCaseCount;
   final double? totalAssets;
 
   const CandidateSummary({
@@ -52,7 +54,7 @@ class CandidateSummary {
     this.votesReceived,
     this.voteSharePercent,
     this.ageAtNomination,
-    this.criminalCaseCount = 0,
+    this.criminalCaseCount,
     this.totalAssets,
   });
 
@@ -82,7 +84,7 @@ class CandidateSummary {
         votesReceived: (json['votesReceived'] as num?)?.toInt(),
         voteSharePercent: (json['voteSharePercent'] as num?)?.toDouble(),
         ageAtNomination: json['ageAtNomination'] as int?,
-        criminalCaseCount: json['criminalCaseCount'] as int? ?? 0,
+        criminalCaseCount: json['criminalCaseCount'] as int?,
         totalAssets: (json['totalAssets'] as num?)?.toDouble(),
       );
 }

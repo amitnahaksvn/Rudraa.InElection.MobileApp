@@ -86,6 +86,28 @@ Widget app(Widget page, {bool dark = false, double scale = 1}) => MaterialApp(
 );
 void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
+
+  // A candidate whose declared-case count no source ever stated. The API sends null and the page
+  // must say so rather than fall back to zero: "0 cases" beside a name reads as exoneration, and
+  // the whole point of the nullable count is to keep "none recorded" apart from "none".
+  test('an unstated criminal-case count is not zero', () {
+    final unknown = CandidateDetail.fromJson({
+      'id': 1, 'personId': 1, 'personName': 'X', 'electionId': 1, 'electionName': 'E',
+      'electionYear': 2024, 'constituencyId': 1, 'constituencyName': 'C', 'result': 'Won',
+    });
+    expect(unknown.criminalCaseCount, isNull);
+    expect(unknown.seriousCriminalCaseCount, isNull);
+    expect(unknown.hasCriminalRecord, isFalse);
+
+    final none = CandidateDetail.fromJson({
+      'id': 1, 'personId': 1, 'personName': 'X', 'electionId': 1, 'electionName': 'E',
+      'electionYear': 2024, 'constituencyId': 1, 'constituencyName': 'C', 'result': 'Won',
+      'criminalCaseCount': 0,
+    });
+    expect(none.criminalCaseCount, 0);
+    expect(none.hasCriminalRecord, isFalse);
+  });
+
   for (final dark in [false, true]) {
     testWidgets(
       'candidate tabs retain source and missing case information, dark=$dark',
@@ -108,7 +130,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.drag(find.byType(NestedScrollView), const Offset(0, -450));
         await tester.pumpAndSettle();
-        expect(find.textContaining('2 cases recorded;'), findsOneWidget);
+        expect(find.textContaining('2 cases declared;'), findsOneWidget);
         expect(
           find.text('No criminal cases declared in the affidavit.'),
           findsNothing,

@@ -193,7 +193,7 @@ class CandidateListTile extends StatelessWidget {
             children: [
               Pill('${c.electionYear} election', colors.inkSoft),
               Pill(
-                c.result,
+                _resultLabel(c.result),
                 resultColor,
                 icon: c.isWinner ? Icons.check_circle_outline : null,
               ),
@@ -218,8 +218,12 @@ class CandidateListTile extends StatelessWidget {
               const SizedBox(width: 16),
               Expanded(
                 child: CivicMetric(
-                  value: '${c.criminalCaseCount}',
-                  label: 'Recorded cases',
+                  value: c.criminalCaseCount == null
+                      ? '—'
+                      : '${c.criminalCaseCount}',
+                  label: c.criminalCaseCount == null
+                      ? 'Cases not recorded'
+                      : 'Declared cases',
                 ),
               ),
             ],
@@ -229,6 +233,12 @@ class CandidateListTile extends StatelessWidget {
     );
   }
 }
+
+/// The API says `Pending` for a seat whose winner the source never named. On an election that
+/// was held years ago that reads as counting still under way, when what it means is that nobody
+/// published the outcome — so it is spelled out rather than shown raw.
+String _resultLabel(String result) =>
+    result.toLowerCase() == 'pending' ? 'Result not recorded' : result;
 
 Color _resultColor(String result, AppColorScheme colors) {
   switch (result.toLowerCase()) {
