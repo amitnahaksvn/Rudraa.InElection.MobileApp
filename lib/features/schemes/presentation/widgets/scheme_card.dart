@@ -64,67 +64,100 @@ class SchemeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = schemeCategoryColor(scheme.category, colors);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: colors.border),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(schemeCategoryIcon(scheme.category), color: accent, size: 22),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    final benefit = scheme.benefits.isNotEmpty
+        ? scheme.benefits.first
+        : scheme.description;
+    return Material(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(scheme.category,
-                            style: AppTypography.mono(accent, size: 9.5)),
-                      ),
-                      if (scheme.stateName != null) ...[
-                        const SizedBox(width: 6),
-                        Text(scheme.stateName!,
-                            style: AppTypography.caption(colors.inkFaint)
-                                .copyWith(fontSize: 11)),
-                      ],
-                    ],
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: .1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      schemeCategoryIcon(scheme.category),
+                      color: accent,
+                      size: 23,
+                    ),
                   ),
-                  const SizedBox(height: 5),
-                  Text(scheme.displayName,
-                      style: AppTypography.bodyMed(colors.ink, size: 14.5),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
-                  if (scheme.benefits.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(scheme.benefits.first,
-                        style: AppTypography.caption(colors.inkSoft),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
-                  ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          scheme.category,
+                          style: AppTypography.bodyMed(colors.ink, size: 13),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          scheme.stateName ??
+                              (scheme.level == 'national'
+                                  ? 'National scheme'
+                                  : 'State scheme'),
+                          style: AppTypography.caption(colors.inkSoft),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-            ),
-            Icon(Icons.chevron_right, color: colors.inkFaint, size: 20),
-          ],
+              const SizedBox(height: 16),
+              Text(
+                scheme.name,
+                style: AppTypography.headline(colors.ink, size: 18),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (scheme.shortName != null &&
+                  scheme.shortName != scheme.name) ...[
+                const SizedBox(height: 6),
+                Text(
+                  scheme.shortName!,
+                  style: AppTypography.caption(colors.inkSoft),
+                ),
+              ],
+              if (benefit != null && benefit.trim().isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  benefit,
+                  style: AppTypography.body(colors.inkSoft, size: 13),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+              const SizedBox(height: 16),
+              Divider(height: 1, color: colors.border),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Benefits & eligibility',
+                      style: AppTypography.bodyMed(colors.accent, size: 13),
+                    ),
+                  ),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    color: colors.accent,
+                    size: 18,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

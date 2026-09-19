@@ -23,103 +23,126 @@ class ExplorePage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
               children: [
-                Text('Explore', style: AppTypography.bodyMed(c.accent)),
-                const SizedBox(height: 12),
-                Text(
-                  'Public life.\nA clearer picture.',
-                  style: AppTypography.display(
-                    c.ink,
-                  ).copyWith(fontSize: 34, height: 1.13),
+                // Explore is pushed onto the stack from the bottom bar, so it
+                // needs the same way back the other civic pages get from
+                // CivicHeader. Absent when Explore is someone's home screen.
+                if (Navigator.of(context).canPop())
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: IconButton(
+                      tooltip: 'Back',
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      color: c.ink,
+                      padding: EdgeInsets.zero,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Explore',
+                        style: AppTypography.headline(c.ink, size: 30),
+                      ),
+                    ),
+                    Icon(Icons.explore_outlined, color: c.accent, size: 28),
+                  ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Text(
-                  'Get to know the people, promises and decisions that shape your everyday life.',
+                  'People. Promises. Public money.',
                   style: AppTypography.body(c.inkSoft),
                 ),
                 const SizedBox(height: 24),
-                Material(
-                  color: c.accentSoft,
-                  borderRadius: BorderRadius.circular(20),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () => _open(context, const EligibilityCheckPage()),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Row(
+                CivicSupportBanner(
+                  onTap: () => _open(context, const EligibilityCheckPage()),
+                ),
+                _section(context, 'Know your representatives'),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final tiles = [
+                      _tile(
+                        context,
+                        const _Destination(
+                          'Political parties',
+                          'Ideas, leaders and seats',
+                          Icons.groups_outlined,
+                          PartyListPage(),
+                        ),
+                      ),
+                      _tile(
+                        context,
+                        const _Destination(
+                          'Candidates',
+                          'People behind the ballot',
+                          Icons.badge_outlined,
+                          CandidatesPage(),
+                        ),
+                      ),
+                    ];
+                    if (constraints.maxWidth < 300 ||
+                        MediaQuery.textScalerOf(context).scale(1) > 1.2) {
+                      return Column(
                         children: [
-                          Icon(
-                            Icons.volunteer_activism_outlined,
-                            color: c.accent,
-                            size: 32,
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'What support could I get?',
-                                  style: AppTypography.headline(
-                                    c.ink,
-                                    size: 19,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  'Check schemes against your circumstances',
-                                  style: AppTypography.caption(c.inkSoft),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Icon(Icons.arrow_forward_rounded, color: c.accent),
+                          tiles[0],
+                          const SizedBox(height: 12),
+                          tiles[1],
+                        ],
+                      );
+                    }
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: tiles[0]),
+                          const SizedBox(width: 12),
+                          Expanded(child: tiles[1]),
                         ],
                       ),
-                    ),
+                    );
+                  },
+                ),
+                _section(context, 'From promises to everyday life'),
+                _journey(
+                  context,
+                  const _Destination(
+                    'Manifesto tracker',
+                    'Follow promises and recorded progress',
+                    Icons.fact_check_outlined,
+                    ManifestoPage(),
                   ),
                 ),
-                _group(context, 'Know your representatives', [
-                  _Destination(
-                    'Political parties',
-                    'People, ideas and electoral records',
-                    Icons.groups_outlined,
-                    const PartyListPage(),
-                  ),
-                  _Destination(
-                    'Candidates',
-                    'Explore the record behind a name',
-                    Icons.badge_outlined,
-                    const CandidatesPage(),
-                  ),
-                ]),
-                _group(context, 'Promises and public support', [
-                  _Destination(
-                    'Manifesto tracker',
-                    'What was promised. What is recorded.',
-                    Icons.fact_check_outlined,
-                    const ManifestoPage(),
-                  ),
-                  _Destination(
+                const SizedBox(height: 10),
+                _journey(
+                  context,
+                  const _Destination(
                     'Government schemes',
-                    'Benefits, requirements and how to apply',
+                    'Find benefits and how to apply',
                     Icons.volunteer_activism_outlined,
-                    const SchemesPage(),
+                    SchemesPage(),
                   ),
-                ]),
-                _group(context, 'Elections and money', [
-                  _Destination(
+                ),
+                _section(context, 'Follow the bigger picture'),
+                _journey(
+                  context,
+                  const _Destination(
                     'Elections',
-                    'Contests, results and the political map',
+                    'See the results. Meet the candidates.',
                     Icons.how_to_vote_outlined,
-                    const ElectionsPage(),
+                    ElectionsPage(),
                   ),
-                  _Destination(
+                ),
+                const SizedBox(height: 10),
+                _journey(
+                  context,
+                  const _Destination(
                     'Political funding',
-                    'Trace recorded contributions to parties',
+                    'Trace contributions to political parties',
                     Icons.account_balance_outlined,
-                    const DonorsPage(),
+                    DonorsPage(),
                   ),
-                ]),
+                ),
               ],
             ),
           ),
@@ -128,48 +151,84 @@ class ExplorePage extends StatelessWidget {
     );
   }
 
-  Widget _group(BuildContext context, String title, List<_Destination> items) {
+  Widget _section(BuildContext context, String title) => Padding(
+    padding: const EdgeInsets.only(top: 28, bottom: 14),
+    child: Text(
+      title,
+      style: AppTypography.headline(civicColors(context).ink, size: 18),
+    ),
+  );
+
+  Widget _tile(BuildContext context, _Destination item) {
     final c = civicColors(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 28, bottom: 10),
-          child: Text(title, style: AppTypography.headline(c.ink, size: 18)),
-        ),
-        Material(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(16),
-          clipBehavior: Clip.antiAlias,
+    return Material(
+      color: c.surface,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _open(context, item.page),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (var i = 0; i < items.length; i++) ...[
-                if (i > 0) Divider(height: 1, indent: 64, color: c.border),
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 9,
-                  ),
-                  leading: Icon(items[i].icon, color: c.accent),
-                  title: Text(
-                    items[i].title,
-                    style: AppTypography.bodyMed(c.ink),
-                  ),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 5),
-                    child: Text(
-                      items[i].subtitle,
-                      style: AppTypography.caption(c.inkSoft),
-                    ),
-                  ),
-                  trailing: const Icon(Icons.chevron_right, size: 20),
-                  onTap: () => _open(context, items[i].page),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: c.accentSoft,
+                  borderRadius: BorderRadius.circular(16),
                 ),
-              ],
+                child: Icon(item.icon, color: c.accent, size: 28),
+              ),
+              const SizedBox(height: 22),
+              Text(item.title, style: AppTypography.headline(c.ink, size: 20)),
+              const SizedBox(height: 8),
+              Text(item.subtitle, style: AppTypography.caption(c.inkSoft)),
+              const SizedBox(height: 16),
+              Icon(Icons.arrow_forward_rounded, size: 20, color: c.accent),
             ],
           ),
         ),
-      ],
+      ),
+    );
+  }
+
+  Widget _journey(BuildContext context, _Destination item) {
+    final c = civicColors(context);
+    return Material(
+      color: c.surface,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _open(context, item.page),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+          child: Row(
+            children: [
+              Icon(item.icon, color: c.accent, size: 27),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      style: AppTypography.bodyMed(c.ink, size: 16),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      item.subtitle,
+                      style: AppTypography.caption(c.inkSoft),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(Icons.chevron_right_rounded, color: c.inkSoft, size: 20),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

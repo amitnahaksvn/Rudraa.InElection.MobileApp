@@ -11,7 +11,7 @@ void main() => runApp(
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light(),
     darkTheme: AppTheme.dark(),
-    themeMode: ThemeMode.light,
+    themeMode: ThemeMode.system,
     localizationsDelegates: const [
       AppLocalizations.delegate,
       GlobalMaterialLocalizations.delegate,

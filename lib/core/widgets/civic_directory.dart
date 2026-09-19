@@ -19,6 +19,8 @@ class CivicDirectory<T> extends StatefulWidget {
   final CivicLoader<T> load;
   final Widget Function(BuildContext, T, int) itemBuilder;
   final Widget? introduction;
+  final Widget? searchScope;
+  final Object? requestKey;
   const CivicDirectory({
     super.key,
     required this.title,
@@ -29,6 +31,8 @@ class CivicDirectory<T> extends StatefulWidget {
     required this.itemBuilder,
     this.filters = const {'all': 'All'},
     this.introduction,
+    this.searchScope,
+    this.requestKey,
   });
   @override
   State<CivicDirectory<T>> createState() => _CivicDirectoryState<T>();
@@ -47,6 +51,15 @@ class _CivicDirectoryState<T> extends State<CivicDirectory<T>> {
   void initState() {
     super.initState();
     _fetch();
+  }
+
+  @override
+  void didUpdateWidget(covariant CivicDirectory<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.requestKey != widget.requestKey) {
+      _debounce?.cancel();
+      _fetch();
+    }
   }
 
   @override
@@ -121,10 +134,15 @@ class _CivicDirectoryState<T> extends State<CivicDirectory<T>> {
             child: Column(
               children: [
                 CivicHeader(title: widget.title, subtitle: widget.subtitle),
+                if (widget.searchScope != null) widget.searchScope!,
                 CivicSearch(
                   hint: widget.searchHint,
                   controller: _search,
                   onChanged: _searchChanged,
+                  onSubmitted: (_) {
+                    _debounce?.cancel();
+                    _fetch();
+                  },
                 ),
                 if (widget.filters.length > 1)
                   CivicFilters(
@@ -155,7 +173,7 @@ class _CivicDirectoryState<T> extends State<CivicDirectory<T>> {
                             children: [
                               if (widget.introduction != null) ...[
                                 widget.introduction!,
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 8),
                               ],
                               Text(
                                 '${_items.length} records shown${_more ? ' • more available' : ''}',

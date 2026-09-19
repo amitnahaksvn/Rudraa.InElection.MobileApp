@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -34,8 +33,10 @@ class DonorsPage extends StatelessWidget {
           offset: offset,
           limit: limit,
         ),
-    introduction: const CivicNote(
-      'Ranked by recorded donations. Open a contributor to inspect recipient parties and electoral bonds separately; these records may overlap.',
+    introduction: const CivicHelp(
+      title: 'How funding records are counted',
+      text:
+          'Ranked by recorded donations. Open a contributor to inspect recipient parties and electoral bonds separately; these records may overlap.',
     ),
     itemBuilder: (context, donor, index) => _DonorListTile(
       donor: donor,
@@ -59,7 +60,6 @@ class _DonorListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = donor;
     final accent = colors.accent;
-    final sub = d.subtitle;
     return InfoCard(
       colors: colors,
       onTap: () => Navigator.of(context).push(
@@ -67,65 +67,70 @@ class _DonorListTile extends StatelessWidget {
           builder: (_) => DonorDetailPage(donorId: d.id, previewName: d.name),
         ),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 26,
-            child: Text(
-              '$rank',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.robotoMono(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: colors.inkFaint,
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  d.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodyMed(colors.ink, size: 14),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  [
-                    d.kind,
-                    if (d.partiesFundedCount > 0)
-                      '${d.partiesFundedCount} part${d.partiesFundedCount == 1 ? 'y' : 'ies'} funded',
-                    ?sub,
-                  ].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.robotoMono(
-                    fontSize: 10.5,
-                    color: colors.inkFaint,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                inrCompact(d.totalDonationsInr),
-                style: AppTypography.data(accent, size: 13.5),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                decoration: BoxDecoration(
+                  color: colors.surface2,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '$rank',
+                  style: AppTypography.bodyMed(colors.inkSoft, size: 12),
+                ),
               ),
-              Text(
-                'donations',
-                style: AppTypography.monoLabel(colors.inkFaint, size: 9),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      d.name,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodyMed(colors.ink, size: 15),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      [d.kind, ?d.subtitle].join(' • '),
+                      style: AppTypography.caption(colors.inkSoft),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-          Icon(Icons.chevron_right, size: 16, color: colors.inkFaint),
+          const SizedBox(height: 22),
+          Text(
+            inrCompact(d.totalDonationsInr),
+            style: AppTypography.headline(colors.ink, size: 28),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'Recorded donations',
+            style: AppTypography.caption(colors.inkSoft),
+          ),
+          const SizedBox(height: 18),
+          Divider(height: 1, color: colors.border),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Icon(Icons.account_balance_outlined, color: accent, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${d.partiesFundedCount} recipient part${d.partiesFundedCount == 1 ? 'y' : 'ies'}',
+                  style: AppTypography.bodyMed(colors.inkSoft, size: 13),
+                ),
+              ),
+              Icon(Icons.arrow_forward_rounded, color: accent, size: 18),
+            ],
+          ),
         ],
       ),
     );
