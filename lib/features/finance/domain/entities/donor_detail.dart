@@ -95,6 +95,7 @@ class DonorPartyBreakdown {
 }
 
 class DonorDonation {
+  final String? sourceUrl;
   final int partyId;
   final String? partyCode;
   final String partyName;
@@ -105,6 +106,7 @@ class DonorDonation {
   final String mode;
 
   const DonorDonation({
+    this.sourceUrl,
     required this.partyId,
     this.partyCode,
     required this.partyName,
@@ -116,20 +118,22 @@ class DonorDonation {
   });
 
   factory DonorDonation.fromJson(Map<String, dynamic> json) => DonorDonation(
-        partyId: json['partyId'] as int? ?? 0,
-        partyCode: json['partyCode'] as String?,
-        partyName: json['partyName'] as String? ?? '',
-        partyColors: json['partyColors'] as String?,
-        amountInr: (json['amountInr'] as num?)?.toDouble() ?? 0,
-        donationDate: json['donationDate'] != null
-            ? DateTime.tryParse(json['donationDate'] as String)
-            : null,
-        financialYear: json['financialYear'] as String?,
-        mode: json['mode'] as String? ?? '',
-      );
+    sourceUrl: json['sourceUrl'] as String?,
+    partyId: json['partyId'] as int? ?? 0,
+    partyCode: json['partyCode'] as String?,
+    partyName: json['partyName'] as String? ?? '',
+    partyColors: json['partyColors'] as String?,
+    amountInr: (json['amountInr'] as num?)?.toDouble() ?? 0,
+    donationDate: json['donationDate'] != null
+        ? DateTime.tryParse(json['donationDate'] as String)
+        : null,
+    financialYear: json['financialYear'] as String?,
+    mode: json['mode'] as String? ?? '',
+  );
 }
 
 class DonorBond {
+  final String? sourceUrl;
   final String? bondReferenceNo;
   final int? partyId;
   final String? partyCode;
@@ -140,6 +144,7 @@ class DonorBond {
   final DateTime? encashmentDate;
 
   const DonorBond({
+    this.sourceUrl,
     this.bondReferenceNo,
     this.partyId,
     this.partyCode,
@@ -151,17 +156,18 @@ class DonorBond {
   });
 
   factory DonorBond.fromJson(Map<String, dynamic> json) => DonorBond(
-        bondReferenceNo: json['bondReferenceNo'] as String?,
-        partyId: json['partyId'] as int?,
-        partyCode: json['partyCode'] as String?,
-        partyName: json['partyName'] as String?,
-        partyColors: json['partyColors'] as String?,
-        denominationInr: (json['denominationInr'] as num?)?.toDouble() ?? 0,
-        purchaseDate: json['purchaseDate'] != null
-            ? DateTime.tryParse(json['purchaseDate'] as String)
-            : null,
-        encashmentDate: json['encashmentDate'] != null
-            ? DateTime.tryParse(json['encashmentDate'] as String)
-            : null,
-      );
+    sourceUrl: json['sourceUrl'] as String?,
+    bondReferenceNo: json['bondReferenceNo'] as String?,
+    partyId: json['partyId'] as int?,
+    partyCode: json['partyCode'] as String?,
+    partyName: json['partyName'] as String?,
+    partyColors: json['partyColors'] as String?,
+    denominationInr: (json['denominationInr'] as num?)?.toDouble() ?? 0,
+    purchaseDate: json['purchaseDate'] != null
+        ? DateTime.tryParse(json['purchaseDate'] as String)
+        : null,
+    encashmentDate: json['encashmentDate'] != null
+        ? DateTime.tryParse(json['encashmentDate'] as String)
+        : null,
+  );
 }

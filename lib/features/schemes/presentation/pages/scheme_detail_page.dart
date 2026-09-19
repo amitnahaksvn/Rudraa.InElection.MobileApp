@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/widgets/source_link.dart';
+import '../../../../core/widgets/civic_widgets.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -31,21 +32,14 @@ class SchemeDetailPage extends StatelessWidget {
   }
 
   Future<void> _apply(BuildContext context) async {
-    final url = scheme.applyUrl;
-    if (url == null || url.isEmpty) return;
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open $url')),
-      );
+    if (scheme.applyUrl != null) {
+      await openCivicSource(context, scheme.applyUrl!);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColorScheme.light;
+    final colors = civicColors(context);
     final l = context.l10n;
     final accent = _categoryColor(colors);
 
@@ -56,7 +50,11 @@ class SchemeDetailPage extends StatelessWidget {
           SliverToBoxAdapter(
             child: Container(
               padding: EdgeInsets.fromLTRB(
-                  16, MediaQuery.of(context).padding.top + 10, 16, 22),
+                16,
+                MediaQuery.of(context).padding.top + 10,
+                16,
+                22,
+              ),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
@@ -79,8 +77,11 @@ class SchemeDetailPage extends StatelessWidget {
                             shape: BoxShape.circle,
                             border: Border.all(color: colors.border),
                           ),
-                          child: Icon(Icons.arrow_back_ios_new,
-                              size: 14, color: colors.ink),
+                          child: Icon(
+                            Icons.arrow_back_ios_new,
+                            size: 14,
+                            color: colors.ink,
+                          ),
                         ),
                       ),
                       const Spacer(),
@@ -95,21 +96,30 @@ class SchemeDetailPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: accent.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(7),
                     ),
-                    child: Text(scheme.category,
-                        style: AppTypography.bodyMed(accent, size: 12)),
+                    child: Text(
+                      scheme.category,
+                      style: AppTypography.bodyMed(accent, size: 12),
+                    ),
                   ),
                   const SizedBox(height: 10),
-                  Text(scheme.name,
-                      style: AppTypography.headline(colors.ink, size: 22)),
+                  Text(
+                    scheme.name,
+                    style: AppTypography.headline(colors.ink, size: 22),
+                  ),
                   if (scheme.department != null) ...[
                     const SizedBox(height: 6),
-                    Text(scheme.department!,
-                        style: AppTypography.caption(colors.inkSoft)),
+                    Text(
+                      scheme.department!,
+                      style: AppTypography.caption(colors.inkSoft),
+                    ),
                   ],
                 ],
               ),
@@ -121,9 +131,25 @@ class SchemeDetailPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (scheme.launchYear != null) ...[
+                    Text(
+                      'Launched in ${scheme.launchYear}',
+                      style: AppTypography.bodyMed(colors.accent),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (scheme.applyUrl == null ||
+                      scheme.applyUrl!.trim().isEmpty) ...[
+                    const CivicNote(
+                      'An application link is not recorded. Follow the application instructions below or contact the administering department.',
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   if (scheme.description != null) ...[
-                    Text(scheme.description!,
-                        style: AppTypography.body(colors.inkSoft, size: 14)),
+                    Text(
+                      scheme.description!,
+                      style: AppTypography.body(colors.inkSoft, size: 14),
+                    ),
                     const SizedBox(height: 20),
                   ],
                   if (scheme.benefits.isNotEmpty)
@@ -172,15 +198,29 @@ class SchemeDetailPage extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.how_to_reg_outlined, size: 18, color: accent),
+                              Icon(
+                                Icons.how_to_reg_outlined,
+                                size: 18,
+                                color: accent,
+                              ),
                               const SizedBox(width: 8),
-                              Text(l.t('schemes.apply'),
-                                  style: AppTypography.bodyMed(colors.ink, size: 15)),
+                              Text(
+                                l.t('schemes.apply'),
+                                style: AppTypography.bodyMed(
+                                  colors.ink,
+                                  size: 15,
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 10),
-                          Text(scheme.howToApply!,
-                              style: AppTypography.body(colors.inkSoft, size: 13.5)),
+                          Text(
+                            scheme.howToApply!,
+                            style: AppTypography.body(
+                              colors.inkSoft,
+                              size: 13.5,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -191,7 +231,8 @@ class SchemeDetailPage extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: scheme.applyUrl != null && scheme.applyUrl!.isNotEmpty
+      bottomNavigationBar:
+          scheme.applyUrl != null && scheme.applyUrl!.isNotEmpty
           ? SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -207,10 +248,19 @@ class SchemeDetailPage extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.open_in_new, size: 18, color: colors.onAccent),
+                        Icon(
+                          Icons.open_in_new,
+                          size: 18,
+                          color: colors.onAccent,
+                        ),
                         const SizedBox(width: 8),
-                        Text(l.t('schemes.applyOnline'),
-                            style: AppTypography.bodyMed(colors.onAccent, size: 16)),
+                        Text(
+                          l.t('schemes.applyOnline'),
+                          style: AppTypography.bodyMed(
+                            colors.onAccent,
+                            size: 16,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -264,23 +314,30 @@ class _ListCard extends StatelessWidget {
           ),
           if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(subtitle!, style: AppTypography.body(colors.inkSoft, size: 13)),
+            Text(
+              subtitle!,
+              style: AppTypography.body(colors.inkSoft, size: 13),
+            ),
           ],
           const SizedBox(height: 12),
-          ...items.map((item) => Padding(
-                padding: const EdgeInsets.only(bottom: 9),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _leading(),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(item,
-                          style: AppTypography.body(colors.ink, size: 13.5)),
+          ...items.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _leading(),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      item,
+                      style: AppTypography.body(colors.ink, size: 13.5),
                     ),
-                  ],
-                ),
-              )),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -291,7 +348,11 @@ class _ListCard extends StatelessWidget {
       case _Bullet.check:
         return Icon(Icons.check_circle, size: 17, color: accent);
       case _Bullet.doc:
-        return Icon(Icons.insert_drive_file_outlined, size: 16, color: colors.inkFaint);
+        return Icon(
+          Icons.insert_drive_file_outlined,
+          size: 16,
+          color: colors.inkFaint,
+        );
       case _Bullet.dot:
         return Container(
           margin: const EdgeInsets.only(top: 6),

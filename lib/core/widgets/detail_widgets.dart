@@ -64,7 +64,7 @@ class InfoCard extends StatelessWidget {
       child: child,
     );
     if (onTap == null) return card;
-    return GestureDetector(onTap: onTap, behavior: HitTestBehavior.opaque, child: card);
+    return Semantics(button: true, child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(14), child: card));
   }
 }
 

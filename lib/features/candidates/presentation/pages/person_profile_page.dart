@@ -1,3 +1,4 @@
+import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/network/api_client.dart';
@@ -44,7 +45,7 @@ class _PersonProfilePageState extends State<PersonProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColorScheme.light;
+    final colors = civicColors(context);
     return FutureBuilder<PersonProfile>(
       future: _future,
       builder: (context, snap) {

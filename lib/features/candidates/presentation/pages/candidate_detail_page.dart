@@ -1,3 +1,4 @@
+import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/network/api_client.dart';
@@ -49,7 +50,7 @@ class _CandidateDetailPageState extends State<CandidateDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColorScheme.light;
+    final colors = civicColors(context);
     return FutureBuilder<CandidateDetail>(
       future: _future,
       builder: (context, snap) {

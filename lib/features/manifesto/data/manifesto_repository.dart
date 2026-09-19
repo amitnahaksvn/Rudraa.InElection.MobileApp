@@ -11,9 +11,9 @@ class ManifestoRepository {
     String? partyCode,
   }) async {
     final params = <String>[
-      if (level != null) 'level=$level',
-      if (stateCode != null) 'stateCode=$stateCode',
-      if (partyCode != null) 'partyCode=$partyCode',
+      if (level != null) 'level=${Uri.encodeQueryComponent(level)}',
+      if (stateCode != null) 'stateCode=${Uri.encodeQueryComponent(stateCode)}',
+      if (partyCode != null) 'partyCode=${Uri.encodeQueryComponent(partyCode)}',
     ];
     final path =
         '/api/Manifestos${params.isEmpty ? '' : '?${params.join('&')}'}';
@@ -23,11 +23,15 @@ class ManifestoRepository {
         .toList();
   }
 
-  Future<void> submitQuestion(int manifestoId, String question,
-      {String? askedBy}) async {
-    await _client.post(
-      '/api/Manifestos/$manifestoId/questions',
-      {'question': question, 'askedBy': askedBy},
-    );
+  Future<int> submitQuestion(
+    int manifestoId,
+    String question, {
+    String? askedBy,
+  }) async {
+    final id = await _client.post('/api/Manifestos/$manifestoId/questions', {
+      'question': question,
+      'askedBy': askedBy,
+    });
+    return id as int;
   }
 }

@@ -1,3 +1,4 @@
+import '../../../../core/widgets/civic_widgets.dart';
 import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -111,7 +112,7 @@ class _PartyDetailPageState extends State<PartyDetailPage>
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColorScheme.light;
+    final colors = civicColors(context);
     final partyColor = _partyColor();
     final party = widget.party;
     final detail = _detail;
