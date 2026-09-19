@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/widgets/civic_widgets.dart';
 
 import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
@@ -7,8 +8,14 @@ import '../pages/article_page.dart';
 import '../pages/story_pager_page.dart';
 import 'source_avatars.dart';
 
-const _accent = Color(0xFF60E5D9);
-const _sheetBackground = Color(0xFF101D1E);
+Color _accent(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const Color(0xFF60E5D9)
+    : civicColors(context).accent;
+Color _sheetBackground(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const Color(0xFF101D1E)
+    : civicColors(context).surface;
 
 Future<void> showStoryTimeline(
   BuildContext context,
@@ -18,7 +25,7 @@ Future<void> showStoryTimeline(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: _sheetBackground,
+  backgroundColor: _sheetBackground(context),
   showDragHandle: true,
   builder: (_) => _StoryTimeline(article: article, repository: repository),
 );
@@ -169,7 +176,7 @@ class _StoryTimelineState extends State<_StoryTimeline> {
                   widget.article.incidentName ??
                       'The story behind this article',
                   style: GoogleFonts.lora(
-                    color: Colors.white,
+                    color: civicColors(context).ink,
                     fontSize: 19,
                     height: 1.25,
                     fontWeight: FontWeight.w600,
@@ -180,7 +187,11 @@ class _StoryTimelineState extends State<_StoryTimeline> {
                 tooltip: 'Close timeline',
                 visualDensity: VisualDensity.compact,
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close, color: Colors.white70, size: 20),
+                icon: Icon(
+                  Icons.close,
+                  color: civicColors(context).inkSoft,
+                  size: 20,
+                ),
               ),
             ],
           ),
@@ -188,8 +199,8 @@ class _StoryTimelineState extends State<_StoryTimeline> {
             const SizedBox(height: 6),
             Text(
               _description,
-              style: const TextStyle(
-                color: Colors.white70,
+              style: TextStyle(
+                color: civicColors(context).inkSoft,
                 height: 1.45,
                 fontSize: 13,
               ),
@@ -198,14 +209,16 @@ class _StoryTimelineState extends State<_StoryTimeline> {
           const SizedBox(height: 18),
           ..._rows(),
           if (_loading)
-            const Padding(
-              padding: EdgeInsets.all(20),
-              child: Center(child: CircularProgressIndicator(color: _accent)),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Center(
+                child: CircularProgressIndicator(color: _accent(context)),
+              ),
             ),
           if (_failed) ...[
-            const Text(
+            Text(
               'The timeline couldn’t load. Please try again.',
-              style: TextStyle(color: Colors.white70),
+              style: TextStyle(color: civicColors(context).inkSoft),
             ),
             TextButton(onPressed: _load, child: const Text('Retry')),
           ] else if (!_loading && _cursor != null)
@@ -214,9 +227,9 @@ class _StoryTimelineState extends State<_StoryTimeline> {
               child: const Text('Earlier developments'),
             ),
           if (_loaded && _items.isEmpty)
-            const Text(
+            Text(
               'No linked reports are available yet.',
-              style: TextStyle(color: Colors.white70),
+              style: TextStyle(color: civicColors(context).inkSoft),
             ),
         ],
       ),
@@ -252,8 +265,11 @@ class _RailRow extends StatelessWidget {
             children: [
               bullet,
               if (!last)
-                const Expanded(
-                  child: VerticalDivider(color: Color(0xFF2D5350), width: 1),
+                Expanded(
+                  child: VerticalDivider(
+                    color: civicColors(context).border,
+                    width: 1,
+                  ),
                 ),
             ],
           ),
@@ -300,7 +316,9 @@ class _TimelineEntry extends StatelessWidget {
           ? Icons.radio_button_checked
           : Icons.circle_outlined,
       size: compact ? 13 : 18,
-      color: compact ? _accent.withValues(alpha: 0.55) : _accent,
+      color: compact
+          ? _accent(context).withValues(alpha: 0.55)
+          : _accent(context),
     ),
     last: last,
     bottomPadding: compact ? 15 : 22,
@@ -317,7 +335,9 @@ class _TimelineEntry extends StatelessWidget {
           Text(
             '${newsTimeAgo(article.displayTime)}${current ? ' · You’re here' : ''}',
             style: TextStyle(
-              color: compact ? _accent.withValues(alpha: 0.7) : _accent,
+              color: compact
+                  ? _accent(context).withValues(alpha: 0.7)
+                  : _accent(context),
               fontSize: compact ? 10 : 11,
               height: 1.5,
             ),
@@ -326,7 +346,9 @@ class _TimelineEntry extends StatelessWidget {
           Text(
             article.title,
             style: TextStyle(
-              color: compact ? Colors.white70 : Colors.white,
+              color: compact
+                  ? civicColors(context).inkSoft
+                  : civicColors(context).ink,
               fontSize: compact ? 12.5 : 14.5,
               height: 1.35,
             ),
@@ -338,7 +360,7 @@ class _TimelineEntry extends StatelessWidget {
             Text(
               article.source,
               style: TextStyle(
-                color: Colors.white60,
+                color: civicColors(context).inkSoft,
                 fontSize: compact ? 10 : 11,
               ),
             ),
@@ -398,7 +420,7 @@ class _MinorEventsState extends State<_MinorEvents> {
       bullet: Icon(
         Icons.more_horiz,
         size: 14,
-        color: _accent.withValues(alpha: 0.55),
+        color: _accent(context).withValues(alpha: 0.55),
       ),
       last: widget.last,
       bottomPadding: 18,
@@ -409,7 +431,7 @@ class _MinorEventsState extends State<_MinorEvents> {
           child: Text(
             count == 1 ? '1 more event' : '$count more events',
             style: TextStyle(
-              color: _accent.withValues(alpha: 0.85),
+              color: _accent(context).withValues(alpha: 0.85),
               fontSize: 12,
               height: 1.4,
             ),
@@ -535,7 +557,7 @@ Future<void> showEventSources(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: _sheetBackground,
+  backgroundColor: _sheetBackground(context),
   showDragHandle: true,
   builder: (_) => _SourcesSheet(
     article: article,
@@ -640,8 +662,8 @@ class _SourcesSheetState extends State<_SourcesSheet> {
               sources.length == 1
                   ? 'Reported by 1 source'
                   : 'Reported by ${sources.length} sources',
-              style: const TextStyle(
-                color: Colors.white70,
+              style: TextStyle(
+                color: civicColors(context).inkSoft,
                 fontSize: 13,
                 letterSpacing: 0.1,
               ),
@@ -682,8 +704,8 @@ class _ReportRow extends StatelessWidget {
   /// Marks the headline, so a test can check it is set above the attribution.
   static const Key headlineKey = ValueKey('reportHeadline');
 
-  static const TextStyle _lead = TextStyle(
-    color: Colors.white,
+  TextStyle _lead(BuildContext context) => TextStyle(
+    color: civicColors(context).ink,
     fontSize: 14.5,
     height: 1.32,
     fontWeight: FontWeight.w500,
@@ -711,7 +733,7 @@ class _ReportRow extends StatelessWidget {
               _Mark(source: source, size: 28),
               const SizedBox(width: 11),
               Expanded(
-                child: Text(publisher, key: headlineKey, style: _lead),
+                child: Text(publisher, key: headlineKey, style: _lead(context)),
               ),
             ] else
               Expanded(
@@ -725,7 +747,7 @@ class _ReportRow extends StatelessWidget {
                       // apart, not so many that eight of them stop being a list.
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: _lead,
+                      style: _lead(context),
                     ),
                     const SizedBox(height: 7),
                     Row(
@@ -737,8 +759,8 @@ class _ReportRow extends StatelessWidget {
                             publisher,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white60,
+                            style: TextStyle(
+                              color: civicColors(context).inkSoft,
                               fontSize: 11.5,
                             ),
                           ),
@@ -751,16 +773,16 @@ class _ReportRow extends StatelessWidget {
             const SizedBox(width: 10),
             // A chevron, not an open-in-new: the tap stays in the app.
             if (opening)
-              const SizedBox(
+              SizedBox(
                 width: 16,
                 height: 16,
                 child: CircularProgressIndicator(
                   strokeWidth: 1.8,
-                  color: _accent,
+                  color: _accent(context),
                 ),
               )
             else
-              const Icon(Icons.chevron_right, color: _accent, size: 20),
+              Icon(Icons.chevron_right, color: _accent(context), size: 20),
           ],
         ),
       ),

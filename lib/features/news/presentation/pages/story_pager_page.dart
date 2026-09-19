@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../reels/presentation/bloc/reel_bloc.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
 import '../widgets/immersive_article_view.dart';
+import '../../../../core/widgets/civic_widgets.dart';
 
 /// One incident's developments, read one after another.
 ///
@@ -131,7 +131,7 @@ class _StoryPagerPageState extends State<StoryPagerPage> {
 
   @override
   Widget build(BuildContext context) {
-    const colors = AppColorScheme.dark;
+    final colors = civicColors(context);
     return Scaffold(
       backgroundColor: colors.bg,
       body: Stack(
@@ -368,8 +368,8 @@ class _Step extends StatelessWidget {
     // rail should not shift under the reader's thumb as they move through the
     // story.
     final color = enabled
-        ? ImmersiveArticleView.accent
-        : Colors.white.withValues(alpha: 0.28);
+        ? civicColors(context).accent
+        : civicColors(context).inkFaint;
     final text = Text(
       label,
       style: TextStyle(color: color, fontSize: 12.5, height: 1.2),

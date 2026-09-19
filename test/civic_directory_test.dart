@@ -8,16 +8,18 @@ import 'package:in_election/features/schemes/domain/entities/scheme.dart';
 
 void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
-  Widget directory(CivicLoader<String> load) => MaterialApp(
-    home: CivicDirectory<String>(
-      title: 'Records',
-      subtitle: 'Browse',
-      searchHint: 'Search',
-      emptyMessage: 'Try again',
-      load: load,
-      itemBuilder: (_, item, _) => Text(item),
-    ),
-  );
+  Widget directory(CivicLoader<String> load, {Object? requestKey}) =>
+      MaterialApp(
+        home: CivicDirectory<String>(
+          requestKey: requestKey,
+          title: 'Records',
+          subtitle: 'Browse',
+          searchHint: 'Search',
+          emptyMessage: 'Try again',
+          load: load,
+          itemBuilder: (_, item, _) => Text(item),
+        ),
+      );
 
   testWidgets('a stale response cannot replace a newer search', (tester) async {
     final old = Completer<List<String>>(), latest = Completer<List<String>>();
@@ -75,6 +77,62 @@ void main() {
     expect(find.text('Load more'), findsNothing);
     expect(find.text('Last record'), findsOneWidget);
   });
+
+  testWidgets(
+    'keyboard search submits immediately and clear restores records',
+    (tester) async {
+      final queries = <String>[];
+      await tester.pumpWidget(
+        directory((query, _, _, _) async {
+          queries.add(query);
+          return [query.isEmpty ? 'All records' : 'Match'];
+        }),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Stalin');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(queries, ['', 'Stalin']);
+      expect(find.text('Match'), findsOneWidget);
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 350));
+      expect(queries.last, '');
+      expect(find.text('All records'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'changing election scope preserves search and rejects old results',
+    (tester) async {
+      final old = Completer<List<String>>();
+      final calls = <String>[];
+      await tester.pumpWidget(
+        directory(
+          (query, _, _, _) async => query.isEmpty ? ['Initial'] : old.future,
+          requestKey: 1,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Modi');
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpWidget(
+        directory((query, _, offset, _) async {
+          calls.add('$query:$offset');
+          return ['Across elections'];
+        }, requestKey: null),
+      );
+      await tester.pumpAndSettle();
+      old.complete(['Old scope result']);
+      await tester.pumpAndSettle();
+      expect(calls, ['Modi:0']);
+      expect(find.text('Across elections'), findsOneWidget);
+      expect(find.text('Old scope result'), findsNothing);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'Modi',
+      );
+    },
+  );
 
   test('BPL unknown, yes and no remain distinct in requests', () {
     expect(const EligibilityAnswers().toJson()['isBpl'], isNull);

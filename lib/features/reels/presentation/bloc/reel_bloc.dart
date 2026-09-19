@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/storage/token_storage.dart';
+import '../../../../core/storage/theme_storage.dart';
 import '../../../news/data/repositories/news_interaction_repository.dart';
 import '../../../news/data/repositories/news_repository.dart';
 import '../../../news/domain/entities/news_article.dart';
@@ -48,7 +49,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       .toList(growable: false);
 
   ReelBloc(this._newsRepo, this._interactionRepo)
-    : super(ReelState.initial(const [])) {
+    : super(ReelState.initial(const []).copyWith(isDark: ThemeStorage.isDark)) {
     on<ReelPageChanged>(_onPageChanged);
     on<ReelThemeToggled>(_onThemeToggled);
     on<ReelLikeToggled>(_onLikeToggled);
@@ -252,8 +253,24 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     }
   }
 
-  void _onThemeToggled(ReelThemeToggled event, Emitter<ReelState> emit) {
-    emit(state.copyWith(isDark: !state.isDark));
+  Future<void> _onThemeToggled(
+    ReelThemeToggled event,
+    Emitter<ReelState> emit,
+  ) async {
+    final isDark = !state.isDark;
+    emit(state.copyWith(isDark: isDark));
+    try {
+      await ThemeStorage.setDark(isDark);
+    } catch (_) {
+      if (!emit.isDone) {
+        emit(
+          state.copyWith(
+            interactionError:
+                'Theme changed for this session, but the preference could not be saved.',
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _onLikeToggled(

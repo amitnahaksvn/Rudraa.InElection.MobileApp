@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../reels/presentation/bloc/reel_bloc.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
@@ -9,6 +8,7 @@ import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
 import '../widgets/immersive_article_view.dart';
+import '../../../../core/widgets/civic_widgets.dart';
 
 /// One story on its own route, presented exactly as it is in the feed.
 ///
@@ -49,7 +49,7 @@ class _ArticlePageState extends State<ArticlePage> {
 
   @override
   Widget build(BuildContext context) {
-    const colors = AppColorScheme.dark;
+    final colors = civicColors(context);
     return Scaffold(
       backgroundColor: colors.bg,
       body: FutureBuilder<NewsArticle>(
@@ -65,7 +65,9 @@ class _ArticlePageState extends State<ArticlePage> {
           }
           if (!snapshot.hasData) {
             return _Unavailable(
-              onRetry: () => setState(() => _article = _load()),
+              onRetry: () => setState(() {
+                _article = _load();
+              }),
             );
           }
           final article = snapshot.data!;
@@ -129,14 +131,13 @@ class _Unavailable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const colors = AppColorScheme.dark;
+    final colors = civicColors(context);
     return SafeArea(
       child: Stack(
         children: [
           const Positioned(top: 4, left: 6, child: _BackButton()),
           Center(
-            child: Padding
-            (
+            child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 34),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

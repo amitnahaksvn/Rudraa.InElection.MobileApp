@@ -1,0 +1,158 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:in_election/app.dart';
+import 'package:in_election/core/storage/onboarding_storage.dart';
+import 'package:in_election/core/storage/theme_storage.dart';
+import 'package:in_election/core/storage/token_storage.dart';
+import 'package:in_election/core/theme/app_colors.dart';
+import 'package:in_election/core/theme/app_theme.dart';
+import 'package:in_election/features/news/domain/entities/news_article.dart'
+    show NewsArticle;
+import 'package:in_election/features/news/presentation/pages/news_feed_page.dart';
+import 'package:in_election/features/news/presentation/widgets/immersive_article_view.dart';
+import 'package:in_election/features/news/presentation/widgets/story_timeline_sheet.dart';
+import 'package:in_election/features/reels/presentation/widgets/reel_bottom_nav.dart';
+
+const _article = NewsArticle(
+  id: 'theme-story',
+  title: 'A clearer view of your city',
+  summary: 'The latest developments in your neighbourhood.',
+  source: 'Local news',
+  url: 'https://example.com/story',
+  category: 'City',
+  tags: ['city'],
+);
+
+void main() {
+  setUp(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({'onboarding_complete': true});
+    await TokenStorage.init();
+    await OnboardingStorage.init();
+    await ThemeStorage.init();
+  });
+
+  test(
+    'The latest theme choice survives rapid changes and reloading',
+    () async {
+      expect(ThemeStorage.isDark, isTrue);
+      await Future.wait([
+        ThemeStorage.setDark(false),
+        ThemeStorage.setDark(true),
+        ThemeStorage.setDark(false),
+      ]);
+      await ThemeStorage.init();
+      expect(ThemeStorage.isDark, isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(ThemeStorage.preferenceKey), isFalse);
+    },
+  );
+
+  testWidgets(
+    'Settings changes the app, feed and navigation and survives restart',
+    (tester) async {
+      await tester.pumpWidget(const InElectionApp());
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+        ThemeMode.dark,
+      );
+
+      await tester.tap(find.text('You'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(Switch));
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+        ThemeMode.light,
+      );
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(ThemeStorage.preferenceKey), isFalse);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      final feed = find.descendant(
+        of: find.byType(NewsFeedPage),
+        matching: find.byType(Scaffold),
+      );
+      expect(
+        tester.widget<Scaffold>(feed).backgroundColor,
+        AppColorScheme.light.bg,
+      );
+      expect(
+        tester.widget<ReelBottomNav>(find.byType(ReelBottomNav)).colors,
+        AppColorScheme.light,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await ThemeStorage.init();
+      await tester.pumpWidget(const InElectionApp());
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+        ThemeMode.light,
+      );
+
+      await tester.tap(find.text('You'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(Switch));
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+        ThemeMode.dark,
+      );
+      expect(prefs.getBool(ThemeStorage.preferenceKey), isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final dark in [false, true]) {
+    testWidgets(
+      'Reader and source panel respect ${dark ? 'dark' : 'light'} mode',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final colors = dark ? AppColorScheme.dark : AppColorScheme.light;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: dark ? AppTheme.dark() : AppTheme.light(),
+            home: Scaffold(
+              body: ImmersiveArticleView(
+                article: _article,
+                colors: colors,
+                isLiked: false,
+                isSaved: false,
+                onLike: () {},
+                onSave: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final title = tester.widget<Text>(find.text(_article.title));
+        expect(title.style?.color, dark ? Colors.white : colors.ink);
+        final context = tester.element(find.byType(ImmersiveArticleView));
+        showEventSources(context, _article);
+        await tester.pumpAndSettle();
+        final sheet = tester.widget<BottomSheet>(find.byType(BottomSheet));
+        expect(
+          sheet.backgroundColor,
+          dark ? const Color(0xFF101D1E) : colors.surface,
+        );
+        final sourceHeading = tester.widget<Text>(
+          find.text('Reported by 1 source'),
+        );
+        expect(sourceHeading.style?.color, colors.inkSoft);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+}

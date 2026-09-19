@@ -24,7 +24,9 @@ class ReelBottomNav extends StatelessWidget {
         return Container(
           height: 64 + MediaQuery.of(context).padding.bottom,
           decoration: BoxDecoration(
-            color: const Color(0xF20B1718),
+            color: colors.bg == AppColorScheme.dark.bg
+                ? const Color(0xF20B1718)
+                : colors.surface,
             border: Border(top: BorderSide(color: colors.border)),
           ),
           padding: EdgeInsets.only(
@@ -134,7 +136,9 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = active
-        ? const Color(0xFF60E5D9)
+        ? (colors.bg == AppColorScheme.dark.bg
+              ? const Color(0xFF60E5D9)
+              : colors.accent)
         : colors.ink.withValues(alpha: 0.65);
     return Expanded(
       child: GestureDetector(

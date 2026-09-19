@@ -141,15 +141,53 @@ class _EligibilityCheckPageState extends State<EligibilityCheckPage> {
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               children: [
-                Text(
-                  'Step ${_step + 1} of 3',
-                  style: AppTypography.caption(c.accent),
-                ),
-                const SizedBox(height: 8),
-                LinearProgressIndicator(
-                  value: (_step + 1) / 3,
-                  minHeight: 5,
-                  borderRadius: BorderRadius.circular(3),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var i = 0; i < 3; i++)
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(right: i == 2 ? 0 : 10),
+                          child: Semantics(
+                            label:
+                                'Step ${i + 1} of 3: ${titles[i]}${i == _step ? ', current step' : ''}',
+                            excludeSemantics: true,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: i <= _step ? c.accent : c.border,
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Icon(
+                                  i < _step
+                                      ? Icons.check_circle_rounded
+                                      : [
+                                          Icons.person_outline_rounded,
+                                          Icons.home_outlined,
+                                          Icons.work_outline_rounded,
+                                        ][i],
+                                  color: i <= _step ? c.accent : c.inkSoft,
+                                  size: 24,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  ['About you', 'Household', 'Work'][i],
+                                  style: AppTypography.bodyMed(
+                                    i == _step ? c.ink : c.inkSoft,
+                                    size: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 20),
                 Text(titles[_step], style: AppTypography.headline(c.ink)),

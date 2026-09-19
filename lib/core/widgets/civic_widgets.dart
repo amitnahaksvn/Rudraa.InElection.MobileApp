@@ -32,7 +32,7 @@ class CivicHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppTypography.headline(c.ink, size: 26)),
+                Text(title, style: AppTypography.headline(c.ink, size: 28)),
                 const SizedBox(height: 6),
                 Text(subtitle, style: AppTypography.body(c.inkSoft, size: 13)),
               ],
@@ -56,36 +56,41 @@ class CivicFilters<T> extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.symmetric(horizontal: 20),
-    child: Row(
-      children: options.entries
-          .map(
-            (e) => Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                label: Text(e.value),
-                selected: selected == e.key,
-                selectedColor: civicColors(context).accentSoft,
-                backgroundColor: civicColors(context).surface,
-                checkmarkColor: civicColors(context).accent,
-                labelStyle: AppTypography.bodyMed(
-                  selected == e.key
-                      ? civicColors(context).accent
-                      : civicColors(context).inkSoft,
-                  size: 13,
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        children: options.entries
+            .map(
+              (e) => Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  label: Text(e.value),
+                  selected: selected == e.key,
+                  showCheckmark: false,
+                  shape: const StadiumBorder(),
+                  selectedColor: civicColors(context).ink,
+                  backgroundColor: civicColors(context).surface,
+                  checkmarkColor: civicColors(context).accent,
+                  labelStyle: AppTypography.bodyMed(
+                    selected == e.key
+                        ? civicColors(context).surface
+                        : civicColors(context).inkSoft,
+                    size: 13,
+                  ),
+                  side: BorderSide(
+                    color: selected == e.key
+                        ? civicColors(context).ink
+                        : civicColors(context).border,
+                  ),
+                  onSelected: (_) => onSelected(e.key),
                 ),
-                side: BorderSide(
-                  color: selected == e.key
-                      ? civicColors(context).accent
-                      : civicColors(context).border,
-                ),
-                onSelected: (_) => onSelected(e.key),
               ),
-            ),
-          )
-          .toList(),
+            )
+            .toList(),
+      ),
     ),
   );
 }
@@ -94,11 +99,13 @@ class CivicSearch extends StatelessWidget {
   final String hint;
   final ValueChanged<String> onChanged;
   final TextEditingController? controller;
+  final ValueChanged<String>? onSubmitted;
   const CivicSearch({
     super.key,
     required this.hint,
     required this.onChanged,
     this.controller,
+    this.onSubmitted,
   });
   @override
   Widget build(BuildContext context) => Padding(
@@ -106,10 +113,27 @@ class CivicSearch extends StatelessWidget {
     child: TextField(
       controller: controller,
       onChanged: onChanged,
+      onSubmitted: onSubmitted,
       textInputAction: TextInputAction.search,
+      style: AppTypography.body(civicColors(context).ink, size: 14),
       decoration: InputDecoration(
         hintText: hint,
         prefixIcon: const Icon(Icons.search),
+        suffixIcon: controller == null
+            ? null
+            : ValueListenableBuilder<TextEditingValue>(
+                valueListenable: controller!,
+                builder: (context, value, _) => value.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                        onPressed: () {
+                          controller!.clear();
+                          onChanged('');
+                        },
+                      ),
+              ),
         filled: true,
         fillColor: civicColors(context).surface,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
@@ -124,6 +148,152 @@ class CivicSearch extends StatelessWidget {
             width: 1.5,
           ),
         ),
+      ),
+    ),
+  );
+}
+
+/// Secondary explanations remain available without competing with records.
+class CivicHelp extends StatelessWidget {
+  final String title, text;
+  const CivicHelp({super.key, required this.title, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = civicColors(context);
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(bottom: 12),
+        visualDensity: VisualDensity.compact,
+        leading: Icon(Icons.info_outline_rounded, size: 18, color: c.inkSoft),
+        title: Text(title, style: AppTypography.caption(c.inkSoft)),
+        children: [Text(text, style: AppTypography.body(c.inkSoft, size: 13))],
+      ),
+    );
+  }
+}
+
+class CivicMetric extends StatelessWidget {
+  final String value, label;
+  final Color? color;
+  const CivicMetric({
+    super.key,
+    required this.value,
+    required this.label,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = civicColors(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(value, style: AppTypography.headline(color ?? c.ink, size: 21)),
+        const SizedBox(height: 5),
+        Text(
+          label,
+          style: AppTypography.caption(c.inkSoft).copyWith(fontSize: 12),
+        ),
+      ],
+    );
+  }
+}
+
+/// The same personal-support entry point on Explore and in the scheme library.
+class CivicSupportBanner extends StatelessWidget {
+  final VoidCallback onTap;
+  final bool compact;
+  const CivicSupportBanner({
+    super.key,
+    required this.onTap,
+    this.compact = false,
+  });
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: const Color(0xFF0A5756),
+    borderRadius: BorderRadius.circular(24),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: compact
+            ? Row(
+                children: [
+                  const Icon(
+                    Icons.volunteer_activism_outlined,
+                    color: Color(0xFFBDE9DE),
+                    size: 28,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Find support for you',
+                          style: AppTypography.headline(Colors.white, size: 18),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Check my eligibility',
+                          style: AppTypography.caption(const Color(0xFFD2E9E7)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.volunteer_activism_outlined,
+                    color: Color(0xFFBDE9DE),
+                    size: 30,
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Find support for you',
+                    style: AppTypography.headline(Colors.white, size: 24),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Discover schemes that could fit your life.',
+                    style: AppTypography.body(
+                      const Color(0xFFD2E9E7),
+                      size: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Check my eligibility',
+                          style: AppTypography.bodyMed(Colors.white, size: 14),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
       ),
     ),
   );
@@ -198,4 +368,17 @@ class CivicNote extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A shared reading width for full-page civic browsing on larger displays.
+class CivicViewport extends StatelessWidget {
+  final Widget child;
+  const CivicViewport({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 840),
+      child: child,
+    ),
+  );
 }

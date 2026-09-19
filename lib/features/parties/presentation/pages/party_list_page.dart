@@ -80,84 +80,86 @@ class _PartyListViewState extends State<_PartyListView> {
     return Scaffold(
       backgroundColor: colors.bg,
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const CivicHeader(
-              title: 'Political parties',
-              subtitle:
-                  'Explore the ideas, leadership and electoral record behind each party.',
-            ),
-            _SearchBar(
-              controller: _searchController,
-              colors: colors,
-              onChanged: (v) => setState(() => _query = v),
-              onClear: () {
-                _searchController.clear();
-                setState(() => _query = '');
-                FocusScope.of(context).unfocus();
-              },
-            ),
-            CivicFilters(
-              options: const {
-                'all': 'All parties',
-                'national': 'National',
-                'state': 'State',
-              },
-              selected: _recognition,
-              onSelected: (v) => setState(() => _recognition = v),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () => setState(() => _sortBySeats = !_sortBySeats),
-                  icon: const Icon(Icons.sort, size: 18),
-                  label: Text(
-                    _sortBySeats ? 'Sort: Lok Sabha seats' : 'Sort: Name',
+        child: CivicViewport(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const CivicHeader(
+                title: 'Political parties',
+                subtitle: 'The ideas, people and seats behind each party.',
+              ),
+              _SearchBar(
+                controller: _searchController,
+                colors: colors,
+                onChanged: (v) => setState(() => _query = v),
+                onClear: () {
+                  _searchController.clear();
+                  setState(() => _query = '');
+                  FocusScope.of(context).unfocus();
+                },
+              ),
+              CivicFilters(
+                options: const {
+                  'all': 'All parties',
+                  'national': 'National',
+                  'state': 'State',
+                },
+                selected: _recognition,
+                onSelected: (v) => setState(() => _recognition = v),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () =>
+                        setState(() => _sortBySeats = !_sortBySeats),
+                    icon: const Icon(Icons.sort, size: 18),
+                    label: Text(
+                      _sortBySeats ? 'Sort: Lok Sabha seats' : 'Sort: Name',
+                    ),
                   ),
                 ),
               ),
-            ),
-            Expanded(
-              child: BlocBuilder<PartyBloc, PartyState>(
-                builder: (context, state) {
-                  if (state.status == PartyStatus.loading ||
-                      state.status == PartyStatus.initial) {
-                    return Center(
-                      child: CircularProgressIndicator(color: colors.accent),
-                    );
-                  }
-                  if (state.status == PartyStatus.error) {
-                    return _ErrorView(
-                      message: state.errorMessage ?? 'Error loading parties',
-                      colors: colors,
-                      onRetry: () => context.read<PartyBloc>().add(
-                        const PartiesLoadRequested(),
-                      ),
-                    );
-                  }
-                  final filtered = _filter(state.parties);
-                  if (filtered.isEmpty) {
-                    return _EmptyView(query: _query, colors: colors);
-                  }
-                  return RefreshIndicator(
-                    onRefresh: () async {
-                      final bloc = context.read<PartyBloc>();
-                      bloc.add(const PartiesLoadRequested());
-                      await bloc.stream.firstWhere(
-                        (s) =>
-                            s.status == PartyStatus.loaded ||
-                            s.status == PartyStatus.error,
+              Expanded(
+                child: BlocBuilder<PartyBloc, PartyState>(
+                  builder: (context, state) {
+                    if (state.status == PartyStatus.loading ||
+                        state.status == PartyStatus.initial) {
+                      return Center(
+                        child: CircularProgressIndicator(color: colors.accent),
                       );
-                    },
-                    child: _PartyGrid(parties: filtered, colors: colors),
-                  );
-                },
+                    }
+                    if (state.status == PartyStatus.error) {
+                      return _ErrorView(
+                        message: state.errorMessage ?? 'Error loading parties',
+                        colors: colors,
+                        onRetry: () => context.read<PartyBloc>().add(
+                          const PartiesLoadRequested(),
+                        ),
+                      );
+                    }
+                    final filtered = _filter(state.parties);
+                    if (filtered.isEmpty) {
+                      return _EmptyView(query: _query, colors: colors);
+                    }
+                    return RefreshIndicator(
+                      onRefresh: () async {
+                        final bloc = context.read<PartyBloc>();
+                        bloc.add(const PartiesLoadRequested());
+                        await bloc.stream.firstWhere(
+                          (s) =>
+                              s.status == PartyStatus.loaded ||
+                              s.status == PartyStatus.error,
+                        );
+                      },
+                      child: _PartyGrid(parties: filtered, colors: colors),
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -280,38 +282,6 @@ class _PartyCard extends StatelessWidget {
     final recognition = _shortRecognition(party.recognitionStatus);
     final subtitle = party.ideologySummary ?? party.description;
 
-    final chips = <Widget>[
-      if (ls != null)
-        _StatChip(
-          icon: Icons.account_balance_outlined,
-          label: '$ls Lok Sabha',
-          color: brand,
-          colors: colors,
-          emphasized: true,
-        ),
-      if (rs != null && rs > 0)
-        _StatChip(
-          icon: Icons.gavel_outlined,
-          label: '$rs Rajya Sabha',
-          color: brand,
-          colors: colors,
-        ),
-      if (founded != null)
-        _StatChip(
-          icon: Icons.flag_outlined,
-          label: 'Est. $founded',
-          color: brand,
-          colors: colors,
-        ),
-      if (recognition != null)
-        _StatChip(
-          icon: Icons.verified_outlined,
-          label: recognition,
-          color: brand,
-          colors: colors,
-        ),
-    ];
-
     return Semantics(
       button: true,
       child: InkWell(
@@ -322,7 +292,7 @@ class _PartyCard extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               color: colors.surface,
-              border: Border.all(color: brand.withValues(alpha: 0.22)),
+              border: Border.all(color: colors.border),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Column(
@@ -354,11 +324,11 @@ class _PartyCard extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  party.abbreviation ?? party.partyCode,
-                                  style: AppTypography.mono(
-                                    colors.inkFaint,
-                                    size: 11,
-                                  ),
+                                  [
+                                    party.abbreviation ?? party.partyCode,
+                                    ?recognition,
+                                  ].join(' • '),
+                                  style: AppTypography.caption(colors.inkSoft),
                                 ),
                               ],
                             ),
@@ -374,10 +344,47 @@ class _PartyCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
-                      if (chips.isNotEmpty) ...[
-                        const SizedBox(height: 14),
-                        Wrap(spacing: 8, runSpacing: 8, children: chips),
+                      if (ls != null || rs != null) ...[
+                        const SizedBox(height: 18),
+                        Divider(height: 1, color: colors.border),
+                        const SizedBox(height: 16),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: CivicMetric(
+                                value: ls == null ? '—' : '$ls',
+                                label: 'Lok Sabha seats',
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: CivicMetric(
+                                value: rs == null ? '—' : '$rs',
+                                label: 'Rajya Sabha seats',
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              founded == null
+                                  ? 'View party profile'
+                                  : 'Founded $founded',
+                              style: AppTypography.caption(colors.inkSoft),
+                            ),
+                          ),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 18,
+                            color: colors.accent,
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -425,13 +432,6 @@ class _PartyAvatar extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
         border: Border.all(color: brand.withValues(alpha: 0.35)),
-        boxShadow: [
-          BoxShadow(
-            color: brand.withValues(alpha: 0.18),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
@@ -445,50 +445,6 @@ class _PartyAvatar extends StatelessWidget {
               ),
             )
           : fallback,
-    );
-  }
-}
-
-class _StatChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final AppColorScheme colors;
-  final bool emphasized;
-
-  const _StatChip({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.colors,
-    this.emphasized = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: emphasized ? color.withValues(alpha: 0.13) : colors.surface2,
-        borderRadius: BorderRadius.circular(9),
-        border: emphasized
-            ? Border.all(color: color.withValues(alpha: 0.28))
-            : null,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: emphasized ? color : colors.inkSoft),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: AppTypography.mono(
-              emphasized ? color : colors.inkSoft,
-              size: 11,
-            ).copyWith(fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
     );
   }
 }
