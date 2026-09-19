@@ -403,8 +403,10 @@ class _CriminalSection extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                candidate.criminalCaseCount > 0
-                    ? '${candidate.criminalCaseCount} cases recorded; case-level details are not available.'
+                candidate.criminalCaseCount == null
+                    ? 'No source has stated how many cases this candidate declared. That is not the same as none.'
+                    : candidate.criminalCaseCount! > 0
+                    ? '${candidate.criminalCaseCount} cases declared; case-level details are not available.'
                     : 'No case details are available in this record. Check the original affidavit for the declaration.',
                 style: AppTypography.bodyMed(colors.inkSoft, size: 13.5),
               ),

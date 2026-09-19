@@ -45,8 +45,8 @@ class CandidateDetail {
   final int? rankPosition;
   final int? marginVotes;
 
-  final int criminalCaseCount;
-  final int seriousCriminalCaseCount;
+  final int? criminalCaseCount;
+  final int? seriousCriminalCaseCount;
   final double? totalAssets;
   final double? totalLiabilities;
   final double? netWorth;
@@ -98,8 +98,8 @@ class CandidateDetail {
     this.voteSharePercent,
     this.rankPosition,
     this.marginVotes,
-    this.criminalCaseCount = 0,
-    this.seriousCriminalCaseCount = 0,
+    this.criminalCaseCount,
+    this.seriousCriminalCaseCount,
     this.totalAssets,
     this.totalLiabilities,
     this.netWorth,
@@ -116,7 +116,7 @@ class CandidateDetail {
   String get partyLabel =>
       contestingAsIndependent || partyName == null ? 'Independent' : partyName!;
 
-  bool get hasCriminalRecord => criminalCaseCount > 0;
+  bool get hasCriminalRecord => (criminalCaseCount ?? 0) > 0;
 
   factory CandidateDetail.fromJson(Map<String, dynamic> json) {
     List<T> list<T>(String key, T Function(Map<String, dynamic>) f) =>
@@ -163,8 +163,8 @@ class CandidateDetail {
       voteSharePercent: (json['voteSharePercent'] as num?)?.toDouble(),
       rankPosition: json['rankPosition'] as int?,
       marginVotes: (json['marginVotes'] as num?)?.toInt(),
-      criminalCaseCount: json['criminalCaseCount'] as int? ?? 0,
-      seriousCriminalCaseCount: json['seriousCriminalCaseCount'] as int? ?? 0,
+      criminalCaseCount: json['criminalCaseCount'] as int?,
+      seriousCriminalCaseCount: json['seriousCriminalCaseCount'] as int?,
       totalAssets: (json['totalAssets'] as num?)?.toDouble(),
       totalLiabilities: (json['totalLiabilities'] as num?)?.toDouble(),
       netWorth: (json['netWorth'] as num?)?.toDouble(),
