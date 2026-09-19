@@ -7,68 +7,97 @@ import '../../../../core/theme/party_colors.dart';
 import '../../data/manifesto_repository.dart';
 import '../../domain/entities/manifesto.dart';
 import '../widgets/promise_status_style.dart';
+import '../widgets/promise_distribution.dart';
+import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/widgets/source_link.dart';
 
 class ManifestoDetailPage extends StatefulWidget {
   final Manifesto manifesto;
-  const ManifestoDetailPage({super.key, required this.manifesto});
+  final ManifestoRepository? repository;
+  const ManifestoDetailPage({
+    super.key,
+    required this.manifesto,
+    this.repository,
+  });
 
   @override
   State<ManifestoDetailPage> createState() => _ManifestoDetailPageState();
 }
 
 class _ManifestoDetailPageState extends State<ManifestoDetailPage> {
-  final _repo = ManifestoRepository(ApiClient());
+  late final ManifestoRepository _repo;
   late List<ManifestoQuestion> _questions;
+  PromiseStatus? _status;
+  bool _sending = false;
 
   @override
   void initState() {
     super.initState();
+    _repo = widget.repository ?? ManifestoRepository(ApiClient());
     _questions = [...widget.manifesto.questions];
   }
 
   Future<void> _askQuestion() async {
-    final colors = AppColorScheme.light;
+    if (_sending) return;
     final text = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: colors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      backgroundColor: civicColors(context).surface,
       builder: (_) => const _AskQuestionSheet(),
     );
-    if (text == null || text.trim().isEmpty) return;
+    if (!mounted || text == null || text.trim().isEmpty) return;
+    await _sendQuestion(text.trim());
+  }
 
-    // Optimistically show it, then persist.
-    setState(() {
-      _questions = [
-        ManifestoQuestion(id: -1, question: text.trim(), askedBy: 'You', upvotes: 0),
-        ..._questions,
-      ];
-    });
+  Future<void> _sendQuestion(String text) async {
+    if (_sending) return;
+    setState(() => _sending = true);
     try {
-      await _repo.submitQuestion(widget.manifesto.id, text.trim(), askedBy: 'You');
+      final id = await _repo.submitQuestion(
+        widget.manifesto.id,
+        text,
+        askedBy: 'You',
+      );
+      if (!mounted) return;
+      setState(
+        () => _questions = [
+          ManifestoQuestion(id: id, question: text, askedBy: 'You'),
+          ..._questions,
+        ],
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.t('manifesto.questionSent'))),
+      );
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.t('manifesto.questionSent'))),
+          SnackBar(
+            content: const Text('Question was not saved. Please try again.'),
+            duration: const Duration(seconds: 10),
+            action: SnackBarAction(
+              label: 'Retry',
+              onPressed: () => _sendQuestion(text),
+            ),
+          ),
         );
       }
-    } catch (_) {
-      // Leave the optimistic entry; it just isn't persisted server-side.
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColorScheme.light;
+    final colors = civicColors(context);
     final l = context.l10n;
     final m = widget.manifesto;
     final party = partyBrandColor(m.partyColors, fallback: colors.accent);
-    final promises = [...m.promises]
-      ..sort((a, b) {
-        if (a.highlighted != b.highlighted) return a.highlighted ? -1 : 1;
-        return b.progressPercent.compareTo(a.progressPercent);
-      });
+    final promises =
+        m.promises.where((p) => _status == null || p.status == _status).toList()
+          ..sort((a, b) {
+            if (a.highlighted != b.highlighted) return a.highlighted ? -1 : 1;
+            return b.progressPercent.compareTo(a.progressPercent);
+          });
 
     return Scaffold(
       backgroundColor: colors.bg,
@@ -80,18 +109,47 @@ class _ManifestoDetailPageState extends State<ManifestoDetailPage> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Text(l.t('manifesto.promises').toUpperCase(),
-                  style: AppTypography.monoLabel(colors.inkFaint, size: 11)),
+              child: Text(
+                l.t('manifesto.promises'),
+                style: AppTypography.headline(colors.ink, size: 18),
+              ),
             ),
           ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: CivicFilters<PromiseStatus?>(
+                options: {
+                  null: 'All promises',
+                  for (final s in PromiseStatus.values)
+                    s: promiseStatusLabel(s),
+                },
+                selected: _status,
+                onSelected: (s) => setState(() => _status = s),
+              ),
+            ),
+          ),
+          if (promises.isEmpty)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: Text('No promises in this status.'),
+              ),
+            ),
           SliverList.separated(
             itemCount: promises.length,
             separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, i) => Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _PromiseCard(promise: promises[i], party: party, colors: colors),
+              child: _PromiseCard(
+                promise: promises[i],
+                party: party,
+                colors: colors,
+              ),
             ),
           ),
+          if (_sending)
+            const SliverToBoxAdapter(child: LinearProgressIndicator()),
           SliverToBoxAdapter(
             child: _QuestionsSection(
               questions: _questions,
@@ -110,152 +168,62 @@ class _HeaderCard extends StatelessWidget {
   final Manifesto manifesto;
   final Color party;
   final AppColorScheme colors;
-
-  const _HeaderCard({required this.manifesto, required this.party, required this.colors});
-
+  const _HeaderCard({
+    required this.manifesto,
+    required this.party,
+    required this.colors,
+  });
   @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final topInset = MediaQuery.of(context).padding.top;
-    final abbr = manifesto.partyAbbreviation ?? manifesto.partyCode;
-    final progress = manifesto.overallProgress;
-
-    return Container(
-      padding: EdgeInsets.fromLTRB(16, topInset + 8, 16, 20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [party.withValues(alpha: 0.16), colors.bg],
+  Widget build(BuildContext context) => SafeArea(
+    bottom: false,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CivicHeader(
+          title: manifesto.partyName,
+          subtitle:
+              '${manifesto.stateName ?? 'National'} • ${manifesto.electionYear}',
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
-                onTap: () => Navigator.of(context).pop(),
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: Icon(Icons.arrow_back_ios_new, size: 14, color: colors.ink),
-                ),
+              Text(
+                manifesto.title,
+                style: AppTypography.headline(colors.ink, size: 23),
               ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: colors.border),
+              if (manifesto.summary != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  manifesto.summary!,
+                  style: AppTypography.body(colors.inkSoft),
                 ),
-                child: Text(
-                  manifesto.stateName != null
-                      ? '${manifesto.stateName} · ${manifesto.electionYear}'
-                      : 'National · ${manifesto.electionYear}',
-                  style: AppTypography.mono(colors.inkSoft, size: 11),
-                ),
+              ],
+              const SizedBox(height: 20),
+              PromiseDistribution(promises: manifesto.promises),
+              const SizedBox(height: 16),
+              const CivicNote(
+                'Statuses reflect the tracked records. Open each source to assess the evidence; a progress percentage is not an independent audit.',
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  if (manifesto.documentUrl != null)
+                    SourceLink(
+                      source: manifesto.documentUrl!,
+                      label: 'Read manifesto',
+                    ),
+                  if (manifesto.sourceUrl != null)
+                    SourceLink(source: manifesto.sourceUrl!),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: party,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(abbr,
-                    style: AppTypography.headline(onBrandColor(party), size: 20)),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(manifesto.partyName,
-                        style: AppTypography.headline(colors.ink, size: 18)),
-                    const SizedBox(height: 2),
-                    Text(manifesto.title, style: AppTypography.caption(colors.inkSoft)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Text(l.t('manifesto.overallProgress'),
-                  style: AppTypography.bodyMed(colors.ink, size: 14)),
-              const Spacer(),
-              Text('$progress%', style: AppTypography.headline(party, size: 20)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: progress / 100,
-              minHeight: 9,
-              backgroundColor: colors.surface2,
-              valueColor: AlwaysStoppedAnimation(party),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _CountPill(PromiseStatus.completed, manifesto.completed, colors),
-              _CountPill(PromiseStatus.inProgress, manifesto.inProgress, colors),
-              _CountPill(
-                PromiseStatus.notStarted,
-                manifesto.promises.where((p) => p.status == PromiseStatus.notStarted).length,
-                colors,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CountPill extends StatelessWidget {
-  final PromiseStatus status;
-  final int count;
-  final AppColorScheme colors;
-  const _CountPill(this.status, this.count, this.colors);
-
-  @override
-  Widget build(BuildContext context) {
-    final c = kStatusColor(status, colors);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(kStatusIcon(status), size: 14, color: c),
-          const SizedBox(width: 6),
-          Text('$count ${context.l10n.t(status.l10nKey)}',
-              style: AppTypography.bodyMed(c, size: 12)),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 }
 
 class _PromiseCard extends StatelessWidget {
@@ -263,7 +231,11 @@ class _PromiseCard extends StatelessWidget {
   final Color party;
   final AppColorScheme colors;
 
-  const _PromiseCard({required this.promise, required this.party, required this.colors});
+  const _PromiseCard({
+    required this.promise,
+    required this.party,
+    required this.colors,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -275,14 +247,19 @@ class _PromiseCard extends StatelessWidget {
         color: colors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: promise.highlighted ? party.withValues(alpha: 0.4) : colors.border,
+          color: promise.highlighted
+              ? party.withValues(alpha: 0.4)
+              : colors.border,
           width: promise.highlighted ? 1.5 : 1,
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -290,36 +267,49 @@ class _PromiseCard extends StatelessWidget {
                   color: colors.surface2,
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text(promise.category,
-                    style: AppTypography.mono(colors.inkSoft, size: 10)),
+                child: Text(
+                  promise.category,
+                  style: AppTypography.mono(colors.inkSoft, size: 10),
+                ),
               ),
               if (promise.highlighted) ...[
                 const SizedBox(width: 8),
                 Icon(Icons.star, size: 14, color: party),
               ],
-              const Spacer(),
               if (promise.targetYear != null)
-                Text('${l.t('manifesto.targetYear')} ${promise.targetYear}',
-                    style: AppTypography.mono(colors.inkFaint, size: 10.5)),
+                Text(
+                  '${l.t('manifesto.targetYear')} ${promise.targetYear}',
+                  style: AppTypography.mono(colors.inkFaint, size: 10.5),
+                ),
             ],
           ),
           const SizedBox(height: 10),
-          Text(promise.title, style: AppTypography.bodyMed(colors.ink, size: 14.5)),
-          if (promise.description != null && promise.description!.trim().isNotEmpty) ...[
+          Text(
+            promise.title,
+            style: AppTypography.bodyMed(colors.ink, size: 14.5),
+          ),
+          if (promise.description != null &&
+              promise.description!.trim().isNotEmpty) ...[
             const SizedBox(height: 5),
-            Text(promise.description!,
-                style: AppTypography.body(colors.inkSoft, size: 12.5)),
+            Text(
+              promise.description!,
+              style: AppTypography.body(colors.inkSoft, size: 12.5),
+            ),
           ],
           const SizedBox(height: 12),
           Row(
             children: [
               Icon(kStatusIcon(promise.status), size: 15, color: c),
               const SizedBox(width: 6),
-              Text(l.t(promise.status.l10nKey),
-                  style: AppTypography.bodyMed(c, size: 12)),
+              Text(
+                l.t(promise.status.l10nKey),
+                style: AppTypography.bodyMed(c, size: 12),
+              ),
               const Spacer(),
-              Text('${promise.progressPercent}%',
-                  style: AppTypography.mono(colors.inkSoft, size: 12)),
+              Text(
+                '${promise.progressPercent}%',
+                style: AppTypography.mono(colors.inkSoft, size: 12),
+              ),
             ],
           ),
           const SizedBox(height: 7),
@@ -332,6 +322,14 @@ class _PromiseCard extends StatelessWidget {
               valueColor: AlwaysStoppedAnimation(c),
             ),
           ),
+          const SizedBox(height: 8),
+          if (promise.source != null && promise.source!.trim().isNotEmpty)
+            SourceLink(source: promise.source!, label: 'Inspect evidence')
+          else
+            Text(
+              'Source not recorded',
+              style: AppTypography.caption(colors.inkSoft),
+            ),
         ],
       ),
     );
@@ -361,13 +359,18 @@ class _QuestionsSection extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('${l.t('manifesto.questions')} (${questions.length})',
-                  style: AppTypography.headline(colors.ink, size: 17)),
+              Text(
+                '${l.t('manifesto.questions')} (${questions.length})',
+                style: AppTypography.headline(colors.ink, size: 17),
+              ),
               const Spacer(),
               GestureDetector(
                 onTap: onAsk,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9,
+                  ),
                   decoration: BoxDecoration(
                     color: party,
                     borderRadius: BorderRadius.circular(999),
@@ -377,8 +380,13 @@ class _QuestionsSection extends StatelessWidget {
                     children: [
                       Icon(Icons.add, size: 16, color: onBrandColor(party)),
                       const SizedBox(width: 5),
-                      Text(l.t('manifesto.askQuestion'),
-                          style: AppTypography.bodyMed(onBrandColor(party), size: 13)),
+                      Text(
+                        l.t('manifesto.askQuestion'),
+                        style: AppTypography.bodyMed(
+                          onBrandColor(party),
+                          size: 13,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -387,13 +395,17 @@ class _QuestionsSection extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (questions.isEmpty)
-            Text('Be the first to ask this party a question.',
-                style: AppTypography.body(colors.inkFaint, size: 13))
+            Text(
+              'Be the first to ask this party a question.',
+              style: AppTypography.body(colors.inkFaint, size: 13),
+            )
           else
-            ...questions.map((q) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _QuestionCard(question: q, colors: colors, party: party),
-                )),
+            ...questions.map(
+              (q) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _QuestionCard(question: q, colors: colors, party: party),
+              ),
+            ),
         ],
       ),
     );
@@ -405,7 +417,11 @@ class _QuestionCard extends StatelessWidget {
   final AppColorScheme colors;
   final Color party;
 
-  const _QuestionCard({required this.question, required this.colors, required this.party});
+  const _QuestionCard({
+    required this.question,
+    required this.colors,
+    required this.party,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -425,8 +441,10 @@ class _QuestionCard extends StatelessWidget {
               Icon(Icons.help_outline, size: 17, color: party),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(question.question,
-                    style: AppTypography.bodyMed(colors.ink, size: 14)),
+                child: Text(
+                  question.question,
+                  style: AppTypography.bodyMed(colors.ink, size: 14),
+                ),
               ),
             ],
           ),
@@ -435,19 +453,28 @@ class _QuestionCard extends StatelessWidget {
             Row(
               children: [
                 if (question.askedBy != null)
-                  Text('— ${question.askedBy}',
-                      style: AppTypography.caption(colors.inkFaint)),
+                  Text(
+                    '— ${question.askedBy}',
+                    style: AppTypography.caption(colors.inkFaint),
+                  ),
                 const Spacer(),
                 if (question.upvotes > 0) ...[
-                  Icon(Icons.thumb_up_alt_outlined, size: 13, color: colors.inkFaint),
+                  Icon(
+                    Icons.thumb_up_alt_outlined,
+                    size: 13,
+                    color: colors.inkFaint,
+                  ),
                   const SizedBox(width: 4),
-                  Text('${question.upvotes}',
-                      style: AppTypography.mono(colors.inkFaint, size: 11)),
+                  Text(
+                    '${question.upvotes}',
+                    style: AppTypography.mono(colors.inkFaint, size: 11),
+                  ),
                 ],
               ],
             ),
           ],
-          if (question.answer != null && question.answer!.trim().isNotEmpty) ...[
+          if (question.answer != null &&
+              question.answer!.trim().isNotEmpty) ...[
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(11),
@@ -461,8 +488,10 @@ class _QuestionCard extends StatelessWidget {
                   Icon(Icons.verified_outlined, size: 15, color: colors.accent),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(question.answer!,
-                        style: AppTypography.body(colors.ink, size: 12.5)),
+                    child: Text(
+                      question.answer!,
+                      style: AppTypography.body(colors.ink, size: 12.5),
+                    ),
                   ),
                 ],
               ),
@@ -492,7 +521,7 @@ class _AskQuestionSheetState extends State<_AskQuestionSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColorScheme.light;
+    final colors = civicColors(context);
     final l = context.l10n;
     return Padding(
       padding: EdgeInsets.only(
@@ -505,13 +534,16 @@ class _AskQuestionSheetState extends State<_AskQuestionSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l.t('manifesto.askQuestion'),
-              style: AppTypography.headline(colors.ink, size: 18)),
+          Text(
+            l.t('manifesto.askQuestion'),
+            style: AppTypography.headline(colors.ink, size: 18),
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: _controller,
             autofocus: true,
             maxLines: 3,
+            maxLength: 1000,
             style: AppTypography.body(colors.ink, size: 15),
             cursorColor: colors.accent,
             decoration: InputDecoration(
@@ -535,8 +567,10 @@ class _AskQuestionSheetState extends State<_AskQuestionSheet> {
                 borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
-              child: Text(l.t('manifesto.submitQuestion'),
-                  style: AppTypography.bodyMed(colors.onAccent, size: 15)),
+              child: Text(
+                l.t('manifesto.submitQuestion'),
+                style: AppTypography.bodyMed(colors.onAccent, size: 15),
+              ),
             ),
           ),
         ],

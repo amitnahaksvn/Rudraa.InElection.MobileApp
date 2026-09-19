@@ -15,6 +15,8 @@ class CandidateRepository {
     int? personId,
     String? search,
     int? limit,
+    int offset = 0,
+    bool? winnersOnly,
   }) async {
     final params = <String, String>{
       if (electionId != null) 'electionId': '$electionId',
@@ -23,22 +25,21 @@ class CandidateRepository {
       if (personId != null) 'personId': '$personId',
       if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
       if (limit != null) 'limit': '$limit',
+      'offset': '$offset',
+      if (winnersOnly != null) 'winnersOnly': '$winnersOnly',
     };
     final query = params.isEmpty
         ? ''
         : '?${params.entries.map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}').join('&')}';
     final data = await _client.get('/api/Candidates$query') as List<dynamic>;
-    final out = <CandidateSummary>[];
-    for (final j in data) {
-      try {
-        out.add(CandidateSummary.fromJson(j as Map<String, dynamic>));
-      } catch (_) {}
-    }
-    return out;
+    return data
+        .map((j) => CandidateSummary.fromJson(j as Map<String, dynamic>))
+        .toList();
   }
 
   Future<CandidateDetail> getCandidate(int id) async {
-    final data = await _client.get('/api/Candidates/$id') as Map<String, dynamic>;
+    final data =
+        await _client.get('/api/Candidates/$id') as Map<String, dynamic>;
     return CandidateDetail.fromJson(data);
   }
 

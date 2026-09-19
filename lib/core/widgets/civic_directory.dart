@@ -1,0 +1,205 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'civic_widgets.dart';
+import '../theme/app_typography.dart';
+
+typedef CivicLoader<T> =
+    Future<List<T>> Function(
+      String query,
+      String filter,
+      int offset,
+      int limit,
+    );
+
+/// Search, filters and pagination share one request generation so old network
+/// responses cannot overwrite a newer search or append to a different filter.
+class CivicDirectory<T> extends StatefulWidget {
+  final String title, subtitle, searchHint, emptyMessage;
+  final Map<String, String> filters;
+  final CivicLoader<T> load;
+  final Widget Function(BuildContext, T, int) itemBuilder;
+  final Widget? introduction;
+  const CivicDirectory({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.searchHint,
+    required this.emptyMessage,
+    required this.load,
+    required this.itemBuilder,
+    this.filters = const {'all': 'All'},
+    this.introduction,
+  });
+  @override
+  State<CivicDirectory<T>> createState() => _CivicDirectoryState<T>();
+}
+
+class _CivicDirectoryState<T> extends State<CivicDirectory<T>> {
+  static const _pageSize = 40;
+  final _search = TextEditingController();
+  Timer? _debounce;
+  List<T> _items = [];
+  String _filter = 'all';
+  int _generation = 0;
+  bool _loading = true, _more = true, _loadingMore = false;
+  Object? _error;
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetch({bool append = false}) async {
+    final generation = ++_generation;
+    setState(() {
+      _error = null;
+      if (append) {
+        _loadingMore = true;
+      } else {
+        _loading = true;
+        _loadingMore = false;
+        _items = [];
+      }
+    });
+    try {
+      final page = await widget.load(
+        _search.text.trim(),
+        _filter,
+        append ? _items.length : 0,
+        _pageSize,
+      );
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _items = append ? [..._items, ...page] : page;
+        _more = page.length == _pageSize;
+      });
+    } catch (e) {
+      if (mounted && generation == _generation) setState(() => _error = e);
+    } finally {
+      if (mounted && generation == _generation) {
+        setState(() {
+          _loading = false;
+          _loadingMore = false;
+        });
+      }
+    }
+  }
+
+  void _searchChanged(String value) {
+    _debounce?.cancel();
+    ++_generation;
+    setState(() {
+      _loading = true;
+      _loadingMore = false;
+      _error = null;
+    });
+    _debounce = Timer(const Duration(milliseconds: 300), _fetch);
+  }
+
+  void _filterChanged(String filter) {
+    _debounce?.cancel();
+    setState(() => _filter = filter);
+    _fetch();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = civicColors(context);
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 840),
+            child: Column(
+              children: [
+                CivicHeader(title: widget.title, subtitle: widget.subtitle),
+                CivicSearch(
+                  hint: widget.searchHint,
+                  controller: _search,
+                  onChanged: _searchChanged,
+                ),
+                if (widget.filters.length > 1)
+                  CivicFilters(
+                    options: widget.filters,
+                    selected: _filter,
+                    onSelected: _filterChanged,
+                  ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: _loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : _error != null && _items.isEmpty
+                      ? CivicMessage(
+                          title: 'Could not load records',
+                          message: 'Check your connection and try again.',
+                          onRetry: _fetch,
+                        )
+                      : _items.isEmpty
+                      ? CivicMessage(
+                          title: 'No matching records',
+                          message: widget.emptyMessage,
+                        )
+                      : RefreshIndicator(
+                          onRefresh: _fetch,
+                          child: ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                            children: [
+                              if (widget.introduction != null) ...[
+                                widget.introduction!,
+                                const SizedBox(height: 16),
+                              ],
+                              Text(
+                                '${_items.length} records shown${_more ? ' • more available' : ''}',
+                                style: AppTypography.caption(c.inkSoft),
+                              ),
+                              const SizedBox(height: 12),
+                              for (var i = 0; i < _items.length; i++)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: widget.itemBuilder(
+                                    context,
+                                    _items[i],
+                                    i,
+                                  ),
+                                ),
+                              if (_error != null)
+                                const Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: Text(
+                                    'Could not load more records. Please try again.',
+                                  ),
+                                ),
+                              if (_more)
+                                OutlinedButton(
+                                  onPressed: _loadingMore
+                                      ? null
+                                      : () => _fetch(append: true),
+                                  child: Text(
+                                    _loadingMore
+                                        ? 'Loading…'
+                                        : _error != null
+                                        ? 'Try again'
+                                        : 'Load more',
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
