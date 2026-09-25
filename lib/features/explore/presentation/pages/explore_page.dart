@@ -11,6 +11,11 @@ import 'elections_page.dart';
 
 class ExplorePage extends StatelessWidget {
   const ExplorePage({super.key});
+
+  // The Manifesto Tracker, Government Schemes and Political Funding links are
+  // hidden for now; flip to bring them back.
+  static const _showHiddenFeatures = false;
+
   @override
   Widget build(BuildContext context) {
     final c = civicColors(context);
@@ -55,9 +60,10 @@ class ExplorePage extends StatelessWidget {
                   style: AppTypography.body(c.inkSoft),
                 ),
                 const SizedBox(height: 24),
-                CivicSupportBanner(
-                  onTap: () => _open(context, const EligibilityCheckPage()),
-                ),
+                if (_showHiddenFeatures)
+                  CivicSupportBanner(
+                    onTap: () => _open(context, const EligibilityCheckPage()),
+                  ),
                 _section(context, 'Know your representatives'),
                 LayoutBuilder(
                   builder: (context, constraints) {
@@ -103,26 +109,28 @@ class ExplorePage extends StatelessWidget {
                     );
                   },
                 ),
-                _section(context, 'From promises to everyday life'),
-                _journey(
-                  context,
-                  const _Destination(
-                    'Manifesto tracker',
-                    'Follow promises and recorded progress',
-                    Icons.fact_check_outlined,
-                    ManifestoPage(),
+                if (_showHiddenFeatures) ...[
+                  _section(context, 'From promises to everyday life'),
+                  _journey(
+                    context,
+                    const _Destination(
+                      'Manifesto tracker',
+                      'Follow promises and recorded progress',
+                      Icons.fact_check_outlined,
+                      ManifestoPage(),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                _journey(
-                  context,
-                  const _Destination(
-                    'Government schemes',
-                    'Find benefits and how to apply',
-                    Icons.volunteer_activism_outlined,
-                    SchemesPage(),
+                  const SizedBox(height: 10),
+                  _journey(
+                    context,
+                    const _Destination(
+                      'Government schemes',
+                      'Find benefits and how to apply',
+                      Icons.volunteer_activism_outlined,
+                      SchemesPage(),
+                    ),
                   ),
-                ),
+                ],
                 _section(context, 'Follow the bigger picture'),
                 _journey(
                   context,
@@ -133,16 +141,18 @@ class ExplorePage extends StatelessWidget {
                     ElectionsPage(),
                   ),
                 ),
-                const SizedBox(height: 10),
-                _journey(
-                  context,
-                  const _Destination(
-                    'Political funding',
-                    'Trace contributions to political parties',
-                    Icons.account_balance_outlined,
-                    DonorsPage(),
+                if (_showHiddenFeatures) ...[
+                  const SizedBox(height: 10),
+                  _journey(
+                    context,
+                    const _Destination(
+                      'Political funding',
+                      'Trace contributions to political parties',
+                      Icons.account_balance_outlined,
+                      DonorsPage(),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
