@@ -60,8 +60,7 @@ class ReelState extends Equatable {
   factory ReelState.initial(List<ReelCard> cards) => ReelState(
     cards: cards,
     activeIndex: 0,
-    // Dark is the app's default look; the header toggle switches away from
-    // it for the session.
+    // Dark is the default; ReelBloc applies the saved preference at startup.
     isDark: true,
     liked: const {},
     saved: const {},

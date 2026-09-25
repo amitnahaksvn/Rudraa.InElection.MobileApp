@@ -1,115 +1,411 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
+import 'package:intl/intl.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/party_colors.dart';
+import '../../../../core/widgets/civic_widgets.dart';
 import '../../../map/presentation/pages/political_map_page.dart';
+import '../../../candidates/presentation/pages/candidates_page.dart';
+import '../../data/election_repository.dart';
+import '../../domain/election.dart';
 
-/// Explore → Elections. Currently surfaces "General Elections" (the Lok Sabha
-/// / assembly political map, state-aggregate). Room to grow to the full
-/// 10-15 item elections menu without a new page — just more entries/sections
-/// here.
-class ElectionsPage extends StatelessWidget {
+class ElectionsPage extends StatefulWidget {
   const ElectionsPage({super.key});
+  @override
+  State<ElectionsPage> createState() => _ElectionsPageState();
+}
 
+class _ElectionsPageState extends State<ElectionsPage> {
+  late Future<List<ElectionRecord>> _future;
+  String _type = 'All', _query = '';
+  @override
+  void initState() {
+    super.initState();
+    _future = ElectionRepository(ApiClient()).getElections();
+  }
+
+  void _reload() =>
+      setState(() => _future = ElectionRepository(ApiClient()).getElections());
   @override
   Widget build(BuildContext context) {
-    final colors = AppColorScheme.light;
-
+    final c = civicColors(context);
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: c.bg,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).maybePop(),
-                    child: Icon(Icons.arrow_back_ios_new, size: 18, color: colors.ink),
-                  ),
-                  const SizedBox(width: 14),
-                  Text('Elections', style: AppTypography.headline(colors.ink, size: 24)),
-                ],
+        child: CivicViewport(
+          child: Column(
+            children: [
+              const CivicHeader(
+                title: 'Elections',
+                subtitle: 'The ballot, the results and the people elected.',
               ),
-            ),
-            const SizedBox(height: 18),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text('GENERAL ELECTIONS',
-                  style: AppTypography.monoLabel(colors.inkFaint, size: 11)),
-            ),
-            const SizedBox(height: 10),
-            _ElectionItemCard(
-              title: 'Political Map',
-              subtitle: 'States coloured by the party in government',
-              icon: Icons.map_outlined,
-              color: colors.accent,
-              colors: colors,
-              onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PoliticalMapPage())),
-            ),
-          ],
+              CivicSearch(
+                hint: 'Search an election, state or year',
+                onChanged: (v) => setState(() => _query = v),
+              ),
+              CivicFilters(
+                options: const {
+                  'All': 'All contests',
+                  'LokSabha': 'Lok Sabha',
+                  'Assembly': 'Assembly',
+                },
+                selected: _type,
+                onSelected: (v) => setState(() => _type = v),
+              ),
+              Expanded(
+                child: FutureBuilder<List<ElectionRecord>>(
+                  future: _future,
+                  builder: (context, snap) {
+                    if (snap.connectionState != ConnectionState.done) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (snap.hasError) {
+                      return CivicMessage(
+                        title: 'Elections could not load',
+                        message: 'Check your connection and try again.',
+                        onRetry: _reload,
+                      );
+                    }
+                    final all = snap.data ?? [];
+                    final items =
+                        all
+                            .where(
+                              (e) =>
+                                  (_type == 'All' || e.type == _type) &&
+                                  '${e.name} ${e.stateName ?? ''} ${e.year}'
+                                      .toLowerCase()
+                                      .contains(_query.trim().toLowerCase()),
+                            )
+                            .toList()
+                          ..sort((a, b) => b.year.compareTo(a.year));
+                    if (items.isEmpty) {
+                      return const CivicMessage(
+                        title: 'No contests found',
+                        message: 'Try another name or select all contests.',
+                      );
+                    }
+                    return RefreshIndicator(
+                      onRefresh: () async {
+                        _reload();
+                        await _future;
+                      },
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${items.length} contests',
+                                  style: AppTypography.bodyMed(
+                                    c.inkSoft,
+                                    size: 13,
+                                  ),
+                                ),
+                              ),
+                              TextButton.icon(
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const PoliticalMapPage(),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.map_outlined, size: 18),
+                                label: const Text('Political map'),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          for (var i = 0; i < items.length; i++) ...[
+                            if (i == 0 || items[i].year != items[i - 1].year)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: 8,
+                                  bottom: 14,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      '${items[i].year}',
+                                      style: AppTypography.headline(
+                                        c.ink,
+                                        size: 22,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(child: Divider(color: c.border)),
+                                  ],
+                                ),
+                              ),
+                            ElectionResultCard(election: items[i]),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _ElectionItemCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color color;
-  final AppColorScheme colors;
-  final VoidCallback onTap;
-
-  const _ElectionItemCard({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.color,
-    required this.colors,
-    required this.onTap,
-  });
-
+/// Recorded seat distribution stays visible; the full breakdown is expandable.
+class ElectionResultCard extends StatelessWidget {
+  final ElectionRecord election;
+  const ElectionResultCard({super.key, required this.election});
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: colors.border),
-        ),
-        child: Row(
+    final e = election, c = civicColors(context);
+    final results = [...e.results]
+      ..sort((a, b) => b.seatsWon.compareTo(a.seatsWon));
+    final seats = results.fold<int>(0, (sum, r) => sum + r.seatsWon);
+    final positive = results.where((r) => r.seatsWon > 0).toList();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Material(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(icon, color: color, size: 27),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppTypography.headline(colors.ink, size: 17)),
-                  const SizedBox(height: 3),
-                  Text(subtitle, style: AppTypography.caption(colors.inkSoft)),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _label(
+                        context,
+                        e.type == 'LokSabha'
+                            ? 'Lok Sabha'
+                            : e.type == 'Assembly'
+                            ? 'Assembly'
+                            : e.type,
+                      ),
+                      _label(context, e.status),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(e.name, style: AppTypography.headline(c.ink, size: 21)),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${e.stateName ?? 'India'}${e.electionDate == null ? '' : ' • ${DateFormat.yMMMd().format(e.electionDate!)}'}',
+                    style: AppTypography.caption(c.inkSoft),
+                  ),
+                  const SizedBox(height: 22),
+                  if (seats > 0) ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '$seats',
+                          style: AppTypography.headline(c.ink, size: 30),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            child: Text(
+                              'seats in recorded results',
+                              style: AppTypography.caption(c.inkSoft),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Semantics(
+                      label:
+                          'Recorded seat distribution. Expand party results for the full breakdown.',
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(5),
+                        child: SizedBox(
+                          height: 12,
+                          child: Row(
+                            children: [
+                              for (final r in positive)
+                                Expanded(
+                                  flex: r.seatsWon,
+                                  child: Container(
+                                    color: partyBrandColor(
+                                      r.partyColors,
+                                      fallback: c.accent,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 8,
+                      children: [
+                        for (final r in positive.take(3))
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: partyBrandColor(
+                                    r.partyColors,
+                                    fallback: c.accent,
+                                  ),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  '${r.partyCode ?? r.partyName} ${r.seatsWon}',
+                                  style: AppTypography.bodyMed(
+                                    c.inkSoft,
+                                    size: 12,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ] else
+                    Text(
+                      results.isEmpty
+                          ? 'Party results not yet recorded'
+                          : 'No seats in recorded party results',
+                      style: AppTypography.body(c.inkSoft, size: 13),
+                    ),
+                  const SizedBox(height: 8),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: colors.inkFaint, size: 22),
+            if (results.isNotEmpty)
+              Theme(
+                data: Theme.of(
+                  context,
+                ).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  key: PageStorageKey(e.id),
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 18),
+                  title: Text(
+                    'Party results (${results.length})',
+                    style: AppTypography.bodyMed(c.accent, size: 13),
+                  ),
+                  childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+                  children: [
+                    for (final r in results)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    r.partyName,
+                                    style: AppTypography.bodyMed(
+                                      c.ink,
+                                      size: 13,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  '${r.seatsWon} seats',
+                                  style: AppTypography.bodyMed(c.ink, size: 13),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            LinearProgressIndicator(
+                              value: seats <= 0
+                                  ? 0
+                                  : (r.seatsWon / seats).clamp(0, 1),
+                              minHeight: 5,
+                              color: partyBrandColor(
+                                r.partyColors,
+                                fallback: c.accent,
+                              ),
+                              backgroundColor: c.surface2,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            if (r.voteSharePercent != null)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  '${r.voteSharePercent!.toStringAsFixed(1)}% recorded vote share',
+                                  style: AppTypography.caption(c.inkSoft),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            Divider(height: 1, color: c.border),
+            InkWell(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      CandidatesPage(electionId: e.id, electionName: e.name),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 16,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.people_outline_rounded,
+                      size: 19,
+                      color: c.inkSoft,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'View candidates (${e.candidateCount})',
+                        style: AppTypography.bodyMed(c.ink, size: 13),
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 18,
+                      color: c.accent,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _label(BuildContext context, String text) {
+    final c = civicColors(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: c.surface2,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(text, style: AppTypography.bodyMed(c.inkSoft, size: 11)),
     );
   }
 }

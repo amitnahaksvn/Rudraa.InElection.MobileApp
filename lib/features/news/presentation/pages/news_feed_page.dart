@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -14,6 +15,7 @@ import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
 import '../widgets/immersive_article_view.dart';
 import 'news_search_page.dart';
+import '../../../../core/widgets/civic_widgets.dart';
 
 /// The app's home screen: one article filling the screen, swipe up for the next.
 ///
@@ -65,7 +67,7 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
 
         final error = state.interactionError;
         if (error != null) {
-          final colors = AppColorScheme.dark;
+          final colors = civicColors(context);
           ScaffoldMessenger.of(context)
             ..clearSnackBars()
             ..showSnackBar(
@@ -83,42 +85,56 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
         }
       },
       builder: (context, state) {
-        final colors = AppColorScheme.dark;
+        final colors = civicColors(context);
 
-        return Scaffold(
-          backgroundColor: colors.bg,
-          body: Stack(
-            children: [
-              // The article runs edge to edge, behind the header and nav.
-              Positioned.fill(child: _body(state, colors)),
+        final overPhoto = _tab == 0 && _articleBehindHeaderHasPhoto(state);
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value:
+              (state.isDark || overPhoto
+                      ? SystemUiOverlayStyle.light
+                      : SystemUiOverlayStyle.dark)
+                  .copyWith(
+                    statusBarColor: Colors.transparent,
+                    systemNavigationBarColor: colors.bg,
+                    systemNavigationBarIconBrightness: state.isDark
+                        ? Brightness.light
+                        : Brightness.dark,
+                  ),
+          child: Scaffold(
+            backgroundColor: colors.bg,
+            body: Stack(
+              children: [
+                // The article runs edge to edge, behind the header and nav.
+                Positioned.fill(child: _body(state, colors)),
 
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: ReelTopBar(
-                  isDark: state.isDark,
-                  colors: colors,
-                  // White chrome only reads against the article's own top scrim.
-                  // Where there's no imagery behind the header — the Following
-                  // tab, an empty feed, a user's own post, or an article that
-                  // arrived without a photo — there's no scrim either, so it
-                  // falls back to theme colours.
-                  overPhoto: _tab == 0 && _articleBehindHeaderHasPhoto(state),
-                  activeTab: _tab,
-                  refreshing: state.refreshing,
-                  onTabChanged: (t) => setState(() => _tab = t),
-                  onSearchTap: () => _openSearch(state, colors),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: ReelTopBar(
+                    isDark: state.isDark,
+                    colors: colors,
+                    // White chrome only reads against the article's own top scrim.
+                    // Where there's no imagery behind the header — the Following
+                    // tab, an empty feed, a user's own post, or an article that
+                    // arrived without a photo — there's no scrim either, so it
+                    // falls back to theme colours.
+                    overPhoto: overPhoto,
+                    activeTab: _tab,
+                    refreshing: state.refreshing,
+                    onTabChanged: (t) => setState(() => _tab = t),
+                    onSearchTap: () => _openSearch(state, colors),
+                  ),
                 ),
-              ),
 
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: ReelBottomNav(colors: colors),
-              ),
-            ],
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: ReelBottomNav(colors: colors),
+                ),
+              ],
+            ),
           ),
         );
       },

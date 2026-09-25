@@ -1,3 +1,7 @@
+import '../../../../core/widgets/civic_profile_widgets.dart';
+import '../../../../core/widgets/source_link.dart';
+import 'person_profile_page.dart';
+import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/network/api_client.dart';
@@ -14,6 +18,7 @@ import '../../domain/entities/candidate_detail.dart';
 /// expenses, contacts). Reached from a person's electoral history.
 class CandidateDetailPage extends StatefulWidget {
   final int candidateId;
+  final CandidateRepository? repository;
 
   // Optional preview values so the header renders instantly while loading.
   final String? previewName;
@@ -24,6 +29,7 @@ class CandidateDetailPage extends StatefulWidget {
   const CandidateDetailPage({
     super.key,
     required this.candidateId,
+    this.repository,
     this.previewName,
     this.previewPhotoUrl,
     this.previewPartyColors,
@@ -35,7 +41,7 @@ class CandidateDetailPage extends StatefulWidget {
 }
 
 class _CandidateDetailPageState extends State<CandidateDetailPage> {
-  final _repo = CandidateRepository(ApiClient());
+  late final _repo = widget.repository ?? CandidateRepository(ApiClient());
   late Future<CandidateDetail> _future;
 
   @override
@@ -49,7 +55,7 @@ class _CandidateDetailPageState extends State<CandidateDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColorScheme.light;
+    final colors = civicColors(context);
     return FutureBuilder<CandidateDetail>(
       future: _future,
       builder: (context, snap) {
@@ -57,7 +63,6 @@ class _CandidateDetailPageState extends State<CandidateDetailPage> {
           snap.data?.partyColors ?? widget.previewPartyColors,
           snap.data?.partyCode ?? widget.previewPartyCode,
         );
-        final title = snap.data?.personName ?? widget.previewName ?? 'Candidate';
 
         Widget body;
         if (snap.connectionState == ConnectionState.waiting) {
@@ -65,21 +70,26 @@ class _CandidateDetailPageState extends State<CandidateDetailPage> {
             child: CircularProgressIndicator(strokeWidth: 2, color: accent),
           );
         } else if (snap.hasError) {
-          body = EmptyState(
-            icon: Icons.person_off_outlined,
-            message: "Couldn't load this candidate",
-            sub: 'Please check your connection and try again.',
-            colors: colors,
+          body = CivicMessage(
+            title: 'Candidate could not load',
+            message: 'Check your connection and try again.',
+            onRetry: () => setState(() {
+              _future = _repo.getCandidate(widget.candidateId);
+            }),
           );
         } else {
-          body = _CandidateBody(candidate: snap.data!, accent: accent, colors: colors);
+          body = _CandidateBody(
+            candidate: snap.data!,
+            accent: accent,
+            colors: colors,
+          );
         }
 
         return DetailScaffold(
-          title: title,
+          title: 'Candidate record',
           colors: colors,
           accent: accent,
-          body: body,
+          body: CivicViewport(child: body),
         );
       },
     );
@@ -90,94 +100,133 @@ class _CandidateBody extends StatelessWidget {
   final CandidateDetail candidate;
   final Color accent;
   final AppColorScheme colors;
-  const _CandidateBody({required this.candidate, required this.accent, required this.colors});
+  const _CandidateBody({
+    required this.candidate,
+    required this.accent,
+    required this.colors,
+  });
 
   @override
   Widget build(BuildContext context) {
     final c = candidate;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-      children: [
-        _Header(candidate: c, accent: accent, colors: colors),
-        const SizedBox(height: 16),
-        _statStrip(c),
-        const SizedBox(height: 22),
-
-        _ContestSection(candidate: c, accent: accent, colors: colors),
-        const SizedBox(height: 22),
-
-        SectionHeader('Criminal record', colors,
-            trailing: c.criminalCaseCount > 0
-                ? Pill('${c.criminalCaseCount} case${c.criminalCaseCount == 1 ? '' : 's'}',
-                    c.seriousCriminalCaseCount > 0 ? colors.disputed : colors.info)
-                : null),
-        _CriminalSection(candidate: c, colors: colors),
-        const SizedBox(height: 22),
-
-        SectionHeader('Assets & liabilities', colors),
-        _FinancialSection(candidate: c, accent: accent, colors: colors),
-        const SizedBox(height: 22),
-
-        if (c.incomeRecords.isNotEmpty) ...[
-          SectionHeader('Income (ITR)', colors),
-          _IncomeSection(candidate: c, colors: colors),
-          const SizedBox(height: 22),
+    return DefaultTabController(
+      length: 3,
+      child: NestedScrollView(
+        headerSliverBuilder: (context, _) => [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              child: _Header(candidate: c, accent: accent, colors: colors),
+            ),
+          ),
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: ProfileTabs(
+              TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                labelColor: colors.accent,
+                unselectedLabelColor: colors.inkSoft,
+                indicatorColor: colors.accent,
+                labelStyle: AppTypography.bodyMed(colors.ink, size: 14),
+                tabs: const [
+                  Tab(text: 'Overview'),
+                  Tab(text: 'Declarations'),
+                  Tab(text: 'Sources'),
+                ],
+              ),
+            ),
+          ),
         ],
-
-        if (c.education.isNotEmpty) ...[
-          SectionHeader('Education', colors),
-          _EducationSection(candidate: c, accent: accent, colors: colors),
-          const SizedBox(height: 22),
-        ],
-
-        if (c.expenses.isNotEmpty) ...[
-          SectionHeader('Election expenses', colors),
-          _ExpenseSection(candidate: c, colors: colors),
-          const SizedBox(height: 22),
-        ],
-
-        if (c.contacts.isNotEmpty) ...[
-          SectionHeader('Contact', colors),
-          _ContactSection(candidate: c, accent: accent, colors: colors),
-          const SizedBox(height: 22),
-        ],
-
-        _AffidavitSection(candidate: c, colors: colors),
-      ],
+        body: TabBarView(
+          children: [
+            ProfileTabBody(
+              key: const PageStorageKey('candidate-overview'),
+              children: [
+                SectionHeader('Election result', colors),
+                _ContestSection(candidate: c, accent: accent, colors: colors),
+                const SizedBox(height: 24),
+                SectionHeader('About the candidate', colors),
+                ProfileFacts(
+                  facts: {
+                    'Age at nomination': c.ageAtNomination == null
+                        ? 'Not recorded'
+                        : '${c.ageAtNomination} years',
+                    'Highest education': c.highestEducation ?? 'Not recorded',
+                    if (c.occupation != null) 'Occupation': c.occupation!,
+                    if (c.gender != null) 'Gender': c.gender!,
+                  },
+                ),
+                if (c.bio?.trim().isNotEmpty == true) ...[
+                  const SizedBox(height: 16),
+                  Text(c.bio!, style: AppTypography.body(colors.inkSoft)),
+                ],
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PersonProfilePage(
+                        personId: c.personId,
+                        previewName: c.personName,
+                        previewPhotoUrl: c.photoImageUrl,
+                        accent: accent,
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.person_outline),
+                  label: const Text('View public profile'),
+                ),
+                if (c.education.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  SectionHeader('Education history', colors),
+                  _EducationSection(
+                    candidate: c,
+                    accent: accent,
+                    colors: colors,
+                  ),
+                ],
+                if (c.contacts.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  SectionHeader('Public contacts', colors),
+                  _ContactSection(candidate: c, accent: accent, colors: colors),
+                ],
+              ],
+            ),
+            ProfileTabBody(
+              key: const PageStorageKey('candidate-declarations'),
+              children: [
+                SectionHeader('Assets & liabilities', colors),
+                _FinancialSection(candidate: c, accent: accent, colors: colors),
+                const SizedBox(height: 24),
+                SectionHeader('Recorded criminal cases', colors),
+                _CriminalSection(candidate: c, colors: colors),
+                if (c.incomeRecords.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  SectionHeader('Income tax declarations', colors),
+                  _IncomeSection(candidate: c, colors: colors),
+                ],
+                if (c.expenses.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  SectionHeader('Election expenses', colors),
+                  _ExpenseSection(candidate: c, colors: colors),
+                ],
+              ],
+            ),
+            ProfileTabBody(
+              key: const PageStorageKey('candidate-sources'),
+              children: [
+                _AffidavitSection(candidate: c, colors: colors),
+                if (c.notes?.trim().isNotEmpty == true) ...[
+                  const SizedBox(height: 24),
+                  SectionHeader('Record notes', colors),
+                  Text(c.notes!, style: AppTypography.body(colors.inkSoft)),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
     );
-  }
-
-  Widget _statStrip(CandidateDetail c) {
-    final tiles = <StatTile>[
-      StatTile(
-        value: inrCompact(c.totalAssets),
-        label: 'Assets',
-        colors: colors,
-        valueColor: accent,
-      ),
-      StatTile(
-        value: '${c.criminalCaseCount}',
-        label: 'Crim. cases',
-        colors: colors,
-        valueColor: c.criminalCaseCount > 0 ? colors.disputed : colors.ink,
-      ),
-      StatTile(
-        value: c.highestEducation != null ? _shortEdu(c.highestEducation!) : '—',
-        label: 'Education',
-        colors: colors,
-      ),
-      StatTile(
-        value: c.ageAtNomination != null ? '${c.ageAtNomination}' : '—',
-        label: 'Age',
-        colors: colors,
-      ),
-    ];
-    return StatStrip(tiles: tiles, colors: colors);
-  }
-
-  static String _shortEdu(String edu) {
-    if (edu.length <= 10) return edu;
-    return edu.split(' ').first;
   }
 }
 
@@ -187,47 +236,83 @@ class _Header extends StatelessWidget {
   final CandidateDetail candidate;
   final Color accent;
   final AppColorScheme colors;
-  const _Header({required this.candidate, required this.accent, required this.colors});
+  const _Header({
+    required this.candidate,
+    required this.accent,
+    required this.colors,
+  });
 
   @override
   Widget build(BuildContext context) {
     final c = candidate;
-    final resultColor = _resultColor(c.result, colors);
-    final subtitleParts = <String>[
-      c.constituencyName,
-      if (c.stateName != null) c.stateName!,
-    ];
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Avatar(photoUrl: c.photoImageUrl, name: c.personName, accent: accent, size: 64),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(c.personName, style: AppTypography.headline(colors.ink, size: 21)),
-              if (c.aliasName != null && c.aliasName!.trim().isNotEmpty)
-                Text('alias ${c.aliasName}',
-                    style: AppTypography.body(colors.inkFaint, size: 12.5)),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
+        Row(
+          children: [
+            Avatar(
+              photoUrl: c.photoImageUrl,
+              name: c.personName,
+              accent: accent,
+              size: 76,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Pill(c.partyLabel, accent),
-                  Pill(c.result, resultColor,
-                      icon: c.isWinner ? Icons.emoji_events_outlined : null),
-                  if (c.isSittingMember) Pill('Sitting member', colors.info),
+                  Text(
+                    c.partyLabel,
+                    style: AppTypography.bodyMed(colors.inkSoft, size: 14),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${c.electionYear} election',
+                    style: AppTypography.caption(colors.inkSoft),
+                  ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                '${subtitleParts.join(' · ')}\n${c.electionName}',
-                style: AppTypography.body(colors.inkSoft, size: 12.5),
-              ),
-            ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Text(c.personName, style: AppTypography.headline(colors.ink, size: 28)),
+        if (c.aliasName?.trim().isNotEmpty == true) ...[
+          const SizedBox(height: 5),
+          Text(
+            'Also known as ${c.aliasName}',
+            style: AppTypography.caption(colors.inkSoft),
           ),
+        ],
+        const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.location_on_outlined, color: colors.inkSoft, size: 18),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                [c.constituencyName, ?c.stateName].join(', '),
+                style: AppTypography.body(colors.inkSoft, size: 14),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Pill(
+              c.result,
+              _resultColor(c.result, colors),
+              icon: c.isWinner
+                  ? Icons.check_circle_outline
+                  : Icons.how_to_vote_outlined,
+            ),
+            if (c.isSittingMember) Pill('Sitting member', colors.inkSoft),
+            if (c.isReContesting) Pill('Recontesting', colors.inkSoft),
+          ],
         ),
       ],
     );
@@ -240,43 +325,61 @@ class _ContestSection extends StatelessWidget {
   final CandidateDetail candidate;
   final Color accent;
   final AppColorScheme colors;
-  const _ContestSection({required this.candidate, required this.accent, required this.colors});
+  const _ContestSection({
+    required this.candidate,
+    required this.accent,
+    required this.colors,
+  });
 
   @override
   Widget build(BuildContext context) {
     final c = candidate;
-    return InfoCard(
-      colors: colors,
-      child: Column(
-        children: [
-          KeyValueRow(label: 'Constituency', value: c.constituencyName, colors: colors, dense: true),
-          if (c.constituencyType != null)
-            KeyValueRow(label: 'Seat type', value: c.constituencyType!, colors: colors, dense: true),
-          KeyValueRow(label: 'Election', value: c.electionName, colors: colors, dense: true),
-          KeyValueRow(
-              label: 'Result',
-              value: c.result,
-              colors: colors,
-              valueColor: _resultColor(c.result, colors),
-              dense: true),
-          if (c.votesReceived != null)
-            KeyValueRow(label: 'Votes', value: inrGroup(c.votesReceived), colors: colors, dense: true),
-          if (c.voteSharePercent != null)
-            KeyValueRow(
-                label: 'Vote share',
-                value: '${c.voteSharePercent!.toStringAsFixed(2)}%',
-                colors: colors,
-                dense: true),
-          if (c.rankPosition != null)
-            KeyValueRow(label: 'Rank', value: '#${c.rankPosition}', colors: colors, dense: true),
-          if (c.marginVotes != null)
-            KeyValueRow(label: 'Margin', value: '${inrGroup(c.marginVotes)} votes', colors: colors, dense: true),
-          if (c.occupation != null)
-            KeyValueRow(label: 'Occupation', value: c.occupation!, colors: colors, dense: true),
-          if (c.symbolName != null)
-            KeyValueRow(label: 'Symbol', value: c.symbolName!, colors: colors, dense: true),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          c.electionName,
+          style: AppTypography.body(colors.inkSoft, size: 14),
+        ),
+        const SizedBox(height: 14),
+        ProfileFacts(
+          facts: {
+            'Votes received': c.votesReceived == null
+                ? 'Not recorded'
+                : inrGroup(c.votesReceived),
+            'Vote share': c.voteSharePercent == null
+                ? 'Not recorded'
+                : '${c.voteSharePercent!.toStringAsFixed(1)}%',
+            if (c.rankPosition != null)
+              'Position in contest': '#${c.rankPosition}',
+            if (c.marginVotes != null)
+              'Recorded margin': '${inrGroup(c.marginVotes)} votes',
+          },
+        ),
+        if (c.voteSharePercent != null) ...[
+          const SizedBox(height: 14),
+          LinearProgressIndicator(
+            value: (c.voteSharePercent! / 100).clamp(0, 1),
+            minHeight: 8,
+            color: colors.accent,
+            backgroundColor: colors.surface2,
+            borderRadius: BorderRadius.circular(4),
+            semanticsLabel: 'Recorded vote share',
+          ),
         ],
-      ),
+        if (c.constituencyType != null)
+          ProfileField(
+            label: 'Seat type',
+            value: c.constituencyType!,
+            colors: colors,
+          ),
+        if (c.symbolName != null)
+          ProfileField(
+            label: 'Election symbol',
+            value: c.symbolName!,
+            colors: colors,
+          ),
+      ],
     );
   }
 }
@@ -296,11 +399,15 @@ class _CriminalSection extends StatelessWidget {
         colors: colors,
         child: Row(
           children: [
-            Icon(Icons.verified_user_outlined, size: 20, color: colors.verified),
+            Icon(Icons.info_outline, size: 20, color: colors.inkSoft),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'No criminal cases declared in the affidavit.',
+                candidate.criminalCaseCount == null
+                    ? 'No source has stated how many cases this candidate declared. That is not the same as none.'
+                    : candidate.criminalCaseCount! > 0
+                    ? '${candidate.criminalCaseCount} cases declared; case-level details are not available.'
+                    : 'No case details are available in this record. Check the original affidavit for the declaration.',
                 style: AppTypography.bodyMed(colors.inkSoft, size: 13.5),
               ),
             ),
@@ -337,7 +444,11 @@ class _CriminalCaseCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(serious ? Icons.gavel : Icons.description_outlined, size: 16, color: accent),
+              Icon(
+                serious ? Icons.gavel : Icons.description_outlined,
+                size: 16,
+                color: accent,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -366,13 +477,15 @@ class _CriminalCaseCard extends StatelessWidget {
                 if (item.firNumber != null) 'FIR ${item.firNumber}',
                 if (item.policeStation != null) item.policeStation,
               ].whereType<String>().join(' · '),
-              style: GoogleFonts.robotoMono(fontSize: 11, color: colors.inkFaint),
+              style: GoogleFonts.inter(fontSize: 11, color: colors.inkFaint),
             ),
           ],
           if (item.sentenceDetails != null) ...[
             const SizedBox(height: 6),
-            Text('Sentence: ${item.sentenceDetails}',
-                style: AppTypography.body(colors.inkSoft, size: 12.5)),
+            Text(
+              'Sentence: ${item.sentenceDetails}',
+              style: AppTypography.body(colors.inkSoft, size: 12.5),
+            ),
           ],
         ],
       ),
@@ -386,32 +499,122 @@ class _FinancialSection extends StatelessWidget {
   final CandidateDetail candidate;
   final Color accent;
   final AppColorScheme colors;
-  const _FinancialSection({required this.candidate, required this.accent, required this.colors});
+  const _FinancialSection({
+    required this.candidate,
+    required this.accent,
+    required this.colors,
+  });
 
   @override
   Widget build(BuildContext context) {
     final f = candidate.financials;
     if (f == null) {
-      return EmptyState(
-        icon: Icons.account_balance_wallet_outlined,
-        message: 'No financial declaration on record',
-        colors: colors,
-        padding: const EdgeInsets.symmetric(vertical: 28),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ProfileFacts(
+            facts: {
+              'Declared assets': candidate.totalAssets == null
+                  ? 'Not recorded'
+                  : inrCompact(candidate.totalAssets),
+              'Declared liabilities': candidate.totalLiabilities == null
+                  ? 'Not recorded'
+                  : inrCompact(candidate.totalLiabilities),
+              if (candidate.netWorth != null)
+                'Net worth': inrCompact(candidate.netWorth),
+            },
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'An itemised financial declaration is not available in this record.',
+            style: AppTypography.caption(colors.inkSoft),
+          ),
+        ],
       );
     }
     return Column(
       children: [
-        InfoCard(
-          colors: colors,
-          child: Column(
+        ProfileFacts(
+          facts: {
+            'Declared assets': f.totalAssets == null
+                ? 'Not recorded'
+                : inrCompact(f.totalAssets),
+            'Declared liabilities': f.totalLiabilities == null
+                ? 'Not recorded'
+                : inrCompact(f.totalLiabilities),
+          },
+        ),
+        if (f.asOnDate != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Declaration as of ${_fmtDate(f.asOnDate!)}',
+                style: AppTypography.caption(colors.inkSoft),
+              ),
+            ),
+          ),
+        Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text(
+              'Detailed amounts',
+              style: AppTypography.bodyMed(colors.accent, size: 14),
+            ),
             children: [
-              KeyValueRow(label: 'Total assets', value: inrFull(f.totalAssets), colors: colors, valueColor: accent, dense: true),
+              ProfileField(
+                label: 'Total assets',
+                value: inrFull(f.totalAssets),
+                colors: colors,
+              ),
               if (f.movableAssets != null)
-                KeyValueRow(label: 'Movable', value: inrFull(f.movableAssets), colors: colors, dense: true),
+                ProfileField(
+                  label: 'Movable assets',
+                  value: inrFull(f.movableAssets),
+                  colors: colors,
+                ),
               if (f.immovableAssets != null)
-                KeyValueRow(label: 'Immovable', value: inrFull(f.immovableAssets), colors: colors, dense: true),
-              KeyValueRow(label: 'Total liabilities', value: inrFull(f.totalLiabilities), colors: colors, valueColor: colors.disputed, dense: true),
-              KeyValueRow(label: 'Net worth', value: inrFull(f.netWorth), colors: colors, dense: true),
+                ProfileField(
+                  label: 'Immovable assets',
+                  value: inrFull(f.immovableAssets),
+                  colors: colors,
+                ),
+              if (f.selfAssets != null)
+                ProfileField(
+                  label: 'Self',
+                  value: inrFull(f.selfAssets),
+                  colors: colors,
+                ),
+              if (f.spouseAssets != null)
+                ProfileField(
+                  label: 'Spouse',
+                  value: inrFull(f.spouseAssets),
+                  colors: colors,
+                ),
+              if (f.dependentAssets != null)
+                ProfileField(
+                  label: 'Dependants',
+                  value: inrFull(f.dependentAssets),
+                  colors: colors,
+                ),
+              if (f.hufAssets != null)
+                ProfileField(
+                  label: 'Hindu undivided family',
+                  value: inrFull(f.hufAssets),
+                  colors: colors,
+                ),
+              ProfileField(
+                label: 'Total liabilities',
+                value: inrFull(f.totalLiabilities),
+                colors: colors,
+              ),
+              ProfileField(
+                label: 'Net worth',
+                value: inrFull(f.netWorth),
+                colors: colors,
+              ),
             ],
           ),
         ),
@@ -424,7 +627,10 @@ class _FinancialSection extends StatelessWidget {
               for (final a in f.assets)
                 _LineItem(
                   label: a.description ?? a.category ?? a.kind,
-                  sub: [a.owner, if (a.stateName != null) a.stateName!].join(' · '),
+                  sub: [
+                    a.owner,
+                    if (a.stateName != null) a.stateName!,
+                  ].join(' · '),
                   amount: inrFull(a.valueInr),
                 ),
             ],
@@ -455,7 +661,11 @@ class _LineItem {
   final String label;
   final String sub;
   final String amount;
-  const _LineItem({required this.label, required this.sub, required this.amount});
+  const _LineItem({
+    required this.label,
+    required this.sub,
+    required this.amount,
+  });
 }
 
 class _LineItemsCard extends StatelessWidget {
@@ -472,40 +682,55 @@ class _LineItemsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InfoCard(
-        colors: colors,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title.toUpperCase(), style: AppTypography.monoLabel(colors.inkFaint, size: 10)),
-            const SizedBox(height: 4),
-            for (var i = 0; i < rows.length; i++) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(rows[i].label, style: AppTypography.bodyMed(colors.ink, size: 13)),
-                          if (rows[i].sub.trim().isNotEmpty)
-                            Text(rows[i].sub,
-                                style: GoogleFonts.robotoMono(fontSize: 10.5, color: colors.inkFaint)),
-                        ],
+    colors: colors,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: AppTypography.bodyMed(colors.ink, size: 15)),
+        const SizedBox(height: 4),
+        for (var i = 0; i < rows.length; i++) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        rows[i].label,
+                        style: AppTypography.bodyMed(colors.ink, size: 13),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(rows[i].amount,
-                        style: AppTypography.data(amountColor ?? colors.ink, size: 12.5)),
-                  ],
+                      if (rows[i].sub.trim().isNotEmpty)
+                        Text(
+                          rows[i].sub,
+                          style: GoogleFonts.inter(
+                            fontSize: 10.5,
+                            color: colors.inkFaint,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              if (i < rows.length - 1) Divider(height: 1, color: colors.border),
-            ],
-          ],
-        ),
-      );
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    rows[i].amount,
+                    style: AppTypography.bodyMed(
+                      amountColor ?? colors.ink,
+                      size: 14,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (i < rows.length - 1) Divider(height: 1, color: colors.border),
+        ],
+      ],
+    ),
+  );
 }
 
 // ─── Income ───────────────────────────────────────────────────────────────────
@@ -517,47 +742,62 @@ class _IncomeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InfoCard(
-        colors: colors,
-        child: Column(
-          children: [
-            for (var i = 0; i < candidate.incomeRecords.length; i++) ...[
-              Builder(builder: (_) {
-                final r = candidate.incomeRecords[i];
-                final title = [r.owner, if (r.assessmentYear != null) 'AY ${r.assessmentYear}']
-                    .join(' · ');
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 7),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(title, style: AppTypography.bodyMed(colors.ink, size: 13)),
-                            Text(
-                              [
-                                if (r.itrFiled) 'ITR filed' else 'ITR not filed',
-                                if (r.panQuoted) 'PAN quoted',
-                                if (r.incomeSource != null) r.incomeSource!,
-                              ].join(' · '),
-                              style: GoogleFonts.robotoMono(fontSize: 10.5, color: colors.inkFaint),
+    colors: colors,
+    child: Column(
+      children: [
+        for (var i = 0; i < candidate.incomeRecords.length; i++) ...[
+          Builder(
+            builder: (_) {
+              final r = candidate.incomeRecords[i];
+              final title = [
+                r.owner,
+                if (r.assessmentYear != null) 'AY ${r.assessmentYear}',
+              ].join(' · ');
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: AppTypography.bodyMed(colors.ink, size: 13),
+                          ),
+                          Text(
+                            [
+                              if (r.itrFiled) 'ITR filed' else 'ITR not filed',
+                              if (r.panQuoted) 'PAN quoted',
+                              if (r.incomeSource != null) r.incomeSource!,
+                            ].join(' · '),
+                            style: GoogleFonts.inter(
+                              fontSize: 10.5,
+                              color: colors.inkFaint,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 10),
-                      Text(inrFull(r.totalIncomeInr), style: AppTypography.data(colors.ink, size: 12.5)),
-                    ],
-                  ),
-                );
-              }),
-              if (i < candidate.incomeRecords.length - 1)
-                Divider(height: 1, color: colors.border),
-            ],
-          ],
-        ),
-      );
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        inrFull(r.totalIncomeInr),
+                        style: AppTypography.bodyMed(colors.ink, size: 14),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          if (i < candidate.incomeRecords.length - 1)
+            Divider(height: 1, color: colors.border),
+        ],
+      ],
+    ),
+  );
 }
 
 // ─── Education ────────────────────────────────────────────────────────────────
@@ -566,53 +806,59 @@ class _EducationSection extends StatelessWidget {
   final CandidateDetail candidate;
   final Color accent;
   final AppColorScheme colors;
-  const _EducationSection({required this.candidate, required this.accent, required this.colors});
+  const _EducationSection({
+    required this.candidate,
+    required this.accent,
+    required this.colors,
+  });
 
   @override
   Widget build(BuildContext context) => InfoCard(
-        colors: colors,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var i = 0; i < candidate.education.length; i++) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.school_outlined, size: 16, color: accent),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(candidate.education[i].level,
-                              style: AppTypography.bodyMed(colors.ink, size: 13.5)),
-                          if (candidate.education[i].details != null ||
-                              candidate.education[i].institution != null)
-                            Text(
-                              [
-                                if (candidate.education[i].details != null)
-                                  candidate.education[i].details!,
-                                if (candidate.education[i].institution != null)
-                                  candidate.education[i].institution!,
-                                if (candidate.education[i].yearCompleted != null)
-                                  '${candidate.education[i].yearCompleted}',
-                              ].join(' · '),
-                              style: AppTypography.body(colors.inkFaint, size: 12),
-                            ),
-                        ],
+    colors: colors,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < candidate.education.length; i++) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.school_outlined, size: 16, color: accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        candidate.education[i].level,
+                        style: AppTypography.bodyMed(colors.ink, size: 13.5),
                       ),
-                    ),
-                  ],
+                      if (candidate.education[i].details != null ||
+                          candidate.education[i].institution != null)
+                        Text(
+                          [
+                            if (candidate.education[i].details != null)
+                              candidate.education[i].details!,
+                            if (candidate.education[i].institution != null)
+                              candidate.education[i].institution!,
+                            if (candidate.education[i].yearCompleted != null)
+                              '${candidate.education[i].yearCompleted}',
+                          ].join(' · '),
+                          style: AppTypography.body(colors.inkFaint, size: 12),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              if (i < candidate.education.length - 1)
-                Divider(height: 1, color: colors.border),
-            ],
-          ],
-        ),
-      );
+              ],
+            ),
+          ),
+          if (i < candidate.education.length - 1)
+            Divider(height: 1, color: colors.border),
+        ],
+      ],
+    ),
+  );
 }
 
 // ─── Expenses ─────────────────────────────────────────────────────────────────
@@ -624,24 +870,26 @@ class _ExpenseSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InfoCard(
-        colors: colors,
-        child: Column(
-          children: [
-            for (final e in candidate.expenses) ...[
-              KeyValueRow(
-                  label: 'Declared spend',
-                  value: inrFull(e.declaredExpenseInr),
-                  colors: colors,
-                  dense: true),
-              KeyValueRow(
-                  label: 'Legal ceiling',
-                  value: inrFull(e.expenseLimitInr),
-                  colors: colors,
-                  dense: true),
-            ],
-          ],
-        ),
-      );
+    colors: colors,
+    child: Column(
+      children: [
+        for (final e in candidate.expenses) ...[
+          ProfileField(
+            label: 'Declared spend',
+            value: inrFull(e.declaredExpenseInr),
+            colors: colors,
+            dense: true,
+          ),
+          ProfileField(
+            label: 'Legal ceiling',
+            value: inrFull(e.expenseLimitInr),
+            colors: colors,
+            dense: true,
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 // ─── Contacts ─────────────────────────────────────────────────────────────────
@@ -650,30 +898,40 @@ class _ContactSection extends StatelessWidget {
   final CandidateDetail candidate;
   final Color accent;
   final AppColorScheme colors;
-  const _ContactSection({required this.candidate, required this.accent, required this.colors});
+  const _ContactSection({
+    required this.candidate,
+    required this.accent,
+    required this.colors,
+  });
 
   @override
   Widget build(BuildContext context) => InfoCard(
-        colors: colors,
-        child: Column(
-          children: [
-            for (final ct in candidate.contacts)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    Icon(_iconFor(ct.kind), size: 15, color: accent),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(ct.value, style: AppTypography.body(colors.ink, size: 13)),
-                    ),
-                    Text(ct.kind, style: AppTypography.monoLabel(colors.inkFaint, size: 9.5)),
-                  ],
+    colors: colors,
+    child: Column(
+      children: [
+        for (final ct in candidate.contacts)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                Icon(_iconFor(ct.kind), size: 15, color: accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    ct.value,
+                    style: AppTypography.body(colors.ink, size: 13),
+                  ),
                 ),
-              ),
-          ],
-        ),
-      );
+                Text(
+                  ct.kind,
+                  style: AppTypography.monoLabel(colors.inkFaint, size: 9.5),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 
   IconData _iconFor(String kind) {
     switch (kind.toLowerCase()) {
@@ -704,6 +962,20 @@ class _AffidavitSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = candidate.affidavit;
+    final links = <String, String>{
+      if (a?.originalPdfUrl?.trim().isNotEmpty == true)
+        'Original affidavit': a!.originalPdfUrl!,
+      if (a?.readablePdfUrl?.trim().isNotEmpty == true)
+        'Readable affidavit': a!.readablePdfUrl!,
+      if (a?.sourceUrl?.trim().isNotEmpty == true)
+        'Affidavit source': a!.sourceUrl!,
+      if (candidate.sourceUrl?.trim().isNotEmpty == true)
+        'Candidate record source': candidate.sourceUrl!,
+      if (candidate.financials?.sourceUrl?.trim().isNotEmpty == true)
+        'Financial declaration source': candidate.financials!.sourceUrl!,
+      if (candidate.wikipediaUrl?.trim().isNotEmpty == true)
+        'Wikipedia profile': candidate.wikipediaUrl!,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -714,38 +986,70 @@ class _AffidavitSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
-                    a?.isVerified == true ? Icons.verified_outlined : Icons.info_outline,
-                    size: 16,
-                    color: a?.isVerified == true ? colors.verified : colors.inkFaint,
+                    a?.isVerified == true
+                        ? Icons.verified_outlined
+                        : Icons.description_outlined,
+                    color: colors.accent,
+                    size: 23,
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    a?.isVerified == true ? 'Verified affidavit data' : 'Unverified / partial',
-                    style: AppTypography.bodyMed(colors.ink, size: 13),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      a == null
+                          ? 'Affidavit not available'
+                          : a.isVerified
+                          ? 'Marked as verified'
+                          : 'Verification not confirmed',
+                      style: AppTypography.bodyMed(colors.ink, size: 16),
+                    ),
                   ),
-                  const Spacer(),
-                  if (a?.dataConfidence != null)
-                    Pill('${a!.dataConfidence!.toStringAsFixed(0)}% conf.', colors.info),
                 ],
               ),
-              if (a?.sourceName != null) ...[
-                const SizedBox(height: 8),
-                KeyValueRow(label: 'Source', value: a!.sourceName!, colors: colors, dense: true),
-              ],
-              if (a?.filingDate != null)
-                KeyValueRow(label: 'Filed', value: _fmtDate(a!.filingDate!), colors: colors, dense: true),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Text(
-                'Figures are transcribed from the candidate\'s filed nomination '
-                'affidavit. Settings › Terms & data sources lists every register '
-                'this app draws on.',
-                style: AppTypography.caption(colors.inkFaint).copyWith(height: 1.45),
+                'Use the original documents to check the recorded figures and declarations.',
+                style: AppTypography.body(colors.inkSoft, size: 13),
               ),
+              if (a?.sourceName != null)
+                ProfileField(
+                  label: 'Source',
+                  value: a!.sourceName!,
+                  colors: colors,
+                ),
+              if (a?.filingDate != null)
+                ProfileField(
+                  label: 'Filed',
+                  value: _fmtDate(a!.filingDate!),
+                  colors: colors,
+                ),
+              if (a?.verifiedOn != null)
+                ProfileField(
+                  label: 'Verified on',
+                  value: _fmtDate(a!.verifiedOn!),
+                  colors: colors,
+                ),
+              if (a?.notes != null)
+                Text(
+                  a!.notes!,
+                  style: AppTypography.body(colors.inkSoft, size: 13),
+                ),
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        if (links.isEmpty)
+          Text(
+            'No document links have been recorded yet.',
+            style: AppTypography.body(colors.inkSoft, size: 14),
+          ),
+        for (final entry in links.entries)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SourceLink(source: entry.value, label: entry.key),
+          ),
       ],
     );
   }

@@ -54,7 +54,7 @@ class _LanguagePageState extends State<LanguagePage> {
                   children: [
                     Text(
                       'Choose your language',
-                      style: GoogleFonts.publicSans(
+                      style: GoogleFonts.inter(
                         fontSize: 26,
                         fontWeight: FontWeight.w700,
                         color: kLoginText,
@@ -65,7 +65,7 @@ class _LanguagePageState extends State<LanguagePage> {
                     const SizedBox(height: 8),
                     Text(
                       'Pick the language you read most comfortably. You can change it later in Settings.',
-                      style: GoogleFonts.publicSans(
+                      style: GoogleFonts.inter(
                         fontSize: 14,
                         color: kLoginTextSoft,
                         height: 1.5,
@@ -158,7 +158,7 @@ class _LanguageTile extends StatelessWidget {
                 children: [
                   Text(
                     language.nativeName,
-                    style: GoogleFonts.publicSans(
+                    style: GoogleFonts.inter(
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
                       color: kLoginText,
@@ -168,7 +168,7 @@ class _LanguageTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       language.englishName,
-                      style: GoogleFonts.publicSans(
+                      style: GoogleFonts.inter(
                         fontSize: 12.5,
                         color: kLoginTextFaint,
                       ),

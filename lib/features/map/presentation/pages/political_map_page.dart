@@ -1,3 +1,4 @@
+import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/api_client.dart';
@@ -146,7 +147,7 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColorScheme.light;
+    final colors = civicColors(context);
     return Scaffold(
       backgroundColor: colors.bg,
       body: SafeArea(

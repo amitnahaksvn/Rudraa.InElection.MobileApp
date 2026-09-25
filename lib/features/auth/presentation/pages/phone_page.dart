@@ -96,7 +96,7 @@ class _PhonePageState extends State<PhonePage> {
             const SizedBox(height: 26),
             Text(
               'Enter your mobile\nnumber',
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.inter(
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
                 color: kLoginText,
@@ -107,7 +107,7 @@ class _PhonePageState extends State<PhonePage> {
             const SizedBox(height: 8),
             Text(
               "We'll send a 6-digit OTP to verify your identity.",
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.inter(
                 fontSize: 14,
                 color: kLoginTextSoft,
                 height: 1.5,
@@ -132,7 +132,7 @@ class _PhonePageState extends State<PhonePage> {
             const SizedBox(height: 14),
             Text(
               'By tapping Next, you agree to our Terms of Service and Privacy Policy. Message & data rates may apply.',
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.inter(
                 fontSize: 11.5,
                 color: kLoginTextFaint,
                 height: 1.47,
@@ -149,7 +149,7 @@ class _PhonePageState extends State<PhonePage> {
                   ),
                   child: Text(
                     'Skip for now (dev)',
-                    style: GoogleFonts.publicSans(
+                    style: GoogleFonts.inter(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: kLoginTextFaint,
@@ -197,7 +197,7 @@ class _PhoneField extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   '+91',
-                  style: GoogleFonts.publicSans(
+                  style: GoogleFonts.inter(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: kLoginText,
@@ -220,7 +220,7 @@ class _PhoneField extends StatelessWidget {
               keyboardType: TextInputType.phone,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: 10,
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.inter(
                 fontSize: 17,
                 fontWeight: FontWeight.w500,
                 color: kLoginText,
@@ -229,7 +229,7 @@ class _PhoneField extends StatelessWidget {
               cursorColor: kAccent,
               decoration: InputDecoration(
                 hintText: '98765 43210',
-                hintStyle: GoogleFonts.publicSans(
+                hintStyle: GoogleFonts.inter(
                   fontSize: 17,
                   color: kLoginTextFaint,
                 ),
@@ -289,7 +289,7 @@ class _ConfirmNumberDialog extends StatelessWidget {
           children: [
             Text(
               'You entered the phone number:',
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.inter(
                 fontSize: 14,
                 color: kLoginTextSoft,
                 height: 1.4,
@@ -298,7 +298,7 @@ class _ConfirmNumberDialog extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               formatIndianPhone(phone),
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.inter(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: kLoginText,
@@ -308,7 +308,7 @@ class _ConfirmNumberDialog extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               'Is this OK, or would you like to edit the number?',
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.inter(
                 fontSize: 13.5,
                 color: kLoginTextSoft,
                 height: 1.45,
@@ -359,7 +359,7 @@ class _DialogAction extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.publicSans(
+        style: GoogleFonts.inter(
           fontSize: 14,
           fontWeight: FontWeight.w700,
           color: color,

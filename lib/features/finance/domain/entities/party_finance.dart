@@ -89,8 +89,8 @@ class PartyFinancialReport {
         financialYear: json['financialYear'] as String? ?? '',
         totalIncomeInr: (json['totalIncomeInr'] as num?)?.toDouble(),
         totalExpenditureInr: (json['totalExpenditureInr'] as num?)?.toDouble(),
-        electoralBondIncomeInr:
-            (json['electoralBondIncomeInr'] as num?)?.toDouble(),
+        electoralBondIncomeInr: (json['electoralBondIncomeInr'] as num?)
+            ?.toDouble(),
         donationsIncomeInr: (json['donationsIncomeInr'] as num?)?.toDouble(),
         otherIncomeInr: (json['otherIncomeInr'] as num?)?.toDouble(),
         sourceName: json['sourceName'] as String?,
@@ -112,11 +112,11 @@ class TopDonor {
   });
 
   factory TopDonor.fromJson(Map<String, dynamic> json) => TopDonor(
-        donorId: json['donorId'] as int?,
-        donorName: json['donorName'] as String? ?? 'Undisclosed',
-        totalInr: (json['totalInr'] as num?)?.toDouble() ?? 0,
-        contributions: json['contributions'] as int? ?? 0,
-      );
+    donorId: json['donorId'] as int?,
+    donorName: json['donorName'] as String? ?? 'Undisclosed',
+    totalInr: (json['totalInr'] as num?)?.toDouble() ?? 0,
+    contributions: json['contributions'] as int? ?? 0,
+  );
 }
 
 class PartyDonation {
@@ -139,19 +139,20 @@ class PartyDonation {
   });
 
   factory PartyDonation.fromJson(Map<String, dynamic> json) => PartyDonation(
-        donorId: json['donorId'] as int?,
-        donorName: json['donorName'] as String? ?? 'Undisclosed',
-        amountInr: (json['amountInr'] as num?)?.toDouble() ?? 0,
-        donationDate: json['donationDate'] != null
-            ? DateTime.tryParse(json['donationDate'] as String)
-            : null,
-        financialYear: json['financialYear'] as String?,
-        mode: json['mode'] as String? ?? '',
-        sourceUrl: json['sourceUrl'] as String?,
-      );
+    donorId: json['donorId'] as int?,
+    donorName: json['donorName'] as String? ?? 'Undisclosed',
+    amountInr: (json['amountInr'] as num?)?.toDouble() ?? 0,
+    donationDate: json['donationDate'] != null
+        ? DateTime.tryParse(json['donationDate'] as String)
+        : null,
+    financialYear: json['financialYear'] as String?,
+    mode: json['mode'] as String? ?? '',
+    sourceUrl: json['sourceUrl'] as String?,
+  );
 }
 
 class PartyBond {
+  final String? sourceUrl;
   final String? bondReferenceNo;
   final int? donorId;
   final String? donorName;
@@ -161,6 +162,7 @@ class PartyBond {
   final String? issuingBranch;
 
   const PartyBond({
+    this.sourceUrl,
     this.bondReferenceNo,
     this.donorId,
     this.donorName,
@@ -171,16 +173,17 @@ class PartyBond {
   });
 
   factory PartyBond.fromJson(Map<String, dynamic> json) => PartyBond(
-        bondReferenceNo: json['bondReferenceNo'] as String?,
-        donorId: json['donorId'] as int?,
-        donorName: json['donorName'] as String?,
-        denominationInr: (json['denominationInr'] as num?)?.toDouble() ?? 0,
-        purchaseDate: json['purchaseDate'] != null
-            ? DateTime.tryParse(json['purchaseDate'] as String)
-            : null,
-        encashmentDate: json['encashmentDate'] != null
-            ? DateTime.tryParse(json['encashmentDate'] as String)
-            : null,
-        issuingBranch: json['issuingBranch'] as String?,
-      );
+    sourceUrl: json['sourceUrl'] as String?,
+    bondReferenceNo: json['bondReferenceNo'] as String?,
+    donorId: json['donorId'] as int?,
+    donorName: json['donorName'] as String?,
+    denominationInr: (json['denominationInr'] as num?)?.toDouble() ?? 0,
+    purchaseDate: json['purchaseDate'] != null
+        ? DateTime.tryParse(json['purchaseDate'] as String)
+        : null,
+    encashmentDate: json['encashmentDate'] != null
+        ? DateTime.tryParse(json['encashmentDate'] as String)
+        : null,
+    issuingBranch: json['issuingBranch'] as String?,
+  );
 }

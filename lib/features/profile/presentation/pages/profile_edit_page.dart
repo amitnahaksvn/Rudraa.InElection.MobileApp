@@ -10,6 +10,7 @@ import '../../../parties/data/repositories/party_repository.dart';
 import '../../../parties/domain/entities/party.dart';
 import '../../domain/entities/user_profile.dart';
 import '../cubit/profile_cubit.dart';
+import '../../../../core/widgets/civic_widgets.dart';
 
 class ProfileEditPage extends StatefulWidget {
   const ProfileEditPage({super.key});
@@ -51,7 +52,15 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
 
   @override
   void dispose() {
-    for (final c in [_first, _last, _phone, _twitter, _facebook, _instagram, _youtube]) {
+    for (final c in [
+      _first,
+      _last,
+      _phone,
+      _twitter,
+      _facebook,
+      _instagram,
+      _youtube,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -77,7 +86,9 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(context.l10n.t('profile.savedToast'))));
+      ..showSnackBar(
+        SnackBar(content: Text(context.l10n.t('profile.savedToast'))),
+      );
     Navigator.of(context).pop();
   }
 
@@ -94,7 +105,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   }
 
   Future<void> _pickParty() async {
-    final colors = AppColorScheme.light;
+    final colors = civicColors(context);
     final result = await showModalBottomSheet<_PartyPick>(
       context: context,
       backgroundColor: colors.surface,
@@ -114,7 +125,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColorScheme.light;
+    final colors = civicColors(context);
     final l = context.l10n;
 
     return Scaffold(
@@ -123,13 +134,17 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         backgroundColor: colors.bg,
         elevation: 0,
         foregroundColor: colors.ink,
-        title: Text(l.t('profile.edit'),
-            style: AppTypography.headline(colors.ink, size: 19)),
+        title: Text(
+          l.t('profile.edit'),
+          style: AppTypography.headline(colors.ink, size: 19),
+        ),
         actions: [
           TextButton(
             onPressed: _save,
-            child: Text(l.t('common.save'),
-                style: AppTypography.bodyMed(colors.accent, size: 15)),
+            child: Text(
+              l.t('common.save'),
+              style: AppTypography.bodyMed(colors.accent, size: 15),
+            ),
           ),
         ],
       ),
@@ -169,8 +184,10 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
             ],
           ),
           const SizedBox(height: 14),
-          Text(l.t('profile.gender').toUpperCase(),
-              style: AppTypography.monoLabel(colors.inkFaint, size: 10.5)),
+          Text(
+            l.t('profile.gender').toUpperCase(),
+            style: AppTypography.monoLabel(colors.inkFaint, size: 10.5),
+          ),
           const SizedBox(height: 8),
           _GenderChips(
             value: _gender,
@@ -241,8 +258,10 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 borderRadius: BorderRadius.circular(14),
               ),
               alignment: Alignment.center,
-              child: Text(l.t('common.save'),
-                  style: AppTypography.bodyMed(colors.onAccent, size: 16)),
+              child: Text(
+                l.t('common.save'),
+                style: AppTypography.bodyMed(colors.onAccent, size: 16),
+              ),
             ),
           ),
         ],
@@ -252,8 +271,18 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
 
   static String _formatDate(DateTime d) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${d.day} ${months[d.month - 1]} ${d.year}';
   }
@@ -268,10 +297,12 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Text(text.toUpperCase(),
-            style: AppTypography.monoLabel(colors.inkFaint, size: 11)),
-      );
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text(
+      text.toUpperCase(),
+      style: AppTypography.monoLabel(colors.inkFaint, size: 11),
+    ),
+  );
 }
 
 class _Field extends StatelessWidget {
@@ -300,8 +331,10 @@ class _Field extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label.toUpperCase(),
-            style: AppTypography.monoLabel(colors.inkFaint, size: 10.5)),
+        Text(
+          label.toUpperCase(),
+          style: AppTypography.monoLabel(colors.inkFaint, size: 10.5),
+        ),
         const SizedBox(height: 6),
         TextField(
           controller: controller,
@@ -317,12 +350,16 @@ class _Field extends StatelessWidget {
             prefixIcon: prefixIcon != null
                 ? Icon(prefixIcon, size: 18, color: colors.inkFaint)
                 : null,
-            prefixIconConstraints:
-                const BoxConstraints(minWidth: 38, minHeight: 38),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 38,
+              minHeight: 38,
+            ),
             filled: true,
             fillColor: colors.surface,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 13,
+            ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(color: colors.border),
@@ -377,7 +414,7 @@ class _GenderChips extends StatelessWidget {
             ),
             child: Text(
               o.value,
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.inter(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
                 color: selected ? colors.accent : colors.inkSoft,
@@ -426,13 +463,18 @@ class _PickerTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label.toUpperCase(),
-                      style: AppTypography.monoLabel(colors.inkFaint, size: 10)),
+                  Text(
+                    label.toUpperCase(),
+                    style: AppTypography.monoLabel(colors.inkFaint, size: 10),
+                  ),
                   const SizedBox(height: 3),
-                  Text(value,
-                      style: AppTypography.body(
-                          muted ? colors.inkFaint : colors.ink,
-                          size: 14.5)),
+                  Text(
+                    value,
+                    style: AppTypography.body(
+                      muted ? colors.inkFaint : colors.ink,
+                      size: 14.5,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -492,16 +534,18 @@ class _PartyPickerSheetState extends State<_PartyPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColorScheme.light;
+    final colors = civicColors(context);
     final l = context.l10n;
     final q = _search.text.trim().toLowerCase();
     final filtered = q.isEmpty
         ? _all
         : _all
-            .where((p) =>
-                p.name.toLowerCase().contains(q) ||
-                (p.abbreviation ?? '').toLowerCase().contains(q))
-            .toList();
+              .where(
+                (p) =>
+                    p.name.toLowerCase().contains(q) ||
+                    (p.abbreviation ?? '').toLowerCase().contains(q),
+              )
+              .toList();
 
     return DraggableScrollableSheet(
       expand: false,
@@ -528,7 +572,11 @@ class _PartyPickerSheetState extends State<_PartyPickerSheet> {
                 decoration: InputDecoration(
                   hintText: l.t('profile.selectParty'),
                   hintStyle: AppTypography.body(colors.inkFaint, size: 15),
-                  prefixIcon: Icon(Icons.search, color: colors.inkFaint, size: 20),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: colors.inkFaint,
+                    size: 20,
+                  ),
                   filled: true,
                   fillColor: colors.surface2,
                   contentPadding: const EdgeInsets.symmetric(vertical: 4),
@@ -541,7 +589,9 @@ class _PartyPickerSheetState extends State<_PartyPickerSheet> {
               const SizedBox(height: 8),
               Expanded(
                 child: _loading
-                    ? Center(child: CircularProgressIndicator(color: colors.accent))
+                    ? Center(
+                        child: CircularProgressIndicator(color: colors.accent),
+                      )
                     : ListView(
                         controller: scroll,
                         children: [
@@ -550,8 +600,9 @@ class _PartyPickerSheetState extends State<_PartyPickerSheet> {
                             colors,
                             title: l.t('profile.noAffiliation'),
                             subtitle: null,
-                            onTap: () => Navigator.of(context)
-                                .pop(const _PartyPick(cleared: true)),
+                            onTap: () => Navigator.of(
+                              context,
+                            ).pop(const _PartyPick(cleared: true)),
                           ),
                           for (final p in filtered)
                             _row(
@@ -560,7 +611,8 @@ class _PartyPickerSheetState extends State<_PartyPickerSheet> {
                               title: p.name,
                               subtitle: p.abbreviation,
                               onTap: () => Navigator.of(context).pop(
-                                  _PartyPick(code: p.partyCode, name: p.name)),
+                                _PartyPick(code: p.partyCode, name: p.name),
+                              ),
                             ),
                         ],
                       ),

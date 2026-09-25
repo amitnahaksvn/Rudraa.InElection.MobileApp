@@ -23,7 +23,7 @@ class SectionHeader extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: GoogleFonts.publicSans(
+                style: GoogleFonts.inter(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: colors.ink,
@@ -64,7 +64,7 @@ class InfoCard extends StatelessWidget {
       child: child,
     );
     if (onTap == null) return card;
-    return GestureDetector(onTap: onTap, behavior: HitTestBehavior.opaque, child: card);
+    return Semantics(button: true, child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(14), child: card));
   }
 }
 
@@ -102,7 +102,7 @@ class StatTile extends StatelessWidget {
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.publicSans(
+                  style: GoogleFonts.inter(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                     color: valueColor ?? colors.ink,
@@ -240,7 +240,7 @@ class Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final initials = Text(
       _initials,
-      style: GoogleFonts.publicSans(
+      style: GoogleFonts.inter(
         fontSize: size * 0.34,
         fontWeight: FontWeight.w700,
         color: accent,
@@ -339,7 +339,7 @@ class DetailScaffold extends StatelessWidget {
           iconTheme: IconThemeData(color: colors.ink),
           title: Text(
             title,
-            style: GoogleFonts.publicSans(
+            style: GoogleFonts.inter(
               fontSize: 17,
               fontWeight: FontWeight.w700,
               color: colors.ink,

@@ -80,16 +80,19 @@ class Promise {
   });
 
   factory Promise.fromJson(Map<String, dynamic> json) => Promise(
-        id: json['id'] as int? ?? 0,
-        title: json['title'] as String? ?? '',
-        description: json['description'] as String?,
-        category: json['category'] as String? ?? 'General',
-        status: PromiseStatusX.fromWire(json['status'] as String?),
-        progressPercent: (json['progressPercent'] as num?)?.round() ?? 0,
-        targetYear: json['targetYear'] as int?,
-        source: json['source'] as String?,
-        highlighted: json['highlighted'] as bool? ?? false,
-      );
+    id: json['id'] as int? ?? 0,
+    title: json['title'] as String? ?? '',
+    description: json['description'] as String?,
+    category: json['category'] as String? ?? 'General',
+    status: PromiseStatusX.fromWire(json['status'] as String?),
+    progressPercent: ((json['progressPercent'] as num?)?.round() ?? 0).clamp(
+      0,
+      100,
+    ),
+    targetYear: json['targetYear'] as int?,
+    source: json['source'] as String?,
+    highlighted: json['highlighted'] as bool? ?? false,
+  );
 }
 
 class ManifestoQuestion {
@@ -128,6 +131,8 @@ class Manifesto {
   final String? stateName;
   final int electionYear;
   final String title;
+  final String? summary, documentUrl, sourceUrl;
+  final DateTime? releaseDate;
   final List<Promise> promises;
   final List<ManifestoQuestion> questions;
 
@@ -142,6 +147,10 @@ class Manifesto {
     this.stateName,
     required this.electionYear,
     required this.title,
+    this.summary,
+    this.documentUrl,
+    this.sourceUrl,
+    this.releaseDate,
     this.promises = const [],
     this.questions = const [],
   });
@@ -160,25 +169,31 @@ class Manifesto {
   }
 
   factory Manifesto.fromJson(Map<String, dynamic> json) => Manifesto(
-        id: json['id'] as int? ?? 0,
-        partyCode: json['partyCode'] as String? ?? '',
-        partyName: json['partyName'] as String? ?? '',
-        partyAbbreviation: json['partyAbbreviation'] as String?,
-        partyColors: json['partyColors'] as String?,
-        level: (json['level'] as String?) == 'state'
-            ? ManifestoLevel.state
-            : ManifestoLevel.national,
-        stateCode: json['stateCode'] as String?,
-        stateName: json['stateName'] as String?,
-        electionYear: json['electionYear'] as int? ?? 0,
-        title: json['title'] as String? ?? '',
-        promises: (json['promises'] as List<dynamic>?)
-                ?.map((e) => Promise.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            const [],
-        questions: (json['questions'] as List<dynamic>?)
-                ?.map((e) => ManifestoQuestion.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            const [],
-      );
+    id: json['id'] as int? ?? 0,
+    partyCode: json['partyCode'] as String? ?? '',
+    partyName: json['partyName'] as String? ?? '',
+    partyAbbreviation: json['partyAbbreviation'] as String?,
+    partyColors: json['partyColors'] as String?,
+    level: (json['level'] as String?) == 'state'
+        ? ManifestoLevel.state
+        : ManifestoLevel.national,
+    stateCode: json['stateCode'] as String?,
+    stateName: json['stateName'] as String?,
+    electionYear: json['electionYear'] as int? ?? 0,
+    title: json['title'] as String? ?? '',
+    summary: json['summary'] as String?,
+    documentUrl: json['documentUrl'] as String?,
+    sourceUrl: json['sourceUrl'] as String?,
+    releaseDate: DateTime.tryParse(json['releaseDate'] as String? ?? ''),
+    promises:
+        (json['promises'] as List<dynamic>?)
+            ?.map((e) => Promise.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        const [],
+    questions:
+        (json['questions'] as List<dynamic>?)
+            ?.map((e) => ManifestoQuestion.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        const [],
+  );
 }

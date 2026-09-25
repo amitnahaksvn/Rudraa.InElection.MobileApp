@@ -69,7 +69,7 @@ class _WelcomePageState extends State<WelcomePage> {
                   const SizedBox(width: 8),
                   Text(
                     'InElection',
-                    style: GoogleFonts.publicSans(
+                    style: GoogleFonts.inter(
                       color: Colors.white,
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
@@ -213,7 +213,7 @@ class _WelcomePageState extends State<WelcomePage> {
                               const SizedBox(height: 18),
                               Text(
                                 slide.body,
-                                style: GoogleFonts.publicSans(
+                                style: GoogleFonts.inter(
                                   color: const Color(0xFFBECFCD),
                                   fontSize: 16,
                                   height: 1.6,

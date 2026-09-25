@@ -72,7 +72,10 @@ class NewsInteractionRepository {
         'url': a.url,
         'imageUrl': a.imageUrl,
         'category': a.category,
-        'publishedAt': a.publishedAt?.toUtc().toIso8601String(),
+        // The date the reader saw, which is the event's — the snapshot has one
+        // date column, and a saved story showing a different day from the feed
+        // it was saved off reads as a bug.
+        'publishedAt': a.displayTime?.toUtc().toIso8601String(),
       };
 
   NewsArticle _fromSnapshot(Map<String, dynamic> json) => NewsArticle(
@@ -83,7 +86,7 @@ class NewsInteractionRepository {
         url: json['url'] as String? ?? '',
         imageUrl: json['imageUrl'] as String?,
         category: json['category'] as String? ?? 'General',
-        publishedAt: DateTime.tryParse(json['publishedAt'] as String? ?? ''),
+        eventDate: DateTime.tryParse(json['publishedAt'] as String? ?? ''),
         crawledAt: DateTime.tryParse(json['interactedAt'] as String? ?? ''),
       );
 }

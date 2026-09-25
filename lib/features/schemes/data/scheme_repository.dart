@@ -11,9 +11,9 @@ class SchemeRepository {
     String? category,
   }) async {
     final params = <String>[
-      if (level != null) 'level=$level',
-      if (stateCode != null) 'stateCode=$stateCode',
-      if (category != null) 'category=$category',
+      if (level != null) 'level=${Uri.encodeQueryComponent(level)}',
+      if (stateCode != null) 'stateCode=${Uri.encodeQueryComponent(stateCode)}',
+      if (category != null) 'category=${Uri.encodeQueryComponent(category)}',
     ];
     final path = '/api/Schemes${params.isEmpty ? '' : '?${params.join('&')}'}';
     final data = await _client.get(path) as List<dynamic>;
@@ -21,8 +21,9 @@ class SchemeRepository {
   }
 
   Future<EligibilityResult> checkEligibility(EligibilityAnswers answers) async {
-    final data = await _client.post('/api/Schemes/check', answers.toJson())
-        as Map<String, dynamic>;
+    final data =
+        await _client.post('/api/Schemes/check', answers.toJson())
+            as Map<String, dynamic>;
     return EligibilityResult.fromJson(data);
   }
 }

@@ -1,35 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/api_client.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/civic_widgets.dart';
 import '../../data/scheme_repository.dart';
 import '../../domain/entities/scheme.dart';
-import '../widgets/scheme_card.dart';
 import 'scheme_detail_page.dart';
 
 class EligibilityCheckPage extends StatefulWidget {
   const EligibilityCheckPage({super.key});
-
   @override
   State<EligibilityCheckPage> createState() => _EligibilityCheckPageState();
 }
 
 class _EligibilityCheckPageState extends State<EligibilityCheckPage> {
-  final _repo = SchemeRepository(ApiClient());
-  final _client = ApiClient();
-  final _age = TextEditingController();
-  final _income = TextEditingController();
-
-  String? _gender;
-  String? _occupation;
-  String? _stateCode;
+  final _age = TextEditingController(), _income = TextEditingController();
+  final _form = GlobalKey<FormState>();
+  String? _gender, _occupation, _stateCode;
+  bool? _isBpl;
   Map<String, String> _states = {};
-
-  bool _loading = false;
+  bool _statesFailed = false, _statesLoading = true, _loading = false;
+  int _step = 0;
+  String _verdict = 'all';
   EligibilityResult? _result;
-
   static const _occupations = [
     'farmer',
     'student',
@@ -40,25 +33,10 @@ class _EligibilityCheckPageState extends State<EligibilityCheckPage> {
     'homemaker',
     'unemployed',
   ];
-
   @override
   void initState() {
     super.initState();
     _loadStates();
-  }
-
-  Future<void> _loadStates() async {
-    try {
-      final data = await _client.get('/api/StateGovernments') as List<dynamic>;
-      final map = <String, String>{};
-      for (final g in data) {
-        final m = g as Map<String, dynamic>;
-        final code = m['stateCode'] as String?;
-        final name = m['stateName'] as String?;
-        if (code != null && name != null) map[code] = name;
-      }
-      if (mounted) setState(() => _states = map);
-    } catch (_) {}
   }
 
   @override
@@ -68,22 +46,56 @@ class _EligibilityCheckPageState extends State<EligibilityCheckPage> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    setState(() => _loading = true);
-    final answers = EligibilityAnswers(
-      age: int.tryParse(_age.text.trim()),
-      annualIncome: double.tryParse(_income.text.trim()),
-      gender: _gender,
-      occupation: _occupation,
-      stateCode: _stateCode,
-    );
+  Future<void> _loadStates() async {
+    setState(() {
+      _statesLoading = true;
+      _statesFailed = false;
+    });
     try {
-      final result = await _repo.checkEligibility(answers);
-      if (mounted) setState(() => _result = result);
+      final data = await ApiClient().get('/api/States') as List;
+      if (mounted) {
+        setState(
+          () => _states = {
+            for (final s in data)
+              s['stateCode'] as String: s['stateName'] as String,
+          },
+        );
+      }
+    } catch (_) {
+      if (mounted) setState(() => _statesFailed = true);
+    } finally {
+      if (mounted) setState(() => _statesLoading = false);
+    }
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() => _loading = true);
+    try {
+      final result = await SchemeRepository(ApiClient()).checkEligibility(
+        EligibilityAnswers(
+          age: int.tryParse(_age.text.trim()),
+          annualIncome: double.tryParse(_income.text.trim()),
+          gender: _gender,
+          occupation: _occupation,
+          stateCode: _stateCode,
+          isBpl: _isBpl,
+        ),
+      );
+      if (mounted) {
+        setState(() {
+          _result = result;
+          _verdict = 'all';
+        });
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Couldn't check eligibility — try again.")),
+          const SnackBar(
+            content: Text(
+              'Could not check schemes. Your answers are still here; try again.',
+            ),
+          ),
         );
       }
     } finally {
@@ -93,396 +105,393 @@ class _EligibilityCheckPageState extends State<EligibilityCheckPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColorScheme.light;
-    final l = context.l10n;
-
+    final c = civicColors(context);
     return Scaffold(
-      backgroundColor: colors.bg,
-      appBar: AppBar(
-        backgroundColor: colors.bg,
-        elevation: 0,
-        foregroundColor: colors.ink,
-        title: Text(
-          _result == null ? l.t('schemes.checkEligibility') : l.t('schemes.result'),
-          style: AppTypography.headline(colors.ink, size: 19),
+      backgroundColor: c.bg,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              children: [
+                CivicHeader(
+                  title: _result == null
+                      ? 'Find support for you'
+                      : 'Your scheme matches',
+                  subtitle:
+                      'A preliminary check of recorded rules. The scheme authority confirms eligibility.',
+                ),
+                Expanded(child: _result == null ? _questions() : _results()),
+              ],
+            ),
+          ),
         ),
       ),
-      body: _result == null ? _buildForm(colors, l) : _buildResults(colors, l),
     );
   }
 
-  Widget _buildForm(AppColorScheme colors, AppLocalizations l) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-      children: [
-        Text(l.t('schemes.answerQuestions'),
-            style: AppTypography.body(colors.inkSoft, size: 14)),
-        const SizedBox(height: 18),
-        _NumberField(
-          label: l.t('schemes.age'),
-          controller: _age,
-          colors: colors,
-        ),
-        const SizedBox(height: 16),
-        _NumberField(
-          label: l.t('schemes.annualIncome'),
-          controller: _income,
-          colors: colors,
-        ),
-        const SizedBox(height: 18),
-        _ChipGroup(
-          label: l.t('schemes.answerGender'),
-          options: {
-            'male': l.t('profile.male'),
-            'female': l.t('profile.female'),
-          },
-          selected: _gender,
-          colors: colors,
-          onSelected: (v) => setState(() => _gender = v),
-        ),
-        const SizedBox(height: 18),
-        _ChipGroup(
-          label: l.t('schemes.occupation'),
-          options: {for (final o in _occupations) o: _cap(o)},
-          selected: _occupation,
-          colors: colors,
-          onSelected: (v) => setState(() => _occupation = v),
-        ),
-        const SizedBox(height: 18),
-        _StateDropdown(
-          label: l.t('schemes.answerState'),
-          states: _states,
-          selected: _stateCode,
-          colors: colors,
-          onChanged: (v) => setState(() => _stateCode = v),
-        ),
-        const SizedBox(height: 28),
-        GestureDetector(
-          onTap: _loading ? null : _submit,
-          child: Container(
-            height: 52,
-            decoration: BoxDecoration(
-              color: _loading ? colors.accent.withValues(alpha: 0.5) : colors.accent,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            alignment: Alignment.center,
-            child: _loading
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                : Text(l.t('schemes.checkEligibility'),
-                    style: AppTypography.bodyMed(colors.onAccent, size: 16)),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildResults(AppColorScheme colors, AppLocalizations l) {
-    final result = _result!;
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: colors.accentSoft,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.verified, color: colors.accent, size: 28),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
+  Widget _questions() {
+    final c = civicColors(context);
+    final titles = ['About you', 'Your household', 'Work and livelihood'];
+    return Form(
+      key: _form,
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${result.matchedCount} ${l.t('schemes.matched')}',
-                        style: AppTypography.bodyMed(colors.ink, size: 16)),
-                    Text(l.t('schemes.checkAgainst'),
-                        style: AppTypography.caption(colors.inkSoft)),
+                    for (var i = 0; i < 3; i++)
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(right: i == 2 ? 0 : 10),
+                          child: Semantics(
+                            label:
+                                'Step ${i + 1} of 3: ${titles[i]}${i == _step ? ', current step' : ''}',
+                            excludeSemantics: true,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: i <= _step ? c.accent : c.border,
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Icon(
+                                  i < _step
+                                      ? Icons.check_circle_rounded
+                                      : [
+                                          Icons.person_outline_rounded,
+                                          Icons.home_outlined,
+                                          Icons.work_outline_rounded,
+                                        ][i],
+                                  color: i <= _step ? c.accent : c.inkSoft,
+                                  size: 24,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  ['About you', 'Household', 'Work'][i],
+                                  style: AppTypography.bodyMed(
+                                    i == _step ? c.ink : c.inkSoft,
+                                    size: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-            children: result.results
-                .map((r) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _ResultCard(
-                        result: r,
-                        colors: colors,
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => SchemeDetailPage(scheme: r.scheme),
-                        )),
+                const SizedBox(height: 20),
+                Text(titles[_step], style: AppTypography.headline(c.ink)),
+                const SizedBox(height: 8),
+                Text(
+                  'Every answer is optional. Missing details will be shown as “Needs checking”.',
+                  style: AppTypography.body(c.inkSoft, size: 13),
+                ),
+                const SizedBox(height: 24),
+                if (_step == 0) ...[
+                  TextFormField(
+                    key: const ValueKey('age'),
+                    controller: _age,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'Age in years',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (v) =>
+                        v!.isNotEmpty &&
+                            (int.tryParse(v) == null || int.parse(v) > 120)
+                        ? 'Enter an age from 0 to 120.'
+                        : null,
+                  ),
+                  const SizedBox(height: 24),
+                  _choices(
+                    'Gender',
+                    const {
+                      'male': 'Male',
+                      'female': 'Female',
+                      'other': 'Other',
+                    },
+                    _gender,
+                    (v) => setState(() => _gender = _gender == v ? null : v),
+                  ),
+                  const SizedBox(height: 24),
+                  if (_statesLoading)
+                    const LinearProgressIndicator()
+                  else if (_statesFailed)
+                    TextButton.icon(
+                      onPressed: _loadStates,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Load states again'),
+                    )
+                  else
+                    DropdownButtonFormField<String>(
+                      initialValue: _stateCode,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'State or union territory',
+                        border: OutlineInputBorder(),
                       ),
-                    ))
-                .toList(),
-          ),
-        ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            child: GestureDetector(
-              onTap: () => setState(() => _result = null),
-              child: Container(
-                height: 48,
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: colors.border),
-                ),
-                alignment: Alignment.center,
-                child: Text(l.t('schemes.recheck'),
-                    style: AppTypography.bodyMed(colors.ink, size: 15)),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  static String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
-}
-
-class _NumberField extends StatelessWidget {
-  final String label;
-  final TextEditingController controller;
-  final AppColorScheme colors;
-
-  const _NumberField({
-    required this.label,
-    required this.controller,
-    required this.colors,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label.toUpperCase(),
-            style: AppTypography.monoLabel(colors.inkFaint, size: 10.5)),
-        const SizedBox(height: 6),
-        TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          style: AppTypography.body(colors.ink, size: 15),
-          cursorColor: colors.accent,
-          decoration: InputDecoration(
-            isDense: true,
-            filled: true,
-            fillColor: colors.surface,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: colors.border),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: colors.accent, width: 1.6),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ChipGroup extends StatelessWidget {
-  final String label;
-  final Map<String, String> options;
-  final String? selected;
-  final AppColorScheme colors;
-  final ValueChanged<String> onSelected;
-
-  const _ChipGroup({
-    required this.label,
-    required this.options,
-    required this.selected,
-    required this.colors,
-    required this.onSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label.toUpperCase(),
-            style: AppTypography.monoLabel(colors.inkFaint, size: 10.5)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: options.entries.map((e) {
-            final active = selected == e.key;
-            return GestureDetector(
-              onTap: () => onSelected(e.key),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                decoration: BoxDecoration(
-                  color: active ? colors.accentSoft : colors.surface,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: active ? colors.accent : colors.border,
-                    width: active ? 1.6 : 1,
-                  ),
-                ),
-                child: Text(e.value,
-                    style: AppTypography.bodyMed(
-                        active ? colors.accent : colors.inkSoft, size: 13.5)),
-              ),
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
-}
-
-class _StateDropdown extends StatelessWidget {
-  final String label;
-  final Map<String, String> states;
-  final String? selected;
-  final AppColorScheme colors;
-  final ValueChanged<String?> onChanged;
-
-  const _StateDropdown({
-    required this.label,
-    required this.states,
-    required this.selected,
-    required this.colors,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final entries = states.entries.toList()
-      ..sort((a, b) => a.value.compareTo(b.value));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label.toUpperCase(),
-            style: AppTypography.monoLabel(colors.inkFaint, size: 10.5)),
-        const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: colors.border),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String?>(
-              value: selected,
-              isExpanded: true,
-              hint: Text('—', style: AppTypography.body(colors.inkFaint, size: 15)),
-              icon: Icon(Icons.keyboard_arrow_down, color: colors.inkFaint),
-              items: [
-                DropdownMenuItem(
-                  value: null,
-                  child: Text('—', style: AppTypography.body(colors.inkSoft, size: 15)),
-                ),
-                ...entries.map((e) => DropdownMenuItem(
-                      value: e.key,
-                      child: Text(e.value,
-                          style: AppTypography.body(colors.ink, size: 15)),
-                    )),
-              ],
-              onChanged: onChanged,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ResultCard extends StatelessWidget {
-  final SchemeEligibility result;
-  final AppColorScheme colors;
-  final VoidCallback onTap;
-
-  const _ResultCard({
-    required this.result,
-    required this.colors,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final eligible = result.verdict == 'eligible';
-    final verdictColor = eligible ? colors.verified : colors.disputed;
-    final accent = schemeCategoryColor(result.scheme.category, colors);
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: colors.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-              child: Row(
-                children: [
-                  Icon(schemeCategoryIcon(result.scheme.category), size: 20, color: accent),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(result.scheme.displayName,
-                        style: AppTypography.bodyMed(colors.ink, size: 14.5)),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: verdictColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(eligible ? Icons.check_circle : Icons.help_outline,
-                            size: 13, color: verdictColor),
-                        const SizedBox(width: 4),
-                        Text(eligible ? l.t('schemes.eligible') : l.t('schemes.maybe'),
-                            style: AppTypography.bodyMed(verdictColor, size: 11.5)),
+                      items: [
+                        const DropdownMenuItem(
+                          value: null,
+                          child: Text('Not specified'),
+                        ),
+                        ..._states.entries.map(
+                          (e) => DropdownMenuItem(
+                            value: e.key,
+                            child: Text(e.value),
+                          ),
+                        ),
                       ],
+                      onChanged: (v) => setState(() => _stateCode = v),
                     ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Choose your state to include its schemes. Without it, only national schemes are checked.',
                   ),
                 ],
-              ),
+                if (_step == 1) ...[
+                  TextFormField(
+                    key: const ValueKey('income'),
+                    controller: _income,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'Annual household income',
+                      prefixText: '₹ ',
+                      helperText: 'Total household income for one year',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (v) =>
+                        v!.isNotEmpty &&
+                            (double.tryParse(v) == null ||
+                                !double.parse(v).isFinite ||
+                                double.parse(v) > 9999999999)
+                        ? 'Enter a valid annual income.'
+                        : null,
+                  ),
+                  const SizedBox(height: 24),
+                  _choices(
+                    'Does your household have BPL status?',
+                    const {'yes': 'Yes', 'no': 'No', 'unknown': 'Not sure'},
+                    _isBpl == null
+                        ? 'unknown'
+                        : _isBpl!
+                        ? 'yes'
+                        : 'no',
+                    (v) => setState(
+                      () => _isBpl = v == 'unknown' ? null : v == 'yes',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'BPL means Below Poverty Line. Choose “Not sure” if you cannot confirm this status.',
+                  ),
+                ],
+                if (_step == 2) ...[
+                  _choices(
+                    'Your occupation',
+                    {
+                      for (final o in _occupations)
+                        o: '${o[0].toUpperCase()}${o.substring(1)}',
+                    },
+                    _occupation,
+                    (v) => setState(
+                      () => _occupation = _occupation == v ? null : v,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  const CivicNote(
+                    'Matches use the age, income, gender, occupation and BPL rules available in our records. Review exclusions and documents on each scheme before applying.',
+                  ),
+                ],
+                const SizedBox(height: 24),
+              ],
             ),
-            if (result.reasons.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: result.reasons
-                      .take(4)
-                      .map((r) => Text('• $r',
-                          style: AppTypography.caption(colors.inkSoft)))
-                      .toList(),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                if (_step > 0) ...[
+                  OutlinedButton(
+                    onPressed: _loading ? null : () => setState(() => _step--),
+                    child: const Text('Back'),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _loading
+                        ? null
+                        : () {
+                            if (!_form.currentState!.validate()) return;
+                            FocusScope.of(context).unfocus();
+                            if (_step < 2) {
+                              setState(() => _step++);
+                            } else {
+                              _submit();
+                            }
+                          },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Text(
+                        _loading
+                            ? 'Checking…'
+                            : _step == 2
+                            ? 'Find matching schemes'
+                            : 'Continue',
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-          ],
-        ),
+              ],
+            ),
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _choices(
+    String title,
+    Map<String, String> options,
+    String? selected,
+    ValueChanged<String> onSelect,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title, style: AppTypography.bodyMed(civicColors(context).ink)),
+      const SizedBox(height: 10),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: options.entries
+            .map(
+              (e) => ChoiceChip(
+                label: Text(e.value),
+                selected: selected == e.key,
+                selectedColor: civicColors(context).accentSoft,
+                backgroundColor: civicColors(context).surface,
+                side: BorderSide(
+                  color: selected == e.key
+                      ? civicColors(context).accent
+                      : civicColors(context).border,
+                ),
+                onSelected: (_) => onSelect(e.key),
+              ),
+            )
+            .toList(),
+      ),
+    ],
+  );
+  Widget _results() {
+    final c = civicColors(context), result = _result!;
+    final visible = result.results
+        .where((r) => _verdict == 'all' || r.verdict == _verdict)
+        .toList();
+    int count(String v) => result.results.where((r) => r.verdict == v).length;
+    return Column(
+      children: [
+        CivicFilters(
+          options: {
+            'all': 'All (${result.results.length})',
+            'eligible': 'Potential matches (${count('eligible')})',
+            'maybe': 'Needs checking (${count('maybe')})',
+            'not_eligible': 'Not matched (${count('not_eligible')})',
+          },
+          selected: _verdict,
+          onSelected: (v) => setState(() => _verdict = v),
+        ),
+        Expanded(
+          child: visible.isEmpty
+              ? const CivicMessage(
+                  title: 'No schemes in this group',
+                  message: 'Try another result group or edit your answers.',
+                )
+              : ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: visible.map((r) {
+                    final color = r.verdict == 'eligible'
+                        ? c.verified
+                        : r.verdict == 'not_eligible'
+                        ? c.falseColor
+                        : c.disputed;
+                    final label = r.verdict == 'eligible'
+                        ? 'Potential match'
+                        : r.verdict == 'not_eligible'
+                        ? 'Does not match your answers'
+                        : 'Needs checking';
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Material(
+                        color: c.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        clipBehavior: Clip.antiAlias,
+                        child: ExpansionTile(
+                          title: Text(
+                            r.scheme.displayName,
+                            style: AppTypography.bodyMed(c.ink),
+                          ),
+                          subtitle: Text(
+                            label,
+                            style: AppTypography.bodyMed(color, size: 12),
+                          ),
+                          childrenPadding: const EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            16,
+                            16,
+                          ),
+                          children: [
+                            for (final reason in r.reasons)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(reason),
+                                ),
+                              ),
+                            OutlinedButton(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      SchemeDetailPage(scheme: r.scheme),
+                                ),
+                              ),
+                              child: const Text(
+                                'View benefits and how to apply',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          child: OutlinedButton.icon(
+            onPressed: () => setState(() {
+              _result = null;
+              _step = 0;
+            }),
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Edit answers'),
+          ),
+        ),
+      ],
     );
   }
 }

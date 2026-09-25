@@ -42,8 +42,15 @@ class ImmersiveArticleView extends StatelessWidget {
   /// result or a shared link, where "you're up to date" would be nonsense.
   final bool inFeed;
 
+  /// What sits below the story, in place of the way into the chronology.
+  ///
+  /// Supplied by the chronology's own reading route, which replaces that link
+  /// with a rail through the incident: from inside a story, "Story so far"
+  /// would point at the screen the reader has just come from.
+  final Widget? footer;
+
   /// Share of the screen the photograph takes, leaving the rest to the story.
-  static const double photoHeightFraction = 0.35;
+  static const double photoHeightFraction = 0.40;
 
   /// Ingestion caps summaries near seventy-five words, so this is a guard
   /// against an outlier rather than a trim applied to ordinary articles.
@@ -70,6 +77,7 @@ class ImmersiveArticleView extends StatelessWidget {
     this.hasNext = true,
     this.onPhotoUnavailable,
     this.inFeed = true,
+    this.footer,
   });
 
   static const accent = Color(0xFF60E5D9);
@@ -81,6 +89,7 @@ class ImmersiveArticleView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = article;
+    final dark = colors.bg == AppColorScheme.dark.bg;
     final summary = articleDisplaySummary(a, maxWords: summaryWordLimit);
     final safeTop = MediaQuery.paddingOf(context).top;
     // Flush with the top of the bottom nav, which is 64 plus the safe area.
@@ -100,7 +109,7 @@ class ImmersiveArticleView extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
-            const ColoredBox(color: Color(0xFF091314)),
+            ColoredBox(color: dark ? const Color(0xFF091314) : colors.bg),
             Positioned(
               top: 0,
               left: 0,
@@ -127,7 +136,7 @@ class ImmersiveArticleView extends StatelessWidget {
                           ? null
                           : () => onPhotoUnavailable!(a),
                     )
-                  : const _NoPhoto(),
+                  : _NoPhoto(light: !dark),
             ),
             // Like, save and share, on the photograph rather than in the
             // panel. They used to take a third of the panel's first row, which
@@ -178,13 +187,15 @@ class ImmersiveArticleView extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xF2101D1E),
+                  color: dark ? const Color(0xF2101D1E) : colors.surface,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(26),
                   ),
                   border: Border(
                     top: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.15),
+                      color: dark
+                          ? Colors.white.withValues(alpha: 0.15)
+                          : colors.border,
                     ),
                   ),
                 ),
@@ -209,6 +220,7 @@ class ImmersiveArticleView extends StatelessWidget {
                     // buttons left barely enough for two.
                     _TagStrip(
                       tags: tags,
+                      colors: colors,
                       // So `bsp` can render as `BSP` where the story itself
                       // writes it that way.
                       prose: '${a.title} ${a.summary}',
@@ -231,7 +243,9 @@ class ImmersiveArticleView extends StatelessWidget {
                               // thing on the page that has to be taken in at a
                               // glance.
                               maxLines: 2,
-                              styleFor: _headlineStyle,
+                              styleFor: (size) => _headlineStyle(size).copyWith(
+                                color: dark ? Colors.white : colors.ink,
+                              ),
                             ),
                             const SizedBox(height: 8),
                             Text(
@@ -241,22 +255,43 @@ class ImmersiveArticleView extends StatelessWidget {
                               ].where((s) => s.isNotEmpty).join(' · '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.publicSans(
-                                color: Colors.white70,
+                              style: GoogleFonts.inter(
+                                color: dark ? Colors.white70 : colors.inkSoft,
                                 fontSize: 11.5,
                               ),
                             ),
                             if (summary.isNotEmpty) ...[
                               const SizedBox(height: 10),
-                              Expanded(child: _FittedSummary(text: summary)),
+                              Expanded(
+                                child: _FittedSummary(
+                                  text: summary,
+                                  color: dark
+                                      ? const Color(0xFFE0E9E8)
+                                      : colors.inkSoft,
+                                ),
+                              ),
                             ],
                           ],
                         ),
                       ),
                     ),
-                    if (a.hasTimeline) ...[
-                      const Divider(color: Colors.white24, height: 1),
-                      _TimelineLink(article: a),
+                    if (footer != null) ...[
+                      Divider(
+                        color: dark ? Colors.white24 : colors.border,
+                        height: 1,
+                      ),
+                      footer!,
+                    ] else if (a.hasTimeline) ...[
+                      Divider(
+                        color: dark ? Colors.white24 : colors.border,
+                        height: 1,
+                      ),
+                      _TimelineLink(
+                        article: a,
+                        accent: dark
+                            ? ImmersiveArticleView.accent
+                            : colors.accent,
+                      ),
                     ],
                     // Once the next story is loaded the swipe needs no caption.
                     // Keep the row only when it reports progress, the end of
@@ -266,8 +301,8 @@ class ImmersiveArticleView extends StatelessWidget {
                         child: TextButton(
                           onPressed: onNext,
                           style: TextButton.styleFrom(
-                            foregroundColor: Colors.white70,
-                            disabledForegroundColor: Colors.white54,
+                            foregroundColor: colors.inkSoft,
+                            disabledForegroundColor: colors.inkSoft,
                             padding: const EdgeInsets.symmetric(vertical: 4),
                           ),
                           child: Column(
@@ -292,8 +327,18 @@ class ImmersiveArticleView extends StatelessWidget {
                         ),
                       ),
                     // Clears the bottom navigation, which floats over this
-                    // panel rather than taking height from it.
-                    SizedBox(height: navHeight - 10),
+                    // panel rather than taking height from it — and only over
+                    // the feed. On a story's own route there is no navigation
+                    // to clear, and the reserved band was dead space at the
+                    // foot of the panel; what has to be cleared there is the
+                    // home indicator, which swallows a tap that lands on it.
+                    // Inside a card the enclosing route has already taken that
+                    // inset off, and the card's own margin stands in for it.
+                    SizedBox(
+                      height: inFeed
+                          ? navHeight - 10
+                          : MediaQuery.paddingOf(context).bottom + 10,
+                    ),
                   ],
                 ),
               ),
@@ -316,7 +361,8 @@ class ImmersiveArticleView extends StatelessWidget {
 /// of the sheet this opens anyway, a tap away.
 class _TimelineLink extends StatelessWidget {
   final NewsArticle article;
-  const _TimelineLink({required this.article});
+  final Color accent;
+  const _TimelineLink({required this.article, required this.accent});
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -325,29 +371,21 @@ class _TimelineLink extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         children: [
-          const Icon(
-            Icons.timeline,
-            color: ImmersiveArticleView.accent,
-            size: 19,
-          ),
+          Icon(Icons.timeline, color: accent, size: 19),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Story so far · ${article.eventCount} developments',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: ImmersiveArticleView.accent,
+              style: TextStyle(
+                color: accent,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
-          const Icon(
-            Icons.chevron_right,
-            color: ImmersiveArticleView.accent,
-            size: 18,
-          ),
+          Icon(Icons.chevron_right, color: accent, size: 18),
         ],
       ),
     ),
@@ -405,16 +443,23 @@ class _FittedText extends StatelessWidget {
 }
 
 /// Lora, sized to the headline's own length.
+///
+/// The leading and tracking here were set for a display-sized headline. At the
+/// 13–18pt this actually renders at they crowded it: 1.18 left a two-line
+/// headline's descenders nearly touching the ascenders below, and -2% tracking
+/// on a serif closed up the letterfit. Tight tracking is a convention for very
+/// large sans display type and works against a serif at subhead size, so it is
+/// now only a hair of optical correction. Lora's own metrics do the rest.
 TextStyle _headlineStyle(double size) => GoogleFonts.lora(
   color: Colors.white,
   fontSize: size,
   fontWeight: FontWeight.w600,
-  height: 1.18,
-  letterSpacing: -0.02 * size,
+  height: 1.3,
+  letterSpacing: -0.005 * size,
 );
 
 /// Public Sans, sized to the summary's own length.
-TextStyle _summaryStyle(double size) => GoogleFonts.publicSans(
+TextStyle _summaryStyle(double size) => GoogleFonts.inter(
   color: const Color(0xFFE0E9E8),
   fontSize: size,
   height: 1.45,
@@ -433,7 +478,8 @@ class _TagStrip extends StatelessWidget {
   /// the story rather than from a list of party names — see [articleTagLabel].
   final String prose;
 
-  const _TagStrip({required this.tags, this.prose = ''});
+  final AppColorScheme colors;
+  const _TagStrip({required this.tags, required this.colors, this.prose = ''});
 
   @override
   Widget build(BuildContext context) {
@@ -463,7 +509,7 @@ class _TagStrip extends StatelessWidget {
           child: Row(
             children: [
               for (final tag in tags) ...[
-                _Tag(tag, prose: prose),
+                _Tag(tag, prose: prose, colors: colors),
                 if (tag != tags.last) const SizedBox(width: 6),
               ],
             ],
@@ -478,22 +524,25 @@ class _TagStrip extends StatelessWidget {
 class _Tag extends StatelessWidget {
   final String text;
   final String prose;
-  const _Tag(this.text, {this.prose = ''});
+  final AppColorScheme colors;
+  const _Tag(this.text, {required this.colors, this.prose = ''});
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
-      color: const Color(0x33116B65),
+      color: colors.accentSoft,
       borderRadius: BorderRadius.circular(6),
-      border: Border.all(color: const Color(0x5560E5D9)),
+      border: Border.all(color: colors.accent.withValues(alpha: .3)),
     ),
     child: Text(
       articleTagLabel(text, context: prose),
       maxLines: 1,
       softWrap: false,
       overflow: TextOverflow.ellipsis,
-      style: GoogleFonts.publicSans(
-        color: const Color(0xFFB8F0EB),
+      style: GoogleFonts.inter(
+        color: colors.bg == AppColorScheme.dark.bg
+            ? const Color(0xFFB8F0EB)
+            : colors.accent,
         fontSize: 10,
         fontWeight: FontWeight.w600,
       ),
@@ -511,13 +560,17 @@ class _Tag extends StatelessWidget {
 class _FittedSummary extends StatelessWidget {
   final String text;
 
-  const _FittedSummary({required this.text});
+  final Color color;
+  const _FittedSummary({required this.text, required this.color});
 
-  static const double _fontSize = 14;
+  // The summary is the only long-form prose on the screen and the thing a
+  // reader actually stays with, so it is set a shade larger than the compact
+  // Saved-list card rather than a shade smaller.
+  static const double _fontSize = 15;
 
   @override
   Widget build(BuildContext context) {
-    final style = _summaryStyle(_fontSize);
+    final style = _summaryStyle(_fontSize).copyWith(color: color);
     return LayoutBuilder(
       builder: (context, constraints) {
         final lineHeight = MediaQuery.textScalerOf(
@@ -714,14 +767,17 @@ class _PhotoUnavailableState extends State<_PhotoUnavailable> {
 }
 
 class _NoPhoto extends StatelessWidget {
-  const _NoPhoto();
+  final bool light;
+  const _NoPhoto({this.light = false});
   @override
-  Widget build(BuildContext context) => const DecoratedBox(
+  Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF285251), Color(0xFF132B2B), Color(0xFF071011)],
+        colors: light
+            ? const [Color(0xFFDCF1F0), Color(0xFFEEF0F4), Color(0xFFF6F7F9)]
+            : const [Color(0xFF285251), Color(0xFF132B2B), Color(0xFF071011)],
       ),
     ),
   );
