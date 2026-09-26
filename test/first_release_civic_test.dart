@@ -190,6 +190,10 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull, reason: '${page.runtimeType}');
           if (page is ExplorePage) {
+            await tester.scrollUntilVisible(
+              find.text('India general elections'),
+              200,
+            );
             expect(find.text('Check my eligibility'), findsNothing);
             expect(find.text('Manifesto tracker'), findsNothing);
             expect(find.text('Government schemes'), findsNothing);
