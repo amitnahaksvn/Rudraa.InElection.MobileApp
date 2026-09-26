@@ -1,3 +1,4 @@
+import '../../../../core/storage/token_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -94,19 +95,31 @@ class ReelBottomNav extends StatelessWidget {
                       .then((_) => reelBloc.add(const ReelBottomNavTapped(0)));
                 },
               ),
-              _NavItem(
-                icon: Icons.person_outline,
-                iconFilled: Icons.person,
-                label: context.l10n.t('nav.you'),
-                active: state.activeNavTab == 4,
-                colors: colors,
-                onTap: () {
-                  final reelBloc = context.read<ReelBloc>();
-                  reelBloc.add(const ReelBottomNavTapped(4));
-                  Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (_) => const YouPage()))
-                      .then((_) => reelBloc.add(const ReelBottomNavTapped(0)));
-                },
+              ValueListenableBuilder<int>(
+                valueListenable: TokenStorage.changes,
+                builder: (context, _, _) => _NavItem(
+                  tooltip: TokenStorage.isAuthenticated
+                      ? 'Signed in — your account'
+                      : 'Guest — sign in from You',
+                  icon: TokenStorage.isAuthenticated
+                      ? Icons.verified_user_outlined
+                      : Icons.person_outline,
+                  iconFilled: Icons.person,
+                  label: context.l10n.t('nav.you'),
+                  active: state.activeNavTab == 4,
+                  colors: colors,
+                  onTap: () {
+                    final reelBloc = context.read<ReelBloc>();
+                    reelBloc.add(const ReelBottomNavTapped(4));
+                    Navigator.of(context)
+                        .push(
+                          MaterialPageRoute(builder: (_) => const YouPage()),
+                        )
+                        .then(
+                          (_) => reelBloc.add(const ReelBottomNavTapped(0)),
+                        );
+                  },
+                ),
               ),
             ],
           ),
@@ -123,6 +136,7 @@ class _NavItem extends StatelessWidget {
   final bool active;
   final AppColorScheme colors;
   final VoidCallback onTap;
+  final String? tooltip;
 
   const _NavItem({
     required this.icon,
@@ -131,6 +145,7 @@ class _NavItem extends StatelessWidget {
     required this.active,
     required this.colors,
     required this.onTap,
+    this.tooltip,
   });
 
   @override
@@ -141,19 +156,22 @@ class _NavItem extends StatelessWidget {
               : colors.accent)
         : colors.ink.withValues(alpha: 0.65);
     return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(active ? iconFilled : icon, color: color, size: 24),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: AppTypography.caption(color).copyWith(fontSize: 9.5),
-            ),
-          ],
+      child: Tooltip(
+        message: tooltip ?? '',
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(active ? iconFilled : icon, color: color, size: 24),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                style: AppTypography.caption(color).copyWith(fontSize: 9.5),
+              ),
+            ],
+          ),
         ),
       ),
     );

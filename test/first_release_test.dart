@@ -267,7 +267,7 @@ void main() {
       await tester.tap(find.text('Timeline'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Low priority'), findsOneWidget);
-      await tester.tap(find.text('Named publisher'));
+      await tester.tap(find.byTooltip('Named publisher'));
       await tester.pumpAndSettle();
       expect(find.byType(StoryPagerPage), findsOneWidget);
       expect(find.text('Report report'), findsOneWidget);

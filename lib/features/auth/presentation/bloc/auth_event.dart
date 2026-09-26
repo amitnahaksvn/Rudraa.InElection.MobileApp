@@ -33,3 +33,9 @@ class AuthLogoutRequested extends AuthEvent {
 class AuthDevBypassRequested extends AuthEvent {
   const AuthDevBypassRequested();
 }
+
+class AuthSessionInvalidated extends AuthEvent {
+  const AuthSessionInvalidated();
+  @override
+  List<Object?> get props => [];
+}

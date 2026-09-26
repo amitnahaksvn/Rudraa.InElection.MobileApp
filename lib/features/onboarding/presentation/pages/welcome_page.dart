@@ -1,3 +1,4 @@
+import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/storage/onboarding_storage.dart';
@@ -15,7 +16,6 @@ class _WelcomePageState extends State<WelcomePage> {
   final _pager = PageController();
   int _index = 0;
   bool _finishing = false;
-  static const _teal = Color(0xFF60E5D9);
   static const _slides = [
     (
       title: 'A clearer view.\nOne story at a time.',
@@ -57,7 +57,7 @@ class _WelcomePageState extends State<WelcomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF091314),
+      backgroundColor: civicColors(context).bg,
       body: SafeArea(
         child: Column(
           children: [
@@ -65,12 +65,16 @@ class _WelcomePageState extends State<WelcomePage> {
               padding: const EdgeInsets.fromLTRB(24, 8, 12, 0),
               child: Row(
                 children: [
-                  const Icon(Icons.circle, size: 12, color: _teal),
+                  Icon(
+                    Icons.circle,
+                    size: 12,
+                    color: civicColors(context).accent,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     'InElection',
                     style: GoogleFonts.inter(
-                      color: Colors.white,
+                      color: civicColors(context).ink,
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                     ),
@@ -78,9 +82,9 @@ class _WelcomePageState extends State<WelcomePage> {
                   const Spacer(),
                   TextButton(
                     onPressed: _finishing ? null : _finish,
-                    child: const Text(
+                    child: Text(
                       'Skip',
-                      style: TextStyle(color: Colors.white70),
+                      style: TextStyle(color: civicColors(context).inkSoft),
                     ),
                   ),
                 ],
@@ -112,14 +116,14 @@ class _WelcomePageState extends State<WelcomePage> {
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(24),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF132B2B),
+                                  color: civicColors(context).surface,
                                   borderRadius: BorderRadius.circular(24),
                                   border: Border.all(
-                                    color: const Color(0xFF28504E),
+                                    color: civicColors(context).border,
                                   ),
                                 ),
                                 child: index == 1
-                                    ? const Column(
+                                    ? Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
@@ -133,7 +137,9 @@ class _WelcomePageState extends State<WelcomePage> {
                                             child: SizedBox(
                                               height: 24,
                                               child: VerticalDivider(
-                                                color: _teal,
+                                                color: civicColors(
+                                                  context,
+                                                ).accent,
                                                 width: 1,
                                               ),
                                             ),
@@ -147,7 +153,9 @@ class _WelcomePageState extends State<WelcomePage> {
                                             child: SizedBox(
                                               height: 24,
                                               child: VerticalDivider(
-                                                color: _teal,
+                                                color: civicColors(
+                                                  context,
+                                                ).accent,
                                                 width: 1,
                                               ),
                                             ),
@@ -164,7 +172,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                         children: [
                                           Icon(
                                             slide.icon,
-                                            color: _teal,
+                                            color: civicColors(context).accent,
                                             size: 48,
                                           ),
                                           const SizedBox(height: 24),
@@ -173,7 +181,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                                 ? 'The news. With context.'
                                                 : 'Your next great read.',
                                             style: GoogleFonts.lora(
-                                              color: Colors.white,
+                                              color: civicColors(context).ink,
                                               fontSize: 25,
                                             ),
                                           ),
@@ -184,15 +192,19 @@ class _WelcomePageState extends State<WelcomePage> {
                                                 index == 0
                                                     ? Icons.keyboard_arrow_up
                                                     : Icons.ios_share,
-                                                color: _teal,
+                                                color: civicColors(
+                                                  context,
+                                                ).accent,
                                               ),
                                               const SizedBox(width: 8),
                                               Text(
                                                 index == 0
                                                     ? 'Swipe to discover'
                                                     : 'Share · Like · Save',
-                                                style: const TextStyle(
-                                                  color: Colors.white70,
+                                                style: TextStyle(
+                                                  color: civicColors(
+                                                    context,
+                                                  ).inkSoft,
                                                 ),
                                               ),
                                             ],
@@ -204,7 +216,7 @@ class _WelcomePageState extends State<WelcomePage> {
                               Text(
                                 slide.title,
                                 style: GoogleFonts.lora(
-                                  color: Colors.white,
+                                  color: civicColors(context).ink,
                                   fontSize: 33,
                                   height: 1.16,
                                   fontWeight: FontWeight.w600,
@@ -214,7 +226,7 @@ class _WelcomePageState extends State<WelcomePage> {
                               Text(
                                 slide.body,
                                 style: GoogleFonts.inter(
-                                  color: const Color(0xFFBECFCD),
+                                  color: civicColors(context).inkSoft,
                                   fontSize: 16,
                                   height: 1.6,
                                 ),
@@ -243,7 +255,9 @@ class _WelcomePageState extends State<WelcomePage> {
                           height: 7,
                           margin: const EdgeInsets.symmetric(horizontal: 4),
                           decoration: BoxDecoration(
-                            color: i == _index ? _teal : Colors.white24,
+                            color: i == _index
+                                ? civicColors(context).accent
+                                : civicColors(context).border,
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
@@ -256,8 +270,8 @@ class _WelcomePageState extends State<WelcomePage> {
                     height: 54,
                     child: FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: _teal,
-                        foregroundColor: const Color(0xFF092323),
+                        backgroundColor: civicColors(context).accent,
+                        foregroundColor: civicColors(context).onAccent,
                       ),
                       onPressed: _finishing
                           ? null
@@ -289,9 +303,12 @@ class _WelcomePageState extends State<WelcomePage> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'No account needed to explore',
-                    style: TextStyle(color: Colors.white60, fontSize: 12),
+                    style: TextStyle(
+                      color: civicColors(context).inkSoft,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
@@ -318,7 +335,7 @@ class _JourneyStep extends StatelessWidget {
     children: [
       Icon(
         first ? Icons.radio_button_checked : Icons.circle_outlined,
-        color: const Color(0xFF60E5D9),
+        color: civicColors(context).accent,
         size: 23,
       ),
       const SizedBox(width: 14),
@@ -328,14 +345,17 @@ class _JourneyStep extends StatelessWidget {
           children: [
             Text(
               label,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: civicColors(context).ink,
                 fontWeight: FontWeight.w700,
               ),
             ),
             Text(
               detail,
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
+              style: TextStyle(
+                color: civicColors(context).inkSoft,
+                fontSize: 12,
+              ),
             ),
           ],
         ),

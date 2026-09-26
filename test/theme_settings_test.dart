@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:in_election/features/onboarding/presentation/pages/welcome_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,6 +36,50 @@ void main() {
     await ThemeStorage.init();
   });
 
+  testWidgets(
+    'First launch follows the device and routes restore status-bar contrast',
+    (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+      tester.view.padding = const FakeViewPadding(top: 24);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      SharedPreferences.setMockInitialValues({});
+      await OnboardingStorage.init();
+      await ThemeStorage.init();
+      await tester.pumpWidget(const InElectionApp());
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+        AppColorScheme.light.bg,
+      );
+      expect(
+        SystemChrome.latestStyle?.statusBarIconBrightness,
+        Brightness.dark,
+      );
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Explore'));
+      await tester.pumpAndSettle();
+      expect(
+        SystemChrome.latestStyle?.statusBarIconBrightness,
+        Brightness.dark,
+      );
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      await tester.pumpAndSettle();
+      expect(
+        SystemChrome.latestStyle?.statusBarIconBrightness,
+        Brightness.light,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('You'));
+      await tester.pumpAndSettle();
+      expect(find.text('Browsing as guest'), findsOneWidget);
+      expect(find.text('Sign in'), findsOneWidget);
+    },
+  );
+
   test(
     'The latest theme choice survives rapid changes and reloading',
     () async {
@@ -63,6 +109,7 @@ void main() {
       await tester.tap(find.text('You'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Screen mode'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Screen mode'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Light'));
@@ -102,6 +149,7 @@ void main() {
       await tester.tap(find.text('You'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Screen mode'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Screen mode'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Dark'));
@@ -115,14 +163,19 @@ void main() {
     },
   );
 
-  test('Legacy dark preference migrates and System survives restart', () async {
-    SharedPreferences.setMockInitialValues({ThemeStorage.preferenceKey: true});
-    await ThemeStorage.init();
-    expect(ThemeStorage.mode, ThemeMode.dark);
-    await ThemeStorage.setMode(ThemeMode.system);
-    await ThemeStorage.init();
-    expect(ThemeStorage.mode, ThemeMode.system);
-  });
+  test(
+    'Legacy default does not override System; explicit choices survive restart',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        ThemeStorage.preferenceKey: true,
+      });
+      await ThemeStorage.init();
+      expect(ThemeStorage.mode, ThemeMode.system);
+      await ThemeStorage.setMode(ThemeMode.system);
+      await ThemeStorage.init();
+      expect(ThemeStorage.mode, ThemeMode.system);
+    },
+  );
 
   testWidgets(
     'System follows device appearance while a settings route is open',

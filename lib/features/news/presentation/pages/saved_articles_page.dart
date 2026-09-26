@@ -124,8 +124,12 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                 return _Message(
                   colors: colors,
                   icon: Icons.lock_outline,
-                  title: 'Sign in to see your list',
-                  body: 'Your saved and liked articles stay with your account.',
+                  title: TokenStorage.sessionExpired
+                      ? 'Session expired'
+                      : 'Sign in to see your list',
+                  body: TokenStorage.sessionExpired
+                      ? 'Sign in again to access your saved and liked articles.'
+                      : 'Your saved and liked articles stay with your account.',
                   actionLabel: 'Sign in',
                   onAction: _signIn,
                 );

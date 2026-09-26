@@ -1,30 +1,62 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/storage/token_storage.dart';
 import '../../data/profile_repository.dart';
 import '../../domain/entities/user_profile.dart';
 
-/// Holds the current [UserProfile] app-wide so the "You" hub and the edit form
-/// stay in sync. Kept intentionally small — load once, save on edit.
-class ProfileCubit extends Cubit<UserProfile> {
-  final ProfileRepository _repo;
+class ProfileState {
+  final UserProfile profile;
+  final bool loading;
+  final bool loaded;
+  final Object? error;
+  const ProfileState({
+    this.profile = UserProfile.empty,
+    this.loading = false,
+    this.loaded = false,
+    this.error,
+  });
+}
 
-  ProfileCubit(this._repo) : super(UserProfile.empty);
+/// Reload after each account change; discard results belonging to an old session.
+class ProfileCubit extends Cubit<ProfileState> {
+  final ProfileRepository _repo;
+  int _generation = 0;
+  ProfileCubit(this._repo) : super(const ProfileState()) {
+    TokenStorage.changes.addListener(_sessionChanged);
+  }
+
+  void _sessionChanged() {
+    _generation++;
+    emit(const ProfileState());
+    if (TokenStorage.isAuthenticated) load();
+  }
 
   Future<void> load() async {
-    final p = await _repo.loadProfile();
-    emit(p);
+    final generation = ++_generation;
+    emit(ProfileState(profile: state.profile, loading: true));
+    try {
+      final profile = await _repo.loadProfile();
+      if (!isClosed && generation == _generation) {
+        emit(ProfileState(profile: profile, loaded: true));
+      }
+    } catch (error) {
+      if (!isClosed && generation == _generation) {
+        emit(ProfileState(profile: state.profile, error: error));
+      }
+    }
   }
 
   Future<void> save(UserProfile profile) async {
+    final generation = ++_generation;
     final saved = await _repo.saveProfile(profile);
-    emit(saved);
+    if (isClosed || generation != _generation) {
+      throw StateError('Your account changed. Please sign in again.');
+    }
+    emit(ProfileState(profile: saved, loaded: true));
   }
 
-  /// Seed the phone number from the auth flow the first time, without clobbering
-  /// a value the user has already set.
-  void seedPhoneIfEmpty(String? phone) {
-    if (phone == null || phone.isEmpty) return;
-    if (state.phoneNumber == null || state.phoneNumber!.isEmpty) {
-      emit(state.copyWith(phoneNumber: phone));
-    }
+  @override
+  Future<void> close() {
+    TokenStorage.changes.removeListener(_sessionChanged);
+    return super.close();
   }
 }

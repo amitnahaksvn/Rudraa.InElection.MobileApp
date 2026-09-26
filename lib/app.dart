@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/localization/app_localizations.dart';
@@ -29,7 +30,7 @@ class InElectionApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final apiClient = ApiClient();
+    const apiClient = ApiClient(timeout: Duration(seconds: 30));
 
     return MultiBlocProvider(
       providers: [
@@ -40,6 +41,7 @@ class InElectionApp extends StatelessWidget {
         ),
         BlocProvider(create: (_) => LocaleCubit()),
         BlocProvider(
+          lazy: false,
           create: (_) => ProfileCubit(ProfileRepository(apiClient))..load(),
         ),
       ],
@@ -49,6 +51,20 @@ class InElectionApp extends StatelessWidget {
             buildWhen: (prev, curr) => prev.themeMode != curr.themeMode,
             builder: (context, reelState) {
               return MaterialApp(
+                builder: (context, child) =>
+                    AnnotatedRegion<SystemUiOverlayStyle>(
+                      value:
+                          (Theme.of(context).brightness == Brightness.dark
+                                  ? SystemUiOverlayStyle.light
+                                  : SystemUiOverlayStyle.dark)
+                              .copyWith(
+                                statusBarColor: Colors.transparent,
+                                systemNavigationBarColor: Theme.of(
+                                  context,
+                                ).scaffoldBackgroundColor,
+                              ),
+                      child: child!,
+                    ),
                 title: 'InElection',
                 navigatorKey: navigatorKey,
                 debugShowCheckedModeBanner: false,
@@ -87,7 +103,6 @@ class _AuthGate extends StatelessWidget {
           current.status == AuthStatus.unauthenticated,
       listener: (context, state) {
         context.read<ReelBloc>().add(const ReelInteractionsRequested());
-        Navigator.of(context).popUntil((route) => route.isFirst);
       },
       child: OnboardingStorage.onboardingComplete
           ? const NewsFeedPage()

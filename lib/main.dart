@@ -11,11 +11,5 @@ void main() async {
   await OnboardingStorage.init();
   await ThemeStorage.init();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-    ),
-  );
   runApp(const InElectionApp());
 }
