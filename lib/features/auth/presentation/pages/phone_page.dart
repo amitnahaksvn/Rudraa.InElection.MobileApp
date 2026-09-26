@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/branding/app_brand.dart';
 import '../../../../core/branding/app_logo.dart';
 import '../../../../core/theme/login_style.dart';
 import '../bloc/auth_bloc.dart';
@@ -23,11 +24,20 @@ class _PhonePageState extends State<PhonePage> {
   bool _otpOpen = false;
 
   @override
+  void initState() {
+    super.initState();
+    // The button wakes up once the number is complete.
+    _controller.addListener(() => setState(() {}));
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     _focus.dispose();
     super.dispose();
   }
+
+  bool get _complete => _controller.text.trim().length == 10;
 
   String? _normalizedPhone() {
     final raw = _controller.text.trim().replaceAll(' ', '');
@@ -38,6 +48,7 @@ class _PhonePageState extends State<PhonePage> {
   /// WhatsApp-style confirmation before spending an OTP: show the number back
   /// to the user and let them edit it or proceed.
   Future<void> _confirmAndSubmit(BuildContext context) async {
+    if (!_complete) return;
     final phone = _normalizedPhone();
     if (phone == null) return;
     _focus.unfocus();
@@ -79,86 +90,220 @@ class _PhonePageState extends State<PhonePage> {
         }
       },
       child: LoginBackground(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                IconButton(
-                  tooltip: 'Back to reading',
-                  onPressed: () => Navigator.of(context).pop(false),
-                  icon: const Icon(Icons.close, color: kLoginText),
-                ),
-                const AppWordmark(logoSize: 36),
-              ],
-            ),
-            const SizedBox(height: 26),
-            Text(
-              'Enter your mobile\nnumber',
-              style: GoogleFonts.inter(
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                color: kLoginText,
-                letterSpacing: -0.02 * 26,
-                height: 1.23,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              "We'll send a 6-digit OTP to verify your identity.",
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                color: kLoginTextSoft,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 26),
-            Text(
-              'MOBILE NUMBER',
-              style: GoogleFonts.robotoMono(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: kLoginTextFaint,
-                letterSpacing: 0.07 * 11,
-              ),
-            ),
-            const SizedBox(height: 9),
-            _PhoneField(
-              controller: _controller,
-              focus: _focus,
-              onSubmit: () => _confirmAndSubmit(context),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'By tapping Next, you agree to our Terms of Service and Privacy Policy. Message & data rates may apply.',
-              style: GoogleFonts.inter(
-                fontSize: 11.5,
-                color: kLoginTextFaint,
-                height: 1.47,
-              ),
-            ),
-            const Spacer(),
-            _NextButton(onTap: () => _confirmAndSubmit(context)),
-            if (kDebugMode) ...[
-              const SizedBox(height: 12),
-              Center(
-                child: GestureDetector(
-                  onTap: () => Navigator.of(context).pop(false),
-                  child: Text(
-                    'Continue as guest',
-                    style: GoogleFonts.inter(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: kLoginTextFaint,
+        // Scrolls when the keyboard is up; otherwise fills the screen with
+        // the button resting at the bottom.
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        tooltip: 'Back to reading',
+                        onPressed: () => Navigator.of(context).pop(false),
+                        icon: const Icon(Icons.close, color: kLoginText),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    const Center(child: _BrandHero()),
+                    const SizedBox(height: 26),
+                    Text(
+                      'Sign in to $kAppName',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.lora(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w600,
+                        color: kLoginText,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    // Always one line: on a narrow phone the row scales down
+                    // rather than wrapping.
+                    const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _Benefit(icon: Icons.balance_rounded, label: 'Every side'),
+                          SizedBox(width: 6),
+                          _Benefit(icon: Icons.timeline_rounded, label: 'Timelines'),
+                          SizedBox(width: 6),
+                          _Benefit(icon: Icons.map_outlined, label: 'Election map'),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 34),
+                    Text(
+                      'Mobile number',
+                      style: GoogleFonts.publicSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: kLoginTextSoft,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _PhoneField(
+                      controller: _controller,
+                      focus: _focus,
+                      onSubmit: () => _confirmAndSubmit(context),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.lock_outline_rounded,
+                          size: 14,
+                          color: kLoginTextFaint,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            "We'll text you a 6-digit code to confirm it's you.",
+                            style: GoogleFonts.publicSans(
+                              fontSize: 12.5,
+                              color: kLoginTextFaint,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    const SizedBox(height: 24),
+                    _NextButton(
+                      enabled: _complete,
+                      onTap: () => _confirmAndSubmit(context),
+                    ),
+                    const SizedBox(height: 14),
+                    Text.rich(
+                      TextSpan(
+                        style: GoogleFonts.publicSans(
+                          fontSize: 11.5,
+                          color: kLoginTextFaint,
+                          height: 1.5,
+                        ),
+                        children: [
+                          const TextSpan(text: 'By continuing, you agree to our '),
+                          TextSpan(
+                            text: 'Terms of Service',
+                            style: GoogleFonts.publicSans(
+                              fontWeight: FontWeight.w600,
+                              color: kLoginTextSoft,
+                            ),
+                          ),
+                          const TextSpan(text: ' and '),
+                          TextSpan(
+                            text: 'Privacy Policy',
+                            style: GoogleFonts.publicSans(
+                              fontWeight: FontWeight.w600,
+                              color: kLoginTextSoft,
+                            ),
+                          ),
+                          const TextSpan(
+                            text: '. Message & data rates may apply.',
+                          ),
+                        ],
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (kDebugMode) ...[
+                      const SizedBox(height: 6),
+                      Center(
+                        child: TextButton(
+                          onPressed: () => Navigator.of(context).pop(false),
+                          child: Text(
+                            'Continue as guest',
+                            style: GoogleFonts.publicSans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: kLoginTextFaint,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                  ],
                 ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The app icon large, lit by a soft teal glow, with the tagline beneath.
+class _BrandHero extends StatelessWidget {
+  const _BrandHero();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: kAccent.withValues(alpha: 0.28),
+                blurRadius: 40,
+                spreadRadius: 2,
               ),
             ],
-            const SizedBox(height: 32),
-          ],
+          ),
+          child: const AppLogo(size: 88, radius: 24),
         ),
+        const SizedBox(height: 14),
+        Text(
+          kAppTagline,
+          style: GoogleFonts.publicSans(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: kAccent,
+            letterSpacing: 0.2,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One thing the app offers, as a small outlined pill.
+class _Benefit extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  const _Benefit({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: kLoginInputBg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: kLoginBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: kAccent),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: GoogleFonts.publicSans(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: kLoginTextSoft,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -177,68 +322,71 @@ class _PhoneField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 56,
-      decoration: BoxDecoration(
-        color: kLoginInputBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kLoginBorder, width: 1.5),
-      ),
-      child: Row(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('🇮🇳', style: TextStyle(fontSize: 18)),
-                const SizedBox(width: 6),
-                Text(
-                  '+91',
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: kLoginText,
+    // The border lights up in the accent while the field has focus.
+    return ListenableBuilder(
+      listenable: focus,
+      builder: (context, _) => AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        height: 58,
+        decoration: BoxDecoration(
+          color: kLoginInputBg,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: focus.hasFocus ? kAccent : kLoginBorder,
+            width: 1.5,
+          ),
+        ),
+        child: Row(
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 16, right: 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('🇮🇳', style: TextStyle(fontSize: 18)),
+                  const SizedBox(width: 8),
+                  Text(
+                    '+91',
+                    style: GoogleFonts.publicSans(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: kLoginText,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                const Icon(
-                  Icons.keyboard_arrow_down,
-                  size: 16,
-                  color: kLoginTextFaint,
-                ),
-              ],
-            ),
-          ),
-          Container(width: 1.5, height: double.infinity, color: kLoginBorder),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              focusNode: focus,
-              keyboardType: TextInputType.phone,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              maxLength: 10,
-              style: GoogleFonts.inter(
-                fontSize: 17,
-                fontWeight: FontWeight.w500,
-                color: kLoginText,
-                letterSpacing: 0.03 * 17,
+                ],
               ),
-              cursorColor: kAccent,
-              decoration: InputDecoration(
-                hintText: '98765 43210',
-                hintStyle: GoogleFonts.inter(
-                  fontSize: 17,
-                  color: kLoginTextFaint,
-                ),
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-                counterText: '',
-              ),
-              onSubmitted: (_) => onSubmit(),
             ),
-          ),
-        ],
+            Container(width: 1, height: 26, color: kLoginBorder),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                focusNode: focus,
+                keyboardType: TextInputType.phone,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 10,
+                style: GoogleFonts.publicSans(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: kLoginText,
+                  letterSpacing: 0.06 * 18,
+                ),
+                cursorColor: kAccent,
+                decoration: InputDecoration(
+                  hintText: '98765 43210',
+                  hintStyle: GoogleFonts.publicSans(
+                    fontSize: 18,
+                    color: kLoginTextFaint,
+                    letterSpacing: 0.06 * 18,
+                  ),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                  counterText: '',
+                ),
+                onSubmitted: (_) => onSubmit(),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -246,7 +394,8 @@ class _PhoneField extends StatelessWidget {
 
 class _NextButton extends StatelessWidget {
   final VoidCallback onTap;
-  const _NextButton({required this.onTap});
+  final bool enabled;
+  const _NextButton({required this.onTap, required this.enabled});
 
   @override
   Widget build(BuildContext context) {
@@ -255,8 +404,9 @@ class _NextButton extends StatelessWidget {
       builder: (context, state) {
         final loading = state.status == AuthStatus.loading;
         return LoginPrimaryButton(
-          label: 'Next',
+          label: 'Send OTP',
           loading: loading,
+          enabled: enabled,
           onTap: onTap,
         );
       },
@@ -273,7 +423,7 @@ class _ConfirmNumberDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: const Color(0xFF141A24),
+      backgroundColor: const Color(0xFF101D1E),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: const BorderSide(color: kLoginBorder, width: 1.5),
@@ -287,7 +437,7 @@ class _ConfirmNumberDialog extends StatelessWidget {
           children: [
             Text(
               'You entered the phone number:',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.publicSans(
                 fontSize: 14,
                 color: kLoginTextSoft,
                 height: 1.4,
@@ -296,7 +446,7 @@ class _ConfirmNumberDialog extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               formatIndianPhone(phone),
-              style: GoogleFonts.inter(
+              style: GoogleFonts.publicSans(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: kLoginText,
@@ -306,7 +456,7 @@ class _ConfirmNumberDialog extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               'Is this OK, or would you like to edit the number?',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.publicSans(
                 fontSize: 13.5,
                 color: kLoginTextSoft,
                 height: 1.45,
@@ -357,7 +507,7 @@ class _DialogAction extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.inter(
+        style: GoogleFonts.publicSans(
           fontSize: 14,
           fontWeight: FontWeight.w700,
           color: color,

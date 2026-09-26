@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../branding/app_brand.dart';
 
 /// Shared visual language for the pre-auth flow (onboarding + login).
 ///
-/// The language / welcome / phone / OTP screens all sit on the same dark-teal
-/// gradient with the InElection brand. These tokens and widgets keep that skin in
+/// The language / welcome / phone / OTP screens all sit on the same dark
+/// ground with a teal glow behind the brand. These tokens and widgets keep that skin in
 /// one place instead of duplicating it across every page.
 
 // ── Palette ─────────────────────────────────────────────────────────────────
@@ -20,11 +21,17 @@ const kAccent = Color(0xFF2BB6B0);
 const kAccentStrong = Color(0xFF0A6E6B);
 const kLoginError = Color(0xFFEB6A6A);
 
-// ── Background gradient ──────────────────────────────────────────────────────
-const loginGradient = LinearGradient(
-  begin: Alignment(-0.34, -0.94),
-  end: Alignment(0.34, 0.94),
-  colors: [Color(0xFF0A5550), Color(0xFF0D1420)],
+const kOnAccent = Color(0xFF04201F);
+
+// ── Background ───────────────────────────────────────────────────────────────
+/// The news feed's ground, so signing in feels like the same app.
+const kLoginBg = Color(0xFF091314);
+
+/// A soft teal glow from the top of the screen, where the logo sits.
+const loginGlow = RadialGradient(
+  center: Alignment(0, -1.05),
+  radius: 1.15,
+  colors: [Color(0xFF0E5A54), Color(0x000E5A54)],
 );
 
 /// Full-bleed gradient shell + safe area. Every pre-auth page wraps its content
@@ -44,8 +51,9 @@ class LoginBackground extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(gradient: loginGradient),
+        backgroundColor: kLoginBg,
+        body: DecoratedBox(
+          decoration: const BoxDecoration(gradient: loginGlow),
           child: SafeArea(
             child: Padding(padding: padding, child: child),
           ),
@@ -104,7 +112,7 @@ class BrandLogo extends StatelessWidget {
         mark,
         SizedBox(width: size * 0.28),
         Text(
-          'InElection',
+          kAppName,
           style: GoogleFonts.inter(
             fontSize: size * 0.625,
             fontWeight: FontWeight.w700,
@@ -141,10 +149,10 @@ class LoginPrimaryButton extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         width: double.infinity,
-        height: 52,
+        height: 54,
         decoration: BoxDecoration(
-          color: active ? kAccent : kAccent.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(14),
+          color: active ? kAccent : kLoginSurface2,
+          borderRadius: BorderRadius.circular(16),
         ),
         alignment: Alignment.center,
         child: loading
@@ -153,15 +161,16 @@ class LoginPrimaryButton extends StatelessWidget {
                 height: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  color: Colors.white,
+                  color: kOnAccent,
                 ),
               )
             : Text(
                 label,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.publicSans(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  // Dark on teal: white on this teal is under 3:1.
+                  color: active ? kOnAccent : kLoginTextFaint,
                 ),
               ),
       ),

@@ -16,6 +16,7 @@ import 'package:in_election/features/news/presentation/pages/news_feed_page.dart
 import 'package:in_election/features/news/presentation/widgets/immersive_article_view.dart';
 import 'package:in_election/features/news/presentation/widgets/story_timeline_sheet.dart';
 import 'package:in_election/features/reels/presentation/widgets/reel_bottom_nav.dart';
+import 'package:in_election/core/branding/app_brand.dart';
 
 const _article = NewsArticle(
   id: 'theme-story',
@@ -75,7 +76,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('You'));
       await tester.pumpAndSettle();
-      expect(find.text('Browsing as guest'), findsOneWidget);
+      expect(find.text('Make $kAppName yours'), findsOneWidget);
       expect(find.text('Sign in'), findsOneWidget);
     },
   );

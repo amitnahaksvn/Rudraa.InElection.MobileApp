@@ -4,6 +4,7 @@ import '../../../../../core/theme/app_typography.dart';
 import '../../../domain/entities/reel_card.dart';
 import '../shared/frontline_background.dart';
 import '../shared/topic_eyebrow.dart';
+import '../../../../../core/branding/app_brand.dart';
 
 class SplitCardWidget extends StatelessWidget {
   final SplitCard card;
@@ -156,7 +157,7 @@ class _SplitContent extends StatelessWidget {
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                'Swipe — same facts, three framings. InElection never picks one.',
+                'Swipe — same facts, three framings. $kAppName never picks one.',
                 style: AppTypography.mono(colors.ink.withValues(alpha: 0.5), size: 11),
               ),
             ),

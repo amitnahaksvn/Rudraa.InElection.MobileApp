@@ -1,4 +1,4 @@
-package com.janmat.janmat_reels
+package com.civix.app
 
 import io.flutter.embedding.android.FlutterActivity
 
