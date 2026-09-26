@@ -2,7 +2,7 @@
 
 Source: `First Release.pages` supplied by the user (two pages). Work is limited to the 19 rows whose Founder column is Pavan. The unassigned “Remove Save icon from main screen” note was not treated as a Pavan assignment.
 
-Branch: `codex/pavan-first-release`, based on fetched `origin/main` at `1c9ad40`.
+Branch: `codex/pavan-first-release`, initially based on `origin/main` at `1c9ad40`; merged the latest main at `bd613a5` on 26 September 2026. The merge preserves upstream’s hidden Explore features alongside the responsive layout and removal of eligibility navigation.
 
 ## Implementation checklist
 
@@ -30,9 +30,9 @@ Branch: `codex/pavan-first-release`, based on fetched `origin/main` at `1c9ad40`
 
 ## Scope boundaries
 
-Amit’s removals (Manifesto Tracker, Government Schemes and Political Funding), party-data updates, replacement leader photos and historical map ingestion remain separate. The current live map API exposed only 2024 during review; this change does not invent older election results.
+Amit’s removals (Manifesto Tracker, Government Schemes and Political Funding) are now included through the merge from main. Party-data updates, replacement leader photos and historical map ingestion remain separate. The current live map API exposed only 2024 during review; this change does not invent older election results.
 
-No backend changes, publishing, deployment or remote push were performed. The backend main branch was fetched for read-only diagnosis.
+No backend changes or deployment were performed. The backend main branch was fetched for read-only diagnosis.
 
 ## Validation
 
