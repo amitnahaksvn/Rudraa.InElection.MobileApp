@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/civic_widgets.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -49,7 +50,7 @@ class _NewsSearchPageState extends State<NewsSearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = widget.colors;
+    final colors = civicColors(context);
     final results = _results;
     final hasQuery = _query.trim().isNotEmpty;
 

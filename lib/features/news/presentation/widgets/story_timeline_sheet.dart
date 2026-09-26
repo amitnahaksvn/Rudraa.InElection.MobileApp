@@ -125,6 +125,7 @@ class _StoryTimelineState extends State<_StoryTimeline> {
             currentId: widget.article.id,
             last: complete && index == _items.length,
             onOpen: _open,
+            onSource: _openSource,
           ),
         );
       } else {
@@ -136,6 +137,7 @@ class _StoryTimelineState extends State<_StoryTimeline> {
             compact: thin && !article.impact.isMajor,
             last: complete && index == _items.length,
             onOpen: _open,
+            onSource: _openSource,
           ),
         );
       }
@@ -148,6 +150,42 @@ class _StoryTimelineState extends State<_StoryTimeline> {
   /// Only this sheet knows that chronology — the developments it has loaded and
   /// the cursor to the earlier ones — so the route it opens is built here
   /// rather than from the row.
+  bool _openingSource = false;
+  Future<void> _openSource(
+    NewsArticle article,
+    NewsArticleSource source,
+  ) async {
+    if (_openingSource) return;
+    _openingSource = true;
+    try {
+      final report = source.id == article.id
+          ? article
+          : await _repository.getArticle(source.id);
+      if (!mounted) return;
+      await openStoredArticle(
+        context,
+        article,
+        report: report,
+        chronology: _items,
+        cursor: _cursor,
+        incidentId: widget.article.incidentId,
+        repository: _repository,
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              "${source.name}'s report couldn't be opened. Try again.",
+            ),
+          ),
+        );
+      }
+    } finally {
+      _openingSource = false;
+    }
+  }
+
   void _open(NewsArticle article) => openEventStory(
     context,
     article,
@@ -292,6 +330,7 @@ class _TimelineEntry extends StatelessWidget {
 
   /// Supplied by the sheet, which knows what surrounds this development.
   final void Function(NewsArticle) onOpen;
+  final void Function(NewsArticle, NewsArticleSource) onSource;
 
   /// A development the story can be told without: set smaller so the eye runs
   /// past it to the ones that matter.
@@ -306,6 +345,7 @@ class _TimelineEntry extends StatelessWidget {
     required this.current,
     required this.last,
     required this.onOpen,
+    required this.onSource,
     this.compact = false,
   });
 
@@ -333,7 +373,7 @@ class _TimelineEntry extends StatelessWidget {
           // when each entry landed is the useful thing to know while
           // reading down a chronology.
           Text(
-            '${newsTimeAgo(article.displayTime)}${current ? ' · You’re here' : ''}',
+            '${newsTimeAgo(article.displayTime)}${current ? ' · You’re here' : ''} · ${article.impact.label}',
             style: TextStyle(
               color: compact
                   ? _accent(context).withValues(alpha: 0.7)
@@ -355,7 +395,21 @@ class _TimelineEntry extends StatelessWidget {
           ),
           SizedBox(height: compact ? 6 : 9),
           if (article.sources.isNotEmpty)
-            SourceAvatars(sources: article.sources, size: compact ? 18 : 22)
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final source in article.sources)
+                  ActionChip(
+                    label: Text(
+                      source.name.isEmpty
+                          ? (source.host ?? 'Source')
+                          : source.name,
+                    ),
+                    onPressed: () => onSource(article, source),
+                  ),
+              ],
+            )
           else
             Text(
               article.source,
@@ -384,12 +438,14 @@ class _MinorEvents extends StatefulWidget {
   final String currentId;
   final bool last;
   final void Function(NewsArticle) onOpen;
+  final void Function(NewsArticle, NewsArticleSource) onSource;
 
   const _MinorEvents({
     required this.articles,
     required this.currentId,
     required this.last,
     required this.onOpen,
+    required this.onSource,
   });
 
   @override
@@ -411,6 +467,7 @@ class _MinorEventsState extends State<_MinorEvents> {
               compact: true,
               last: widget.last && index == widget.articles.length - 1,
               onOpen: widget.onOpen,
+              onSource: widget.onSource,
             ),
         ],
       );

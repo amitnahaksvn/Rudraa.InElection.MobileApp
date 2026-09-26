@@ -25,15 +25,67 @@ import '../../../../core/widgets/civic_widgets.dart';
 /// headline, rail buttons) are discrete, so the gesture arena separates a tap from
 /// a drag without the hand-rolled overlay this feed used to carry.
 class NewsFeedPage extends StatefulWidget {
-  const NewsFeedPage({super.key});
+  static const standbyInterval = Duration(minutes: 30);
+  final DateTime Function()? now;
+  const NewsFeedPage({super.key, this.now});
 
   @override
   State<NewsFeedPage> createState() => _NewsFeedPageState();
 }
 
-class _NewsFeedPageState extends State<NewsFeedPage> {
+class _NewsFeedPageState extends State<NewsFeedPage>
+    with WidgetsBindingObserver {
+  DateTime? _backgroundedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final now = (widget.now ?? DateTime.now)();
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _backgroundedAt ??= now;
+    } else if (state == AppLifecycleState.resumed) {
+      final since = _backgroundedAt;
+      _backgroundedAt = null;
+      if (since == null ||
+          now.difference(since) < NewsFeedPage.standbyInterval) {
+        return;
+      }
+      final feedRoute = ModalRoute.of(context);
+      if (feedRoute == null) return;
+      Navigator.of(
+        context,
+      ).popUntil((route) => route == feedRoute || route.isFirst);
+      setState(() => _tab = 0);
+      context.read<ReelBloc>().add(const ReelHomeReselected());
+    }
+  }
+
+  Future<void> _refresh() async {
+    final bloc = context.read<ReelBloc>();
+    final finished =
+        (bloc.state.refreshing
+                ? bloc.stream
+                : bloc.stream.skipWhile((state) => !state.refreshing))
+            .firstWhere((state) => !state.refreshing);
+    bloc.add(const ReelHomeReselected());
+    await finished;
+  }
+
   /// 0 = For You, 1 = Following.
   int _tab = 0;
+  int _lastFeedToken = 0;
 
   void _openSearch(ReelState state, AppColorScheme colors) {
     Navigator.of(context).push(
@@ -63,7 +115,10 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
   Widget build(BuildContext context) {
     return BlocConsumer<ReelBloc, ReelState>(
       listener: (context, state) {
-        if (state.feedToken != 0 && _tab != 0) setState(() => _tab = 0);
+        if (state.feedToken != _lastFeedToken) {
+          _lastFeedToken = state.feedToken;
+          if (_tab != 0) setState(() => _tab = 0);
+        }
 
         final error = state.interactionError;
         if (error != null) {
@@ -90,13 +145,14 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
         final overPhoto = _tab == 0 && _articleBehindHeaderHasPhoto(state);
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value:
-              (state.isDark || overPhoto
+              ((Theme.of(context).brightness == Brightness.dark) || overPhoto
                       ? SystemUiOverlayStyle.light
                       : SystemUiOverlayStyle.dark)
                   .copyWith(
                     statusBarColor: Colors.transparent,
                     systemNavigationBarColor: colors.bg,
-                    systemNavigationBarIconBrightness: state.isDark
+                    systemNavigationBarIconBrightness:
+                        (Theme.of(context).brightness == Brightness.dark)
                         ? Brightness.light
                         : Brightness.dark,
                   ),
@@ -105,14 +161,22 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
             body: Stack(
               children: [
                 // The article runs edge to edge, behind the header and nav.
-                Positioned.fill(child: _body(state, colors)),
+                Positioned.fill(
+                  child: RefreshIndicator(
+                    onRefresh: _refresh,
+                    edgeOffset: MediaQuery.paddingOf(context).top + 90,
+                    color: colors.accent,
+                    backgroundColor: colors.surface,
+                    child: _body(state, colors),
+                  ),
+                ),
 
                 Positioned(
                   top: 0,
                   left: 0,
                   right: 0,
                   child: ReelTopBar(
-                    isDark: state.isDark,
+                    isDark: (Theme.of(context).brightness == Brightness.dark),
                     colors: colors,
                     // White chrome only reads against the article's own top scrim.
                     // Where there's no imagery behind the header — the Following
@@ -159,11 +223,20 @@ class _NewsFeedPageState extends State<NewsFeedPage> {
       layoutBuilder: (current, previous) =>
           Stack(fit: StackFit.expand, children: [...previous, ?current]),
       child: state.cards.isEmpty
-          ? _EmptyFeed(
+          ? LayoutBuilder(
               key: const ValueKey('empty'),
-              colors: colors,
-              loading: state.loading,
-              failed: state.loadFailed,
+              builder: (context, constraints) => SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: SizedBox(
+                  height: constraints.maxHeight,
+                  child: _EmptyFeed(
+                    colors: colors,
+                    loading: state.loading || state.loadingMore,
+                    failed: state.loadFailed,
+                    hasMore: state.hasMore,
+                  ),
+                ),
+              ),
             )
           : _FeedPager(
               key: ValueKey('feed-${state.feedToken}'),
@@ -203,6 +276,7 @@ class _FeedPagerState extends State<_FeedPager> {
     final state = widget.state;
     return PageView.builder(
       controller: _pager,
+      physics: const AlwaysScrollableScrollPhysics(),
       scrollDirection: Axis.vertical,
       itemCount: state.cards.length,
       // Reported to the bloc, which advances activeIndex and prefetches the next
@@ -347,12 +421,13 @@ class _EmptyFeed extends StatelessWidget {
   final AppColorScheme colors;
   final bool loading;
   final bool failed;
+  final bool hasMore;
 
   const _EmptyFeed({
-    super.key,
     required this.colors,
     required this.loading,
     required this.failed,
+    required this.hasMore,
   });
 
   @override
@@ -376,7 +451,11 @@ class _EmptyFeed extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              failed ? "Couldn't load the news feed" : "You’re all caught up",
+              failed
+                  ? "Couldn't load the news feed"
+                  : hasMore
+                  ? 'No main-feed stories in this batch'
+                  : "You’re all caught up",
               textAlign: TextAlign.center,
               style: AppTypography.bodyMed(colors.inkSoft, size: 15),
             ),
@@ -384,14 +463,19 @@ class _EmptyFeed extends StatelessWidget {
             Text(
               failed
                   ? 'Check your connection and try again.'
+                  : hasMore
+                  ? 'Load more to find earlier stories.'
                   : 'New stories will appear here when they’re ready.',
               textAlign: TextAlign.center,
               style: AppTypography.body(colors.inkFaint, size: 13),
             ),
             const SizedBox(height: 18),
             GestureDetector(
-              onTap: () =>
-                  context.read<ReelBloc>().add(const ReelNewsRequested()),
+              onTap: () => context.read<ReelBloc>().add(
+                !failed && hasMore
+                    ? const ReelNewsLoadMore()
+                    : const ReelNewsRequested(),
+              ),
               behavior: HitTestBehavior.opaque,
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -403,7 +487,7 @@ class _EmptyFeed extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  'Retry',
+                  !failed && hasMore ? 'Load more stories' : 'Retry',
                   style: AppTypography.bodyMed(colors.onAccent, size: 14),
                 ),
               ),

@@ -8,7 +8,7 @@ class AppColors {
   static const Color borderLight = Color(0xFFE4E7EC);
   static const Color inkLight = Color(0xFF161B2E);
   static const Color inkSoftLight = Color(0xFF5A6072);
-  static const Color inkFaintLight = Color(0xFF9AA0AE);
+  static const Color inkFaintLight = Color(0xFF727A89);
   static const Color accentLight = Color(0xFF0E8A86);
   static const Color accentStrongLight = Color(0xFF0A6E6B);
   static const Color accentSoftLight = Color(0xFFDCF1F0);
@@ -21,7 +21,7 @@ class AppColors {
   static const Color borderDark = Color(0xFF2A3040);
   static const Color inkDark = Color(0xFFEAECEF);
   static const Color inkSoftDark = Color(0xFF9BA3B2);
-  static const Color inkFaintDark = Color(0xFF69707E);
+  static const Color inkFaintDark = Color(0xFF929BAB);
   static const Color accentDark = Color(0xFF2BB6B0);
   static const Color accentSoftDark = Color(0xFF123F3E);
   static const Color onAccentDark = Color(0xFF04201F);

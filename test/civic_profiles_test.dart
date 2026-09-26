@@ -92,16 +92,30 @@ void main() {
   // the whole point of the nullable count is to keep "none recorded" apart from "none".
   test('an unstated criminal-case count is not zero', () {
     final unknown = CandidateDetail.fromJson({
-      'id': 1, 'personId': 1, 'personName': 'X', 'electionId': 1, 'electionName': 'E',
-      'electionYear': 2024, 'constituencyId': 1, 'constituencyName': 'C', 'result': 'Won',
+      'id': 1,
+      'personId': 1,
+      'personName': 'X',
+      'electionId': 1,
+      'electionName': 'E',
+      'electionYear': 2024,
+      'constituencyId': 1,
+      'constituencyName': 'C',
+      'result': 'Won',
     });
     expect(unknown.criminalCaseCount, isNull);
     expect(unknown.seriousCriminalCaseCount, isNull);
     expect(unknown.hasCriminalRecord, isFalse);
 
     final none = CandidateDetail.fromJson({
-      'id': 1, 'personId': 1, 'personName': 'X', 'electionId': 1, 'electionName': 'E',
-      'electionYear': 2024, 'constituencyId': 1, 'constituencyName': 'C', 'result': 'Won',
+      'id': 1,
+      'personId': 1,
+      'personName': 'X',
+      'electionId': 1,
+      'electionName': 'E',
+      'electionYear': 2024,
+      'constituencyId': 1,
+      'constituencyName': 'C',
+      'result': 'Won',
       'criminalCaseCount': 0,
     });
     expect(none.criminalCaseCount, 0);
@@ -156,30 +170,31 @@ void main() {
     expect(repo.attempts, 2);
     expect(find.text(candidate.personName), findsOneWidget);
   });
-  testWidgets(
-    'party retry restores details and correctly converts membership units',
-    (tester) async {
-      tester.view.physicalSize = const Size(320, 740);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final repo = PartyRepo(failFirst: true);
-      await tester.pumpWidget(
-        app(PartyDetailPage(party: party, repository: repo), scale: 1.3),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      await tester.drag(find.byType(NestedScrollView), const Offset(0, -350));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Retry profile'));
-      await tester.tap(find.text('Retry profile'));
-      await tester.pumpAndSettle();
-      expect(repo.attempts, 2);
-      expect(find.text('Follow'), findsNothing);
-      await tester.drag(find.byType(NestedScrollView), const Offset(0, -600));
-      await tester.pumpAndSettle();
-      expect(find.text('30.0 lakh'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('party retry restores essential facts without detailed tabs', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repo = PartyRepo(failFirst: true);
+    await tester.pumpWidget(
+      app(PartyDetailPage(party: party, repository: repo), scale: 1.3),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.drag(find.byType(ListView), const Offset(0, -350));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Retry profile'));
+    await tester.tap(find.text('Retry profile'));
+    await tester.pumpAndSettle();
+    expect(repo.attempts, 2);
+    expect(find.text('Follow'), findsNothing);
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('Example president'), findsOneWidget);
+    expect(find.byType(TabBar), findsNothing);
+    expect(find.text('30.0 lakh'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

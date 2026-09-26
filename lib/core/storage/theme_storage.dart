@@ -1,36 +1,55 @@
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Loaded before the first frame so a saved light theme never flashes dark.
+/// Loaded before the first frame, including migration of the old boolean setting.
 class ThemeStorage {
   static const preferenceKey = 'dark_mode';
-  static bool _isDark = true;
+  static const modePreferenceKey = 'theme_mode';
+  static ThemeMode _mode = ThemeMode.system;
   static Future<void>? _pending;
-
-  static bool get isDark => _isDark;
+  static ThemeMode get mode => _mode;
+  static bool get isDark => _mode == ThemeMode.dark;
 
   static Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    _isDark = prefs.getBool(preferenceKey) ?? true;
+    final saved = prefs.getString(modePreferenceKey);
+    _mode = switch (saved) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      'system' => ThemeMode.system,
+      _ =>
+        prefs.containsKey(preferenceKey)
+            ? (prefs.getBool(preferenceKey)! ? ThemeMode.dark : ThemeMode.light)
+            : ThemeMode.system,
+    };
     _pending = null;
   }
 
-  static Future<void> setDark(bool value) {
-    _isDark = value;
-    // Rapid toggles must reach disk in the same order as the visible changes.
+  static Future<void> setDark(bool value) =>
+      setMode(value ? ThemeMode.dark : ThemeMode.light);
+
+  static Future<void> setMode(ThemeMode value) {
+    _mode = value;
     return _pending = _writeAfter(_pending, value);
   }
 
-  static Future<void> _writeAfter(Future<void>? previous, bool value) async {
+  static Future<void> _writeAfter(
+    Future<void>? previous,
+    ThemeMode value,
+  ) async {
     if (previous != null) {
       try {
         await previous;
       } catch (_) {
-        // A failed write must not prevent a later choice from being saved.
+        /* Allow the next choice to save. */
       }
     }
     final prefs = await SharedPreferences.getInstance();
-    if (!await prefs.setBool(preferenceKey, value)) {
+    if (!await prefs.setString(modePreferenceKey, value.name)) {
       throw StateError('Could not save theme preference');
+    }
+    if (value != ThemeMode.system) {
+      await prefs.setBool(preferenceKey, value == ThemeMode.dark);
     }
   }
 }

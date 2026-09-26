@@ -1,4 +1,7 @@
+import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
+import '../../../auth/presentation/pages/phone_page.dart';
+import '../../../reels/presentation/bloc/reel_event.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/network/api_client.dart';
@@ -22,8 +25,15 @@ enum ArticleListKind { saved, liked }
 /// story has since aged out of the live feed entirely.
 class SavedArticlesPage extends StatefulWidget {
   final ArticleListKind kind;
+  final NewsInteractionRepository? repository;
+  final WidgetBuilder? signInBuilder;
 
-  const SavedArticlesPage({super.key, required this.kind});
+  const SavedArticlesPage({
+    super.key,
+    required this.kind,
+    this.repository,
+    this.signInBuilder,
+  });
 
   @override
   State<SavedArticlesPage> createState() => _SavedArticlesPageState();
@@ -36,7 +46,11 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
   @override
   void initState() {
     super.initState();
-    _repo = NewsInteractionRepository(const ApiClient());
+    _repo =
+        widget.repository ??
+        NewsInteractionRepository(
+          const ApiClient(timeout: Duration(seconds: 30)),
+        );
     _future = _load();
   }
 
@@ -47,8 +61,25 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
       : _repo.getLiked();
 
   Future<void> _refresh() async {
-    setState(() => _future = _load());
-    await _future;
+    setState(() {
+      _future = _load();
+    });
+    // The FutureBuilder owns the error UI; a failed pull-to-refresh must not
+    // also escape as an unhandled asynchronous exception.
+    try {
+      await _future;
+    } catch (_) {}
+  }
+
+  Future<void> _signIn() async {
+    final signedIn = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: widget.signInBuilder ?? (_) => const PhonePage(),
+      ),
+    );
+    if (!mounted || signedIn != true) return;
+    context.read<ReelBloc>().add(const ReelInteractionsRequested());
+    await _refresh();
   }
 
   String get _title => widget.kind == ArticleListKind.saved
@@ -59,9 +90,7 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
   Widget build(BuildContext context) {
     return BlocBuilder<ReelBloc, ReelState>(
       builder: (context, state) {
-        final colors = state.isDark
-            ? AppColorScheme.dark
-            : AppColorScheme.light;
+        final colors = civicColors(context);
 
         return Scaffold(
           backgroundColor: colors.bg,
@@ -91,20 +120,32 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                 );
               }
 
+              if (!TokenStorage.isAuthenticated) {
+                return _Message(
+                  colors: colors,
+                  icon: Icons.lock_outline,
+                  title: 'Sign in to see your list',
+                  body: 'Your saved and liked articles stay with your account.',
+                  actionLabel: 'Sign in',
+                  onAction: _signIn,
+                );
+              }
+
               if (snap.hasError) {
+                final expired =
+                    snap.error is ApiException &&
+                    (snap.error as ApiException).statusCode == 401;
                 return _Message(
                   colors: colors,
                   icon: Icons.cloud_off_outlined,
                   title: "Couldn't load your list",
                   // An expired session is by far the likeliest cause here, and
                   // it isn't obvious from a generic network message.
-                  body:
-                      snap.error is ApiException &&
-                          (snap.error as ApiException).statusCode == 401
-                      ? 'Your session has expired. Sign in again to see your saved articles.'
+                  body: expired
+                      ? 'Your session has expired. Sign in again to see your ${_title.toLowerCase()}.'
                       : 'Check your connection and try again.',
-                  actionLabel: 'Retry',
-                  onAction: _refresh,
+                  actionLabel: expired ? 'Sign in' : 'Retry',
+                  onAction: expired ? _signIn : _refresh,
                 );
               }
 

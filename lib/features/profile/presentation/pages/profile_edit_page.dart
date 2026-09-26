@@ -215,39 +215,6 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
             muted: _partyName == null,
           ),
 
-          const SizedBox(height: 24),
-          _SectionLabel(l.t('profile.social'), colors),
-          _Field(
-            label: l.t('profile.twitter'),
-            controller: _twitter,
-            colors: colors,
-            hint: '@handle',
-            prefixIcon: Icons.alternate_email,
-          ),
-          const SizedBox(height: 12),
-          _Field(
-            label: l.t('profile.facebook'),
-            controller: _facebook,
-            colors: colors,
-            hint: 'facebook.com/…',
-            prefixIcon: Icons.facebook_outlined,
-          ),
-          const SizedBox(height: 12),
-          _Field(
-            label: l.t('profile.instagram'),
-            controller: _instagram,
-            colors: colors,
-            hint: '@handle',
-            prefixIcon: Icons.camera_alt_outlined,
-          ),
-          const SizedBox(height: 12),
-          _Field(
-            label: l.t('profile.youtube'),
-            controller: _youtube,
-            colors: colors,
-            hint: 'youtube.com/@…',
-            prefixIcon: Icons.smart_display_outlined,
-          ),
           const SizedBox(height: 28),
           GestureDetector(
             onTap: _save,
@@ -309,8 +276,6 @@ class _Field extends StatelessWidget {
   final String label;
   final TextEditingController controller;
   final AppColorScheme colors;
-  final String? hint;
-  final IconData? prefixIcon;
   final TextInputType? keyboardType;
   final TextCapitalization textCapitalization;
   final List<TextInputFormatter>? inputFormatters;
@@ -319,8 +284,6 @@ class _Field extends StatelessWidget {
     required this.label,
     required this.controller,
     required this.colors,
-    this.hint,
-    this.prefixIcon,
     this.keyboardType,
     this.textCapitalization = TextCapitalization.none,
     this.inputFormatters,
@@ -345,15 +308,7 @@ class _Field extends StatelessWidget {
           cursorColor: colors.accent,
           decoration: InputDecoration(
             isDense: true,
-            hintText: hint,
             hintStyle: AppTypography.body(colors.inkFaint, size: 15),
-            prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, size: 18, color: colors.inkFaint)
-                : null,
-            prefixIconConstraints: const BoxConstraints(
-              minWidth: 38,
-              minHeight: 38,
-            ),
             filled: true,
             fillColor: colors.surface,
             contentPadding: const EdgeInsets.symmetric(

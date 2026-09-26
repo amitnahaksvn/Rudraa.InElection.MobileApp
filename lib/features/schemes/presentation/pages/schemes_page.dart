@@ -5,7 +5,6 @@ import '../../../../core/widgets/civic_widgets.dart';
 import '../../data/scheme_repository.dart';
 import '../../domain/entities/scheme.dart';
 import '../widgets/scheme_card.dart';
-import 'eligibility_check_page.dart';
 import 'scheme_detail_page.dart';
 
 class SchemesPage extends StatefulWidget {
@@ -24,8 +23,9 @@ class _SchemesPageState extends State<SchemesPage> {
     _future = SchemeRepository(ApiClient()).getSchemes();
   }
 
-  void _reload() =>
-      setState(() => _future = SchemeRepository(ApiClient()).getSchemes());
+  void _reload() => setState(() {
+    _future = SchemeRepository(ApiClient()).getSchemes();
+  });
   @override
   Widget build(BuildContext context) {
     final c = civicColors(context);
@@ -97,15 +97,6 @@ class _SchemesPageState extends State<SchemesPage> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
                         children: [
-                          CivicSupportBanner(
-                            compact: true,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const EligibilityCheckPage(),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
                           DropdownButtonFormField<String>(
                             initialValue: _category,
                             isExpanded: true,

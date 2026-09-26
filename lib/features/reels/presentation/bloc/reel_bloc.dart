@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter/material.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/storage/theme_storage.dart';
 import '../../../news/data/repositories/news_interaction_repository.dart';
@@ -49,9 +50,14 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       .toList(growable: false);
 
   ReelBloc(this._newsRepo, this._interactionRepo)
-    : super(ReelState.initial(const []).copyWith(isDark: ThemeStorage.isDark)) {
+    : super(
+        ReelState.initial(
+          const [],
+        ).copyWith(isDark: ThemeStorage.isDark, themeMode: ThemeStorage.mode),
+      ) {
     on<ReelPageChanged>(_onPageChanged);
     on<ReelThemeToggled>(_onThemeToggled);
+    on<ReelThemeModeChanged>((event, emit) => _setTheme(event.mode, emit));
     on<ReelLikeToggled>(_onLikeToggled);
     on<ReelSaveToggled>(_onSaveToggled);
     on<ReelPollVoted>(_onPollVoted);
@@ -152,14 +158,25 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       ),
     );
     try {
-      final page = await _newsRepo.getFeed(limit: _pageSize);
+      var page = await _newsRepo.getFeed(limit: _pageSize);
+      final seenCursors = <String>{};
+      while (page.items.every((a) => a.impact == ArticleImpact.low) &&
+          page.nextCursor != null &&
+          seenCursors.length < _maxLoadMoreFetches &&
+          seenCursors.add(page.nextCursor!)) {
+        page = await _newsRepo.getFeed(
+          before: page.nextCursor,
+          limit: _pageSize,
+        );
+        if (generation != _generation) return;
+      }
       if (generation != _generation) return;
 
       // The clusterer is replaced only once the new first page is actually in
       // hand. Swapping it before the await would let a "load more" still in
       // flight write its (older) page into the freshly rebuilt feed.
       final clusterer = NewsClusterer();
-      clusterer.addAll(page.items);
+      clusterer.addAll(page.items.where((a) => a.impact != ArticleImpact.low));
       _clusterer = clusterer;
       _cursor = page.nextCursor;
       _hasMore = page.hasMore;
@@ -221,7 +238,9 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
         if (generation != _generation) return;
         _cursor = page.nextCursor;
         _hasMore = page.hasMore;
-        _clusterer.addAll(page.items);
+        _clusterer.addAll(
+          page.items.where((a) => a.impact != ArticleImpact.low),
+        );
         if (_clusterer.storyCount > before) break;
       }
       emit(
@@ -257,10 +276,13 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     ReelThemeToggled event,
     Emitter<ReelState> emit,
   ) async {
-    final isDark = !state.isDark;
-    emit(state.copyWith(isDark: isDark));
+    await _setTheme(state.isDark ? ThemeMode.light : ThemeMode.dark, emit);
+  }
+
+  Future<void> _setTheme(ThemeMode mode, Emitter<ReelState> emit) async {
+    emit(state.copyWith(isDark: mode == ThemeMode.dark, themeMode: mode));
     try {
-      await ThemeStorage.setDark(isDark);
+      await ThemeStorage.setMode(mode);
     } catch (_) {
       if (!emit.isDone) {
         emit(

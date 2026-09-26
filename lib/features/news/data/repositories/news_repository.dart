@@ -24,12 +24,16 @@ class NewsRepository {
             as Map<String, dynamic>;
     final page = NewsFeedPage.fromJson(data);
     return NewsFeedPage(
-      // The API already requires both of these, so on a current deployment
-      // nothing is dropped here. Kept because the app has no presentation for
-      // an article without a photograph, and an older API — or a cached
-      // response from one — would otherwise put blank frames in the feed.
+      // First-release main feed: retain eligible photographed stories, excluding
+      // low-priority developments. Timeline and individual-article reads stay
+      // unfiltered, so those developments remain available in Story So Far.
       items: page.items
-          .where((article) => article.newsFeed && article.hasFetchableImage)
+          .where(
+            (article) =>
+                article.newsFeed &&
+                article.hasFetchableImage &&
+                article.impact != ArticleImpact.low,
+          )
           .toList(),
       nextCursor: page.nextCursor,
     );

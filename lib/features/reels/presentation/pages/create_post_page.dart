@@ -1,3 +1,4 @@
+import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -73,7 +74,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
   Widget build(BuildContext context) {
     return BlocBuilder<ReelBloc, ReelState>(
       builder: (context, state) {
-        final colors = state.isDark ? AppColorScheme.dark : AppColorScheme.light;
+        final colors = civicColors(context);
         final remaining = _maxChars - _controller.text.length;
         final canPost = _controller.text.trim().isNotEmpty && remaining >= 0;
 

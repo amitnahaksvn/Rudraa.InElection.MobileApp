@@ -10,22 +10,25 @@ import '../../data/election_repository.dart';
 import '../../domain/election.dart';
 
 class ElectionsPage extends StatefulWidget {
-  const ElectionsPage({super.key});
+  final ElectionRepository? repository;
+  const ElectionsPage({super.key, this.repository});
   @override
   State<ElectionsPage> createState() => _ElectionsPageState();
 }
 
 class _ElectionsPageState extends State<ElectionsPage> {
   late Future<List<ElectionRecord>> _future;
-  String _type = 'All', _query = '';
+  late final _repo = widget.repository ?? ElectionRepository(const ApiClient());
+  String _query = '';
   @override
   void initState() {
     super.initState();
-    _future = ElectionRepository(ApiClient()).getElections();
+    _future = _repo.getElections();
   }
 
-  void _reload() =>
-      setState(() => _future = ElectionRepository(ApiClient()).getElections());
+  void _reload() => setState(() {
+    _future = _repo.getElections();
+  });
   @override
   Widget build(BuildContext context) {
     final c = civicColors(context);
@@ -36,21 +39,12 @@ class _ElectionsPageState extends State<ElectionsPage> {
           child: Column(
             children: [
               const CivicHeader(
-                title: 'Elections',
-                subtitle: 'The ballot, the results and the people elected.',
+                title: 'India general elections',
+                subtitle: 'Your guide to Lok Sabha contests and results.',
               ),
               CivicSearch(
-                hint: 'Search an election, state or year',
+                hint: 'Search a general election or year',
                 onChanged: (v) => setState(() => _query = v),
-              ),
-              CivicFilters(
-                options: const {
-                  'All': 'All contests',
-                  'LokSabha': 'Lok Sabha',
-                  'Assembly': 'Assembly',
-                },
-                selected: _type,
-                onSelected: (v) => setState(() => _type = v),
               ),
               Expanded(
                 child: FutureBuilder<List<ElectionRecord>>(
@@ -71,7 +65,7 @@ class _ElectionsPageState extends State<ElectionsPage> {
                         all
                             .where(
                               (e) =>
-                                  (_type == 'All' || e.type == _type) &&
+                                  e.isGeneralElection &&
                                   '${e.name} ${e.stateName ?? ''} ${e.year}'
                                       .toLowerCase()
                                       .contains(_query.trim().toLowerCase()),
@@ -81,7 +75,7 @@ class _ElectionsPageState extends State<ElectionsPage> {
                     if (items.isEmpty) {
                       return const CivicMessage(
                         title: 'No contests found',
-                        message: 'Try another name or select all contests.',
+                        message: 'Try another election name or year.',
                       );
                     }
                     return RefreshIndicator(
@@ -93,15 +87,16 @@ class _ElectionsPageState extends State<ElectionsPage> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                         children: [
-                          Row(
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 12,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  '${items.length} contests',
-                                  style: AppTypography.bodyMed(
-                                    c.inkSoft,
-                                    size: 13,
-                                  ),
+                              Text(
+                                '${items.length} contests',
+                                style: AppTypography.bodyMed(
+                                  c.inkSoft,
+                                  size: 13,
                                 ),
                               ),
                               TextButton.icon(
@@ -111,7 +106,13 @@ class _ElectionsPageState extends State<ElectionsPage> {
                                   ),
                                 ),
                                 icon: const Icon(Icons.map_outlined, size: 18),
-                                label: const Text('Political map'),
+                                label: Text(
+                                  'Lok Sabha map',
+                                  style: AppTypography.bodyMed(
+                                    c.accent,
+                                    size: 13,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
