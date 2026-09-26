@@ -76,6 +76,14 @@ enum ArticleImpact {
     _ => ArticleImpact.unknown,
   };
 
+  String get label => switch (this) {
+    critical => 'Critical priority',
+    high => 'High priority',
+    medium => 'Medium priority',
+    low => 'Low priority',
+    unknown => 'Priority not rated',
+  };
+
   /// Whether this is a development a reader should not have to hunt for.
   bool get isMajor => this == ArticleImpact.critical || this == ArticleImpact.high;
 }

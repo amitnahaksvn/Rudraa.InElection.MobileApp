@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/civic_widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -79,7 +80,7 @@ class _ArticleWebPageState extends State<ArticleWebPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = widget.colors;
+    final colors = civicColors(context);
 
     // No PopScope: the back button and the edge-swipe should both do the same
     // plain thing — leave the reader and return to the feed.

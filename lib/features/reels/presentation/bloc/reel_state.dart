@@ -1,10 +1,12 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/material.dart';
 import '../../domain/entities/reel_card.dart';
 
 class ReelState extends Equatable {
   final List<ReelCard> cards;
   final int activeIndex;
   final bool isDark;
+  final ThemeMode themeMode;
   final Set<String> liked;
   final Set<String> saved;
   final Map<String, String> pollVotes;
@@ -42,6 +44,7 @@ class ReelState extends Equatable {
     required this.cards,
     required this.activeIndex,
     required this.isDark,
+    this.themeMode = ThemeMode.dark,
     required this.liked,
     required this.saved,
     required this.pollVotes,
@@ -60,7 +63,7 @@ class ReelState extends Equatable {
   factory ReelState.initial(List<ReelCard> cards) => ReelState(
     cards: cards,
     activeIndex: 0,
-    // Dark is the default; ReelBloc applies the saved preference at startup.
+    // ReelBloc applies the saved mode (System for a new installation).
     isDark: true,
     liked: const {},
     saved: const {},
@@ -92,6 +95,7 @@ class ReelState extends Equatable {
     List<ReelCard>? cards,
     int? activeIndex,
     bool? isDark,
+    ThemeMode? themeMode,
     Set<String>? liked,
     Set<String>? saved,
     Map<String, String>? pollVotes,
@@ -111,6 +115,11 @@ class ReelState extends Equatable {
       cards: cards ?? this.cards,
       activeIndex: activeIndex ?? this.activeIndex,
       isDark: isDark ?? this.isDark,
+      themeMode:
+          themeMode ??
+          (isDark == null
+              ? this.themeMode
+              : (isDark ? ThemeMode.dark : ThemeMode.light)),
       liked: liked ?? this.liked,
       saved: saved ?? this.saved,
       pollVotes: pollVotes ?? this.pollVotes,
@@ -136,6 +145,7 @@ class ReelState extends Equatable {
     cards,
     activeIndex,
     isDark,
+    themeMode,
     liked,
     saved,
     pollVotes,

@@ -1,5 +1,7 @@
 import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import '../../../../core/widgets/full_screen_image_viewer.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -17,6 +19,7 @@ import 'candidate_detail_page.dart';
 /// tapping a leader on the party page.
 class PersonProfilePage extends StatefulWidget {
   final int personId;
+  final CandidateRepository? repository;
   final String? previewName;
   final String? previewPhotoUrl;
   final Color? accent;
@@ -24,6 +27,7 @@ class PersonProfilePage extends StatefulWidget {
   const PersonProfilePage({
     super.key,
     required this.personId,
+    this.repository,
     this.previewName,
     this.previewPhotoUrl,
     this.accent,
@@ -34,7 +38,8 @@ class PersonProfilePage extends StatefulWidget {
 }
 
 class _PersonProfilePageState extends State<PersonProfilePage> {
-  final _repo = CandidateRepository(ApiClient());
+  late final _repo =
+      widget.repository ?? CandidateRepository(const ApiClient());
   late Future<PersonProfile> _future;
 
   @override
@@ -49,16 +54,21 @@ class _PersonProfilePageState extends State<PersonProfilePage> {
     return FutureBuilder<PersonProfile>(
       future: _future,
       builder: (context, snap) {
-        final accent = widget.accent ??
+        final accent =
+            widget.accent ??
             (snap.hasData && snap.data!.leadershipRoles.isNotEmpty
-                ? partyBrandColor(snap.data!.leadershipRoles.first.partyColors,
-                    fallback: colors.accent)
+                ? partyBrandColor(
+                    snap.data!.leadershipRoles.first.partyColors,
+                    fallback: colors.accent,
+                  )
                 : colors.accent);
         final title = snap.data?.fullName ?? widget.previewName ?? 'Profile';
 
         Widget body;
         if (snap.connectionState == ConnectionState.waiting) {
-          body = Center(child: CircularProgressIndicator(strokeWidth: 2, color: accent));
+          body = Center(
+            child: CircularProgressIndicator(strokeWidth: 2, color: accent),
+          );
         } else if (snap.hasError) {
           body = EmptyState(
             icon: Icons.person_off_outlined,
@@ -67,9 +77,18 @@ class _PersonProfilePageState extends State<PersonProfilePage> {
             colors: colors,
           );
         } else {
-          body = _ProfileBody(profile: snap.data!, accent: accent, colors: colors);
+          body = _ProfileBody(
+            profile: snap.data!,
+            accent: accent,
+            colors: colors,
+          );
         }
-        return DetailScaffold(title: title, colors: colors, accent: accent, body: body);
+        return DetailScaffold(
+          title: title,
+          colors: colors,
+          accent: accent,
+          body: body,
+        );
       },
     );
   }
@@ -79,7 +98,11 @@ class _ProfileBody extends StatelessWidget {
   final PersonProfile profile;
   final Color accent;
   final AppColorScheme colors;
-  const _ProfileBody({required this.profile, required this.accent, required this.colors});
+  const _ProfileBody({
+    required this.profile,
+    required this.accent,
+    required this.colors,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -91,26 +114,83 @@ class _ProfileBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
       children: [
+        if (p.photoImageUrl?.trim().isNotEmpty == true) ...[
+          Semantics(
+            label: 'View portrait of ${p.fullName}',
+            button: true,
+            child: InkWell(
+              onTap: () => showFullScreenImage(
+                context,
+                p.photoImageUrl!,
+                caption: p.fullName,
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: ColoredBox(
+                  color: colors.surface2,
+                  child: CachedNetworkImage(
+                    imageUrl: p.photoImageUrl!,
+                    width: double.infinity,
+                    height: 260,
+                    fit: BoxFit.contain,
+                    errorWidget: (_, _, _) => Center(
+                      child: Avatar(
+                        photoUrl: null,
+                        name: p.fullName,
+                        accent: accent,
+                        size: 96,
+                      ),
+                    ),
+                    placeholder: (_, _) =>
+                        const Center(child: CircularProgressIndicator()),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            p.photoCredit?.trim().isNotEmpty == true
+                ? p.photoCredit!
+                : 'Tap portrait to enlarge',
+            style: AppTypography.caption(colors.inkSoft),
+          ),
+          const SizedBox(height: 20),
+        ],
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Avatar(photoUrl: p.photoImageUrl, name: p.fullName, accent: accent, size: 64),
-            const SizedBox(width: 14),
+            if (p.photoImageUrl?.trim().isNotEmpty != true) ...[
+              Avatar(
+                photoUrl: null,
+                name: p.fullName,
+                accent: accent,
+                size: 76,
+              ),
+              const SizedBox(width: 14),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(p.fullName, style: AppTypography.headline(colors.ink, size: 22)),
+                  Text(
+                    p.fullName,
+                    style: AppTypography.headline(colors.ink, size: 28),
+                  ),
                   // Designation is the whole point of the card: "MP · Varanasi, Uttar Pradesh".
                   if (p.currentOffice != null) ...[
                     const SizedBox(height: 5),
-                    Text(p.currentOffice!.designationLine,
-                        style: AppTypography.body(colors.ink, size: 13.5)),
+                    Text(
+                      p.currentOffice!.designationLine,
+                      style: AppTypography.body(colors.ink, size: 13.5),
+                    ),
                   ],
                   if (metaParts.isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    Text(metaParts.join(' · '),
-                        style: AppTypography.body(colors.inkSoft, size: 13)),
+                    Text(
+                      metaParts.join(' · '),
+                      style: AppTypography.body(colors.inkSoft, size: 13),
+                    ),
                   ],
                   if (p.currentOffice != null) ...[
                     const SizedBox(height: 8),
@@ -125,8 +205,18 @@ class _ProfileBody extends StatelessWidget {
         StatStrip(
           colors: colors,
           tiles: [
-            StatTile(value: '${p.contestsCount}', label: 'Contests', colors: colors, valueColor: accent),
-            StatTile(value: '${p.winsCount}', label: 'Wins', colors: colors, valueColor: colors.verified),
+            StatTile(
+              value: '${p.contestsCount}',
+              label: 'Contests',
+              colors: colors,
+              valueColor: accent,
+            ),
+            StatTile(
+              value: '${p.winsCount}',
+              label: 'Wins',
+              colors: colors,
+              valueColor: colors.verified,
+            ),
             StatTile(
               value: p.contestsCount > 0
                   ? '${((p.winsCount / p.contestsCount) * 100).round()}%'
@@ -145,8 +235,10 @@ class _ProfileBody extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(p.displayBio!,
-                    style: AppTypography.body(colors.inkSoft, size: 13.5)),
+                Text(
+                  p.displayBio!,
+                  style: AppTypography.body(colors.inkSoft, size: 13.5),
+                ),
                 // The long-form bio is worth keeping when it adds detail beyond
                 // the composed one-liner.
                 if (p.bioShort != null &&
@@ -154,24 +246,32 @@ class _ProfileBody extends StatelessWidget {
                     p.bio!.trim().isNotEmpty &&
                     p.bio!.trim() != p.bioShort!.trim()) ...[
                   const SizedBox(height: 10),
-                  Text(p.bio!,
-                      style: AppTypography.body(colors.inkSoft, size: 13)),
+                  Text(
+                    p.bio!,
+                    style: AppTypography.body(colors.inkSoft, size: 13),
+                  ),
                 ],
-                if (p.educationSummary != null || p.professionSummary != null) ...[
+                if (p.educationSummary != null ||
+                    p.professionSummary != null) ...[
                   const SizedBox(height: 12),
                   if (p.educationSummary != null)
                     KeyValueRow(
-                        label: 'Education',
-                        value: p.educationSummary!,
-                        colors: colors),
+                      label: 'Education',
+                      value: p.educationSummary!,
+                      colors: colors,
+                    ),
                   if (p.professionSummary != null)
                     KeyValueRow(
-                        label: 'Occupation',
-                        value: _titleCase(p.professionSummary!),
-                        colors: colors),
+                      label: 'Occupation',
+                      value: _titleCase(p.professionSummary!),
+                      colors: colors,
+                    ),
                   if (p.birthPlace != null)
                     KeyValueRow(
-                        label: 'Birthplace', value: p.birthPlace!, colors: colors),
+                      label: 'Birthplace',
+                      value: p.birthPlace!,
+                      colors: colors,
+                    ),
                 ],
               ],
             ),
@@ -184,7 +284,11 @@ class _ProfileBody extends StatelessWidget {
         // zero question count beside a national average would imply inactivity.
         if (p.activities.isNotEmpty) ...[
           SectionHeader('Parliamentary activity', colors),
-          _ActivityCard(activities: p.activities, accent: accent, colors: colors),
+          _ActivityCard(
+            activities: p.activities,
+            accent: accent,
+            colors: colors,
+          ),
           const SizedBox(height: 22),
         ],
 
@@ -233,15 +337,20 @@ class _ProfileBody extends StatelessWidget {
                     runSpacing: 8,
                     children: [
                       for (final s in p.socialHandles)
-                        Pill('${s.platform} @${s.handle}', colors.info,
-                            icon: s.isPlatformVerified ? Icons.verified : null),
+                        Pill(
+                          '${s.platform} @${s.handle}',
+                          colors.info,
+                          icon: s.isPlatformVerified ? Icons.verified : null,
+                        ),
                     ],
                   ),
                 ],
                 if (p.contacts.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  Text('Official office contacts only, as published in the members directory.',
-                      style: AppTypography.body(colors.inkFaint, size: 11.5)),
+                  Text(
+                    'Official office contacts only, as published in the members directory.',
+                    style: AppTypography.body(colors.inkFaint, size: 11.5),
+                  ),
                 ],
               ],
             ),
@@ -257,11 +366,15 @@ class _ProfileBody extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (var i = 0; i < p.newsMentions.length; i++) ...[
-                  Text(p.newsMentions[i].headline,
-                      style: AppTypography.body(colors.ink, size: 13)),
+                  Text(
+                    p.newsMentions[i].headline,
+                    style: AppTypography.body(colors.ink, size: 13),
+                  ),
                   if (p.newsMentions[i].publisher != null)
-                    Text(p.newsMentions[i].publisher!,
-                        style: AppTypography.body(colors.inkFaint, size: 11.5)),
+                    Text(
+                      p.newsMentions[i].publisher!,
+                      style: AppTypography.body(colors.inkFaint, size: 11.5),
+                    ),
                   if (i < p.newsMentions.length - 1)
                     Divider(height: 16, color: colors.border),
                 ],
@@ -293,7 +406,8 @@ class _ProfileBody extends StatelessWidget {
           EmptyState(
             icon: Icons.how_to_vote_outlined,
             message: 'No contests on record yet',
-            sub: 'Affidavit and candidature data will appear here once ingested.',
+            sub:
+                'Affidavit and candidature data will appear here once ingested.',
             colors: colors,
           )
         else
@@ -315,8 +429,9 @@ class _RoleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = partyBrandColor(role.partyColors, fallback: colors.accent);
-    final roleLabel =
-        role.stateName != null ? '${role.role} · ${role.stateName}' : role.role;
+    final roleLabel = role.stateName != null
+        ? '${role.role} · ${role.stateName}'
+        : role.role;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -333,10 +448,19 @@ class _RoleRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(roleLabel, style: AppTypography.bodyMed(colors.ink, size: 13.5)),
               Text(
-                [role.partyName, if (role.yearsLabel.isNotEmpty) role.yearsLabel].join(' · '),
-                style: GoogleFonts.robotoMono(fontSize: 11, color: colors.inkFaint),
+                roleLabel,
+                style: AppTypography.bodyMed(colors.ink, size: 13.5),
+              ),
+              Text(
+                [
+                  role.partyName,
+                  if (role.yearsLabel.isNotEmpty) role.yearsLabel,
+                ].join(' · '),
+                style: GoogleFonts.robotoMono(
+                  fontSize: 11,
+                  color: colors.inkFaint,
+                ),
               ),
             ],
           ),
@@ -356,40 +480,52 @@ class ContestTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent =
-        partyBrandColor(contest.partyColors, fallback: partyFallbackColor(contest.partyCode ?? 'IND'));
+    final accent = partyBrandColor(
+      contest.partyColors,
+      fallback: partyFallbackColor(contest.partyCode ?? 'IND'),
+    );
     final resultColor = _resultColor(contest.result, colors);
     return InfoCard(
       colors: colors,
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => CandidateDetailPage(
-          candidateId: contest.id,
-          previewName: contest.personName,
-          previewPhotoUrl: contest.photoImageUrl,
-          previewPartyColors: contest.partyColors,
-          previewPartyCode: contest.partyCode,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => CandidateDetailPage(
+            candidateId: contest.id,
+            previewName: contest.personName,
+            previewPhotoUrl: contest.photoImageUrl,
+            previewPartyColors: contest.partyColors,
+            previewPartyCode: contest.partyCode,
+          ),
         ),
-      )),
+      ),
       child: Row(
         children: [
           Container(
             width: 4,
             height: 40,
-            decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(2)),
+            decoration: BoxDecoration(
+              color: accent,
+              borderRadius: BorderRadius.circular(2),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${contest.electionYear} · ${contest.electionType}',
-                    style: AppTypography.bodyMed(colors.ink, size: 13.5)),
+                Text(
+                  '${contest.electionYear} · ${contest.electionType}',
+                  style: AppTypography.bodyMed(colors.ink, size: 13.5),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   [contest.constituencyName, contest.partyLabel].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.robotoMono(fontSize: 11, color: colors.inkFaint),
+                  style: GoogleFonts.robotoMono(
+                    fontSize: 11,
+                    color: colors.inkFaint,
+                  ),
                 ),
               ],
             ),
@@ -398,12 +534,20 @@ class ContestTile extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Pill(contest.result, resultColor,
-                  icon: contest.isWinner ? Icons.emoji_events_outlined : null),
+              Pill(
+                contest.result,
+                resultColor,
+                icon: contest.isWinner ? Icons.emoji_events_outlined : null,
+              ),
               if (contest.totalAssets != null) ...[
                 const SizedBox(height: 4),
-                Text(inrCompact(contest.totalAssets),
-                    style: GoogleFonts.robotoMono(fontSize: 10.5, color: colors.inkFaint)),
+                Text(
+                  inrCompact(contest.totalAssets),
+                  style: GoogleFonts.robotoMono(
+                    fontSize: 10.5,
+                    color: colors.inkFaint,
+                  ),
+                ),
               ],
             ],
           ),
@@ -443,11 +587,23 @@ String _titleCase(String s) {
         // WORKER"), so join words must be lowered before the acronym rule sees
         // them — otherwise "AND" survives as a fake acronym.
         const joiners = {
-          'and', 'or', 'of', 'the', 'for', 'in', 'at', 'to', 'a', 'an', 'cum',
+          'and',
+          'or',
+          'of',
+          'the',
+          'for',
+          'in',
+          'at',
+          'to',
+          'a',
+          'an',
+          'cum',
         };
         if (joiners.contains(t.toLowerCase())) return t.toLowerCase();
         // leave genuine acronyms alone
-        if (t.length <= 3 && t == t.toUpperCase() && !RegExp(r'[a-z]').hasMatch(t)) {
+        if (t.length <= 3 &&
+            t == t.toUpperCase() &&
+            !RegExp(r'[a-z]').hasMatch(t)) {
           return t;
         }
         return t[0].toUpperCase() + t.substring(1).toLowerCase();
@@ -474,11 +630,16 @@ class _OfficeChips extends StatelessWidget {
       runSpacing: 6,
       children: [
         if (party != null)
-          Pill(party, partyBrandColor(office.partyColors, fallback: colors.accent)),
+          Pill(
+            party,
+            partyBrandColor(office.partyColors, fallback: colors.accent),
+          ),
         if (office.termLabel != null) Pill(office.termLabel!, colors.inkSoft),
         if (office.isVerified)
           Pill(
-            office.sourceCount >= 2 ? '${office.sourceCount} sources' : 'Verified',
+            office.sourceCount >= 2
+                ? '${office.sourceCount} sources'
+                : 'Verified',
             colors.verified,
             icon: Icons.verified_outlined,
           )
@@ -494,8 +655,11 @@ class _ActivityCard extends StatelessWidget {
   final List<PersonActivity> activities;
   final Color accent;
   final AppColorScheme colors;
-  const _ActivityCard(
-      {required this.activities, required this.accent, required this.colors});
+  const _ActivityCard({
+    required this.activities,
+    required this.accent,
+    required this.colors,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -519,8 +683,10 @@ class _ActivityCard extends StatelessWidget {
             ),
           if (sessions.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text('Attendance by session',
-                style: AppTypography.bodyMed(colors.inkSoft, size: 12.5)),
+            Text(
+              'Attendance by session',
+              style: AppTypography.bodyMed(colors.inkSoft, size: 12.5),
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -536,8 +702,10 @@ class _ActivityCard extends StatelessWidget {
           ],
           if (source != null) ...[
             const SizedBox(height: 12),
-            Text('Source: $source',
-                style: AppTypography.body(colors.inkFaint, size: 11.5)),
+            Text(
+              'Source: $source',
+              style: AppTypography.body(colors.inkFaint, size: 11.5),
+            ),
           ],
         ],
       ),
@@ -551,8 +719,11 @@ class _TimelineCard extends StatelessWidget {
   final PersonProfile profile;
   final Color accent;
   final AppColorScheme colors;
-  const _TimelineCard(
-      {required this.profile, required this.accent, required this.colors});
+  const _TimelineCard({
+    required this.profile,
+    required this.accent,
+    required this.colors,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -565,8 +736,10 @@ class _TimelineCard extends StatelessWidget {
           for (var g = 0; g < groups.length; g++) ...[
             Row(
               children: [
-                Text('${groups[g].year}',
-                    style: AppTypography.headline(accent, size: 15)),
+                Text(
+                  '${groups[g].year}',
+                  style: AppTypography.headline(accent, size: 15),
+                ),
                 const SizedBox(width: 10),
                 Expanded(child: Divider(color: colors.border, height: 1)),
               ],
@@ -589,42 +762,49 @@ class _TimelineNodeRow extends StatelessWidget {
   final PersonTimelineNode node;
   final AppColorScheme colors;
   final int indent;
-  const _TimelineNodeRow(
-      {required this.node, required this.colors, this.indent = 0});
+  const _TimelineNodeRow({
+    required this.node,
+    required this.colors,
+    this.indent = 0,
+  });
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(left: indent * 16.0, bottom: 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 5, right: 8),
-              child: Icon(
-                indent == 0 ? Icons.circle : Icons.subdirectory_arrow_right,
-                size: indent == 0 ? 8 : 13,
-                color: indent == 0 ? colors.accent : colors.inkFaint,
-              ),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(node.title,
-                      style: AppTypography.bodyMed(colors.ink, size: 13)),
-                  if (node.description != null &&
-                      node.description!.trim().isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(node.description!,
-                          style: AppTypography.body(colors.inkSoft, size: 12)),
-                    ),
-                ],
-              ),
-            ),
-          ],
+    padding: EdgeInsets.only(left: indent * 16.0, bottom: 8),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 5, right: 8),
+          child: Icon(
+            indent == 0 ? Icons.circle : Icons.subdirectory_arrow_right,
+            size: indent == 0 ? 8 : 13,
+            color: indent == 0 ? colors.accent : colors.inkFaint,
+          ),
         ),
-      );
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                node.title,
+                style: AppTypography.bodyMed(colors.ink, size: 13),
+              ),
+              if (node.description != null &&
+                  node.description!.trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    node.description!,
+                    style: AppTypography.body(colors.inkSoft, size: 12),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _AchievementRow extends StatelessWidget {
@@ -634,33 +814,39 @@ class _AchievementRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(item.title,
-                    style: AppTypography.bodyMed(colors.ink, size: 13)),
-              ),
-              if (item.year != null) ...[
-                const SizedBox(width: 8),
-                Pill('${item.year}', colors.inkSoft),
-              ],
-            ],
+          Expanded(
+            child: Text(
+              item.title,
+              style: AppTypography.bodyMed(colors.ink, size: 13),
+            ),
           ),
-          if (item.description != null && item.description!.trim().isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Text(item.description!,
-                  style: AppTypography.body(colors.inkSoft, size: 12)),
-            ),
-          if (item.amountInr != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Text(inrFull(item.amountInr!),
-                  style: AppTypography.body(colors.inkFaint, size: 11.5)),
-            ),
+          if (item.year != null) ...[
+            const SizedBox(width: 8),
+            Pill('${item.year}', colors.inkSoft),
+          ],
         ],
-      );
+      ),
+      if (item.description != null && item.description!.trim().isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Text(
+            item.description!,
+            style: AppTypography.body(colors.inkSoft, size: 12),
+          ),
+        ),
+      if (item.amountInr != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Text(
+            inrFull(item.amountInr!),
+            style: AppTypography.body(colors.inkFaint, size: 11.5),
+          ),
+        ),
+    ],
+  );
 }

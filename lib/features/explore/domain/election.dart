@@ -15,6 +15,15 @@ class ElectionRecord {
     this.electionDate,
     this.results = const [],
   });
+
+  /// The API also labels parliamentary by-elections as LokSabha.
+  bool get isGeneralElection =>
+      type == 'LokSabha' &&
+      !RegExp(
+        r'\bbye?[\s‐‑–-]*elections?\b',
+        caseSensitive: false,
+      ).hasMatch(name);
+
   factory ElectionRecord.fromJson(Map<String, dynamic> j) => ElectionRecord(
     id: j['id'] as int,
     year: j['year'] as int,

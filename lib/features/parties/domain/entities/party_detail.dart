@@ -576,3 +576,29 @@ class ElectionResult {
         voteSharePercent: (json['voteSharePercent'] as num?)?.toDouble(),
       );
 }
+
+/// Neutral relevance ranking: current service, senior role, editorial order,
+/// recent tenure, then a stable identifier. Names do not determine prominence.
+int comparePartyLeaders(PartyLeader a, PartyLeader b) {
+  if (a.isCurrent != b.isCurrent) return a.isCurrent ? -1 : 1;
+  int rank(String role) => switch (role.toLowerCase().replaceAll(
+    RegExp(r'[^a-z]'),
+    '',
+  )) {
+    'president' || 'partychief' || 'nationalpresident' || 'chairperson' => 0,
+    'primeminister' => 1,
+    'parliamentaryleader' || 'loksabhaleader' || 'rajyasabhaleader' => 2,
+    'chiefminister' => 3,
+    'generalsecretary' || 'nationalsecretary' => 4,
+    'founder' => 5,
+    _ => 6,
+  };
+  var result = rank(a.role).compareTo(rank(b.role));
+  if (result != 0) return result;
+  result = (a.displayOrder > 0 ? a.displayOrder : 1000000).compareTo(
+    b.displayOrder > 0 ? b.displayOrder : 1000000,
+  );
+  if (result != 0) return result;
+  result = (b.startYear ?? 0).compareTo(a.startYear ?? 0);
+  return result != 0 ? result : a.personId.compareTo(b.personId);
+}

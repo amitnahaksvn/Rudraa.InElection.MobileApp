@@ -37,7 +37,7 @@ void main() {
   test(
     'The latest theme choice survives rapid changes and reloading',
     () async {
-      expect(ThemeStorage.isDark, isTrue);
+      expect(ThemeStorage.mode, ThemeMode.system);
       await Future.wait([
         ThemeStorage.setDark(false),
         ThemeStorage.setDark(true),
@@ -57,15 +57,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
-        ThemeMode.dark,
+        ThemeMode.system,
       );
 
       await tester.tap(find.text('You'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byType(Switch));
-      await tester.tap(find.byType(Switch));
+      await tester.ensureVisible(find.text('Screen mode'));
+      await tester.tap(find.text('Screen mode'));
       await tester.pumpAndSettle();
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      await tester.tap(find.text('Light'));
+      await tester.pumpAndSettle();
       expect(
         tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
         ThemeMode.light,
@@ -100,8 +101,10 @@ void main() {
 
       await tester.tap(find.text('You'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byType(Switch));
-      await tester.tap(find.byType(Switch));
+      await tester.ensureVisible(find.text('Screen mode'));
+      await tester.tap(find.text('Screen mode'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expect(
         tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
@@ -109,6 +112,43 @@ void main() {
       );
       expect(prefs.getBool(ThemeStorage.preferenceKey), isTrue);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  test('Legacy dark preference migrates and System survives restart', () async {
+    SharedPreferences.setMockInitialValues({ThemeStorage.preferenceKey: true});
+    await ThemeStorage.init();
+    expect(ThemeStorage.mode, ThemeMode.dark);
+    await ThemeStorage.setMode(ThemeMode.system);
+    await ThemeStorage.init();
+    expect(ThemeStorage.mode, ThemeMode.system);
+  });
+
+  testWidgets(
+    'System follows device appearance while a settings route is open',
+    (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await tester.pumpWidget(const InElectionApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('You'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold).last).backgroundColor,
+        AppColorScheme.light.bg,
+      );
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold).last).backgroundColor,
+        AppColorScheme.dark.bg,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ReelBottomNav>(find.byType(ReelBottomNav)).colors,
+        AppColorScheme.dark,
+      );
     },
   );
 

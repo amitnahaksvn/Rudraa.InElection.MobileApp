@@ -46,7 +46,7 @@ class InElectionApp extends StatelessWidget {
       child: BlocBuilder<LocaleCubit, Locale>(
         builder: (context, locale) {
           return BlocBuilder<ReelBloc, ReelState>(
-            buildWhen: (prev, curr) => prev.isDark != curr.isDark,
+            buildWhen: (prev, curr) => prev.themeMode != curr.themeMode,
             builder: (context, reelState) {
               return MaterialApp(
                 title: 'InElection',
@@ -54,7 +54,7 @@ class InElectionApp extends StatelessWidget {
                 debugShowCheckedModeBanner: false,
                 theme: AppTheme.light(),
                 darkTheme: AppTheme.dark(),
-                themeMode: reelState.isDark ? ThemeMode.dark : ThemeMode.light,
+                themeMode: reelState.themeMode,
                 locale: locale,
                 supportedLocales: AppLocalizations.supportedLocales,
                 localizationsDelegates: const [

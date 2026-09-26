@@ -105,9 +105,9 @@ List<_StatePath> _project(List<StateShape> shapes, Size size) {
   final offY = (size.height - spanY * scale) / 2;
 
   Offset proj(Offset ll) => Offset(
-        (ll.dx * kx - pMinX) * scale + offX,
-        (maxLat - ll.dy) * scale + offY, // flip Y: north up
-      );
+    (ll.dx * kx - pMinX) * scale + offX,
+    (maxLat - ll.dy) * scale + offY, // flip Y: north up
+  );
 
   final result = <_StatePath>[];
   for (final s in shapes) {
@@ -174,5 +174,9 @@ class _IndiaPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _IndiaPainter old) =>
-      old.selected != selected || old.entries != entries;
+      old.selected != selected ||
+      old.entries != entries ||
+      old.borderColor != borderColor ||
+      old.highlightColor != highlightColor ||
+      old.colorOf != colorOf;
 }

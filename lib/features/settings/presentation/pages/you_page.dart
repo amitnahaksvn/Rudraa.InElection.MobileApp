@@ -1,3 +1,4 @@
+import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -27,11 +28,8 @@ class YouPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ReelBloc, ReelState>(
-      buildWhen: (p, c) => p.isDark != c.isDark,
       builder: (context, reelState) {
-        final colors = reelState.isDark
-            ? AppColorScheme.dark
-            : AppColorScheme.light;
+        final colors = civicColors(context);
         final l = context.l10n;
 
         return Scaffold(
@@ -68,6 +66,11 @@ class YouPage extends StatelessWidget {
                     ],
                   ),
                 ),
+              const SizedBox(height: 12),
+              Text(
+                'Your stories. Your preferences.',
+                style: AppTypography.body(colors.inkSoft),
+              ),
               const SizedBox(height: 24),
 
               // The user's own reading lists, populated by the Like and Save
@@ -116,13 +119,46 @@ class YouPage extends StatelessWidget {
                   );
                 },
               ),
-              _SwitchTile(
-                icon: Icons.dark_mode_outlined,
-                title: l.t('settings.darkMode'),
-                value: reelState.isDark,
+              _Tile(
+                icon: Icons.brightness_auto_outlined,
+                title: 'Screen mode',
+                trailingText: switch (reelState.themeMode) {
+                  ThemeMode.system => 'System',
+                  ThemeMode.light => 'Light',
+                  ThemeMode.dark => 'Dark',
+                },
                 colors: colors,
-                onChanged: (_) =>
-                    context.read<ReelBloc>().add(const ReelThemeToggled()),
+                onTap: () => showModalBottomSheet<void>(
+                  context: context,
+                  showDragHandle: true,
+                  builder: (sheetContext) => SafeArea(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final mode in ThemeMode.values)
+                          ListTile(
+                            title: Text(switch (mode) {
+                              ThemeMode.system => 'System',
+                              ThemeMode.light => 'Light',
+                              ThemeMode.dark => 'Dark',
+                            }),
+                            subtitle: mode == ThemeMode.system
+                                ? const Text('Follow your device appearance')
+                                : null,
+                            trailing: reelState.themeMode == mode
+                                ? const Icon(Icons.check_rounded)
+                                : null,
+                            onTap: () {
+                              context.read<ReelBloc>().add(
+                                ReelThemeModeChanged(mode),
+                              );
+                              Navigator.pop(sheetContext);
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
 
               const SizedBox(height: 14),
@@ -298,10 +334,7 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-    child: Text(
-      text.toUpperCase(),
-      style: AppTypography.monoLabel(colors.inkFaint, size: 11),
-    ),
+    child: Text(text, style: AppTypography.bodyMed(colors.inkSoft, size: 14)),
   );
 }
 
@@ -360,62 +393,6 @@ class _Tile extends StatelessWidget {
               Icon(Icons.chevron_right, size: 18, color: colors.inkFaint),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SwitchTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final bool value;
-  final AppColorScheme colors;
-  final ValueChanged<bool> onChanged;
-
-  const _SwitchTile({
-    required this.icon,
-    required this.title,
-    required this.value,
-    required this.colors,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: colors.border),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: colors.accentSoft,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, size: 20, color: colors.accent),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                style: AppTypography.bodyMed(colors.ink, size: 15),
-              ),
-            ),
-            Switch(
-              value: value,
-              activeThumbColor: colors.accent,
-              onChanged: onChanged,
-            ),
-          ],
         ),
       ),
     );

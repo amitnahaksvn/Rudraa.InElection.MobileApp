@@ -6,7 +6,6 @@ import '../../../finance/presentation/pages/donors_page.dart';
 import '../../../manifesto/presentation/pages/manifesto_page.dart';
 import '../../../parties/presentation/pages/party_list_page.dart';
 import '../../../schemes/presentation/pages/schemes_page.dart';
-import '../../../schemes/presentation/pages/eligibility_check_page.dart';
 import 'elections_page.dart';
 
 class ExplorePage extends StatelessWidget {
@@ -56,58 +55,29 @@ class ExplorePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'People. Promises. Public money.',
+                  'Know who represents you. Understand what your vote decides.',
                   style: AppTypography.body(c.inkSoft),
                 ),
-                const SizedBox(height: 24),
-                if (_showHiddenFeatures)
-                  CivicSupportBanner(
-                    onTap: () => _open(context, const EligibilityCheckPage()),
-                  ),
+                const SizedBox(height: 4),
                 _section(context, 'Know your representatives'),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final tiles = [
-                      _tile(
-                        context,
-                        const _Destination(
-                          'Political parties',
-                          'Ideas, leaders and seats',
-                          Icons.groups_outlined,
-                          PartyListPage(),
-                        ),
-                      ),
-                      _tile(
-                        context,
-                        const _Destination(
-                          'Candidates',
-                          'People behind the ballot',
-                          Icons.badge_outlined,
-                          CandidatesPage(),
-                        ),
-                      ),
-                    ];
-                    if (constraints.maxWidth < 300 ||
-                        MediaQuery.textScalerOf(context).scale(1) > 1.2) {
-                      return Column(
-                        children: [
-                          tiles[0],
-                          const SizedBox(height: 12),
-                          tiles[1],
-                        ],
-                      );
-                    }
-                    return IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(child: tiles[0]),
-                          const SizedBox(width: 12),
-                          Expanded(child: tiles[1]),
-                        ],
-                      ),
-                    );
-                  },
+                _journey(
+                  context,
+                  const _Destination(
+                    'Political parties',
+                    'The ideas, symbols and people behind each party',
+                    Icons.groups_outlined,
+                    PartyListPage(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _journey(
+                  context,
+                  const _Destination(
+                    'Candidates',
+                    'Meet the people seeking your vote',
+                    Icons.badge_outlined,
+                    CandidatesPage(),
+                  ),
                 ),
                 if (_showHiddenFeatures) ...[
                   _section(context, 'From promises to everyday life'),
@@ -135,8 +105,8 @@ class ExplorePage extends StatelessWidget {
                 _journey(
                   context,
                   const _Destination(
-                    'Elections',
-                    'See the results. Meet the candidates.',
+                    'India general elections',
+                    'Explore the vote that shapes the Lok Sabha',
                     Icons.how_to_vote_outlined,
                     ElectionsPage(),
                   ),
@@ -168,40 +138,6 @@ class ExplorePage extends StatelessWidget {
       style: AppTypography.headline(civicColors(context).ink, size: 18),
     ),
   );
-
-  Widget _tile(BuildContext context, _Destination item) {
-    final c = civicColors(context);
-    return Material(
-      color: c.surface,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _open(context, item.page),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: c.accentSoft,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(item.icon, color: c.accent, size: 28),
-              ),
-              const SizedBox(height: 22),
-              Text(item.title, style: AppTypography.headline(c.ink, size: 20)),
-              const SizedBox(height: 8),
-              Text(item.subtitle, style: AppTypography.caption(c.inkSoft)),
-              const SizedBox(height: 16),
-              Icon(Icons.arrow_forward_rounded, size: 20, color: c.accent),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _journey(BuildContext context, _Destination item) {
     final c = civicColors(context);

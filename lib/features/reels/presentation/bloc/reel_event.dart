@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/material.dart';
 import '../../../news/domain/entities/news_article.dart';
 import '../../domain/entities/reel_card.dart';
 
@@ -15,6 +16,13 @@ class ReelPageChanged extends ReelEvent {
 
   @override
   List<Object?> get props => [index];
+}
+
+class ReelThemeModeChanged extends ReelEvent {
+  final ThemeMode mode;
+  const ReelThemeModeChanged(this.mode);
+  @override
+  List<Object?> get props => [mode];
 }
 
 class ReelThemeToggled extends ReelEvent {
