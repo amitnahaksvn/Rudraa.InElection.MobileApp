@@ -395,20 +395,11 @@ class _TimelineEntry extends StatelessWidget {
           ),
           SizedBox(height: compact ? 6 : 9),
           if (article.sources.isNotEmpty)
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (final source in article.sources)
-                  ActionChip(
-                    label: Text(
-                      source.name.isEmpty
-                          ? (source.host ?? 'Source')
-                          : source.name,
-                    ),
-                    onPressed: () => onSource(article, source),
-                  ),
-              ],
+            SourceAvatars(
+              sources: article.sources,
+              size: compact ? 18 : 22,
+              countColor: civicColors(context).inkSoft,
+              onSourceTap: (source) => onSource(article, source),
             )
           else
             Text(

@@ -10,7 +10,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
-import '../../../profile/domain/entities/user_profile.dart';
+import '../../../auth/presentation/pages/phone_page.dart';
 import '../../../profile/presentation/cubit/profile_cubit.dart';
 import '../../../profile/presentation/pages/profile_edit_page.dart';
 import '../../../reels/presentation/bloc/reel_bloc.dart';
@@ -27,193 +27,216 @@ class YouPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<ReelBloc, ReelState>(
-      builder: (context, reelState) {
-        final colors = civicColors(context);
-        final l = context.l10n;
+    return ValueListenableBuilder<int>(
+      valueListenable: TokenStorage.changes,
+      builder: (context, _, _) => BlocBuilder<ReelBloc, ReelState>(
+        builder: (context, reelState) {
+          final colors = civicColors(context);
+          final l = context.l10n;
 
-        return Scaffold(
-          backgroundColor: colors.bg,
-          appBar: AppBar(
+          return Scaffold(
             backgroundColor: colors.bg,
-            elevation: 0,
-            foregroundColor: colors.ink,
-            title: Text(
-              l.t('nav.you'),
-              style: AppTypography.headline(colors.ink, size: 20),
+            appBar: AppBar(
+              backgroundColor: colors.bg,
+              elevation: 0,
+              foregroundColor: colors.ink,
+              title: Text(
+                l.t('nav.you'),
+                style: AppTypography.headline(colors.ink, size: 20),
+              ),
             ),
-          ),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
-            children: [
-              if (TokenStorage.isAuthenticated)
-                _ProfileHeader(colors: colors)
-              else
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Make yourself at home',
-                        style: AppTypography.headline(colors.ink, size: 24),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Explore freely. We’ll ask you to sign in when you like or save a story.',
-                        style: AppTypography.body(colors.inkSoft),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 12),
-              Text(
-                'Your stories. Your preferences.',
-                style: AppTypography.body(colors.inkSoft),
-              ),
-              const SizedBox(height: 24),
-
-              // The user's own reading lists, populated by the Like and Save
-              // buttons in the feed.
-              _SectionLabel(l.t('you.activity'), colors),
-              _Tile(
-                icon: Icons.bookmark_border,
-                title: l.t('you.savedArticles'),
-                trailingText: reelState.saved.isEmpty
-                    ? null
-                    : '${reelState.saved.length}',
-                colors: colors,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        const SavedArticlesPage(kind: ArticleListKind.saved),
-                  ),
-                ),
-              ),
-              _Tile(
-                icon: Icons.favorite_border,
-                title: l.t('you.likedArticles'),
-                trailingText: reelState.liked.isEmpty
-                    ? null
-                    : '${reelState.liked.length}',
-                colors: colors,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        const SavedArticlesPage(kind: ArticleListKind.liked),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 14),
-              _SectionLabel(l.t('settings.title'), colors),
-              BlocBuilder<LocaleCubit, Locale>(
-                builder: (context, locale) {
-                  final lang = OnboardingStorage.language;
-                  return _Tile(
-                    icon: Icons.language,
-                    title: l.t('settings.language'),
-                    trailingText: lang.nativeName,
-                    colors: colors,
-                    onTap: () => LanguagePickerSheet.show(context, colors),
-                  );
-                },
-              ),
-              _Tile(
-                icon: Icons.brightness_auto_outlined,
-                title: 'Screen mode',
-                trailingText: switch (reelState.themeMode) {
-                  ThemeMode.system => 'System',
-                  ThemeMode.light => 'Light',
-                  ThemeMode.dark => 'Dark',
-                },
-                colors: colors,
-                onTap: () => showModalBottomSheet<void>(
-                  context: context,
-                  showDragHandle: true,
-                  builder: (sheetContext) => SafeArea(
+            body: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+              children: [
+                if (TokenStorage.isAuthenticated)
+                  _ProfileHeader(colors: colors)
+                else
+                  Padding(
+                    padding: const EdgeInsets.all(16),
                     child: Column(
-                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final mode in ThemeMode.values)
-                          ListTile(
-                            title: Text(switch (mode) {
-                              ThemeMode.system => 'System',
-                              ThemeMode.light => 'Light',
-                              ThemeMode.dark => 'Dark',
-                            }),
-                            subtitle: mode == ThemeMode.system
-                                ? const Text('Follow your device appearance')
-                                : null,
-                            trailing: reelState.themeMode == mode
-                                ? const Icon(Icons.check_rounded)
-                                : null,
-                            onTap: () {
-                              context.read<ReelBloc>().add(
-                                ReelThemeModeChanged(mode),
-                              );
-                              Navigator.pop(sheetContext);
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 14),
-              _SectionLabel(l.t('settings.about'), colors),
-              _Tile(
-                icon: Icons.gavel_outlined,
-                title: l.t('settings.terms'),
-                colors: colors,
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const TermsPage())),
-              ),
-
-              const SizedBox(height: 24),
-              if (TokenStorage.isAuthenticated)
-                GestureDetector(
-                  onTap: () async {
-                    final auth = context.read<AuthBloc>();
-                    final reel = context.read<ReelBloc>();
-                    auth.add(const AuthLogoutRequested());
-                    await auth.stream.firstWhere(
-                      (state) => state.status == AuthStatus.unauthenticated,
-                    );
-                    reel.add(const ReelInteractionsRequested());
-                    if (context.mounted) {
-                      Navigator.of(context).popUntil((route) => route.isFirst);
-                    }
-                  },
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                    decoration: BoxDecoration(
-                      color: colors.falseColor.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: colors.falseColor.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.logout, size: 18, color: colors.falseColor),
-                        const SizedBox(width: 8),
                         Text(
-                          l.t('settings.logout'),
-                          style: AppTypography.bodyMed(colors.falseColor),
+                          TokenStorage.sessionExpired
+                              ? 'Session expired'
+                              : 'Browsing as guest',
+                          style: AppTypography.headline(colors.ink, size: 24),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          TokenStorage.sessionExpired
+                              ? 'Sign in again to access your profile, saved articles and likes.'
+                              : 'Sign in to save articles, like stories and keep your profile across devices.',
+                          style: AppTypography.body(colors.inkSoft),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          onPressed: () => Navigator.of(context).push<bool>(
+                            MaterialPageRoute(
+                              builder: (_) => const PhonePage(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.login),
+                          label: const Text('Sign in'),
                         ),
                       ],
                     ),
                   ),
+                const SizedBox(height: 12),
+                Text(
+                  'Your stories. Your preferences.',
+                  style: AppTypography.body(colors.inkSoft),
                 ),
-            ],
-          ),
-        );
-      },
+                const SizedBox(height: 24),
+
+                // The user's own reading lists, populated by the Like and Save
+                // buttons in the feed.
+                _SectionLabel(l.t('you.activity'), colors),
+                _Tile(
+                  icon: Icons.bookmark_border,
+                  title: l.t('you.savedArticles'),
+                  trailingText: reelState.saved.isEmpty
+                      ? null
+                      : '${reelState.saved.length}',
+                  colors: colors,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const SavedArticlesPage(kind: ArticleListKind.saved),
+                    ),
+                  ),
+                ),
+                _Tile(
+                  icon: Icons.favorite_border,
+                  title: l.t('you.likedArticles'),
+                  trailingText: reelState.liked.isEmpty
+                      ? null
+                      : '${reelState.liked.length}',
+                  colors: colors,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const SavedArticlesPage(kind: ArticleListKind.liked),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 14),
+                _SectionLabel(l.t('settings.title'), colors),
+                BlocBuilder<LocaleCubit, Locale>(
+                  builder: (context, locale) {
+                    final lang = OnboardingStorage.language;
+                    return _Tile(
+                      icon: Icons.language,
+                      title: l.t('settings.language'),
+                      trailingText: lang.nativeName,
+                      colors: colors,
+                      onTap: () => LanguagePickerSheet.show(context, colors),
+                    );
+                  },
+                ),
+                _Tile(
+                  icon: Icons.brightness_auto_outlined,
+                  title: 'Screen mode',
+                  trailingText: switch (reelState.themeMode) {
+                    ThemeMode.system => 'System',
+                    ThemeMode.light => 'Light',
+                    ThemeMode.dark => 'Dark',
+                  },
+                  colors: colors,
+                  onTap: () => showModalBottomSheet<void>(
+                    context: context,
+                    showDragHandle: true,
+                    builder: (sheetContext) => SafeArea(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final mode in ThemeMode.values)
+                            ListTile(
+                              title: Text(switch (mode) {
+                                ThemeMode.system => 'System',
+                                ThemeMode.light => 'Light',
+                                ThemeMode.dark => 'Dark',
+                              }),
+                              subtitle: mode == ThemeMode.system
+                                  ? const Text('Follow your device appearance')
+                                  : null,
+                              trailing: reelState.themeMode == mode
+                                  ? const Icon(Icons.check_rounded)
+                                  : null,
+                              onTap: () {
+                                context.read<ReelBloc>().add(
+                                  ReelThemeModeChanged(mode),
+                                );
+                                Navigator.pop(sheetContext);
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 14),
+                _SectionLabel(l.t('settings.about'), colors),
+                _Tile(
+                  icon: Icons.gavel_outlined,
+                  title: l.t('settings.terms'),
+                  colors: colors,
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute(builder: (_) => const TermsPage())),
+                ),
+
+                const SizedBox(height: 24),
+                if (TokenStorage.isAuthenticated)
+                  GestureDetector(
+                    onTap: () async {
+                      final auth = context.read<AuthBloc>();
+                      final reel = context.read<ReelBloc>();
+                      auth.add(const AuthLogoutRequested());
+                      await auth.stream.firstWhere(
+                        (state) => state.status == AuthStatus.unauthenticated,
+                      );
+                      reel.add(const ReelInteractionsRequested());
+                      if (context.mounted) {
+                        Navigator.of(
+                          context,
+                        ).popUntil((route) => route.isFirst);
+                      }
+                    },
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      decoration: BoxDecoration(
+                        color: colors.falseColor.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: colors.falseColor.withValues(alpha: 0.2),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.logout,
+                            size: 18,
+                            color: colors.falseColor,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            l.t('settings.logout'),
+                            style: AppTypography.bodyMed(colors.falseColor),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -225,8 +248,33 @@ class _ProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return BlocBuilder<ProfileCubit, UserProfile>(
-      builder: (context, profile) {
+    return BlocBuilder<ProfileCubit, ProfileState>(
+      builder: (context, state) {
+        final profile = state.profile;
+        if (state.loading) {
+          return const ListTile(
+            title: Text('Signed in'),
+            subtitle: Text('Loading your profile…'),
+            trailing: SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          );
+        }
+        if (state.error != null || !state.loaded) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Signed in'),
+              const Text('Could not load your profile. Please try again.'),
+              TextButton(
+                onPressed: () => context.read<ProfileCubit>().load(),
+                child: const Text('Retry profile'),
+              ),
+            ],
+          );
+        }
         final hasName = profile.fullName.isNotEmpty;
         return GestureDetector(
           onTap: () => Navigator.of(
@@ -265,6 +313,11 @@ class _ProfileHeader extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
+                        'Signed in',
+                        style: AppTypography.bodyMed(colors.accent, size: 13),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
                         hasName
                             ? profile.fullName
                             : l.t('profile.completeProfile'),
@@ -278,6 +331,11 @@ class _ProfileHeader extends StatelessWidget {
                             : (hasName
                                   ? l.t('profile.loggedIn')
                                   : l.t('profile.addName')),
+                        style: AppTypography.caption(colors.inkSoft),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Save articles, like stories and manage your profile.',
                         style: AppTypography.caption(colors.inkSoft),
                       ),
                       if (profile.affiliationPartyName != null) ...[
@@ -303,18 +361,13 @@ class _ProfileHeader extends StatelessWidget {
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
+                const SizedBox(width: 8),
+                Tooltip(
+                  message: l.t('profile.edit'),
+                  child: Icon(
+                    Icons.edit_outlined,
                     color: colors.accent,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    l.t('profile.edit'),
-                    style: AppTypography.bodyMed(colors.onAccent, size: 12.5),
+                    size: 20,
                   ),
                 ),
               ],

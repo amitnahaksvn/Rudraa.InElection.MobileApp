@@ -144,11 +144,9 @@ class _PhonePageState extends State<PhonePage> {
               const SizedBox(height: 12),
               Center(
                 child: GestureDetector(
-                  onTap: () => context.read<AuthBloc>().add(
-                    const AuthDevBypassRequested(),
-                  ),
+                  onTap: () => Navigator.of(context).pop(false),
                   child: Text(
-                    'Skip for now (dev)',
+                    'Continue as guest',
                     style: GoogleFonts.inter(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,

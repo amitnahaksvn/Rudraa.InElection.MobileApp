@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/storage/token_storage.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/theme_storage.dart';
 import '../../../news/data/repositories/news_interaction_repository.dart';
 import '../../../news/data/repositories/news_repository.dart';
@@ -71,8 +72,19 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     on<ReelHomeReselected>(_onHomeReselected);
     on<ReelArticleDropped>(_onArticleDropped);
     on<ReelInteractionErrorCleared>(_onInteractionErrorCleared);
+    TokenStorage.changes.addListener(_accountChanged);
     add(const ReelNewsRequested());
     add(const ReelInteractionsRequested());
+  }
+
+  void _accountChanged() {
+    if (!isClosed) add(const ReelInteractionsRequested());
+  }
+
+  @override
+  Future<void> close() {
+    TokenStorage.changes.removeListener(_accountChanged);
+    return super.close();
   }
 
   /// Pulls the user's existing likes/bookmarks so the feed's icons are correct
@@ -83,7 +95,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     Emitter<ReelState> emit,
   ) async {
     final token = TokenStorage.token;
-    if (token == null) {
+    if (!TokenStorage.isAuthenticated) {
       emit(state.copyWith(liked: {}, saved: {}));
       return;
     }
@@ -350,7 +362,18 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
 
     try {
       await persist(article, !wasOn);
-    } catch (_) {
+    } catch (error) {
+      if (error is ApiException && error.statusCode == 401) {
+        emit(
+          state.copyWith(
+            liked: {},
+            saved: {},
+            interactionError:
+                'Your session has expired. Sign in again to save or like articles.',
+          ),
+        );
+        return;
+      }
       if (token != TokenStorage.token) return;
       emit(
         apply(

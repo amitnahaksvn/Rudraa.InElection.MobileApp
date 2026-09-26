@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/storage/token_storage.dart';
+import '../../../auth/presentation/pages/phone_page.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../parties/data/repositories/party_repository.dart';
@@ -28,6 +30,10 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   late final TextEditingController _instagram;
   late final TextEditingController _youtube;
 
+  late final String? _accountId;
+  bool _saving = false;
+  bool _validate = false;
+  String? _saveError;
   String? _gender;
   DateTime? _dob;
   String? _partyCode;
@@ -36,10 +42,13 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   @override
   void initState() {
     super.initState();
-    final p = context.read<ProfileCubit>().state;
+    _accountId = TokenStorage.accountId;
+    final p = context.read<ProfileCubit>().state.profile;
     _first = TextEditingController(text: p.firstName ?? '');
     _last = TextEditingController(text: p.lastName ?? '');
-    _phone = TextEditingController(text: p.phoneNumber ?? '');
+    _phone = TextEditingController(
+      text: TokenStorage.phoneNumber ?? p.phoneNumber ?? '',
+    );
     _twitter = TextEditingController(text: p.twitter ?? '');
     _facebook = TextEditingController(text: p.facebook ?? '');
     _instagram = TextEditingController(text: p.instagram ?? '');
@@ -69,27 +78,58 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   String? _clean(String s) => s.trim().isEmpty ? null : s.trim();
 
   Future<void> _save() async {
-    final profile = UserProfile(
-      firstName: _clean(_first.text),
-      lastName: _clean(_last.text),
-      phoneNumber: _clean(_phone.text),
-      gender: _gender,
-      dateOfBirth: _dob,
-      twitter: _clean(_twitter.text),
-      facebook: _clean(_facebook.text),
-      instagram: _clean(_instagram.text),
-      youtube: _clean(_youtube.text),
-      affiliationPartyCode: _partyCode,
-      affiliationPartyName: _partyName,
-    );
-    await context.read<ProfileCubit>().save(profile);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(context.l10n.t('profile.savedToast'))),
+    if (_saving) return;
+    if (_accountId != null &&
+        TokenStorage.accountId != null &&
+        _accountId != TokenStorage.accountId) {
+      setState(
+        () => _saveError =
+            'You signed in to a different account. Reopen your profile before editing.',
       );
-    Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _validate = true;
+      _saveError = null;
+    });
+    if (_clean(_first.text) == null ||
+        _clean(_last.text) == null ||
+        _dob == null) {
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final profile = UserProfile(
+        firstName: _clean(_first.text),
+        lastName: _clean(_last.text),
+        phoneNumber: _clean(_phone.text),
+        gender: _gender,
+        dateOfBirth: _dob,
+        twitter: _clean(_twitter.text),
+        facebook: _clean(_facebook.text),
+        instagram: _clean(_instagram.text),
+        youtube: _clean(_youtube.text),
+        affiliationPartyCode: _partyCode,
+        affiliationPartyName: _partyName,
+      );
+      await context.read<ProfileCubit>().save(profile);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(context.l10n.t('profile.savedToast'))),
+        );
+      Navigator.of(context).pop();
+    } catch (error) {
+      if (!mounted) return;
+      setState(
+        () => _saveError = error is ApiException && error.statusCode == 401
+            ? 'Your session has expired. Sign in again to save your profile.'
+            : 'Could not save your profile. Your changes are still here. Please try again.',
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Future<void> _pickDob() async {
@@ -140,7 +180,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         ),
         actions: [
           TextButton(
-            onPressed: _save,
+            onPressed: _saving ? null : _save,
             child: Text(
               l.t('common.save'),
               style: AppTypography.bodyMed(colors.accent, size: 15),
@@ -151,12 +191,34 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
         children: [
+          if (_saveError != null) ...[
+            Text(_saveError!, style: TextStyle(color: colors.falseColor)),
+            if (!TokenStorage.isAuthenticated)
+              TextButton(
+                onPressed: () async {
+                  await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(builder: (_) => const PhonePage()),
+                  );
+                  if (mounted) setState(() {});
+                },
+                child: const Text('Sign in'),
+              ),
+            const SizedBox(height: 12),
+          ],
+          Text(
+            'First name, last name and date of birth are required.',
+            style: AppTypography.caption(colors.inkSoft),
+          ),
+          const SizedBox(height: 12),
           _SectionLabel(l.t('profile.personal'), colors),
           Row(
             children: [
               Expanded(
                 child: _Field(
-                  label: l.t('profile.firstName'),
+                  label: '${l.t('profile.firstName')} *',
+                  errorText: _validate && _first.text.trim().isEmpty
+                      ? 'First name is required'
+                      : null,
                   controller: _first,
                   colors: colors,
                   textCapitalization: TextCapitalization.words,
@@ -165,7 +227,10 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
               const SizedBox(width: 12),
               Expanded(
                 child: _Field(
-                  label: l.t('profile.lastName'),
+                  label: '${l.t('profile.lastName')} *',
+                  errorText: _validate && _last.text.trim().isEmpty
+                      ? 'Last name is required'
+                      : null,
                   controller: _last,
                   colors: colors,
                   textCapitalization: TextCapitalization.words,
@@ -177,6 +242,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
           _Field(
             label: l.t('profile.phone'),
             controller: _phone,
+            readOnly: true,
             colors: colors,
             keyboardType: TextInputType.phone,
             inputFormatters: [
@@ -196,8 +262,8 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
           ),
           const SizedBox(height: 14),
           _PickerTile(
-            label: l.t('profile.dob'),
-            value: _dob != null ? _formatDate(_dob!) : l.t('common.optional'),
+            label: '${l.t('profile.dob')} *',
+            value: _dob != null ? _formatDate(_dob!) : 'Select date of birth',
             icon: Icons.cake_outlined,
             colors: colors,
             onTap: _pickDob,
@@ -205,6 +271,11 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
           ),
 
           const SizedBox(height: 24),
+          if (_validate && _dob == null)
+            Text(
+              'Date of birth is required',
+              style: TextStyle(color: colors.falseColor),
+            ),
           _SectionLabel(l.t('profile.affiliation'), colors),
           _PickerTile(
             label: l.t('profile.selectParty'),
@@ -217,7 +288,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
 
           const SizedBox(height: 28),
           GestureDetector(
-            onTap: _save,
+            onTap: _saving ? null : _save,
             child: Container(
               height: 52,
               decoration: BoxDecoration(
@@ -226,7 +297,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
               ),
               alignment: Alignment.center,
               child: Text(
-                l.t('common.save'),
+                _saving ? 'Saving…' : l.t('common.save'),
                 style: AppTypography.bodyMed(colors.onAccent, size: 16),
               ),
             ),
@@ -274,6 +345,8 @@ class _SectionLabel extends StatelessWidget {
 
 class _Field extends StatelessWidget {
   final String label;
+  final bool readOnly;
+  final String? errorText;
   final TextEditingController controller;
   final AppColorScheme colors;
   final TextInputType? keyboardType;
@@ -284,6 +357,8 @@ class _Field extends StatelessWidget {
     required this.label,
     required this.controller,
     required this.colors,
+    this.readOnly = false,
+    this.errorText,
     this.keyboardType,
     this.textCapitalization = TextCapitalization.none,
     this.inputFormatters,
@@ -301,6 +376,7 @@ class _Field extends StatelessWidget {
         const SizedBox(height: 6),
         TextField(
           controller: controller,
+          readOnly: readOnly,
           keyboardType: keyboardType,
           textCapitalization: textCapitalization,
           inputFormatters: inputFormatters,
@@ -308,6 +384,8 @@ class _Field extends StatelessWidget {
           cursorColor: colors.accent,
           decoration: InputDecoration(
             isDense: true,
+            errorText: errorText,
+            errorMaxLines: 2,
             hintStyle: AppTypography.body(colors.inkFaint, size: 15),
             filled: true,
             fillColor: colors.surface,

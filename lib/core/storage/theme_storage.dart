@@ -17,10 +17,9 @@ class ThemeStorage {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
       'system' => ThemeMode.system,
-      _ =>
-        prefs.containsKey(preferenceKey)
-            ? (prefs.getBool(preferenceKey)! ? ThemeMode.dark : ThemeMode.light)
-            : ThemeMode.system,
+      // The legacy boolean cannot distinguish the old default from a choice.
+      // Only an explicitly saved three-way preference overrides the device.
+      _ => ThemeMode.system,
     };
     _pending = null;
   }

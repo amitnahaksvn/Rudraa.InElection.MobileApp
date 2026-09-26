@@ -1,6 +1,6 @@
 /// The signed-in user's editable profile.
 ///
-/// Mirrors the fields exposed by the backend `GET/PUT /api/Users/me` endpoints
+/// Mirrors the fields exposed by the backend `GET/POST /api/Users/me` endpoints
 /// (which extend `ApplicationUser`). Everything is optional so a brand-new user
 /// starts with an empty profile they fill in over time.
 class UserProfile {
@@ -36,8 +36,10 @@ class UserProfile {
 
   static const empty = UserProfile();
 
-  String get fullName =>
-      [firstName, lastName].where((s) => s != null && s.trim().isNotEmpty).join(' ').trim();
+  String get fullName => [
+    firstName,
+    lastName,
+  ].where((s) => s != null && s.trim().isNotEmpty).join(' ').trim();
 
   bool get isEmpty =>
       fullName.isEmpty &&
@@ -79,40 +81,42 @@ class UserProfile {
       facebook: facebook ?? this.facebook,
       instagram: instagram ?? this.instagram,
       youtube: youtube ?? this.youtube,
-      affiliationPartyCode:
-          clearAffiliation ? null : (affiliationPartyCode ?? this.affiliationPartyCode),
-      affiliationPartyName:
-          clearAffiliation ? null : (affiliationPartyName ?? this.affiliationPartyName),
+      affiliationPartyCode: clearAffiliation
+          ? null
+          : (affiliationPartyCode ?? this.affiliationPartyCode),
+      affiliationPartyName: clearAffiliation
+          ? null
+          : (affiliationPartyName ?? this.affiliationPartyName),
     );
   }
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
-        firstName: json['firstName'] as String?,
-        lastName: json['lastName'] as String?,
-        phoneNumber: json['phoneNumber'] as String?,
-        gender: json['gender'] as String?,
-        dateOfBirth: json['dateOfBirth'] != null
-            ? DateTime.tryParse(json['dateOfBirth'] as String)
-            : null,
-        twitter: json['twitter'] as String?,
-        facebook: json['facebook'] as String?,
-        instagram: json['instagram'] as String?,
-        youtube: json['youtube'] as String?,
-        affiliationPartyCode: json['affiliationPartyCode'] as String?,
-        affiliationPartyName: json['affiliationPartyName'] as String?,
-      );
+    firstName: json['firstName'] as String?,
+    lastName: json['lastName'] as String?,
+    phoneNumber: json['phoneNumber'] as String?,
+    gender: json['gender'] as String?,
+    dateOfBirth: json['dateOfBirth'] != null
+        ? DateTime.tryParse(json['dateOfBirth'] as String)
+        : null,
+    twitter: json['twitter'] as String?,
+    facebook: json['facebook'] as String?,
+    instagram: json['instagram'] as String?,
+    youtube: json['youtube'] as String?,
+    affiliationPartyCode: json['affiliationPartyCode'] as String?,
+    affiliationPartyName: json['affiliationPartyName'] as String?,
+  );
 
   Map<String, dynamic> toJson() => {
-        'firstName': firstName,
-        'lastName': lastName,
-        'phoneNumber': phoneNumber,
-        'gender': gender,
-        'dateOfBirth': dateOfBirth?.toIso8601String(),
-        'twitter': twitter,
-        'facebook': facebook,
-        'instagram': instagram,
-        'youtube': youtube,
-        'affiliationPartyCode': affiliationPartyCode,
-        'affiliationPartyName': affiliationPartyName,
-      };
+    'firstName': firstName,
+    'lastName': lastName,
+    'phoneNumber': phoneNumber,
+    'gender': gender,
+    'dateOfBirth': dateOfBirth?.toIso8601String(),
+    'twitter': twitter,
+    'facebook': facebook,
+    'instagram': instagram,
+    'youtube': youtube,
+    'affiliationPartyCode': affiliationPartyCode,
+    'affiliationPartyName': affiliationPartyName,
+  };
 }

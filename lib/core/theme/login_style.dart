@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Shared visual language for the pre-auth flow (onboarding + login).
@@ -40,11 +41,14 @@ class LoginBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: loginGradient),
-        child: SafeArea(
-          child: Padding(padding: padding, child: child),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(gradient: loginGradient),
+          child: SafeArea(
+            child: Padding(padding: padding, child: child),
+          ),
         ),
       ),
     );

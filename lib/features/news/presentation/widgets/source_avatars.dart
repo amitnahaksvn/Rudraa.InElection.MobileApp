@@ -21,6 +21,8 @@ class SourceAvatars extends StatelessWidget {
   /// Whether to caption the row with the number of publishers. Off where the
   /// row stands beside a publisher's name, which already says who it is.
   final bool showCount;
+  final Color? countColor;
+  final ValueChanged<NewsArticleSource>? onSourceTap;
 
   const SourceAvatars({
     super.key,
@@ -28,6 +30,8 @@ class SourceAvatars extends StatelessWidget {
     this.size = 22,
     this.maxShown = 4,
     this.showCount = true,
+    this.countColor,
+    this.onSourceTap,
   });
 
   @override
@@ -49,7 +53,22 @@ class SourceAvatars extends StatelessWidget {
               for (var i = shown.length - 1; i >= 0; i--)
                 Positioned(
                   left: i * (size - overlap),
-                  child: _Avatar(source: shown[i], size: size),
+                  child: onSourceTap == null
+                      ? _Avatar(source: shown[i], size: size)
+                      : Tooltip(
+                          message: shown[i].name.isEmpty
+                              ? (shown[i].host ?? 'Source')
+                              : shown[i].name,
+                          child: Semantics(
+                            button: true,
+                            label: 'Read ${shown[i].name}',
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => onSourceTap!(shown[i]),
+                              child: _Avatar(source: shown[i], size: size),
+                            ),
+                          ),
+                        ),
                 ),
             ],
           ),
@@ -59,7 +78,7 @@ class SourceAvatars extends StatelessWidget {
           Text(
             sources.length == 1 ? '1 source' : '${sources.length} sources',
             style: GoogleFonts.inter(
-              color: Colors.white60,
+              color: countColor ?? Colors.white60,
               fontSize: 11,
               fontWeight: FontWeight.w500,
             ),
@@ -100,8 +119,7 @@ class _Avatar extends StatelessWidget {
               imageUrl: 'https://$host/favicon.ico',
               fit: BoxFit.cover,
               placeholder: (_, _) => _Initial(name: source.name, size: size),
-              errorWidget: (_, _, _) =>
-                  _Initial(name: source.name, size: size),
+              errorWidget: (_, _, _) => _Initial(name: source.name, size: size),
             ),
     );
   }

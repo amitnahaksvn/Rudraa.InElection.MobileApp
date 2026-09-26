@@ -120,8 +120,10 @@ Widget app(Widget page, {bool dark = false}) => MaterialApp(
 class ProfileFixture extends ProfileRepository {
   ProfileFixture() : super(const ApiClient());
   @override
-  Future<UserProfile> loadProfile() async => const UserProfile(
+  Future<UserProfile> loadProfile() async => UserProfile(
     firstName: 'First',
+    lastName: 'Last',
+    dateOfBirth: DateTime(1990, 1, 1),
     twitter: 'existing-x',
     instagram: 'existing-instagram',
     youtube: 'existing-youtube',
@@ -148,13 +150,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNWidgets(3));
     await tester.enterText(find.byType(TextField).first, 'Updated');
-    await tester.tap(find.text('Save').first);
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(AppBar),
+            matching: find.byType(TextButton),
+          )
+          .first,
+    );
     await tester.pumpAndSettle();
-    expect(cubit.state.firstName, 'Updated');
-    expect(cubit.state.twitter, 'existing-x');
-    expect(cubit.state.instagram, 'existing-instagram');
-    expect(cubit.state.youtube, 'existing-youtube');
-    expect(cubit.state.facebook, 'existing-facebook');
+    expect(cubit.state.profile.firstName, 'Updated');
+    expect(cubit.state.profile.twitter, 'existing-x');
+    expect(cubit.state.profile.instagram, 'existing-instagram');
+    expect(cubit.state.profile.youtube, 'existing-youtube');
+    expect(cubit.state.profile.facebook, 'existing-facebook');
     expect(tester.takeException(), isNull);
   });
 

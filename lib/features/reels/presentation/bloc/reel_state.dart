@@ -44,7 +44,7 @@ class ReelState extends Equatable {
     required this.cards,
     required this.activeIndex,
     required this.isDark,
-    this.themeMode = ThemeMode.dark,
+    this.themeMode = ThemeMode.system,
     required this.liked,
     required this.saved,
     required this.pollVotes,

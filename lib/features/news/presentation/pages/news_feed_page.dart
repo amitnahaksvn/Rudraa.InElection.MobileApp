@@ -1,3 +1,4 @@
+import '../../../../core/storage/token_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -56,6 +57,9 @@ class _NewsFeedPageState extends State<NewsFeedPage>
         state == AppLifecycleState.hidden) {
       _backgroundedAt ??= now;
     } else if (state == AppLifecycleState.resumed) {
+      if (TokenStorage.token != null && !TokenStorage.isAuthenticated) {
+        TokenStorage.clear(expired: true);
+      }
       final since = _backgroundedAt;
       _backgroundedAt = null;
       if (since == null ||
