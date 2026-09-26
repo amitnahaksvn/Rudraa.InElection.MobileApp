@@ -8,12 +8,13 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../article_actions.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../reels/presentation/bloc/reel_bloc.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../data/repositories/news_interaction_repository.dart';
 import '../../domain/entities/news_article.dart';
-import '../widgets/news_feed_card.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'article_web_page.dart';
 
 /// Which of the user's two lists to show.
 enum ArticleListKind { saved, liked }
@@ -86,116 +87,481 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
       ? 'Saved articles'
       : 'Liked articles';
 
+  String get _heading =>
+      widget.kind == ArticleListKind.saved ? 'Saved' : 'Liked';
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ReelBloc, ReelState>(
       builder: (context, state) {
         final colors = civicColors(context);
+        final saved = widget.kind == ArticleListKind.saved;
 
         return Scaffold(
           backgroundColor: colors.bg,
-          appBar: AppBar(
-            backgroundColor: colors.bg,
-            surfaceTintColor: colors.bg,
-            elevation: 0,
-            iconTheme: IconThemeData(color: colors.ink),
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-              onPressed: () => Navigator.of(context).maybePop(),
-            ),
-            title: Text(
-              _title,
-              style: AppTypography.headline(colors.ink, size: 17),
-            ),
-          ),
-          body: FutureBuilder<List<NewsArticle>>(
-            future: _future,
-            builder: (context, snap) {
-              if (snap.connectionState == ConnectionState.waiting) {
-                return Center(
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: colors.accent,
+          body: SafeArea(
+            bottom: false,
+            child: FutureBuilder<List<NewsArticle>>(
+              future: _future,
+              builder: (context, snap) {
+                final loading =
+                    snap.connectionState == ConnectionState.waiting;
+                final items = snap.data ?? const <NewsArticle>[];
+                final showList = !loading &&
+                    TokenStorage.isAuthenticated &&
+                    !snap.hasError &&
+                    items.isNotEmpty;
+
+                Widget body;
+                if (loading) {
+                  body = SliverList.separated(
+                    itemCount: 4,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (_, _) => _SkeletonTile(colors: colors),
+                  );
+                } else if (!TokenStorage.isAuthenticated) {
+                  body = _messageSliver(
+                    _Message(
+                      colors: colors,
+                      icon: Icons.lock_outline_rounded,
+                      title: TokenStorage.sessionExpired
+                          ? 'Session expired'
+                          : 'Sign in to see your list',
+                      body: TokenStorage.sessionExpired
+                          ? 'Sign in again to access your saved and liked articles.'
+                          : 'Your saved and liked articles stay with your account, on every device.',
+                      actionLabel: 'Sign in',
+                      onAction: _signIn,
+                    ),
+                  );
+                } else if (snap.hasError) {
+                  final expired =
+                      snap.error is ApiException &&
+                      (snap.error as ApiException).statusCode == 401;
+                  body = _messageSliver(
+                    _Message(
+                      colors: colors,
+                      icon: Icons.cloud_off_rounded,
+                      title: "Couldn't load your list",
+                      // An expired session is by far the likeliest cause
+                      // here, and it isn't obvious from a generic network
+                      // message.
+                      body: expired
+                          ? 'Your session has expired. Sign in again to see your ${_title.toLowerCase()}.'
+                          : 'Check your connection and try again.',
+                      actionLabel: expired ? 'Sign in' : 'Retry',
+                      onAction: expired ? _signIn : _refresh,
+                    ),
+                  );
+                } else if (items.isEmpty) {
+                  body = _messageSliver(
+                    _Message(
+                      colors: colors,
+                      icon: saved
+                          ? Icons.bookmark_border_rounded
+                          : Icons.favorite_border_rounded,
+                      title: saved ? 'Nothing saved yet' : 'Nothing liked yet',
+                      body: saved
+                          ? 'Tap the bookmark on any story and it will wait for you here.'
+                          : 'Tap the heart on any story and it will show up here.',
+                      actionLabel: 'Browse stories',
+                      onAction: () => Navigator.of(context).maybePop(),
+                    ),
+                  );
+                } else {
+                  final sections = _sections(items);
+                  body = SliverList.list(
+                    children: [
+                      for (final section in sections) ...[
+                        _SectionLabel(label: section.label, colors: colors),
+                        for (final a in section.items) ...[
+                          _StoryTile(
+                            article: a,
+                            colors: colors,
+                            saved: saved,
+                            active: saved
+                                ? state.isSaved(a.id)
+                                : state.isLiked(a.id),
+                            onToggle: () =>
+                                interactWithArticle(context, a, save: saved),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                      ],
+                    ],
+                  );
+                }
+
+                return RefreshIndicator(
+                  onRefresh: _refresh,
+                  color: colors.accent,
+                  backgroundColor: colors.surface,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: _Header(
+                          colors: colors,
+                          heading: _heading,
+                          icon: saved
+                              ? Icons.bookmark_rounded
+                              : Icons.favorite_rounded,
+                          count: showList ? items.length : null,
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                        sliver: body,
+                      ),
+                    ],
                   ),
                 );
-              }
-
-              if (!TokenStorage.isAuthenticated) {
-                return _Message(
-                  colors: colors,
-                  icon: Icons.lock_outline,
-                  title: TokenStorage.sessionExpired
-                      ? 'Session expired'
-                      : 'Sign in to see your list',
-                  body: TokenStorage.sessionExpired
-                      ? 'Sign in again to access your saved and liked articles.'
-                      : 'Your saved and liked articles stay with your account.',
-                  actionLabel: 'Sign in',
-                  onAction: _signIn,
-                );
-              }
-
-              if (snap.hasError) {
-                final expired =
-                    snap.error is ApiException &&
-                    (snap.error as ApiException).statusCode == 401;
-                return _Message(
-                  colors: colors,
-                  icon: Icons.cloud_off_outlined,
-                  title: "Couldn't load your list",
-                  // An expired session is by far the likeliest cause here, and
-                  // it isn't obvious from a generic network message.
-                  body: expired
-                      ? 'Your session has expired. Sign in again to see your ${_title.toLowerCase()}.'
-                      : 'Check your connection and try again.',
-                  actionLabel: expired ? 'Sign in' : 'Retry',
-                  onAction: expired ? _signIn : _refresh,
-                );
-              }
-
-              final items = snap.data ?? const <NewsArticle>[];
-              if (items.isEmpty) {
-                return _Message(
-                  colors: colors,
-                  icon: widget.kind == ArticleListKind.saved
-                      ? Icons.bookmark_border
-                      : Icons.favorite_border,
-                  title: widget.kind == ArticleListKind.saved
-                      ? 'Nothing saved yet'
-                      : 'Nothing liked yet',
-                  body: widget.kind == ArticleListKind.saved
-                      ? 'Tap Save on a story in the feed and it will show up here.'
-                      : 'Tap Like on a story in the feed and it will show up here.',
-                );
-              }
-
-              return RefreshIndicator(
-                onRefresh: _refresh,
-                color: colors.accent,
-                backgroundColor: colors.surface,
-                child: ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 16),
-                  itemBuilder: (context, i) {
-                    final a = items[i];
-                    return NewsFeedCard(
-                      article: a,
-                      colors: colors,
-                      isLiked: state.isLiked(a.id),
-                      isSaved: state.isSaved(a.id),
-                      onLike: () =>
-                          interactWithArticle(context, a, save: false),
-                      onSave: () => interactWithArticle(context, a, save: true),
-                    );
-                  },
-                ),
-              );
-            },
+              },
+            ),
           ),
         );
       },
+    );
+  }
+
+  Widget _messageSliver(Widget child) =>
+      SliverFillRemaining(hasScrollBody: false, child: child);
+
+  /// Newest first, grouped the way people remember when they read something.
+  List<({String label, List<NewsArticle> items})> _sections(
+    List<NewsArticle> items,
+  ) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final order = ['Today', 'This week', 'Earlier'];
+    final groups = {for (final l in order) l: <NewsArticle>[]};
+    for (final a in items) {
+      final t = a.displayTime?.toLocal();
+      final label = t == null
+          ? 'Earlier'
+          : !t.isBefore(today)
+          ? 'Today'
+          : today.difference(DateTime(t.year, t.month, t.day)).inDays < 7
+          ? 'This week'
+          : 'Earlier';
+      groups[label]!.add(a);
+    }
+    return [
+      for (final l in order)
+        if (groups[l]!.isNotEmpty) (label: l, items: groups[l]!),
+    ];
+  }
+}
+
+/// The page's own title: a large serif heading with a count beneath.
+class _Header extends StatelessWidget {
+  final AppColorScheme colors;
+  final String heading;
+  final IconData icon;
+  final int? count;
+
+  const _Header({
+    required this.colors,
+    required this.heading,
+    required this.icon,
+    required this.count,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconButton(
+            tooltip: 'Back',
+            icon: Icon(Icons.arrow_back_ios_new, size: 18, color: colors.ink),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 12, top: 4),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: colors.accentSoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: colors.accent, size: 21),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        heading,
+                        style: GoogleFonts.lora(
+                          color: colors.ink,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w600,
+                          height: 1.1,
+                        ),
+                      ),
+                      if (count != null)
+                        Text(
+                          count == 1 ? '1 story' : '$count stories',
+                          style: GoogleFonts.publicSans(
+                            color: colors.inkSoft,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String label;
+  final AppColorScheme colors;
+  const _SectionLabel({required this.label, required this.colors});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
+    child: Text(
+      label.toUpperCase(),
+      style: GoogleFonts.publicSans(
+        color: colors.accent,
+        fontSize: 11.5,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.1,
+      ),
+    ),
+  );
+}
+
+/// One kept story: photo, publisher and time, headline, and the bookmark or
+/// heart that puts it back.
+class _StoryTile extends StatelessWidget {
+  final NewsArticle article;
+  final AppColorScheme colors;
+  final bool saved;
+  final bool active;
+  final VoidCallback onToggle;
+
+  const _StoryTile({
+    required this.article,
+    required this.colors,
+    required this.saved,
+    required this.active,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final a = article;
+    final hasImage = a.imageUrl != null && a.imageUrl!.trim().isNotEmpty;
+    final when = newsTimeAgo(a.displayTime);
+    final meta = [a.source, if (when.isNotEmpty) when].join(' · ');
+    final updates = (a.eventCount ?? 0) > 1 ? a.eventCount : null;
+
+    return Material(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => openArticleUrl(
+          context,
+          url: a.url,
+          source: a.source,
+          colors: colors,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: colors.border),
+          ),
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 92,
+                  height: 92,
+                  child: hasImage
+                      ? CachedNetworkImage(
+                          imageUrl: a.imageUrl!,
+                          fit: BoxFit.cover,
+                          memCacheWidth:
+                              (92 * MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
+                          placeholder: (_, _) =>
+                              ColoredBox(color: colors.surface2),
+                          errorWidget: (_, _, _) =>
+                              _Thumb(colors: colors, source: a.source),
+                        )
+                      : _Thumb(colors: colors, source: a.source),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.publicSans(
+                        color: colors.inkSoft,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      a.title,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.lora(
+                        color: colors.ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
+                      ),
+                    ),
+                    if (updates != null) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.timeline_rounded,
+                            size: 14,
+                            color: colors.accent,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              '$updates updates',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.publicSans(
+                                color: colors.accent,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: saved
+                    ? (active ? 'Remove from saved' : 'Save again')
+                    : (active ? 'Unlike' : 'Like again'),
+                visualDensity: VisualDensity.compact,
+                onPressed: onToggle,
+                icon: Icon(
+                  saved
+                      ? (active
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded)
+                      : (active
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded),
+                  color: active ? colors.accent : colors.inkFaint,
+                  size: 22,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Stands in for a missing photo: the publisher's initial on a soft tile.
+class _Thumb extends StatelessWidget {
+  final AppColorScheme colors;
+  final String source;
+  const _Thumb({required this.colors, required this.source});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    color: colors.accentSoft,
+    alignment: Alignment.center,
+    child: Text(
+      source.trim().isEmpty ? '•' : source.trim()[0].toUpperCase(),
+      style: GoogleFonts.lora(
+        color: colors.accent,
+        fontSize: 30,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+}
+
+/// A quiet placeholder row shown while the list loads.
+class _SkeletonTile extends StatelessWidget {
+  final AppColorScheme colors;
+  const _SkeletonTile({required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double w, double h) => Container(
+      width: w,
+      height: h,
+      decoration: BoxDecoration(
+        color: colors.surface2,
+        borderRadius: BorderRadius.circular(6),
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 92,
+            height: 92,
+            decoration: BoxDecoration(
+              color: colors.surface2,
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 4),
+                bar(90, 10),
+                const SizedBox(height: 12),
+                bar(double.infinity, 13),
+                const SizedBox(height: 8),
+                bar(160, 13),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -219,48 +585,62 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 34),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 34, color: colors.inkFaint.withValues(alpha: 0.8)),
-            const SizedBox(height: 14),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppTypography.bodyMed(colors.inkSoft, size: 15),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 80),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 96,
+            height: 96,
+            decoration: BoxDecoration(
+              color: colors.accentSoft,
+              shape: BoxShape.circle,
             ),
-            const SizedBox(height: 6),
-            Text(
-              body,
-              textAlign: TextAlign.center,
-              style: AppTypography.body(colors.inkFaint, size: 13),
+            child: Icon(icon, size: 40, color: colors.accent),
+          ),
+          const SizedBox(height: 22),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.lora(
+              color: colors.ink,
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
             ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 18),
-              GestureDetector(
-                onTap: onAction,
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 11,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.accent,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    actionLabel!,
-                    style: AppTypography.bodyMed(colors.onAccent, size: 14),
-                  ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.publicSans(
+              color: colors.inkSoft,
+              fontSize: 14.5,
+              height: 1.5,
+            ),
+          ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 22),
+            FilledButton(
+              onPressed: onAction,
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.accent,
+                foregroundColor: colors.onAccent,
+                minimumSize: const Size(160, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
-            ],
+              child: Text(
+                actionLabel!,
+                style: GoogleFonts.publicSans(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

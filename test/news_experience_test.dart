@@ -31,6 +31,7 @@ import 'package:in_election/features/news/presentation/widgets/immersive_article
 import 'package:in_election/features/onboarding/presentation/pages/welcome_page.dart';
 import 'package:in_election/features/reels/presentation/bloc/reel_bloc.dart';
 import 'package:in_election/features/reels/presentation/bloc/reel_event.dart';
+import 'package:in_election/core/branding/app_brand.dart';
 
 /// Feed IDs are Mongo ObjectIds, and the shared-link parser only accepts that
 /// shape, so the fixtures use real ones.
@@ -259,7 +260,7 @@ void main() {
 
   test('A shared link resolves to its story, and nothing else does', () {
     for (final accepted in [
-      'inelection://article/$articleId',
+      'civix://article/$articleId',
       'https://api.example.com/a/$articleId',
       'http://api.example.com/a/$articleId',
     ]) {
@@ -272,9 +273,9 @@ void main() {
     // A link arrives from outside the app, so anything that isn't exactly one
     // of our two shapes is dropped rather than guessed at.
     for (final rejected in [
-      'inelection://article',
-      'inelection://article/$articleId/extra',
-      'inelection://profile/$articleId',
+      'civix://article',
+      'civix://article/$articleId/extra',
+      'civix://profile/$articleId',
       'https://api.example.com/a/not-an-object-id',
       'https://api.example.com/$articleId',
       'https://api.example.com/a/$articleId/extra',
@@ -421,15 +422,15 @@ void main() {
     (tester) async {
       await mount(tester, const WelcomePage());
       expect(
-        find.text('A clearer view.\nOne story at a time.'),
+        find.text("India's news,\none story at a time."),
         findsOneWidget,
       );
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
-      expect(find.text('Every story\nhas a beginning.'), findsOneWidget);
+      expect(find.text('Every story\nhas a history.'), findsOneWidget);
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
-      expect(find.text('Read freely.\nKeep what matters.'), findsOneWidget);
+      expect(find.text('Know who\nrepresents you.'), findsOneWidget);
       await tester.tap(find.text('Start reading'));
       await tester.pumpAndSettle();
       expect(find.byType(NewsFeedPage), findsOneWidget);
@@ -442,7 +443,7 @@ void main() {
     tester,
   ) async {
     await mount(tester, const NewsFeedPage());
-    expect(find.text('InElection'), findsNothing);
+    expect(find.text(kAppName), findsNothing);
     // The tab and the search button share the row the name used to have.
     expect(find.text('For you'), findsOneWidget);
     expect(find.byTooltip('Search the feed'), findsOneWidget);

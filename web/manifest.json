@@ -1,6 +1,6 @@
 {
-    "name": "in_election",
-    "short_name": "in_election",
+    "name": "Civix",
+    "short_name": "Civix",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/branding/app_brand.dart';
 
 /// A concise overview; individual records retain their source attribution.
 class TermsPage extends StatelessWidget {
@@ -22,7 +23,7 @@ class TermsPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'InElection brings public election records and news together. It is an independent information service, not an official record or an endorsement of any party or candidate.',
+              '$kAppName brings public election records and news together. It is an independent information service, not an official record or an endorsement of any party or candidate.',
               style: AppTypography.body(c.inkSoft),
             ),
             const SizedBox(height: 28),

@@ -9,9 +9,11 @@
 /// together. Look strings up through `AppLocalizations.of(context).t('key')`.
 library;
 
+import '../branding/app_brand.dart';
+
 const Map<String, String> _en = {
   // Common
-  'common.appName': 'InElection',
+  'common.appName': kAppName,
   'common.cancel': 'Cancel',
   'common.save': 'Save',
   'common.saved': 'Saved',
@@ -44,6 +46,7 @@ const Map<String, String> _en = {
   'settings.account': 'Account',
   'settings.logout': 'Log out',
   'settings.general': 'General',
+  'you.title': 'Profile & settings',
   'you.activity': 'Your activity',
   'you.savedArticles': 'Saved articles',
   'you.likedArticles': 'Liked articles',
@@ -144,7 +147,7 @@ const Map<String, String> _en = {
 
 const Map<String, String> _hi = {
   // Common
-  'common.appName': 'इनइलेक्शन',
+  'common.appName': kAppName,
   'common.cancel': 'रद्द करें',
   'common.save': 'सहेजें',
   'common.saved': 'सहेजा गया',
@@ -177,6 +180,7 @@ const Map<String, String> _hi = {
   'settings.account': 'खाता',
   'settings.logout': 'लॉग आउट',
   'settings.general': 'सामान्य',
+  'you.title': 'प्रोफ़ाइल और सेटिंग्स',
   'you.activity': 'आपकी गतिविधि',
   'you.savedArticles': 'सहेजे गए लेख',
   'you.likedArticles': 'पसंद किए गए लेख',

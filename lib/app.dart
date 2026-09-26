@@ -20,6 +20,7 @@ import 'features/news/presentation/deep_link_listener.dart';
 import 'features/news/presentation/pages/news_feed_page.dart';
 import 'features/reels/presentation/bloc/reel_bloc.dart';
 import 'features/reels/presentation/bloc/reel_state.dart';
+import 'core/branding/app_brand.dart';
 
 class InElectionApp extends StatelessWidget {
   const InElectionApp({super.key});
@@ -65,7 +66,7 @@ class InElectionApp extends StatelessWidget {
                               ),
                       child: child!,
                     ),
-                title: 'InElection',
+                title: kAppName,
                 navigatorKey: navigatorKey,
                 debugShowCheckedModeBanner: false,
                 theme: AppTheme.light(),

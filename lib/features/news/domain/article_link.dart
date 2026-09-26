@@ -8,11 +8,11 @@ import '../../../core/constants/api_constants.dart';
 /// iOS and Android claim for the app as a Universal Link / App Link, and that
 /// otherwise opens a page offering the app and the publisher's own story.
 ///
-/// `inelection://article/{id}` is the same destination by custom scheme. It is
+/// `civix://article/{id}` is the same destination by custom scheme. It is
 /// what the landing page uses to hand the story to an install the platform
 /// association hasn't reached, so the app has to answer to both forms.
 class ArticleLink {
-  static const String scheme = 'inelection';
+  static const String scheme = 'civix';
 
   /// The path segment the landing route and the association files agree on.
   /// Short because the URL gets pasted into chat apps and read by people.
@@ -32,7 +32,7 @@ class ArticleLink {
         .where((segment) => segment.isNotEmpty)
         .toList();
     if (uri.scheme == scheme) {
-      // inelection://article/<id> — the host carries "article" rather than a
+      // civix://article/<id> — the host carries "article" rather than a
       // path segment, because the authority comes first in a custom-scheme URI.
       final parts = [
         if (uri.host.isNotEmpty) uri.host,

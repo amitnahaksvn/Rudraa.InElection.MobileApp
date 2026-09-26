@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/login_style.dart';
+import 'app_brand.dart';
 
 /// The app's real brand image (`assets/branding/app_icon.png`) rendered inside a
 /// rounded tile. Falls back to the procedural [BrandLogo] mark if the asset ever
@@ -47,7 +48,7 @@ class AppWordmark extends StatelessWidget {
         AppLogo(size: logoSize),
         SizedBox(width: logoSize * 0.32),
         Text(
-          'InElection',
+          kAppName,
           style: GoogleFonts.inter(
             fontSize: logoSize * 0.6,
             fontWeight: FontWeight.w700,

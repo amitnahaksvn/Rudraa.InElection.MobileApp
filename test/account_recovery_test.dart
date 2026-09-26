@@ -26,6 +26,7 @@ import 'package:in_election/features/profile/presentation/cubit/profile_cubit.da
 import 'package:in_election/features/profile/presentation/pages/profile_edit_page.dart';
 import 'package:in_election/features/news/data/repositories/news_interaction_repository.dart';
 import 'package:in_election/features/news/domain/entities/news_article.dart';
+import 'package:in_election/core/branding/app_brand.dart';
 
 String token(String id, {bool expired = false}) {
   final claims = {
@@ -206,7 +207,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Browsing as guest'), findsOneWidget);
+      expect(find.text('Make $kAppName yours'), findsOneWidget);
       await TokenStorage.save(token('a'), phoneNumber: '+911234567890');
       await tester.pumpAndSettle();
       expect(find.text('Signed in'), findsOneWidget);
@@ -218,7 +219,7 @@ void main() {
       expect(tester.takeException(), isNull);
       await TokenStorage.clear(expired: true);
       await tester.pumpAndSettle();
-      expect(find.text('Session expired'), findsOneWidget);
+      expect(find.text('Your session expired'), findsOneWidget);
       expect(find.text('Amit Example'), findsNothing);
     },
   );

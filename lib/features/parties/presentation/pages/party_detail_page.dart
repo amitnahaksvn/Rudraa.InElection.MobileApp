@@ -1,4 +1,5 @@
-import '../../../../core/widgets/civic_profile_widgets.dart';
+import 'dart:math' as math;
+
 import '../../../../core/widgets/source_link.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -6,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/party_colors.dart';
 import '../../../candidates/presentation/pages/person_profile_page.dart';
 import '../../data/repositories/party_repository.dart';
@@ -33,6 +33,10 @@ void _openLeaderProfile(
   );
 }
 
+/// Seats in each house of Parliament, for drawing the chamber.
+const _lokSabhaSeats = 543;
+const _rajyaSabhaSeats = 245;
+
 class PartyDetailPage extends StatefulWidget {
   final Party party;
   final PartyRepository? repository;
@@ -44,10 +48,18 @@ class PartyDetailPage extends StatefulWidget {
 class _PartyDetailPageState extends State<PartyDetailPage> {
   PartyDetail? _detail;
   bool _failed = false, _loading = true;
+  final _scroll = ScrollController();
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -82,102 +94,336 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
       if (highlights?.lokSabhaLeader != null) highlights!.lokSabhaLeader!,
       if (highlights?.rajyaSabhaLeader != null) highlights!.rajyaSabhaLeader!,
     ];
+    final symbol = d?.electionSymbolName ?? p.electionSymbolName;
+    final position = d?.politicalPosition ?? p.politicalPosition;
+    final facts = <_Fact>[
+      if (symbol?.trim().isNotEmpty == true)
+        _Fact(
+          Icons.how_to_vote_outlined,
+          'Election symbol',
+          symbol!,
+          imageUrl: d?.electionSymbolImageUrl ?? p.electionSymbolImageUrl,
+        ),
+      if (d?.currentPresident?.trim().isNotEmpty == true)
+        _Fact(
+          Icons.person_outline_rounded,
+          'Party president',
+          d!.currentPresident!,
+        ),
+      if (position?.trim().isNotEmpty == true)
+        _Fact(Icons.balance_rounded, 'Political position', position!),
+    ];
+    final ideologies = d?.ideologies ?? const <String>[];
+    final ls = d?.lokSabhaSeatsCurrentCount ?? p.lokSabhaSeatsCurrentCount;
+    final rs = d?.rajyaSabhaSeatsCurrentCount ?? p.rajyaSabhaSeatsCurrentCount;
+
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Party profile')),
       body: CivicViewport(
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              _ProfileHeader(
-                party: p,
-                detail: d,
-                partyColor: accent,
-                colors: c,
-                logoUrl: d?.logoImageUrl ?? p.logoImageUrl,
-              ),
-              if (_loading) const LinearProgressIndicator(minHeight: 2),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (_failed) ...[
-                      Text(
-                        'The party profile could not load. Showing available summary information.',
-                        style: AppTypography.body(c.inkSoft),
-                      ),
-                      TextButton(
-                        onPressed: _load,
-                        child: const Text('Retry profile'),
-                      ),
-                    ],
-                    if (about?.trim().isNotEmpty == true) ...[
-                      Text(
-                        'About',
-                        style: AppTypography.headline(c.ink, size: 20),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        about!,
-                        maxLines: 5,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.body(c.inkSoft),
-                      ),
-                      const SizedBox(height: 24),
-                    ],
-                    ProfileFacts(
-                      facts: {
-                        if ((d?.headquarters)?.trim().isNotEmpty == true)
-                          'Headquarters': (d?.headquarters)!,
-                        if ((d?.electionSymbolName ?? p.electionSymbolName)
-                                ?.trim()
-                                .isNotEmpty ==
-                            true)
-                          'Election symbol':
-                              (d?.electionSymbolName ?? p.electionSymbolName)!,
-                        if (d?.currentPresident?.trim().isNotEmpty == true)
-                          'Party president': d!.currentPresident!,
-                      },
+        child: Stack(
+          children: [
+            RefreshIndicator(
+              color: c.accent,
+              backgroundColor: c.surface,
+              onRefresh: _load,
+              child: ListView(
+                controller: _scroll,
+                padding: EdgeInsets.zero,
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  _Hero(
+                    party: p,
+                    detail: d,
+                    partyColor: accent,
+                    colors: c,
+                    logoUrl: d?.logoImageUrl ?? p.logoImageUrl,
+                  ),
+                  if (_loading)
+                    LinearProgressIndicator(
+                      minHeight: 2,
+                      color: c.accent,
+                      backgroundColor: Colors.transparent,
                     ),
-                    if (leaders.isNotEmpty) ...[
-                      const SizedBox(height: 24),
-                      Text(
-                        'Leadership',
-                        style: AppTypography.headline(c.ink, size: 20),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Current roles first, followed by seniority and recent service.',
-                        style: AppTypography.caption(c.inkSoft),
-                      ),
-                      const SizedBox(height: 12),
-                      _LeadershipSection(
-                        leaders: leaders,
-                        partyColor: accent,
-                        colors: c,
-                      ),
-                    ],
-                  ],
-                ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _Parliament(
+                          lokSabha: ls,
+                          rajyaSabha: rs,
+                          partyColor: accent,
+                          colors: c,
+                        ),
+                        if (_failed) ...[
+                          const SizedBox(height: 16),
+                          _Notice(
+                            colors: c,
+                            text:
+                                'The party profile could not load. Showing available summary information.',
+                            action: TextButton(
+                              onPressed: _load,
+                              child: const Text('Retry profile'),
+                            ),
+                          ),
+                        ],
+                        if (ideologies.isNotEmpty) ...[
+                          _Label('Ideology', c),
+                          _IdeologyRows(
+                            ideologies: ideologies,
+                            partyColor: accent,
+                            colors: c,
+                          ),
+                        ],
+                        if (about?.trim().isNotEmpty == true) ...[
+                          _Label('About', c),
+                          _About(text: about!.trim(), colors: c),
+                        ],
+                        if (facts.isNotEmpty) ...[
+                          _Label('Key facts', c),
+                          _Facts(facts: facts, partyColor: accent, colors: c),
+                        ],
+                        if (leaders.isNotEmpty) ...[
+                          _Label('Leadership', c),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 14),
+                            child: Text(
+                              'Current roles first, followed by seniority and recent service.',
+                              style: GoogleFonts.publicSans(
+                                color: c.inkSoft,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          _Leadership(
+                            leaders: leaders,
+                            partyColor: accent,
+                            colors: c,
+                          ),
+                        ],
+                        // The address last, where people look for it.
+                        if (d?.headquarters?.trim().isNotEmpty == true) ...[
+                          _Label('Headquarters', c),
+                          _Address(text: d!.headquarters!.trim(), colors: c),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            // Once the hero scrolls away, keep the cover and the whole logo
+            // at the top.
+            _PinnedHeader(
+              scroll: _scroll,
+              party: p,
+              detail: d,
+              partyColor: accent,
+              colors: c,
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _ProfileHeader extends StatelessWidget {
+/// A compact header that fades in once the hero has scrolled away: a strip
+/// of the cover photo, the full logo, the name and the way back.
+class _PinnedHeader extends StatelessWidget {
+  final ScrollController scroll;
+  final Party party;
+  final PartyDetail? detail;
+  final Color partyColor;
+  final AppColorScheme colors;
+
+  const _PinnedHeader({
+    required this.scroll,
+    required this.party,
+    required this.detail,
+    required this.partyColor,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = colors;
+    final top = MediaQuery.paddingOf(context).top;
+    final cover = detail?.coverImageUrl ?? party.coverImageUrl;
+    final logo = detail?.logoImageUrl ?? party.logoImageUrl;
+    final abbr = detail?.abbreviation ?? party.abbreviation ?? party.partyCode;
+    final name = detail?.name ?? party.name;
+    return AnimatedBuilder(
+      animation: scroll,
+      builder: (context, child) {
+        final offset = scroll.hasClients ? scroll.offset : 0.0;
+        final t = ((offset - 300) / 90).clamp(0.0, 1.0);
+        if (t == 0) return const SizedBox.shrink();
+        return Opacity(opacity: t, child: child);
+      },
+      child: SizedBox(
+        height: top + 118,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (cover?.trim().isNotEmpty == true)
+              CachedNetworkImage(
+                imageUrl: cover!,
+                fit: BoxFit.cover,
+                alignment: const Alignment(0, -0.3),
+                errorWidget: (_, _, _) => ColoredBox(color: partyColor),
+              )
+            else
+              ColoredBox(color: partyColor.withValues(alpha: 0.5)),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.2),
+                    c.bg.withValues(alpha: 0.92),
+                  ],
+                ),
+                border: Border(bottom: BorderSide(color: c.border)),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(8, top + 6, 16, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  IconButton(
+                    tooltip: 'Back',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.black.withValues(alpha: 0.35),
+                    ),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new,
+                      size: 17,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 62,
+                    height: 62,
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      color: c.bg,
+                      borderRadius: BorderRadius.circular(17),
+                      border: Border.all(color: partyColor, width: 2),
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      padding: const EdgeInsets.all(6),
+                      child: logo?.trim().isNotEmpty == true
+                          ? CachedNetworkImage(
+                              imageUrl: logo!,
+                              fit: BoxFit.contain,
+                              errorWidget: (_, _, _) =>
+                                  _AbbrText(abbr: abbr, color: partyColor),
+                            )
+                          : _AbbrText(abbr: abbr, color: partyColor),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.lora(
+                            color: c.ink,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          abbr,
+                          style: GoogleFonts.publicSans(
+                            color: c.inkSoft,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AbbrText extends StatelessWidget {
+  final String abbr;
+  final Color color;
+  const _AbbrText({required this.abbr, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        abbr,
+        style: GoogleFonts.publicSans(
+          color: color,
+          fontSize: 16,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    ),
+  );
+}
+
+/// The party's headquarters address, set as an address.
+class _Address extends StatelessWidget {
+  final String text;
+  final AppColorScheme colors;
+  const _Address({required this.text, required this.colors});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(Icons.location_on_outlined, color: colors.accent, size: 22),
+      const SizedBox(width: 12),
+      Expanded(
+        child: SelectableText(
+          text,
+          style: GoogleFonts.publicSans(
+            color: colors.ink,
+            fontSize: 15,
+            height: 1.5,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// The top of the page: the party's cover photo, lit in its own colour, with
+/// its abbreviation watermarked large behind the name.
+class _Hero extends StatelessWidget {
   final Party party;
   final PartyDetail? detail;
   final Color partyColor;
   final AppColorScheme colors;
   final String? logoUrl;
-  const _ProfileHeader({
+  const _Hero({
     required this.party,
     required this.detail,
     required this.partyColor,
@@ -187,187 +433,843 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = colors;
     final abbr = detail?.abbreviation ?? party.abbreviation ?? party.partyCode;
     final name = detail?.name ?? party.name;
     final translation = detail?.translation ?? party.translation;
     final founded = detail?.foundedYear ?? party.foundedDate?.year;
-    final recognition = detail?.recognitionStatus ?? party.recognitionStatus;
+    final recognition = _shortRecognition(
+      detail?.recognitionStatus ?? party.recognitionStatus,
+    );
     final website = detail?.officialWebsite ?? party.officialWebsite;
-    final ls =
-        detail?.lokSabhaSeatsCurrentCount ?? party.lokSabhaSeatsCurrentCount;
-    final rs =
-        detail?.rajyaSabhaSeatsCurrentCount ??
-        party.rajyaSabhaSeatsCurrentCount;
     final cover = detail?.coverImageUrl ?? party.coverImageUrl;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+    final hasCover = cover?.trim().isNotEmpty == true;
+    final ruling = detail?.isRulingAtCentre ?? party.isRulingAtCentre;
+    final meta = [abbr, ?recognition, if (founded != null) 'Est. $founded'];
+    final top = MediaQuery.paddingOf(context).top;
+    final watermark = abbr.replaceAll(RegExp(r'[^A-Za-z]'), '');
+
+    final back = IconButton(
+      tooltip: 'Back',
+      onPressed: () => Navigator.of(context).maybePop(),
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.black.withValues(alpha: 0.35),
+      ),
+      icon: const Icon(Icons.arrow_back_ios_new, size: 17, color: Colors.white),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (hasCover)
+          // The whole cover, edge to edge at its own shape, fading into the
+          // page at the bottom.
+          Stack(
+            children: [
+              Padding(
+                padding: EdgeInsets.only(top: top),
+                child: CachedNetworkImage(
+                  imageUrl: cover!,
+                  width: double.infinity,
+                  fit: BoxFit.fitWidth,
+                  placeholder: (_, _) => AspectRatio(
+                    aspectRatio: 2.4,
+                    child: ColoredBox(color: partyColor.withValues(alpha: 0.3)),
+                  ),
+                  errorWidget: (_, _, _) => const SizedBox(height: 120),
+                ),
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0, 0.55, 1],
+                      colors: [
+                        partyColor.withValues(alpha: 0.35),
+                        Colors.transparent,
+                        c.bg,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(left: 12, top: top + 4, child: back),
+            ],
+          )
+        else
+          Container(
+            padding: EdgeInsets.fromLTRB(12, top + 4, 12, 0),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [partyColor.withValues(alpha: 0.5), c.bg],
+              ),
+            ),
+            alignment: Alignment.centerLeft,
+            height: top + 110,
+            child: Align(alignment: Alignment.topLeft, child: back),
+          ),
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // The party's abbreviation, huge and faint, behind the name.
+            if (watermark.isNotEmpty)
+              Positioned(
+                right: -8,
+                top: 10,
+                child: Text(
+                  watermark,
+                  style: GoogleFonts.lora(
+                    fontSize: 140,
+                    fontWeight: FontWeight.w700,
+                    height: 1,
+                    color: partyColor.withValues(alpha: 0.09),
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // The logo sits across the bottom edge of the cover.
+                  SizedBox(
+                    height: 50,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          left: 0,
+                          bottom: 0,
+                          child: Container(
+                            width: 92,
+                            height: 92,
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: c.bg,
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(color: partyColor, width: 2.5),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: partyColor.withValues(alpha: 0.4),
+                                  blurRadius: 26,
+                                ),
+                              ],
+                            ),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              padding: const EdgeInsets.all(10),
+                              child: logoUrl?.trim().isNotEmpty == true
+                                  ? CachedNetworkImage(
+                                      imageUrl: logoUrl!,
+                                      fit: BoxFit.contain,
+                                      errorWidget: (_, _, _) =>
+                                          _logoFallback(abbr),
+                                    )
+                                  : _logoFallback(abbr),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    name,
+                    style: GoogleFonts.lora(
+                      color: c.ink,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w600,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    meta.join(' · '),
+                    style: GoogleFonts.publicSans(
+                      color: c.inkSoft,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  if (translation?.trim().isNotEmpty == true) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      translation!,
+                      style: GoogleFonts.publicSans(
+                        color: c.inkSoft,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                  if (ruling || website?.trim().isNotEmpty == true) ...[
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (ruling)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: c.accentSoft,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.account_balance_rounded,
+                                  size: 14,
+                                  color: c.accent,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Ruling at centre',
+                                  style: GoogleFonts.publicSans(
+                                    color: c.accent,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (website?.trim().isNotEmpty == true)
+                          SourceLink(
+                            source: website!,
+                            label: 'Official website',
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _logoFallback(String abbr) => Center(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        abbr,
+        textAlign: TextAlign.center,
+        style: GoogleFonts.publicSans(
+          color: partyColor,
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    ),
+  );
+
+  static String? _shortRecognition(String? s) {
+    if (s == null) return null;
+    final t = s.toLowerCase();
+    if (t.contains('national')) return 'National party';
+    if (t.contains('unrecognised') || t.contains('unrecognized')) {
+      return 'Unrecognised';
+    }
+    if (t.contains('state')) return 'State party';
+    if (t.contains('registered')) return 'Registered';
+    return s;
+  }
+}
+
+/// Both houses of Parliament, side by side, each drawn as a small chamber
+/// with the party's seats lit in its colour.
+class _Parliament extends StatelessWidget {
+  final int? lokSabha;
+  final int? rajyaSabha;
+  final Color partyColor;
+  final AppColorScheme colors;
+  const _Parliament({
+    required this.lokSabha,
+    required this.rajyaSabha,
+    required this.partyColor,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Label('In Parliament', c),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _Chamber(
+                name: 'Lok Sabha',
+                total: _lokSabhaSeats,
+                seats: lokSabha,
+                rows: 12,
+                partyColor: partyColor,
+                colors: c,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _Chamber(
+                name: 'Rajya Sabha',
+                total: _rajyaSabhaSeats,
+                seats: rajyaSabha,
+                rows: 8,
+                partyColor: partyColor,
+                colors: c,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Chamber extends StatelessWidget {
+  final String name;
+  final int total;
+  final int? seats;
+  final int rows;
+  final Color partyColor;
+  final AppColorScheme colors;
+
+  const _Chamber({
+    required this.name,
+    required this.total,
+    required this.seats,
+    required this.rows,
+    required this.partyColor,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = colors;
+    final share = seats == null ? null : seats! / total * 100;
+    final shareText = share == null
+        ? 'Not recorded'
+        : seats == 0
+        ? 'No seats'
+        : share >= 1
+        ? '${share.round()}% of $total'
+        : 'Under 1% of $total';
+    return Semantics(
+      label: seats == null
+          ? '$name seats not recorded'
+          : '$name: $seats of $total seats',
+      child: ExcludeSemantics(
+        child: Column(
+          children: [
+            AspectRatio(
+              aspectRatio: 2,
+              child: Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _HemicyclePainter(
+                        total: total,
+                        filled: seats ?? 0,
+                        rows: rows,
+                        fill: partyColor,
+                        empty: c.surface2,
+                      ),
+                    ),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      seats == null ? '—' : '$seats',
+                      style: GoogleFonts.lora(
+                        color: c.ink,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              name,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.publicSans(
+                color: c.ink,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              shareText,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A parliament chart: every seat a dot on concentric arcs, and the first
+/// [filled] seats — read left to right across all rows — in the party colour,
+/// so a party's share shows as one wedge.
+class _HemicyclePainter extends CustomPainter {
+  final int total;
+  final int filled;
+  final int rows;
+  final Color fill;
+  final Color empty;
+
+  _HemicyclePainter({
+    required this.total,
+    required this.filled,
+    required this.rows,
+    required this.fill,
+    required this.empty,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final outer = math.min(size.width / 2, size.height);
+    final inner = outer * 0.42;
+    final step = (outer - inner) / rows;
+
+    // Seats per row in proportion to its length, so the spacing is even.
+    final radii = [for (var i = 0; i < rows; i++) inner + step * (i + 0.5)];
+    final sum = radii.reduce((a, b) => a + b);
+    final counts = [for (final r in radii) (total * r / sum).round()];
+    counts[rows - 1] += total - counts.reduce((a, b) => a + b);
+
+    // A dot fits both the gap between rows and the gap along its row.
+    final along = math.pi * radii.first / math.max(counts.first - 1, 1);
+    final dot = math.min(step, along) * 0.4;
+    final center = Offset(size.width / 2, size.height - dot);
+
+    final seats = <({double angle, Offset at})>[];
+    for (var i = 0; i < rows; i++) {
+      final n = counts[i];
+      for (var j = 0; j < n; j++) {
+        final angle = n == 1 ? math.pi / 2 : math.pi - math.pi * j / (n - 1);
+        seats.add((
+          angle: angle,
+          at: center + Offset(math.cos(angle), -math.sin(angle)) * radii[i],
+        ));
+      }
+    }
+    seats.sort((a, b) => b.angle.compareTo(a.angle));
+
+    final lit = Paint()..color = fill;
+    final dim = Paint()..color = empty;
+    for (var k = 0; k < seats.length; k++) {
+      canvas.drawCircle(seats[k].at, dot, k < filled ? lit : dim);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HemicyclePainter old) =>
+      old.filled != filled ||
+      old.total != total ||
+      old.fill != fill ||
+      old.empty != empty;
+}
+
+class _Label extends StatelessWidget {
+  final String text;
+  final AppColorScheme colors;
+  const _Label(this.text, this.colors);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 28, 2, 14),
+    child: Text(
+      text.toUpperCase(),
+      style: GoogleFonts.publicSans(
+        color: colors.accent,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.1,
+      ),
+    ),
+  );
+}
+
+/// Every ideology as a small tag, wrapped.
+class _IdeologyRows extends StatelessWidget {
+  final List<String> ideologies;
+  final Color partyColor;
+  final AppColorScheme colors;
+  const _IdeologyRows({
+    required this.ideologies,
+    required this.partyColor,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
+    children: [
+      for (final i in ideologies)
+        _Chip(text: i, partyColor: partyColor, colors: colors),
+    ],
+  );
+}
+
+class _Chip extends StatelessWidget {
+  final String text;
+  final Color partyColor;
+  final AppColorScheme colors;
+  const _Chip({
+    required this.text,
+    required this.partyColor,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    decoration: BoxDecoration(
+      color: Color.alphaBlend(partyColor.withValues(alpha: 0.1), colors.bg),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: partyColor.withValues(alpha: 0.35)),
+    ),
+    child: Text(
+      text,
+      style: GoogleFonts.publicSans(
+        color: colors.ink,
+        fontSize: 11.5,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+}
+
+class _Notice extends StatelessWidget {
+  final AppColorScheme colors;
+  final String text;
+  final Widget action;
+  const _Notice({
+    required this.colors,
+    required this.text,
+    required this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
+    decoration: BoxDecoration(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: colors.border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          text,
+          style: GoogleFonts.publicSans(
+            color: colors.inkSoft,
+            fontSize: 14,
+            height: 1.45,
+          ),
+        ),
+        action,
+      ],
+    ),
+  );
+}
+
+/// The party's description as open text, folded to five lines until asked
+/// for more.
+class _About extends StatefulWidget {
+  final String text;
+  final AppColorScheme colors;
+  const _About({required this.text, required this.colors});
+
+  @override
+  State<_About> createState() => _AboutState();
+}
+
+class _AboutState extends State<_About> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.colors;
+    final style = GoogleFonts.publicSans(
+      color: c.inkSoft,
+      fontSize: 15.5,
+      height: 1.6,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: widget.text, style: style),
+          maxLines: 5,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: constraints.maxWidth);
+        final long = painter.didExceedMaxLines;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.text,
+              style: style,
+              maxLines: _open ? null : 5,
+              overflow: _open ? null : TextOverflow.ellipsis,
+            ),
+            if (long)
+              TextButton(
+                onPressed: () => setState(() => _open = !_open),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  foregroundColor: c.accent,
+                ),
+                child: Text(
+                  _open ? 'Show less' : 'Read more',
+                  style: GoogleFonts.publicSans(fontWeight: FontWeight.w700),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Fact {
+  final IconData icon;
+  final String label;
+  final String value;
+  final String? imageUrl;
+  const _Fact(this.icon, this.label, this.value, {this.imageUrl});
+}
+
+/// Key facts as a grid of tiles, each lit in the party's colour.
+class _Facts extends StatelessWidget {
+  final List<_Fact> facts;
+  final Color partyColor;
+  final AppColorScheme colors;
+  const _Facts({
+    required this.facts,
+    required this.partyColor,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns =
+            constraints.maxWidth < 300 ||
+                MediaQuery.textScalerOf(context).scale(1) > 1.2
+            ? 1
+            : 2;
+        const gap = 10.0;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final f in facts)
+              SizedBox(
+                width: width,
+                child: _FactTile(
+                  fact: f,
+                  partyColor: partyColor,
+                  colors: colors,
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _FactTile extends StatelessWidget {
+  final _Fact fact;
+  final Color partyColor;
+  final AppColorScheme colors;
+  const _FactTile({
+    required this.fact,
+    required this.partyColor,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = colors;
+    final image = fact.imageUrl?.trim().isNotEmpty == true
+        ? fact.imageUrl
+        : null;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 128),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(partyColor.withValues(alpha: 0.16), c.bg),
+            Color.alphaBlend(partyColor.withValues(alpha: 0.04), c.bg),
+          ],
+        ),
+        border: Border.all(color: partyColor.withValues(alpha: 0.25)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (cover?.trim().isNotEmpty == true) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: CachedNetworkImage(
-                imageUrl: cover!,
-                height: 140,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorWidget: (_, _, _) => const SizedBox.shrink(),
-              ),
-            ),
-            const SizedBox(height: 18),
-          ],
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 76,
-                height: 76,
-                padding: const EdgeInsets.all(10),
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: partyColor.withValues(alpha: .25)),
+                  color: partyColor.withValues(alpha: 0.22),
+                  shape: BoxShape.circle,
                 ),
-                child: logoUrl?.trim().isNotEmpty == true
-                    ? CachedNetworkImage(
-                        imageUrl: logoUrl!,
-                        fit: BoxFit.contain,
-                        errorWidget: (_, _, _) => _logoFallback(abbr),
-                      )
-                    : _logoFallback(abbr),
+                child: Icon(fact.icon, color: c.ink, size: 18),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      abbr,
-                      style: AppTypography.bodyMed(colors.ink, size: 16),
-                    ),
-                    if (recognition != null) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        recognition,
-                        style: AppTypography.caption(colors.inkSoft),
-                      ),
-                    ],
-                    if (founded != null) ...[
-                      const SizedBox(height: 5),
-                      Text(
-                        'Founded $founded',
-                        style: AppTypography.caption(colors.inkSoft),
-                      ),
-                    ],
-                  ],
+              const Spacer(),
+              if (image != null)
+                Container(
+                  width: 46,
+                  height: 46,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: CachedNetworkImage(
+                    imageUrl: image,
+                    fit: BoxFit.contain,
+                    errorWidget: (_, _, _) => const SizedBox.shrink(),
+                  ),
                 ),
-              ),
             ],
           ),
-          const SizedBox(height: 18),
-          Text(name, style: AppTypography.headline(colors.ink, size: 28)),
-          if (translation?.trim().isNotEmpty == true) ...[
-            const SizedBox(height: 8),
-            Text(
-              translation!,
-              style: AppTypography.body(colors.inkSoft, size: 14),
-            ),
-          ],
-          if (detail?.slogan?.trim().isNotEmpty == true) ...[
-            const SizedBox(height: 12),
-            Text(
-              '“${detail!.slogan}”',
-              style: AppTypography.body(colors.inkSoft, size: 14),
-            ),
-          ],
-          const SizedBox(height: 20),
-          ProfileFacts(
-            facts: {
-              'Lok Sabha seats': ls == null ? 'Not recorded' : '$ls',
-              'Rajya Sabha seats': rs == null ? 'Not recorded' : '$rs',
-            },
-          ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 14),
           Text(
-            'Recorded parliamentary representation',
-            style: AppTypography.caption(colors.inkSoft),
+            fact.label.toUpperCase(),
+            style: GoogleFonts.publicSans(
+              color: c.inkSoft,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+            ),
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              if (website?.trim().isNotEmpty == true)
-                SourceLink(source: website!, label: 'Official website'),
-            ],
+          const SizedBox(height: 3),
+          Text(
+            fact.value,
+            style: GoogleFonts.lora(
+              color: c.ink,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              height: 1.25,
+            ),
           ),
         ],
       ),
     );
   }
-
-  Widget _logoFallback(String abbr) => Center(
-    child: Text(
-      abbr,
-      textAlign: TextAlign.center,
-      style: AppTypography.bodyMed(const Color(0xFF161B2E), size: 14),
-    ),
-  );
 }
 
-class _LeadershipSection extends StatefulWidget {
+/// Leaders as a grid of portraits: three across (two on narrow phones), the
+/// first six until asked for all.
+class _Leadership extends StatefulWidget {
   final List<PartyLeader> leaders;
   final Color partyColor;
   final AppColorScheme colors;
 
-  const _LeadershipSection({
+  const _Leadership({
     required this.leaders,
     required this.partyColor,
     required this.colors,
   });
 
   @override
-  State<_LeadershipSection> createState() => _LeadershipSectionState();
+  State<_Leadership> createState() => _LeadershipState();
 }
 
-class _LeadershipSectionState extends State<_LeadershipSection> {
+class _LeadershipState extends State<_Leadership> {
   bool _showAll = false;
 
   @override
   Widget build(BuildContext context) {
     // The API returns one row per (person, role), so a leader who has held
     // several positions — e.g. President, Founder and Notable leader — appears
-    // multiple times. Collapse those into a single card per person, then order
-    // current leaders first and the rest by display order.
+    // multiple times. Collapse those into a single entry per person, then
+    // order current leaders first and the rest by display order.
     final groups = _groupLeaders(widget.leaders)
       ..sort((a, b) {
         if (a.isCurrent != b.isCurrent) return a.isCurrent ? -1 : 1;
         return comparePartyLeaders(a.primary, b.primary);
       });
-    final visible = _showAll ? groups : groups.take(4).toList();
-
-    return Column(
-      children: [
-        ...visible.map(
-          (g) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _LeaderCard(
-              group: g,
-              partyColor: widget.partyColor,
-              colors: widget.colors,
+    final visible = _showAll ? groups : groups.take(6).toList();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns =
+            constraints.maxWidth < 330 ||
+                MediaQuery.textScalerOf(context).scale(1) > 1.2
+            ? 2
+            : 3;
+        const gap = 12.0;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Column(
+          children: [
+            Wrap(
+              spacing: gap,
+              runSpacing: 18,
+              children: [
+                for (final g in visible)
+                  _LeaderPortrait(
+                    group: g,
+                    width: width,
+                    partyColor: widget.partyColor,
+                    colors: widget.colors,
+                  ),
+              ],
             ),
-          ),
-        ),
-        if (groups.length > 4)
-          TextButton(
-            onPressed: () => setState(() => _showAll = !_showAll),
-            child: Text(
-              _showAll
-                  ? 'Show fewer leaders'
-                  : 'Show all ${groups.length} leaders',
-            ),
-          ),
-      ],
+            if (groups.length > 6)
+              TextButton(
+                onPressed: () => setState(() => _showAll = !_showAll),
+                style: TextButton.styleFrom(
+                  foregroundColor: widget.colors.accent,
+                ),
+                child: Text(
+                  _showAll
+                      ? 'Show fewer leaders'
+                      : 'Show all ${groups.length} leaders',
+                  style: GoogleFonts.publicSans(fontWeight: FontWeight.w700),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -442,113 +1344,131 @@ String _humanizeRole(String role) {
   return spaced[0].toUpperCase() + spaced.substring(1);
 }
 
-class _LeaderCard extends StatelessWidget {
+class _LeaderPortrait extends StatelessWidget {
   final _LeaderGroup group;
+  final double width;
   final Color partyColor;
   final AppColorScheme colors;
 
-  const _LeaderCard({
+  const _LeaderPortrait({
     required this.group,
+    required this.width,
     required this.partyColor,
     required this.colors,
   });
 
   @override
   Widget build(BuildContext context) {
-    // Combined, deduplicated roles. Keep the subtitle readable — anything past
-    // the first three roles collapses into a "+N" hint; the full list is in the
-    // detail sheet.
-    final labels = group.roleLabels;
-    final shown = labels.take(3).toList();
-    final extra = labels.length - shown.length;
-    final subtitle = extra > 0
-        ? '${shown.join(' · ')}  +$extra'
-        : shown.join(' · ');
+    final c = colors;
     final photo = group.photoImageUrl;
-
-    return GestureDetector(
-      onTap: () => _openLeaderProfile(
-        context,
-        personId: group.primary.personId,
-        name: group.fullName,
-        photoUrl: group.photoImageUrl,
-        accent: partyColor,
-      ),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: colors.border),
+    final role = group.roleLabels.take(2).join(' · ');
+    final size = math.min(width - 16, 88.0);
+    return SizedBox(
+      width: width,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => _openLeaderProfile(
+          context,
+          personId: group.primary.personId,
+          name: group.fullName,
+          photoUrl: group.photoImageUrl,
+          accent: partyColor,
         ),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: partyColor.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-              ),
-              clipBehavior: Clip.antiAlias,
-              alignment: Alignment.center,
-              child: photo != null
-                  ? CachedNetworkImage(
-                      imageUrl: photo,
-                      fit: BoxFit.cover,
-                      width: 42,
-                      height: 42,
-                      errorWidget: (ctx, url, err) => _LeaderInitials(
-                        initials: group.initials,
-                        partyColor: partyColor,
-                      ),
-                    )
-                  : _LeaderInitials(
-                      initials: group.initials,
-                      partyColor: partyColor,
-                    ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.bottomCenter,
                 children: [
-                  Text(
-                    group.fullName,
-                    style: AppTypography.bodyMed(colors.ink, size: 14),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
-                      fontSize: 11.5,
-                      color: colors.inkFaint,
+                  Container(
+                    width: size,
+                    height: size,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: group.isCurrent ? partyColor : c.border,
+                        width: 2.5,
+                      ),
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: partyColor.withValues(alpha: 0.15),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      alignment: Alignment.center,
+                      child: photo != null
+                          ? CachedNetworkImage(
+                              imageUrl: photo,
+                              fit: BoxFit.cover,
+                              width: size,
+                              height: size,
+                              errorWidget: (ctx, url, err) => _LeaderInitials(
+                                initials: group.initials,
+                                partyColor: partyColor,
+                              ),
+                            )
+                          : _LeaderInitials(
+                              initials: group.initials,
+                              partyColor: partyColor,
+                            ),
                     ),
                   ),
+                  if (group.isCurrent)
+                    Positioned(
+                      bottom: -8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.accent,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: c.bg, width: 2),
+                        ),
+                        child: Text(
+                          'Current',
+                          style: GoogleFonts.publicSans(
+                            fontSize: 10.5,
+                            color: c.onAccent,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
-            ),
-            if (group.isCurrent)
-              Container(
-                margin: const EdgeInsets.only(right: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: partyColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  'Current',
-                  style: GoogleFonts.inter(
-                    fontSize: 10,
-                    color: partyColor,
-                    fontWeight: FontWeight.w600,
-                  ),
+              const SizedBox(height: 16),
+              Text(
+                group.fullName,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.publicSans(
+                  color: c.ink,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  height: 1.25,
                 ),
               ),
-            Icon(Icons.chevron_right, size: 16, color: colors.inkFaint),
-          ],
+              const SizedBox(height: 3),
+              Text(
+                role,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.publicSans(
+                  color: c.inkSoft,
+                  fontSize: 12,
+                  height: 1.3,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -563,8 +1483,8 @@ class _LeaderInitials extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     initials,
-    style: GoogleFonts.inter(
-      fontSize: 13,
+    style: GoogleFonts.lora(
+      fontSize: 26,
       fontWeight: FontWeight.w700,
       color: partyColor,
     ),
