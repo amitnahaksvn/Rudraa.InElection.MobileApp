@@ -256,6 +256,8 @@ void main() {
     // The point of the change: the raw source URL is no longer what gets
     // passed on, because it lands the recipient outside the app entirely.
     expect(text, isNot(contains(article.url)));
+    // Nor is the publisher's name: just the headline and our link.
+    expect(text, isNot(contains(article.source)));
   });
 
   test('A shared link resolves to its story, and nothing else does', () {

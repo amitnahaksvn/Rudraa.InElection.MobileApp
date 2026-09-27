@@ -16,6 +16,7 @@ import 'package:in_election/features/news/presentation/pages/news_feed_page.dart
 import 'package:in_election/features/news/presentation/widgets/immersive_article_view.dart';
 import 'package:in_election/features/news/presentation/widgets/story_timeline_sheet.dart';
 import 'package:in_election/features/reels/presentation/widgets/reel_bottom_nav.dart';
+import 'package:in_election/features/reels/presentation/widgets/reel_top_bar.dart';
 import 'package:in_election/core/branding/app_brand.dart';
 
 const _article = NewsArticle(
@@ -246,6 +247,35 @@ void main() {
         );
         expect(sourceHeading.style?.color, colors.inkSoft);
         expect(tester.takeException(), isNull);
+      },
+    );
+  }
+  for (final overPhoto in [false, true]) {
+    testWidgets(
+      'Light-mode top bar uses ${overPhoto ? 'white over a photo' : 'theme ink with no photo behind it'}',
+      (tester) async {
+        const colors = AppColorScheme.light;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(),
+            home: Scaffold(
+              body: ReelTopBar(
+                isDark: false,
+                colors: colors,
+                overPhoto: overPhoto,
+                activeTab: 0,
+                onTabChanged: (_) {},
+                onSearchTap: () {},
+              ),
+            ),
+          ),
+        );
+        final expected = overPhoto ? Colors.white : colors.ink;
+        expect(
+          tester.widget<Text>(find.text('For you')).style?.color,
+          expected,
+        );
+        expect(tester.widget<Icon>(find.byIcon(Icons.search)).color, expected);
       },
     );
   }

@@ -68,7 +68,7 @@ Future<void> interactWithArticle(
   }
 }
 
-/// What gets shared: the headline, the publisher, and a link back into the app.
+/// What gets shared: the headline and a link back into the app.
 ///
 /// The link is ours rather than the publisher's. Sharing the source URL sent
 /// the recipient to a page that knows nothing about this app — no timeline, no
@@ -77,7 +77,6 @@ Future<void> interactWithArticle(
 /// a recipient without the app to the publisher, one tap further on.
 String articleShareText(NewsArticle article) => [
   article.title,
-  if (article.source.isNotEmpty) article.source,
   if (article.id.isNotEmpty) ArticleLink.share(article.id).toString(),
 ].join('\n\n');
 
