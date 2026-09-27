@@ -4,11 +4,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/branding/app_brand.dart';
 import '../../../../core/branding/app_logo.dart';
+import '../../../../core/constants/api_constants.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/storage/onboarding_storage.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/source_link.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -31,6 +33,8 @@ class YouPage extends StatelessWidget {
 
   // The language switch is hidden for now; flip to bring it back.
   static const _showLanguagePicker = false;
+
+  static const Key deleteAccountKey = ValueKey('deleteAccount');
 
   @override
   Widget build(BuildContext context) {
@@ -142,6 +146,12 @@ class YouPage extends StatelessWidget {
                         MaterialPageRoute(builder: (_) => const TermsPage()),
                       ),
                     ),
+                    _Tile(
+                      icon: Icons.privacy_tip_outlined,
+                      title: 'Privacy policy',
+                      colors: colors,
+                      onTap: () => openCivicSource(context, kPrivacyPolicyUrl),
+                    ),
                   ],
                 ),
 
@@ -154,8 +164,7 @@ class YouPage extends StatelessWidget {
                         final reel = context.read<ReelBloc>();
                         auth.add(const AuthLogoutRequested());
                         await auth.stream.firstWhere(
-                          (state) =>
-                              state.status == AuthStatus.unauthenticated,
+                          (state) => state.status == AuthStatus.unauthenticated,
                         );
                         reel.add(const ReelInteractionsRequested());
                         if (context.mounted) {
@@ -178,6 +187,23 @@ class YouPage extends StatelessWidget {
                       ),
                     ),
                   ),
+                  Center(
+                    child: TextButton(
+                      key: YouPage.deleteAccountKey,
+                      onPressed: () => _deleteAccount(context, colors),
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.inkSoft,
+                        minimumSize: const Size(160, 44),
+                      ),
+                      child: Text(
+                        'Delete account',
+                        style: GoogleFonts.publicSans(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
 
                 const SizedBox(height: 28),
@@ -187,6 +213,75 @@ class YouPage extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+
+  /// Deletes the account after an explicit confirmation, then signs out.
+  ///
+  /// The server deletes first; only once it has succeeded does the app forget
+  /// the session, so a failure leaves the reader signed in to try again.
+  Future<void> _deleteAccount(
+    BuildContext context,
+    AppColorScheme colors,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete your account?'),
+        content: const Text(
+          'This permanently deletes your profile, phone number, liked and '
+          'saved stories. It cannot be undone. You can keep reading without '
+          'an account.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: colors.falseColor),
+            child: const Text('Delete account'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    final profile = context.read<ProfileCubit>();
+    final auth = context.read<AuthBloc>();
+    final reel = context.read<ReelBloc>();
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: Center(child: CircularProgressIndicator()),
+      ),
+    );
+    try {
+      await profile.deleteAccount();
+    } catch (_) {
+      navigator.pop();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Could not delete your account. Please try again.'),
+        ),
+      );
+      return;
+    }
+    navigator.pop();
+    auth.add(const AuthLogoutRequested());
+    await auth.stream.firstWhere(
+      (state) => state.status == AuthStatus.unauthenticated,
+    );
+    reel.add(const ReelInteractionsRequested());
+    navigator.popUntil((route) => route.isFirst);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Your account has been deleted.')),
     );
   }
 

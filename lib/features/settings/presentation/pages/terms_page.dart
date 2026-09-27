@@ -23,7 +23,7 @@ class TermsPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              '$kAppName brings public election records and news together. It is an independent information service, not an official record or an endorsement of any party or candidate.',
+              '$kAppName brings public election records and news together. It is an independent information service. It is not affiliated with, endorsed by or acting for the Election Commission of India or any government body, and is not an official record or an endorsement of any party or candidate.',
               style: AppTypography.body(c.inkSoft),
             ),
             const SizedBox(height: 28),

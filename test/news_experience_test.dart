@@ -581,13 +581,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('The photograph takes a third of the screen and the story the rest', (
+  testWidgets('The photograph takes its share of the screen and the story the rest', (
     tester,
   ) async {
     await pumpArticle(tester, photoArticle);
     final panel = tester.getRect(find.byKey(ImmersiveArticleView.storyPanelKey));
-    expect(panel.top, moreOrLessEquals(844 * 0.35, epsilon: 0.5));
-    expect(panel.height, moreOrLessEquals(844 * 0.65, epsilon: 0.5));
+    const photo = ImmersiveArticleView.photoHeightFraction;
+    expect(panel.top, moreOrLessEquals(844 * photo, epsilon: 0.5));
+    expect(panel.height, moreOrLessEquals(844 * (1 - photo), epsilon: 0.5));
   });
 
   testWidgets('The photograph itself opens full screen', (tester) async {

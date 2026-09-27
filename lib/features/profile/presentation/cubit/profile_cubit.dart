@@ -54,6 +54,10 @@ class ProfileCubit extends Cubit<ProfileState> {
     emit(ProfileState(profile: saved, loaded: true));
   }
 
+  /// Deletes the account on the server. Signing out is left to the caller, so
+  /// a failure leaves the user signed in and able to try again.
+  Future<void> deleteAccount() => _repo.deleteAccount();
+
   @override
   Future<void> close() {
     TokenStorage.changes.removeListener(_sessionChanged);

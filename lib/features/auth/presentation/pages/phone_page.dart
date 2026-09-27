@@ -1,11 +1,15 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/branding/app_brand.dart';
 import '../../../../core/branding/app_logo.dart';
+import '../../../../core/constants/api_constants.dart';
 import '../../../../core/theme/login_style.dart';
+import '../../../../core/widgets/source_link.dart';
+import '../../../settings/presentation/pages/terms_page.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
@@ -22,18 +26,28 @@ class _PhonePageState extends State<PhonePage> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
   bool _otpOpen = false;
+  late final TapGestureRecognizer _openTerms;
+  late final TapGestureRecognizer _openPrivacy;
 
   @override
   void initState() {
     super.initState();
     // The button wakes up once the number is complete.
     _controller.addListener(() => setState(() {}));
+    _openTerms = TapGestureRecognizer()
+      ..onTap = () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const TermsPage()));
+    _openPrivacy = TapGestureRecognizer()
+      ..onTap = () => openCivicSource(context, kPrivacyPolicyUrl);
   }
 
   @override
   void dispose() {
     _controller.dispose();
     _focus.dispose();
+    _openTerms.dispose();
+    _openPrivacy.dispose();
     super.dispose();
   }
 
@@ -130,11 +144,20 @@ class _PhonePageState extends State<PhonePage> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _Benefit(icon: Icons.balance_rounded, label: 'Every side'),
+                          _Benefit(
+                            icon: Icons.balance_rounded,
+                            label: 'Every side',
+                          ),
                           SizedBox(width: 6),
-                          _Benefit(icon: Icons.timeline_rounded, label: 'Timelines'),
+                          _Benefit(
+                            icon: Icons.timeline_rounded,
+                            label: 'Timelines',
+                          ),
                           SizedBox(width: 6),
-                          _Benefit(icon: Icons.map_outlined, label: 'Election map'),
+                          _Benefit(
+                            icon: Icons.map_outlined,
+                            label: 'Election map',
+                          ),
                         ],
                       ),
                     ),
@@ -188,20 +211,28 @@ class _PhonePageState extends State<PhonePage> {
                           height: 1.5,
                         ),
                         children: [
-                          const TextSpan(text: 'By continuing, you agree to our '),
+                          const TextSpan(
+                            text: 'By continuing, you agree to our ',
+                          ),
                           TextSpan(
                             text: 'Terms of Service',
+                            recognizer: _openTerms,
                             style: GoogleFonts.publicSans(
                               fontWeight: FontWeight.w600,
                               color: kLoginTextSoft,
+                              decoration: TextDecoration.underline,
+                              decorationColor: kLoginTextSoft,
                             ),
                           ),
                           const TextSpan(text: ' and '),
                           TextSpan(
                             text: 'Privacy Policy',
+                            recognizer: _openPrivacy,
                             style: GoogleFonts.publicSans(
                               fontWeight: FontWeight.w600,
                               color: kLoginTextSoft,
+                              decoration: TextDecoration.underline,
+                              decorationColor: kLoginTextSoft,
                             ),
                           ),
                           const TextSpan(

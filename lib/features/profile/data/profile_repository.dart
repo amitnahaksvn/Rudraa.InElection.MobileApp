@@ -26,4 +26,13 @@ class ProfileRepository {
             as Map<String, dynamic>;
     return UserProfile.fromJson(data);
   }
+
+  /// Permanently deletes the signed-in account on the server. The caller
+  /// signs out locally afterwards; the old token no longer authorises anything.
+  Future<void> deleteAccount() async {
+    if (!TokenStorage.isAuthenticated) {
+      throw const ApiException(401, 'Sign in to delete your account.');
+    }
+    await _client.delete('/api/Users/me');
+  }
 }

@@ -33,3 +33,7 @@ const String kNewsBaseUrl =
 /// puts them behind a shorter, friendlier domain — these URLs are pasted into
 /// chat apps and read by people, and must stay reachable from outside.
 const String kShareBaseUrl = kBaseUrl;
+
+/// The public privacy policy, served by the API. Also the URL given to App
+/// Store Connect.
+const String kPrivacyPolicyUrl = '$kBaseUrl/legal/privacy';
