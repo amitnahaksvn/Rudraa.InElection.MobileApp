@@ -2,9 +2,9 @@
 
 Flutter iOS app for Indian political news and media bias analysis. Part of the AmPa / VantagePoint project.
 
-- **Bundle ID:** `com.civix.app`
+- **Bundle ID:** `com.ampa.civix`
 - **Version:** 1.0.0+1
-- **Platform:** iOS 13.0+
+- **Platform:** iOS 15.0+
 - **State management:** BLoC (flutter_bloc)
 - **Architecture:** Feature-first clean architecture
 
@@ -33,7 +33,7 @@ Required for device builds and App Store / TestFlight distribution:
 - **Team ID:** `PDBY98SCNB`
 - At least one device registered in the [Apple Developer portal](https://developer.apple.com/account) (required for automatic code signing during archive)
 - An **Apple Distribution certificate** installed in your Keychain (for distribution builds)
-- An **App Store provisioning profile** for `com.civix.app` (created in the portal)
+- An **App Store provisioning profile** for `com.ampa.civix` (created in the portal)
 
 ---
 
@@ -144,7 +144,7 @@ Output: `build/ios/iphoneos/Runner.app`
 Prerequisites before running this command:
 1. At least one device registered in [Apple Developer portal](https://developer.apple.com/account)
 2. Apple Distribution certificate installed in your Keychain
-3. App Store provisioning profile created for `com.civix.app`
+3. App Store provisioning profile created for `com.ampa.civix`
 
 ```bash
 cd /Users/sweety/Work/AmPa/VantagePoint_Project/VantagePoint
@@ -169,9 +169,9 @@ TestFlight lets you distribute the build to internal and external testers before
 #### Step 1 — Prepare App Store Connect
 
 1. Go to [appstoreconnect.apple.com](https://appstoreconnect.apple.com)
-2. Select your app (`com.civix.app`) or create a new app:
+2. Select your app (`com.ampa.civix`) or create a new app:
    - Platform: iOS
-   - Bundle ID: `com.civix.app`
+   - Bundle ID: `com.ampa.civix`
    - SKU: any unique string (e.g. `civix-001`)
 
 #### Step 2 — Build the IPA
@@ -262,7 +262,7 @@ After approval:
 
 ## Troubleshooting
 
-### "No profiles for 'com.civix.app' were found"
+### "No profiles for 'com.ampa.civix' were found"
 
 Xcode automatic signing requires at least one device registered in the Apple Developer portal. Go to [developer.apple.com](https://developer.apple.com/account) → Certificates, Identifiers & Profiles → Devices and register a device.
 

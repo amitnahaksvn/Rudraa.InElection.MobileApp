@@ -4,8 +4,8 @@
 ///
 /// Keep the declaration below on a single line with single quotes, because
 /// the native builds find the name by matching it. It is not the bundle ID
-/// (`com.civix.app`) or the `civix://` link scheme, which stay as
-/// they are when the name changes.
+/// (`com.ampa.civix` on iOS, `com.civix.app` on Android) or the `civix://`
+/// link scheme, which stay as they are when the name changes.
 const String kAppName = 'Civix';
 
 /// The app's tagline. Change it here and every screen that shows it follows.

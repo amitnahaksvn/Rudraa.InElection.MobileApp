@@ -28,7 +28,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>CFBundleURLName</key>
-			<string>com.civix.app.article</string>
+			<string>com.ampa.civix.article</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>civix</string>
