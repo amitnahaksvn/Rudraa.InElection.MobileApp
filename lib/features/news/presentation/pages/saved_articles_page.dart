@@ -1,5 +1,6 @@
 import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/navigation/app_shell.dart';
 import '../../../auth/presentation/pages/phone_page.dart';
 import '../../../reels/presentation/bloc/reel_event.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -109,10 +110,10 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
             child: FutureBuilder<List<NewsArticle>>(
               future: _future,
               builder: (context, snap) {
-                final loading =
-                    snap.connectionState == ConnectionState.waiting;
+                final loading = snap.connectionState == ConnectionState.waiting;
                 final items = snap.data ?? const <NewsArticle>[];
-                final showList = !loading &&
+                final showList =
+                    !loading &&
                     TokenStorage.isAuthenticated &&
                     !snap.hasError &&
                     items.isNotEmpty;
@@ -293,11 +294,16 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconButton(
-            tooltip: 'Back',
-            icon: Icon(Icons.arrow_back_ios_new, size: 18, color: colors.ink),
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
+          // The Saved tab has the bottom menu to leave by; the lists opened
+          // from You keep their way back.
+          if (!AppTabObserver.isTabRoot(context))
+            IconButton(
+              tooltip: 'Back',
+              icon: Icon(Icons.arrow_back_ios_new, size: 18, color: colors.ink),
+              onPressed: () => Navigator.of(context).maybePop(),
+            )
+          else
+            const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsets.only(left: 12, top: 4),
             child: Row(

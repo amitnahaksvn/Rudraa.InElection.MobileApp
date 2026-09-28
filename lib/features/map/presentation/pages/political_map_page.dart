@@ -1,5 +1,6 @@
 import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/navigation/app_shell.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -213,11 +214,19 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
       child: Row(
         children: [
-          GestureDetector(
-            onTap: () => Navigator.of(context).maybePop(),
-            child: Icon(Icons.arrow_back_ios_new, size: 18, color: colors.ink),
-          ),
-          const SizedBox(width: 16),
+          // The Map tab has the bottom menu to leave by; the map opened from
+          // Elections keeps its way back.
+          if (!AppTabObserver.isTabRoot(context)) ...[
+            GestureDetector(
+              onTap: () => Navigator.of(context).maybePop(),
+              child: Icon(
+                Icons.arrow_back_ios_new,
+                size: 18,
+                color: colors.ink,
+              ),
+            ),
+            const SizedBox(width: 16),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

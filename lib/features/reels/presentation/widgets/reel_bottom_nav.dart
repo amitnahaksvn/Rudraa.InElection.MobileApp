@@ -39,23 +39,50 @@ class ReelBottomNav extends StatelessWidget {
   /// Every tab's page is opened straight over Home, so moving between tabs
   /// never stacks them and Back from any tab lands on the feed. Tapping the
   /// tab the reader is already in takes them back to its first page.
+  ///
+  /// Switching tabs is instant: the tab's page appears in place and the pages
+  /// it replaces are dropped, rather than sliding in and out.
   void _openTab(int tab, WidgetBuilder builder) {
     final navigator = navigatorKey.currentState;
     if (navigator == null) return;
     final name = AppTabObserver.routeName(tab);
     if (activeTab.value == tab) {
-      navigator.popUntil(
+      _clearTo(
+        navigator,
         (route) => route.settings.name == name || route.isFirst,
       );
       return;
     }
-    navigator.popUntil((route) => route.isFirst);
-    navigator.push(
-      MaterialPageRoute(
+    navigator.pushAndRemoveUntil(
+      PageRouteBuilder<void>(
         settings: RouteSettings(name: name),
-        builder: builder,
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (context, _, _) => builder(context),
       ),
+      (route) => route.isFirst,
     );
+  }
+
+  /// Drops every page above the first one [keep] accepts, without the slide
+  /// a pop would play for each of them.
+  static void _clearTo(
+    NavigatorState navigator,
+    bool Function(Route<dynamic>) keep,
+  ) {
+    Route<dynamic>? previous;
+    while (true) {
+      Route<dynamic>? top;
+      // Reads the top route without popping it.
+      navigator.popUntil((route) {
+        top = route;
+        return true;
+      });
+      final current = top;
+      if (current == null || current == previous || keep(current)) return;
+      previous = current;
+      navigator.removeRoute(current);
+    }
   }
 
   @override
@@ -88,7 +115,10 @@ class ReelBottomNav extends StatelessWidget {
                 // from the top rather than restored to wherever the reader
                 // had scrolled to.
                 onTap: () {
-                  navigatorKey.currentState?.popUntil((route) => route.isFirst);
+                  final navigator = navigatorKey.currentState;
+                  if (navigator != null) {
+                    _clearTo(navigator, (route) => route.isFirst);
+                  }
                   context.read<ReelBloc>().add(const ReelHomeReselected());
                 },
               ),
