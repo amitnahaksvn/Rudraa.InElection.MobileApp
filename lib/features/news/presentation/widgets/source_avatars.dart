@@ -99,7 +99,15 @@ class _Avatar extends StatelessWidget {
   final NewsArticleSource source;
   final double size;
 
-  const _Avatar({required this.source, required this.size});
+  /// A rounded square rather than a circle, for a row of marks that are each
+  /// their own button rather than one overlapping cluster.
+  final bool square;
+
+  const _Avatar({
+    required this.source,
+    required this.size,
+    this.square = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -108,9 +116,12 @@ class _Avatar extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        shape: square ? BoxShape.rectangle : BoxShape.circle,
+        borderRadius: square ? BorderRadius.circular(size * 0.22) : null,
         color: _tint(source.name),
-        border: Border.all(color: const Color(0xFF101D1E), width: 1.5),
+        border: square
+            ? null
+            : Border.all(color: const Color(0xFF101D1E), width: 1.5),
       ),
       clipBehavior: Clip.antiAlias,
       child: host == null
@@ -123,6 +134,19 @@ class _Avatar extends StatelessWidget {
             ),
     );
   }
+}
+
+/// One publisher's mark on its own, as a rounded square: its favicon, or its
+/// initial on the same colour it has everywhere else in the app.
+class SourceMark extends StatelessWidget {
+  final NewsArticleSource source;
+  final double size;
+
+  const SourceMark({super.key, required this.source, this.size = 40});
+
+  @override
+  Widget build(BuildContext context) =>
+      _Avatar(source: source, size: size, square: true);
 }
 
 class _Initial extends StatelessWidget {

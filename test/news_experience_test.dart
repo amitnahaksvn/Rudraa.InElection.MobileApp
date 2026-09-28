@@ -256,8 +256,14 @@ void main() {
     // The point of the change: the raw source URL is no longer what gets
     // passed on, because it lands the recipient outside the app entirely.
     expect(text, isNot(contains(article.url)));
-    // Nor is the publisher's name: just the headline and our link.
+    // Nor is the publisher's name: the headline, a line about the app, and
+    // our link, which comes last so the message reads before it.
     expect(text, isNot(contains(article.source)));
+    expect(text, contains(kShareTagline));
+    expect(
+      text.split('\n\n').last,
+      endsWith(ArticleLink.share(articleId).toString()),
+    );
   });
 
   test('A shared link resolves to its story, and nothing else does', () {
@@ -446,8 +452,8 @@ void main() {
   ) async {
     await mount(tester, const NewsFeedPage());
     expect(find.text(kAppName), findsNothing);
-    // The tab and the search button share the row the name used to have.
-    expect(find.text('For you'), findsOneWidget);
+    // Nor on a "For you" tab naming the only feed there is: search alone.
+    expect(find.text('For you'), findsNothing);
     expect(find.byTooltip('Search the feed'), findsOneWidget);
   });
 

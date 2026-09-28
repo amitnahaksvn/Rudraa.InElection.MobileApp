@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../reels/presentation/bloc/reel_bloc.dart';
-import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
-import '../article_actions.dart';
 import '../widgets/immersive_article_view.dart';
+import '../widgets/sourced_article_view.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 
 /// One incident's developments, read one after another.
@@ -26,10 +23,10 @@ class StoryPagerPage extends StatefulWidget {
 
   /// The outlet's report the reader picked, when they picked one.
   ///
-  /// A widely covered development has several accounts and the publishers panel
-  /// asks which; that choice stands in for the promoted report at
-  /// [initialIndex], so the deck opens on the account the reader asked for
-  /// while the developments either side stay the chronology's own.
+  /// A widely covered development has several accounts; a source tapped in the
+  /// chronology stands in for the first outlet's report at [initialIndex], so
+  /// the deck opens on the account the reader asked for while the
+  /// developments either side stay the chronology's own.
   final NewsArticle? report;
 
   /// The chronology's cursor, so this route can keep fetching the earlier
@@ -71,15 +68,6 @@ class _StoryPagerPageState extends State<StoryPagerPage> {
   late String? _cursor = widget.cursor;
   late int _index = widget.initialIndex;
   bool _loading = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // The reader's chosen account of this development stands in for the
-    // promoted one; its neighbours are untouched.
-    final report = widget.report;
-    if (report != null) _events[widget.initialIndex] = report;
-  }
 
   /// How close to the oldest loaded development the reader must get before the
   /// next page of the chronology is fetched. Two, so the swipe that needs it
@@ -146,38 +134,29 @@ class _StoryPagerPageState extends State<StoryPagerPage> {
             itemCount: _events.length,
             onPageChanged: _onPageChanged,
             itemBuilder: (context, index) {
-              final article = _events[index];
+              final event = _events[index];
               return _Card(
                 pager: _pager,
                 index: index,
                 resting: widget.initialIndex.toDouble(),
-                child: BlocBuilder<ReelBloc, ReelState>(
-                  builder: (context, state) => ImmersiveArticleView(
-                    article: article,
-                    colors: colors,
-                    isLiked: state.isLiked(article.id),
-                    isSaved: state.isSaved(article.id),
-                    onLike: () =>
-                        interactWithArticle(context, article, save: false),
-                    onSave: () =>
-                        interactWithArticle(context, article, save: true),
-                    // A place in a story, not in the feed: nothing to page up to
-                    // and no feed progress to report.
-                    inFeed: false,
-                    onNext: null,
-                    hasNext: false,
-                    footer: _Rail(
-                      hasEarlier: _hasEarlier,
-                      hasLater: _hasLater,
-                      loading: _loading,
-                      onEarlier: () => _pager.nextPage(
-                        duration: _step,
-                        curve: Curves.easeOut,
-                      ),
-                      onLater: () => _pager.previousPage(
-                        duration: _step,
-                        curve: Curves.easeOut,
-                      ),
+                // Opens on the first outlet's report — or the one the reader
+                // picked from the chronology — with every outlet that covered
+                // the development a tap away along the bottom.
+                child: SourcedArticleView(
+                  key: ValueKey(event.id),
+                  event: event,
+                  report: index == widget.initialIndex ? widget.report : null,
+                  colors: colors,
+                  repository: _repository,
+                  footer: _Rail(
+                    hasEarlier: _hasEarlier,
+                    hasLater: _hasLater,
+                    loading: _loading,
+                    onEarlier: () =>
+                        _pager.nextPage(duration: _step, curve: Curves.easeOut),
+                    onLater: () => _pager.previousPage(
+                      duration: _step,
+                      curve: Curves.easeOut,
                     ),
                   ),
                 ),

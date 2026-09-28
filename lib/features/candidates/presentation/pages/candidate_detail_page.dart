@@ -558,6 +558,11 @@ class _FinancialSection extends StatelessWidget {
         Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
+            // Its own storage key. Without one, the tile's saved open/closed
+            // state is looked up under the enclosing tab's PageStorageKey —
+            // where the list keeps its scroll offset — and reading that double
+            // back as a bool broke the whole Declarations tab.
+            key: const PageStorageKey('candidate-financial-details'),
             tilePadding: EdgeInsets.zero,
             title: Text(
               'Detailed amounts',

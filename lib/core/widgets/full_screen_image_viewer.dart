@@ -9,6 +9,9 @@ void showFullScreenImage(
 }) {
   Navigator.of(context).push(
     PageRouteBuilder(
+      // Tells the app shell to put the bottom menu away while the photo has
+      // the screen.
+      fullscreenDialog: true,
       opaque: false,
       barrierColor: Colors.black,
       pageBuilder: (_, animation, _) => FadeTransition(

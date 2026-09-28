@@ -1,4 +1,5 @@
 import '../../../../core/storage/token_storage.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -7,23 +8,63 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../features/explore/presentation/pages/explore_page.dart';
 import '../../../../features/map/presentation/pages/political_map_page.dart';
 import '../../../../features/settings/presentation/pages/you_page.dart';
+import '../../../../core/navigation/app_shell.dart';
 import '../bloc/reel_bloc.dart';
 import '../bloc/reel_event.dart';
-import '../bloc/reel_state.dart';
 import '../../../news/presentation/pages/saved_articles_page.dart';
 
 class ReelBottomNav extends StatelessWidget {
   final AppColorScheme colors;
 
-  const ReelBottomNav({super.key, required this.colors});
+  /// The app's navigator. The menu sits below it rather than inside a page, so
+  /// it cannot find it from its own context.
+  final GlobalKey<NavigatorState> navigatorKey;
+
+  /// Which tab the reader is in, as the route stack says.
+  final ValueListenable<int> activeTab;
+
+  const ReelBottomNav({
+    super.key,
+    required this.colors,
+    required this.navigatorKey,
+    required this.activeTab,
+  });
+
+  /// The menu's height, including the home-indicator inset it sits over.
+  static double heightFor(BuildContext context) =>
+      64 + MediaQuery.paddingOf(context).bottom;
+
+  /// Opens [tab], as a tab rather than as one more page on the pile.
+  ///
+  /// Every tab's page is opened straight over Home, so moving between tabs
+  /// never stacks them and Back from any tab lands on the feed. Tapping the
+  /// tab the reader is already in takes them back to its first page.
+  void _openTab(int tab, WidgetBuilder builder) {
+    final navigator = navigatorKey.currentState;
+    if (navigator == null) return;
+    final name = AppTabObserver.routeName(tab);
+    if (activeTab.value == tab) {
+      navigator.popUntil(
+        (route) => route.settings.name == name || route.isFirst,
+      );
+      return;
+    }
+    navigator.popUntil((route) => route.isFirst);
+    navigator.push(
+      MaterialPageRoute(
+        settings: RouteSettings(name: name),
+        builder: builder,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<ReelBloc, ReelState>(
-      buildWhen: (prev, curr) => prev.activeNavTab != curr.activeNavTab,
-      builder: (context, state) {
+    return ValueListenableBuilder<int>(
+      valueListenable: activeTab,
+      builder: (context, active, _) {
         return Container(
-          height: 64 + MediaQuery.of(context).padding.bottom,
+          height: heightFor(context),
           decoration: BoxDecoration(
             color: colors.bg == AppColorScheme.dark.bg
                 ? const Color(0xF20B1718)
@@ -41,59 +82,42 @@ class ReelBottomNav extends StatelessWidget {
                 icon: Icons.home_outlined,
                 iconFilled: Icons.home,
                 label: context.l10n.t('nav.home'),
-                active: state.activeNavTab == 0,
+                active: active == 0,
                 colors: colors,
-                // Home always means "latest news": reload from the top rather
-                // than restoring wherever the user had scrolled to.
-                onTap: () =>
-                    context.read<ReelBloc>().add(const ReelHomeReselected()),
+                // Home always means "latest news": back to the feed, reloaded
+                // from the top rather than restored to wherever the reader
+                // had scrolled to.
+                onTap: () {
+                  navigatorKey.currentState?.popUntil((route) => route.isFirst);
+                  context.read<ReelBloc>().add(const ReelHomeReselected());
+                },
               ),
               _NavItem(
                 icon: Icons.search,
                 iconFilled: Icons.search,
                 label: context.l10n.t('nav.explore'),
-                active: state.activeNavTab == 1,
+                active: active == 1,
                 colors: colors,
-                onTap: () {
-                  final reelBloc = context.read<ReelBloc>();
-                  reelBloc.add(const ReelBottomNavTapped(1));
-                  Navigator.of(context)
-                      .push(
-                        MaterialPageRoute(builder: (_) => const ExplorePage()),
-                      )
-                      .then((_) => reelBloc.add(const ReelBottomNavTapped(0)));
-                },
+                onTap: () => _openTab(1, (_) => const ExplorePage()),
               ),
               _NavItem(
                 icon: Icons.bookmark_border,
                 iconFilled: Icons.bookmark,
                 label: 'Saved',
-                active: state.activeNavTab == 2,
+                active: active == 2,
                 colors: colors,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        const SavedArticlesPage(kind: ArticleListKind.saved),
-                  ),
+                onTap: () => _openTab(
+                  2,
+                  (_) => const SavedArticlesPage(kind: ArticleListKind.saved),
                 ),
               ),
               _NavItem(
                 icon: Icons.map_outlined,
                 iconFilled: Icons.map,
                 label: context.l10n.t('nav.map'),
-                active: state.activeNavTab == 3,
+                active: active == 3,
                 colors: colors,
-                onTap: () {
-                  final reelBloc = context.read<ReelBloc>();
-                  reelBloc.add(const ReelBottomNavTapped(3));
-                  Navigator.of(context)
-                      .push(
-                        MaterialPageRoute(
-                          builder: (_) => const PoliticalMapPage(),
-                        ),
-                      )
-                      .then((_) => reelBloc.add(const ReelBottomNavTapped(0)));
-                },
+                onTap: () => _openTab(3, (_) => const PoliticalMapPage()),
               ),
               ValueListenableBuilder<int>(
                 valueListenable: TokenStorage.changes,
@@ -106,19 +130,9 @@ class ReelBottomNav extends StatelessWidget {
                       : Icons.person_outline,
                   iconFilled: Icons.person,
                   label: context.l10n.t('nav.you'),
-                  active: state.activeNavTab == 4,
+                  active: active == 4,
                   colors: colors,
-                  onTap: () {
-                    final reelBloc = context.read<ReelBloc>();
-                    reelBloc.add(const ReelBottomNavTapped(4));
-                    Navigator.of(context)
-                        .push(
-                          MaterialPageRoute(builder: (_) => const YouPage()),
-                        )
-                        .then(
-                          (_) => reelBloc.add(const ReelBottomNavTapped(0)),
-                        );
-                  },
+                  onTap: () => _openTab(4, (_) => const YouPage()),
                 ),
               ),
             ],

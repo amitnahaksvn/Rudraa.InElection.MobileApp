@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A language a user can pick on the onboarding language screen.
@@ -44,23 +45,25 @@ const AppLanguage kDefaultLanguage =
 class OnboardingStorage {
   static const _completeKey = 'onboarding_complete';
 
-  static bool _onboardingComplete = false;
+  /// Whether the welcome slides have been finished, for anything that has to
+  /// change the moment they are — the bottom menu appears then.
+  static final ValueNotifier<bool> completed = ValueNotifier(false);
 
   static Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    _onboardingComplete = prefs.getBool(_completeKey) ?? false;
+    completed.value = prefs.getBool(_completeKey) ?? false;
   }
 
   static String get languageCode => kDefaultLanguage.code;
 
-  static bool get onboardingComplete => _onboardingComplete;
+  static bool get onboardingComplete => completed.value;
 
   static AppLanguage get language => kDefaultLanguage;
 
   static Future<void> setLanguage(String code) async {}
 
   static Future<void> completeOnboarding() async {
-    _onboardingComplete = true;
+    completed.value = true;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_completeKey, true);
   }

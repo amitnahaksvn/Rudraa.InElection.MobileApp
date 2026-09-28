@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -49,6 +51,11 @@ class ImmersiveArticleView extends StatelessWidget {
   /// would point at the screen the reader has just come from.
   final Widget? footer;
 
+  /// The outlets that reported this development, when there is a choice of
+  /// them — set just above the footer, so the reader can switch between their
+  /// accounts without leaving the story.
+  final Widget? sourcesBar;
+
   /// Share of the screen the photograph takes, leaving the rest to the story.
   static const double photoHeightFraction = 0.40;
 
@@ -78,6 +85,7 @@ class ImmersiveArticleView extends StatelessWidget {
     this.onPhotoUnavailable,
     this.inFeed = true,
     this.footer,
+    this.sourcesBar,
   });
 
   static const accent = Color(0xFF60E5D9);
@@ -92,8 +100,6 @@ class ImmersiveArticleView extends StatelessWidget {
     final dark = colors.bg == AppColorScheme.dark.bg;
     final summary = articleDisplaySummary(a, maxWords: summaryWordLimit);
     final safeTop = MediaQuery.paddingOf(context).top;
-    // Flush with the top of the bottom nav, which is 64 plus the safe area.
-    final navHeight = MediaQuery.paddingOf(context).bottom + 64;
     final tags = a.tags
         .map((tag) => tag.trim())
         .where((tag) => tag.isNotEmpty)
@@ -275,6 +281,7 @@ class ImmersiveArticleView extends StatelessWidget {
                         ),
                       ),
                     ),
+                    ?sourcesBar,
                     if (footer != null) ...[
                       Divider(
                         color: dark ? Colors.white24 : colors.border,
@@ -326,19 +333,12 @@ class ImmersiveArticleView extends StatelessWidget {
                           ),
                         ),
                       ),
-                    // Clears the bottom navigation, which floats over this
-                    // panel rather than taking height from it — and only over
-                    // the feed. On a story's own route there is no navigation
-                    // to clear, and the reserved band was dead space at the
-                    // foot of the panel; what has to be cleared there is the
-                    // home indicator, which swallows a tap that lands on it.
-                    // Inside a card the enclosing route has already taken that
-                    // inset off, and the card's own margin stands in for it.
-                    SizedBox(
-                      height: inFeed
-                          ? navHeight - 10
-                          : MediaQuery.paddingOf(context).bottom + 10,
-                    ),
+                    // Clears the home indicator, which swallows a tap that
+                    // lands on it. The bottom menu is the app shell's, below
+                    // this view, and has already taken that inset where it
+                    // shows; inside a story's card the enclosing route has
+                    // taken it off, and the card's own margin stands in for it.
+                    SizedBox(height: MediaQuery.paddingOf(context).bottom + 10),
                   ],
                 ),
               ),
@@ -711,6 +711,8 @@ class _ArticlePhotoState extends State<_ArticlePhoto>
                                 devicePixelRatio *
                                 (1 + _growth))
                             .round(),
+                    imageBuilder: (_, image) =>
+                        FramedPhoto(image: image, frame: constraints.biggest),
                     placeholder: (_, _) => const SizedBox.shrink(),
                     errorWidget: (_, _, _) =>
                         _PhotoUnavailable(onUnavailable: widget.onUnavailable),
@@ -734,6 +736,99 @@ class _ArticlePhotoState extends State<_ArticlePhoto>
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Marks the whole-photo layer drawn for a tall photograph, so a test can
+/// check a portrait picture is shown uncropped.
+const Key articlePhotoWholeKey = ValueKey('articlePhotoWhole');
+
+/// The photograph, fitted to the band by its own shape.
+///
+/// Press photos are mostly landscape, and those fill the band edge to edge as
+/// they always have. A portrait photo cannot: covering a wide band with a tall
+/// picture keeps a strip through its middle and cuts off heads and captions —
+/// a story about one person showed their chest. So a photo much taller than
+/// the band is shown whole, centred over a blurred, darkened fill of itself,
+/// which keeps the band full without cropping the picture.
+class FramedPhoto extends StatefulWidget {
+  final ImageProvider image;
+  final Size frame;
+
+  const FramedPhoto({super.key, required this.image, required this.frame});
+
+  /// How much taller than the band a photo can be before covering it would
+  /// crop too much. At 0.8, a photo losing a fifth of its height or less
+  /// still fills the band.
+  static const double coverTolerance = 0.8;
+
+  @override
+  State<FramedPhoto> createState() => _FramedPhotoState();
+}
+
+class _FramedPhotoState extends State<FramedPhoto> {
+  ImageStream? _stream;
+  late final ImageStreamListener _listener = ImageStreamListener((info, _) {
+    final size = Size(
+      info.image.width.toDouble(),
+      info.image.height.toDouble(),
+    );
+    info.dispose();
+    if (mounted && size != _size) setState(() => _size = size);
+  });
+  Size? _size;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _resolve();
+  }
+
+  @override
+  void didUpdateWidget(FramedPhoto oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.image != widget.image) _resolve();
+  }
+
+  void _resolve() {
+    final stream = widget.image.resolve(createLocalImageConfiguration(context));
+    if (stream.key == _stream?.key) return;
+    _stream?.removeListener(_listener);
+    _stream = stream..addListener(_listener);
+  }
+
+  @override
+  void dispose() {
+    _stream?.removeListener(_listener);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = _size;
+    final frame = widget.frame;
+    final tall =
+        size != null &&
+        size.height > 0 &&
+        frame.height > 0 &&
+        size.width / size.height <
+            (frame.width / frame.height) * FramedPhoto.coverTolerance;
+    if (!tall) return Image(image: widget.image, fit: BoxFit.cover);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ImageFiltered(
+          imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: Image(image: widget.image, fit: BoxFit.cover),
+        ),
+        const ColoredBox(color: Color(0x66000000)),
+        Image(
+          key: articlePhotoWholeKey,
+          image: widget.image,
+          fit: BoxFit.contain,
+        ),
+      ],
     );
   }
 }

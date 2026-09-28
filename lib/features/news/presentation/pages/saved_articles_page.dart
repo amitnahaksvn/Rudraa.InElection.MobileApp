@@ -14,7 +14,8 @@ import '../../data/repositories/news_interaction_repository.dart';
 import '../../domain/entities/news_article.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'article_web_page.dart';
+import '../../data/repositories/news_repository.dart';
+import 'saved_story_pager_page.dart';
 
 /// Which of the user's two lists to show.
 enum ArticleListKind { saved, liked }
@@ -29,11 +30,15 @@ class SavedArticlesPage extends StatefulWidget {
   final NewsInteractionRepository? repository;
   final WidgetBuilder? signInBuilder;
 
+  /// Supplied only by tests; opened stories otherwise talk to the live feed.
+  final NewsRepository? newsRepository;
+
   const SavedArticlesPage({
     super.key,
     required this.kind,
     this.repository,
     this.signInBuilder,
+    this.newsRepository,
   });
 
   @override
@@ -170,6 +175,11 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                   );
                 } else {
                   final sections = _sections(items);
+                  // The stories in the order the list shows them, so a swipe
+                  // in the reader moves to the row below.
+                  final ordered = [
+                    for (final section in sections) ...section.items,
+                  ];
                   body = SliverList.list(
                     children: [
                       for (final section in sections) ...[
@@ -184,6 +194,15 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                                 : state.isLiked(a.id),
                             onToggle: () =>
                                 interactWithArticle(context, a, save: saved),
+                            onOpen: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => SavedStoryPagerPage(
+                                  articles: ordered,
+                                  initialIndex: ordered.indexOf(a),
+                                  repository: widget.newsRepository,
+                                ),
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 12),
                         ],
@@ -355,12 +374,16 @@ class _StoryTile extends StatelessWidget {
   final bool active;
   final VoidCallback onToggle;
 
+  /// Opens the story in the app, among the rest of the list.
+  final VoidCallback onOpen;
+
   const _StoryTile({
     required this.article,
     required this.colors,
     required this.saved,
     required this.active,
     required this.onToggle,
+    required this.onOpen,
   });
 
   @override
@@ -376,12 +399,7 @@ class _StoryTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => openArticleUrl(
-          context,
-          url: a.url,
-          source: a.source,
-          colors: colors,
-        ),
+        onTap: onOpen,
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
