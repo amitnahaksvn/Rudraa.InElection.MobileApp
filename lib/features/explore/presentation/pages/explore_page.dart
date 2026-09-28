@@ -28,20 +28,6 @@ class ExplorePage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
               children: [
-                // Explore is pushed onto the stack from the bottom bar, so it
-                // needs the same way back the other civic pages get from
-                // CivicHeader. Absent when Explore is someone's home screen.
-                if (Navigator.of(context).canPop())
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: IconButton(
-                      tooltip: 'Back',
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                      color: c.ink,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ),
                 const SizedBox(height: 8),
                 Text(
                   'Explore',

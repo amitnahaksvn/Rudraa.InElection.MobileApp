@@ -30,6 +30,7 @@ import 'package:in_election/features/news/presentation/pages/saved_story_pager_p
 import 'package:in_election/features/news/presentation/pages/article_web_page.dart';
 import 'package:in_election/features/reels/presentation/bloc/reel_bloc.dart';
 import 'package:in_election/features/reels/presentation/widgets/reel_bottom_nav.dart';
+import 'package:in_election/features/settings/presentation/pages/you_page.dart';
 
 NewsArticle saved(String id) => NewsArticle(
   id: id,
@@ -264,6 +265,35 @@ void main() {
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
       expect(find.byType(SavedArticlesPage), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tab pages have no Back button and open without a slide', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const InElectionApp());
+      await tester.pumpAndSettle();
+
+      for (final (tab, type) in [
+        ('Explore', ExplorePage),
+        ('Saved', SavedArticlesPage),
+        ('Map', PoliticalMapPage),
+        ('You', YouPage),
+      ]) {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(ReelBottomNav),
+            matching: find.text(tab),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(type), findsOneWidget, reason: tab);
+        // Opened in place, not slid in over the page before it.
+        final route = ModalRoute.of(tester.element(find.byType(type)))!;
+        expect(route.transitionDuration, Duration.zero, reason: tab);
+        expect(find.byTooltip('Back'), findsNothing, reason: tab);
+        expect(find.byIcon(Icons.arrow_back_ios_new), findsNothing);
+      }
       expect(tester.takeException(), isNull);
     });
   });

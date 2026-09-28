@@ -72,7 +72,7 @@ void main() {
         SystemChrome.latestStyle?.statusBarIconBrightness,
         Brightness.light,
       );
-      await tester.pageBack();
+      await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('You'));
       await tester.pumpAndSettle();
@@ -122,7 +122,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool(ThemeStorage.preferenceKey), isFalse);
 
-      await tester.pageBack();
+      await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
       final feed = find.descendant(
         of: find.byType(NewsFeedPage),
@@ -197,7 +197,7 @@ void main() {
         tester.widget<Scaffold>(find.byType(Scaffold).last).backgroundColor,
         AppColorScheme.dark.bg,
       );
-      await tester.pageBack();
+      await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
       expect(
         tester.widget<ReelBottomNav>(find.byType(ReelBottomNav)).colors,

@@ -1,5 +1,6 @@
 import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/navigation/app_shell.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/branding/app_brand.dart';
@@ -57,6 +58,7 @@ class YouPage extends StatelessWidget {
               surfaceTintColor: colors.bg,
               elevation: 0,
               foregroundColor: colors.ink,
+              automaticallyImplyLeading: !AppTabObserver.isTabRoot(context),
             ),
             body: ListView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),

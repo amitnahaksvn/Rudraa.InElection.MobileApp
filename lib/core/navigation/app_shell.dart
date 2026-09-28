@@ -25,6 +25,13 @@ class AppTabObserver extends NavigatorObserver {
   /// The route name a tab's own page is pushed under.
   static String routeName(int tab) => '$_prefix$tab';
 
+  /// Whether [context] is inside a tab's own page, opened from the bottom
+  /// menu. Those pages carry no Back button: the menu is always there.
+  static bool isTabRoot(BuildContext context) {
+    final route = ModalRoute.of(context);
+    return route != null && tabOf(route) != null;
+  }
+
   /// The tab [route] is the root page of, or null if it is not one.
   static int? tabOf(Route<dynamic> route) {
     final name = route.settings.name;
