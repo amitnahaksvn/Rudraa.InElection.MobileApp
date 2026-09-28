@@ -244,7 +244,12 @@ class _StoryTimelineState extends State<_StoryTimeline> {
               ),
             ),
           ],
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
+          if (_items.isNotEmpty) ...[
+            const _PriorityLegend(),
+            const SizedBox(height: 16),
+          ] else
+            const SizedBox(height: 6),
           ..._rows(),
           if (_loading)
             Padding(
@@ -351,14 +356,17 @@ class _TimelineEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _RailRow(
-    bullet: Icon(
-      article.storyKind == 'incident'
-          ? Icons.radio_button_checked
-          : Icons.circle_outlined,
-      size: compact ? 13 : 18,
-      color: compact
-          ? _accent(context).withValues(alpha: 0.55)
-          : _accent(context),
+    // The bubble carries the priority. A "High priority" suffix on every
+    // row's time line said it in words the reader had to read one by one;
+    // coloured, the important developments stand out down the whole rail
+    // at a glance.
+    bullet: Semantics(
+      label: article.impact.label,
+      child: _PriorityBubble(
+        impact: article.impact,
+        incident: article.storyKind == 'incident',
+        size: compact ? 13 : 18,
+      ),
     ),
     last: last,
     bottomPadding: compact ? 15 : 22,
@@ -373,7 +381,7 @@ class _TimelineEntry extends StatelessWidget {
           // when each entry landed is the useful thing to know while
           // reading down a chronology.
           Text(
-            '${newsTimeAgo(article.displayTime)}${current ? ' · You’re here' : ''} · ${article.impact.label}',
+            '${newsTimeAgo(article.displayTime)}${current ? ' · You’re here' : ''}',
             style: TextStyle(
               color: compact
                   ? _accent(context).withValues(alpha: 0.7)
@@ -413,6 +421,110 @@ class _TimelineEntry extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The colour a development's priority is drawn in on the rail.
+///
+/// Red and orange for the developments that carry the story, the app's teal
+/// for the middling ones and grey for the minor ones — so the eye runs down
+/// the rail to what matters. Shared with the legend so the two cannot drift.
+Color priorityColor(BuildContext context, ArticleImpact impact) {
+  final colors = civicColors(context);
+  return switch (impact) {
+    ArticleImpact.critical => colors.falseColor,
+    ArticleImpact.high => const Color(0xFFF08A24),
+    ArticleImpact.medium => _accent(context),
+    ArticleImpact.low => colors.inkFaint,
+    ArticleImpact.unknown => colors.inkFaint.withValues(alpha: 0.6),
+  };
+}
+
+/// One development's bubble on the rail, filled with its priority's colour.
+///
+/// The incident that opened the story keeps its ring, so where the story
+/// began is still marked whatever its priority.
+class _PriorityBubble extends StatelessWidget {
+  final ArticleImpact impact;
+  final bool incident;
+  final double size;
+
+  const _PriorityBubble({
+    required this.impact,
+    required this.incident,
+    required this.size,
+  });
+
+  /// Marks the bubble, so a test can read the colour it was given.
+  static const Key key_ = ValueKey('priorityBubble');
+
+  @override
+  Widget build(BuildContext context) {
+    final color = priorityColor(context, impact);
+    return Container(
+      key: key_,
+      width: size,
+      height: size,
+      margin: const EdgeInsets.only(top: 1),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: incident ? Colors.transparent : color,
+        border: Border.all(color: color, width: incident ? 2.5 : 0),
+      ),
+      alignment: Alignment.center,
+      child: incident
+          ? Container(
+              width: size * 0.45,
+              height: size * 0.45,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+            )
+          : null,
+    );
+  }
+}
+
+/// What the bubble colours mean, once, under the story's heading.
+class _PriorityLegend extends StatelessWidget {
+  const _PriorityLegend();
+
+  @override
+  Widget build(BuildContext context) {
+    const bands = [
+      (ArticleImpact.critical, 'Critical'),
+      (ArticleImpact.high, 'High'),
+      (ArticleImpact.medium, 'Medium'),
+      (ArticleImpact.low, 'Low'),
+    ];
+    return ExcludeSemantics(
+      child: Wrap(
+        spacing: 14,
+        runSpacing: 6,
+        children: [
+          for (final (impact, label) in bands)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: priorityColor(context, impact),
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: civicColors(context).inkSoft,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// A run of low-impact developments, folded into the count of them.
@@ -468,7 +580,7 @@ class _MinorEventsState extends State<_MinorEvents> {
       bullet: Icon(
         Icons.more_horiz,
         size: 14,
-        color: _accent(context).withValues(alpha: 0.55),
+        color: priorityColor(context, ArticleImpact.low),
       ),
       last: widget.last,
       bottomPadding: 18,
@@ -492,24 +604,15 @@ class _MinorEventsState extends State<_MinorEvents> {
 
 /// Opens a development from the chronology.
 ///
-/// The app's own account of the story, not the publisher's page. A tap here was
-/// a tap inside the app's reading of an incident, and answering it with a web
-/// view of an outlet's site dropped the reader out of that reading — no
-/// summary, no chronology to go back up into, no saving or liking.
-///
-/// Where several outlets reported the event, which one to read is the reader's
-/// choice and the panel asks it; each row then opens that outlet's report as
-/// the app holds it. Where only one did there is nothing to choose, so the
-/// panel is skipped and the story opens directly. The publisher's own page is
-/// still one tap further on, from the story itself.
+/// The app's own account of the story, not the publisher's page — and straight
+/// into it. A development several outlets reported used to open a panel asking
+/// which of them to read first; now it opens on the first outlet's report, and
+/// every outlet sits along the bottom of the story as a small square mark that
+/// loads its report in place. The reader never leaves the app to compare them.
 ///
 /// Given [chronology] — the developments the sheet has loaded — the story opens
-/// inside it, swipeable to the developments either side, whichever way the
-/// reader got there: straight from the row, or through the panel of publishers.
-/// A report picked from that panel is still a place in the sequence — it is
-/// this development, told by the outlet the reader chose — so it opens in the
-/// same deck rather than on a screen of its own. Without a chronology the
-/// article opens alone, which is all that can be done for it.
+/// inside it, swipeable to the developments either side. Without a chronology
+/// the article opens alone, which is all that can be done for it.
 Future<void> openEventStory(
   BuildContext context,
   NewsArticle article, {
@@ -517,26 +620,14 @@ Future<void> openEventStory(
   String? cursor,
   String? incidentId,
   NewsRepository? repository,
-}) {
-  if (article.sources.length > 1) {
-    return showEventSources(
-      context,
-      article,
-      chronology: chronology,
-      cursor: cursor,
-      incidentId: incidentId,
-      repository: repository,
-    );
-  }
-  return openStoredArticle(
-    context,
-    article,
-    chronology: chronology,
-    cursor: cursor,
-    incidentId: incidentId,
-    repository: repository,
-  );
-}
+}) => openStoredArticle(
+  context,
+  article,
+  chronology: chronology,
+  cursor: cursor,
+  incidentId: incidentId,
+  repository: repository,
+);
 
 /// Opens [article] where it belongs: inside its chronology when one is known,
 /// and on its own when it is not.
@@ -557,7 +648,11 @@ Future<void> openStoredArticle(
   if (chronology == null || index < 0 || incidentId == null) {
     return Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ArticlePage(article: report ?? article),
+        builder: (_) => ArticlePage(
+          article: article,
+          report: report,
+          repository: repository,
+        ),
       ),
     );
   }
@@ -573,267 +668,4 @@ Future<void> openStoredArticle(
       ),
     ),
   );
-}
-
-/// One outlet's mark, at whatever size the row gives it.
-class _Mark extends StatelessWidget {
-  final NewsArticleSource source;
-  final double size;
-
-  const _Mark({required this.source, required this.size});
-
-  @override
-  Widget build(BuildContext context) => SourceAvatars(
-    sources: [source],
-    size: size,
-    maxShown: 1,
-    // The name is right beside it; "1 source" would only repeat it.
-    showCount: false,
-  );
-}
-
-/// The publishers that reported one event, each a way into that outlet's
-/// report as the app holds it.
-Future<void> showEventSources(
-  BuildContext context,
-  NewsArticle article, {
-  List<NewsArticle>? chronology,
-  String? cursor,
-  String? incidentId,
-  NewsRepository? repository,
-}) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: _sheetBackground(context),
-  showDragHandle: true,
-  builder: (_) => _SourcesSheet(
-    article: article,
-    chronology: chronology,
-    cursor: cursor,
-    incidentId: incidentId,
-    repository: repository,
-  ),
-);
-
-class _SourcesSheet extends StatefulWidget {
-  final NewsArticle article;
-  final List<NewsArticle>? chronology;
-  final String? cursor;
-  final String? incidentId;
-  final NewsRepository? repository;
-
-  const _SourcesSheet({
-    required this.article,
-    this.chronology,
-    this.cursor,
-    this.incidentId,
-    this.repository,
-  });
-
-  @override
-  State<_SourcesSheet> createState() => _SourcesSheetState();
-}
-
-class _SourcesSheetState extends State<_SourcesSheet> {
-  /// The report being fetched, if any. Only the row that was tapped shows it,
-  /// so the reader can see which of their taps is being answered.
-  String? _opening;
-
-  List<NewsArticleSource> get _sources => widget.article.sources.isNotEmpty
-      ? widget.article.sources
-      : [
-          NewsArticleSource(
-            id: widget.article.id,
-            name: widget.article.source,
-            url: widget.article.url,
-            title: widget.article.title,
-          ),
-        ];
-
-  /// Resolves the chosen report and opens it in the story.
-  ///
-  /// The panel knows an outlet's report only by id — a headline and a link are
-  /// not a story — so any report but the promoted one is fetched before the
-  /// route opens. Fetching first, rather than opening onto a spinner, keeps the
-  /// reader on a screen that still makes sense if the request fails.
-  Future<void> _open(NewsArticleSource source) async {
-    if (_opening != null) return;
-    var report = source.id == widget.article.id ? widget.article : null;
-    if (report == null) {
-      setState(() => _opening = source.id);
-      try {
-        report = await (widget.repository ?? NewsRepository()).getArticle(
-          source.id,
-        );
-      } catch (_) {
-        if (!mounted) return;
-        setState(() => _opening = null);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("${source.name}'s report couldn't be opened."),
-          ),
-        );
-        return;
-      }
-      if (!mounted) return;
-      setState(() => _opening = null);
-    }
-    if (!mounted) return;
-    await openStoredArticle(
-      context,
-      widget.article,
-      report: report,
-      chronology: widget.chronology,
-      cursor: widget.cursor,
-      incidentId: widget.incidentId,
-      repository: widget.repository,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final sources = _sources;
-    return SafeArea(
-      top: false,
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        children: [
-          // The count alone, where the development's headline used to sit
-          // above it. Every row now carries a headline of its own, and the
-          // first of them is this event's — so the heading read as a stutter
-          // rather than as context.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
-            child: Text(
-              sources.length == 1
-                  ? 'Reported by 1 source'
-                  : 'Reported by ${sources.length} sources',
-              style: TextStyle(
-                color: civicColors(context).inkSoft,
-                fontSize: 13,
-                letterSpacing: 0.1,
-              ),
-            ),
-          ),
-          for (final source in sources)
-            _ReportRow(
-              source: source,
-              opening: _opening == source.id,
-              onTap: () => _open(source),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One outlet's report of the event, led by its own headline.
-///
-/// The headline is what the reader is choosing between; the outlet is who to
-/// weigh it by, which is a smaller question and gets a smaller line. Led by the
-/// publisher's name instead, the list asked the reader to pick a brand and told
-/// them nothing about how the eight accounts of one event differ.
-class _ReportRow extends StatelessWidget {
-  final NewsArticleSource source;
-  final VoidCallback onTap;
-
-  /// This report is being fetched: the chevron becomes a spinner, so the
-  /// reader can see which of their taps is being answered.
-  final bool opening;
-
-  const _ReportRow({
-    required this.source,
-    required this.onTap,
-    this.opening = false,
-  });
-
-  /// Marks the headline, so a test can check it is set above the attribution.
-  static const Key headlineKey = ValueKey('reportHeadline');
-
-  TextStyle _lead(BuildContext context) => TextStyle(
-    color: civicColors(context).ink,
-    fontSize: 14.5,
-    height: 1.32,
-    fontWeight: FontWeight.w500,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    // An API deployment without stored headlines, or a record that has none:
-    // the row reads as it always did rather than showing a blank line.
-    final headline = source.title.trim();
-    final publisher = source.name.isEmpty
-        ? (source.host ?? 'Unknown')
-        : source.name;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // With no headline to lead on there is nothing to demote the
-            // publisher below, so it takes the row and keeps its mark beside
-            // it — the list as it read before headlines were carried.
-            if (headline.isEmpty) ...[
-              _Mark(source: source, size: 28),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Text(publisher, key: headlineKey, style: _lead(context)),
-              ),
-            ] else
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      headline,
-                      key: headlineKey,
-                      // Two lines: enough to tell two accounts of one event
-                      // apart, not so many that eight of them stop being a list.
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: _lead(context),
-                    ),
-                    const SizedBox(height: 7),
-                    Row(
-                      children: [
-                        _Mark(source: source, size: 17),
-                        const SizedBox(width: 7),
-                        Flexible(
-                          child: Text(
-                            publisher,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: civicColors(context).inkSoft,
-                              fontSize: 11.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(width: 10),
-            // A chevron, not an open-in-new: the tap stays in the app.
-            if (opening)
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 1.8,
-                  color: _accent(context),
-                ),
-              )
-            else
-              Icon(Icons.chevron_right, color: _accent(context), size: 20),
-          ],
-        ),
-      ),
-    );
-  }
 }

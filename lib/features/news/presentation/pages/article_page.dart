@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_typography.dart';
-import '../../../reels/presentation/bloc/reel_bloc.dart';
-import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
-import '../article_actions.dart';
 import '../widgets/immersive_article_view.dart';
+import '../widgets/sourced_article_view.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 
 /// One story on its own route, presented exactly as it is in the feed.
@@ -24,11 +21,25 @@ class ArticlePage extends StatefulWidget {
   /// The article to fetch, when only its id is known — a shared link is.
   final String? articleId;
 
-  const ArticlePage({super.key, required NewsArticle this.article})
-    : articleId = null;
+  /// The outlet's report to open on, when the reader picked one of several.
+  final NewsArticle? report;
 
-  const ArticlePage.fromLink({super.key, required String this.articleId})
-    : article = null;
+  /// Supplied only by tests; the page otherwise talks to the live feed.
+  final NewsRepository? repository;
+
+  const ArticlePage({
+    super.key,
+    required NewsArticle this.article,
+    this.report,
+    this.repository,
+  }) : articleId = null;
+
+  const ArticlePage.fromLink({
+    super.key,
+    required String this.articleId,
+    this.repository,
+  }) : article = null,
+       report = null;
 
   @override
   State<ArticlePage> createState() => _ArticlePageState();
@@ -45,7 +56,7 @@ class _ArticlePageState extends State<ArticlePage> {
 
   Future<NewsArticle> _load() async => widget.article != null
       ? widget.article!
-      : NewsRepository().getArticle(widget.articleId!);
+      : (widget.repository ?? NewsRepository()).getArticle(widget.articleId!);
 
   @override
   Widget build(BuildContext context) {
@@ -71,33 +82,24 @@ class _ArticlePageState extends State<ArticlePage> {
             );
           }
           final article = snapshot.data!;
-          return BlocBuilder<ReelBloc, ReelState>(
-            builder: (context, state) => Stack(
-              children: [
-                Positioned.fill(
-                  child: ImmersiveArticleView(
-                    article: article,
-                    colors: colors,
-                    isLiked: state.isLiked(article.id),
-                    isSaved: state.isSaved(article.id),
-                    onLike: () =>
-                        interactWithArticle(context, article, save: false),
-                    onSave: () =>
-                        interactWithArticle(context, article, save: true),
-                    // One story, not a place in the feed: nothing to page to,
-                    // and no feed progress to report.
-                    inFeed: false,
-                    onNext: null,
-                    hasNext: false,
-                  ),
+          return Stack(
+            children: [
+              // Where several outlets covered it, their marks run along the
+              // bottom and each opens that outlet's report in place.
+              Positioned.fill(
+                child: SourcedArticleView(
+                  event: article,
+                  report: widget.report,
+                  colors: colors,
+                  repository: widget.repository,
                 ),
-                Positioned(
-                  top: MediaQuery.paddingOf(context).top + 4,
-                  left: 6,
-                  child: const _BackButton(),
-                ),
-              ],
-            ),
+              ),
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 4,
+                left: 6,
+                child: const _BackButton(),
+              ),
+            ],
           );
         },
       ),

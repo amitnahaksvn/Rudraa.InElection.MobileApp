@@ -21,6 +21,7 @@ import '../../../reels/presentation/bloc/reel_bloc.dart';
 import '../../../reels/presentation/bloc/reel_event.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../widgets/language_picker_sheet.dart';
+import '../../../feedback/presentation/pages/feedback_page.dart';
 import 'terms_page.dart';
 import '../../../news/presentation/pages/saved_articles_page.dart';
 
@@ -130,6 +131,21 @@ class YouPage extends StatelessWidget {
                       },
                       colors: colors,
                       onTap: () => _pickScreenMode(context, reelState),
+                    ),
+                  ],
+                ),
+
+                _SectionLabel('Help', colors),
+                _Group(
+                  colors: colors,
+                  children: [
+                    _Tile(
+                      icon: Icons.forum_outlined,
+                      title: 'Feedback & contact',
+                      colors: colors,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const FeedbackPage()),
+                      ),
                     ),
                   ],
                 ),

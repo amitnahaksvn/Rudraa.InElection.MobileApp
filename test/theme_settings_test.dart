@@ -14,7 +14,6 @@ import 'package:in_election/features/news/domain/entities/news_article.dart'
     show NewsArticle;
 import 'package:in_election/features/news/presentation/pages/news_feed_page.dart';
 import 'package:in_election/features/news/presentation/widgets/immersive_article_view.dart';
-import 'package:in_election/features/news/presentation/widgets/story_timeline_sheet.dart';
 import 'package:in_election/features/reels/presentation/widgets/reel_bottom_nav.dart';
 import 'package:in_election/features/reels/presentation/widgets/reel_top_bar.dart';
 import 'package:in_election/core/branding/app_brand.dart';
@@ -208,47 +207,34 @@ void main() {
   );
 
   for (final dark in [false, true]) {
-    testWidgets(
-      'Reader and source panel respect ${dark ? 'dark' : 'light'} mode',
-      (tester) async {
-        tester.view.physicalSize = const Size(390, 844);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        final colors = dark ? AppColorScheme.dark : AppColorScheme.light;
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: dark ? AppTheme.dark() : AppTheme.light(),
-            home: Scaffold(
-              body: ImmersiveArticleView(
-                article: _article,
-                colors: colors,
-                isLiked: false,
-                isSaved: false,
-                onLike: () {},
-                onSave: () {},
-              ),
+    testWidgets('Reader respects ${dark ? 'dark' : 'light'} mode', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final colors = dark ? AppColorScheme.dark : AppColorScheme.light;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: dark ? AppTheme.dark() : AppTheme.light(),
+          home: Scaffold(
+            body: ImmersiveArticleView(
+              article: _article,
+              colors: colors,
+              isLiked: false,
+              isSaved: false,
+              onLike: () {},
+              onSave: () {},
             ),
           ),
-        );
-        await tester.pumpAndSettle();
-        final title = tester.widget<Text>(find.text(_article.title));
-        expect(title.style?.color, dark ? Colors.white : colors.ink);
-        final context = tester.element(find.byType(ImmersiveArticleView));
-        showEventSources(context, _article);
-        await tester.pumpAndSettle();
-        final sheet = tester.widget<BottomSheet>(find.byType(BottomSheet));
-        expect(
-          sheet.backgroundColor,
-          dark ? const Color(0xFF101D1E) : colors.surface,
-        );
-        final sourceHeading = tester.widget<Text>(
-          find.text('Reported by 1 source'),
-        );
-        expect(sourceHeading.style?.color, colors.inkSoft);
-        expect(tester.takeException(), isNull);
-      },
-    );
+        ),
+      );
+      await tester.pumpAndSettle();
+      final title = tester.widget<Text>(find.text(_article.title));
+      expect(title.style?.color, dark ? Colors.white : colors.ink);
+      expect(tester.takeException(), isNull);
+    });
   }
   for (final overPhoto in [false, true]) {
     testWidgets(
@@ -263,18 +249,12 @@ void main() {
                 isDark: false,
                 colors: colors,
                 overPhoto: overPhoto,
-                activeTab: 0,
-                onTabChanged: (_) {},
                 onSearchTap: () {},
               ),
             ),
           ),
         );
         final expected = overPhoto ? Colors.white : colors.ink;
-        expect(
-          tester.widget<Text>(find.text('For you')).style?.color,
-          expected,
-        );
         expect(tester.widget<Icon>(find.byIcon(Icons.search)).color, expected);
       },
     );

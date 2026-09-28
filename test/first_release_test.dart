@@ -241,7 +241,7 @@ void main() {
   }
 
   testWidgets(
-    'Low priority is labelled and a source label opens that report in the story',
+    'Priority colours the bubble, not the text, and a source opens that report in the story',
     (tester) async {
       final repo = ReleaseFeed();
       final bloc = ReelBloc(repo, ReleaseInteractions());
@@ -266,7 +266,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Timeline'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Low priority'), findsOneWidget);
+      // Priority is carried by the bubble's colour, never by a text suffix.
+      expect(find.textContaining('priority'), findsNothing);
+      final bubbleColors = tester
+          .widgetList<Container>(find.byKey(const ValueKey('priorityBubble')))
+          .map((c) => (c.decoration! as BoxDecoration).border!.top.color)
+          .toSet();
+      final context = tester.element(find.text('Timeline'));
+      expect(
+        bubbleColors,
+        contains(priorityColor(context, model.ArticleImpact.low)),
+      );
+
       await tester.tap(find.byTooltip('Named publisher'));
       await tester.pumpAndSettle();
       expect(find.byType(StoryPagerPage), findsOneWidget);

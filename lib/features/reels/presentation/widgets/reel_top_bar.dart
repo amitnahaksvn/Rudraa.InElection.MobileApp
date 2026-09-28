@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_typography.dart';
 
 class ReelTopBar extends StatelessWidget {
   final bool isDark;
   final AppColorScheme colors;
   final bool overPhoto;
-  final int activeTab;
-  final ValueChanged<int> onTabChanged;
   final VoidCallback onSearchTap;
   static const double contentHeight = 88;
 
@@ -16,8 +13,6 @@ class ReelTopBar extends StatelessWidget {
     required this.isDark,
     required this.colors,
     required this.overPhoto,
-    required this.activeTab,
-    required this.onTabChanged,
     required this.onSearchTap,
     this.refreshing = false,
   });
@@ -25,19 +20,19 @@ class ReelTopBar extends StatelessWidget {
   /// Whether the feed is reloading behind this bar.
   final bool refreshing;
 
-  /// One row, not two.
+  /// One row, not two, and nothing in it but search.
   ///
   /// The app's own name used to take a row of its own above the tab. It told a
   /// reader looking at the app which app they had open, and it did it over the
-  /// top third of every photograph — so the tab and the search button now share
-  /// that row and the picture keeps the height.
+  /// top third of every photograph. The "For you" tab went the same way: with
+  /// no other tab beside it, it named the only feed there is.
   @override
   Widget build(BuildContext context) {
     // White only reads against the article photo's dark scrim. While the feed
     // is still loading, or when nothing with a photo sits behind the bar, the
     // background is the theme's own, so the chrome takes the theme's ink.
     final chrome = overPhoto ? Colors.white : colors.ink;
-    final underline = overPhoto ? const Color(0xFF60E5D9) : colors.accent;
+    final progress = overPhoto ? const Color(0xFF60E5D9) : colors.accent;
     return SafeArea(
       bottom: false,
       child: Padding(
@@ -48,23 +43,6 @@ class ReelTopBar extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                InkWell(
-                  onTap: () => onTabChanged(0),
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'For you',
-                          style: AppTypography.bodyMed(chrome, size: 14),
-                        ),
-                        const SizedBox(height: 6),
-                        Container(width: 44, height: 2, color: underline),
-                      ],
-                    ),
-                  ),
-                ),
                 const Spacer(),
                 IconButton(
                   tooltip: 'Search the feed',
@@ -82,7 +60,7 @@ class ReelTopBar extends StatelessWidget {
                   ? LinearProgressIndicator(
                       minHeight: 2,
                       backgroundColor: Colors.transparent,
-                      valueColor: AlwaysStoppedAnimation(underline),
+                      valueColor: AlwaysStoppedAnimation(progress),
                     )
                   : null,
             ),

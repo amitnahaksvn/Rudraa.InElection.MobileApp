@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/localization/app_localizations.dart';
 import 'core/localization/locale_cubit.dart';
+import 'core/navigation/app_shell.dart';
 import 'core/network/api_client.dart';
 import 'core/storage/onboarding_storage.dart';
 import 'core/theme/app_theme.dart';
@@ -22,12 +23,23 @@ import 'features/reels/presentation/bloc/reel_bloc.dart';
 import 'features/reels/presentation/bloc/reel_state.dart';
 import 'core/branding/app_brand.dart';
 
-class InElectionApp extends StatelessWidget {
+class InElectionApp extends StatefulWidget {
   const InElectionApp({super.key});
 
   /// A shared link is pushed from outside the widget tree, so the navigator it
   /// lands on has to be reachable without a [BuildContext].
   static final navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  State<InElectionApp> createState() => _InElectionAppState();
+}
+
+class _InElectionAppState extends State<InElectionApp> {
+  static final navigatorKey = InElectionApp.navigatorKey;
+
+  /// Tells the bottom menu which tab the route stack is in. One per app, so a
+  /// rebuilt app starts from its own, empty stack.
+  final tabObserver = AppTabObserver();
 
   @override
   Widget build(BuildContext context) {
@@ -64,10 +76,15 @@ class InElectionApp extends StatelessWidget {
                                   context,
                                 ).scaffoldBackgroundColor,
                               ),
-                      child: child!,
+                      child: AppShell(
+                        navigatorKey: navigatorKey,
+                        observer: tabObserver,
+                        child: child!,
+                      ),
                     ),
                 title: kAppName,
                 navigatorKey: navigatorKey,
+                navigatorObservers: [tabObserver],
                 debugShowCheckedModeBanner: false,
                 theme: AppTheme.light(),
                 darkTheme: AppTheme.dark(),

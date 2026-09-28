@@ -10,7 +10,6 @@ import '../../../reels/domain/entities/reel_card.dart';
 import '../../../reels/presentation/bloc/reel_bloc.dart';
 import '../../../reels/presentation/bloc/reel_event.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
-import '../../../reels/presentation/widgets/reel_bottom_nav.dart';
 import '../../../reels/presentation/widgets/reel_top_bar.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
@@ -71,7 +70,6 @@ class _NewsFeedPageState extends State<NewsFeedPage>
       Navigator.of(
         context,
       ).popUntil((route) => route == feedRoute || route.isFirst);
-      setState(() => _tab = 0);
       context.read<ReelBloc>().add(const ReelHomeReselected());
     }
   }
@@ -86,10 +84,6 @@ class _NewsFeedPageState extends State<NewsFeedPage>
     bloc.add(const ReelHomeReselected());
     await finished;
   }
-
-  /// 0 = For You, 1 = Following.
-  int _tab = 0;
-  int _lastFeedToken = 0;
 
   void _openSearch(ReelState state, AppColorScheme colors) {
     Navigator.of(context).push(
@@ -119,11 +113,6 @@ class _NewsFeedPageState extends State<NewsFeedPage>
   Widget build(BuildContext context) {
     return BlocConsumer<ReelBloc, ReelState>(
       listener: (context, state) {
-        if (state.feedToken != _lastFeedToken) {
-          _lastFeedToken = state.feedToken;
-          if (_tab != 0) setState(() => _tab = 0);
-        }
-
         final error = state.interactionError;
         if (error != null) {
           final colors = civicColors(context);
@@ -146,7 +135,7 @@ class _NewsFeedPageState extends State<NewsFeedPage>
       builder: (context, state) {
         final colors = civicColors(context);
 
-        final overPhoto = _tab == 0 && _articleBehindHeaderHasPhoto(state);
+        final overPhoto = _articleBehindHeaderHasPhoto(state);
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value:
               ((Theme.of(context).brightness == Brightness.dark) || overPhoto
@@ -164,7 +153,8 @@ class _NewsFeedPageState extends State<NewsFeedPage>
             backgroundColor: colors.bg,
             body: Stack(
               children: [
-                // The article runs edge to edge, behind the header and nav.
+                // The article runs edge to edge, behind the header. The bottom
+                // menu is the app shell's, below this page.
                 Positioned.fill(
                   child: RefreshIndicator(
                     onRefresh: _refresh,
@@ -183,23 +173,14 @@ class _NewsFeedPageState extends State<NewsFeedPage>
                     isDark: (Theme.of(context).brightness == Brightness.dark),
                     colors: colors,
                     // White chrome only reads against the article's own top scrim.
-                    // Where there's no imagery behind the header — the Following
-                    // tab, an empty feed, a user's own post, or an article that
-                    // arrived without a photo — there's no scrim either, so it
-                    // falls back to theme colours.
+                    // Where there's no imagery behind the header — an empty
+                    // feed, a user's own post, or an article that arrived
+                    // without a photo — there's no scrim either, so it falls
+                    // back to theme colours.
                     overPhoto: overPhoto,
-                    activeTab: _tab,
                     refreshing: state.refreshing,
-                    onTabChanged: (t) => setState(() => _tab = t),
                     onSearchTap: () => _openSearch(state, colors),
                   ),
-                ),
-
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: ReelBottomNav(colors: colors),
                 ),
               ],
             ),
@@ -218,8 +199,6 @@ class _NewsFeedPageState extends State<NewsFeedPage>
   /// broken. Each generation of the feed instead gets its own pager, already at
   /// its first story, and the switcher dissolves one into the other.
   Widget _body(ReelState state, AppColorScheme colors) {
-    if (_tab == 1) return _FollowingEmpty(colors: colors);
-
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 280),
       // Otherwise the outgoing feed is sized by the incoming one mid-fade,
@@ -320,49 +299,6 @@ class _FeedPagerState extends State<_FeedPager> {
     // Something the user composed — not a crawled article, so no photo, source
     // or link, just their text.
     return _UserPostPage(card: card, colors: widget.colors);
-  }
-}
-
-/// The Following tab. There is no follow graph yet, so rather than a tab that
-/// silently does nothing, it says plainly that there's nothing to show.
-class _FollowingEmpty extends StatelessWidget {
-  final AppColorScheme colors;
-
-  const _FollowingEmpty({required this.colors});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.group_outlined,
-              size: 34,
-              color: colors.inkFaint.withValues(alpha: 0.8),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Nothing here yet',
-              textAlign: TextAlign.center,
-              style: AppTypography.bodyMed(colors.inkSoft, size: 15),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              "Following will show stories from sources and parties you follow. "
-              "You aren't following anything yet.",
-              textAlign: TextAlign.center,
-              style: AppTypography.body(
-                colors.inkFaint,
-                size: 13,
-              ).copyWith(height: 1.5),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 

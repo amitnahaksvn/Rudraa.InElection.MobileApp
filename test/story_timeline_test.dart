@@ -11,6 +11,7 @@ import 'package:in_election/features/news/presentation/pages/article_page.dart';
 import 'package:in_election/features/news/presentation/pages/article_web_page.dart';
 import 'package:in_election/features/news/presentation/pages/story_pager_page.dart';
 import 'package:in_election/features/news/presentation/widgets/source_avatars.dart';
+import 'package:in_election/features/news/presentation/widgets/sourced_article_view.dart';
 import 'package:in_election/features/news/presentation/widgets/story_timeline_sheet.dart';
 import 'package:in_election/features/reels/presentation/bloc/reel_bloc.dart';
 
@@ -21,7 +22,7 @@ const theHindu = NewsArticleSource(
 );
 
 /// Three accounts of one event — the same development, reported differently,
-/// which is the thing the panel asks the reader to choose between.
+/// which the reader can switch between from the bottom of the story.
 const sources = [
   NewsArticleSource(
     id: 'a',
@@ -78,7 +79,7 @@ final earlierStill = NewsArticle(
 );
 
 /// NDTV's account of the same development, as the app holds it — which the
-/// panel knows only by id until it is fetched.
+/// source mark knows only by id until it is fetched.
 final ndtvReport = NewsArticle(
   id: 'b',
   title: 'Dues cleared, say officials, as protest enters second month',
@@ -201,100 +202,38 @@ void main() {
     expect(find.text('1 source'), findsNothing);
   });
 
-  testWidgets('An event names every outlet that reported it', (tester) async {
-    await pump(
+  testWidgets('A development opens straight onto the story, with every '
+      'outlet along the bottom', (tester) async {
+    await openEvent(
       tester,
-      Builder(
-        builder: (context) => TextButton(
-          onPressed: () => showEventSources(context, event),
-          child: const Text('open'),
-        ),
-      ),
+      event,
+      inChronology: [event, earlierStill],
+      repository: FakeArticles({}),
     );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Reported by 3 sources'), findsOneWidget);
+    // No panel asking which outlet to read first.
+    expect(find.textContaining('Reported by'), findsNothing);
+    expect(find.byType(StoryPagerPage), findsOneWidget);
+    expect(find.text(event.title), findsOneWidget);
+    // One square mark per outlet, each named for the reader and for a screen
+    // reader.
+    expect(find.byKey(SourceSwitcher.key_), findsOneWidget);
     for (final source in sources) {
-      // Each report's own headline, and the outlet that filed it.
-      expect(find.text(source.title), findsOneWidget);
-      expect(find.text(source.name), findsOneWidget);
+      expect(find.byTooltip(source.name), findsOneWidget);
     }
   });
 
-  testWidgets('A report is led by its headline, not by its publisher', (
+  testWidgets('An event nobody else covered has nothing to switch between', (
     tester,
   ) async {
-    await openEvent(tester, event);
-    double sizeOf(String text) =>
-        tester.widget<Text>(find.text(text)).style!.fontSize!;
-    // Which account to read is the reader's question; who filed it is the
-    // smaller one, and gets the smaller line.
-    expect(
-      sizeOf(sources.first.title),
-      greaterThan(sizeOf(sources.first.name)),
-    );
-    // The domain is gone: it named a destination the tap no longer has, and
-    // the outlet's name and mark already say whose report this is.
-    expect(find.text('thehindu.com'), findsNothing);
-  });
-
-  testWidgets('Without a stored headline the row still names its publisher', (
-    tester,
-  ) async {
-    // An API deployment that predates the field, or a record with no title:
-    // the row reads as it always did rather than showing a blank line.
-    const untitled = NewsArticle(
-      id: 'untitled',
-      title: 'A development',
-      summary: '',
-      source: 'The Hindu',
-      url: 'https://www.thehindu.com/news/one',
-      category: 'City',
-      sources: [
-        theHindu,
-        NewsArticleSource(id: 'b', name: 'NDTV', url: 'https://ndtv.com/two'),
-      ],
-    );
-    await openEvent(tester, untitled);
-    expect(find.text('The Hindu'), findsOneWidget);
-    expect(find.text('NDTV'), findsOneWidget);
-  });
-
-  testWidgets('An event nobody else covered still names its own publisher', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      Builder(
-        builder: (context) => TextButton(
-          onPressed: () => showEventSources(context, loneEvent),
-          child: const Text('open'),
-        ),
-      ),
-    );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    expect(find.text('Reported by 1 source'), findsOneWidget);
-    expect(find.text('Deccan Herald'), findsOneWidget);
-  });
-
-  testWidgets('One outlet means no panel: the story opens straight away', (
-    tester,
-  ) async {
-    // Nothing to choose between, so asking would be a tap for its own sake.
     await openEvent(tester, loneEvent);
-    expect(find.textContaining('Reported by'), findsNothing);
     expect(find.byType(ArticlePage), findsOneWidget);
     expect(find.text(loneEvent.title), findsOneWidget);
+    expect(find.byKey(SourceSwitcher.key_), findsNothing);
   });
 
-  testWidgets('A report picked from the panel opens inside the story', (
+  testWidgets('A source mark loads that outlet’s report in place', (
     tester,
   ) async {
-    // The gap this closes: a report chosen here used to open on a screen of
-    // its own, with no way to the developments either side and a link back
-    // into the chronology the reader had just come from.
     final repository = FakeArticles({'b': ndtvReport});
     await openEvent(
       tester,
@@ -302,21 +241,29 @@ void main() {
       inChronology: [event, earlierStill],
       repository: repository,
     );
-    await tester.tap(find.text(ndtvReport.title));
+    await tester.tap(find.byTooltip('NDTV'));
     await tester.pumpAndSettle();
-    expect(repository.calls, 1, reason: 'the panel knows the report by id only');
+    expect(repository.calls, 1, reason: 'the mark knows the report by id only');
+    // Still the same place in the story: the development before it is a swipe
+    // away, and the reader never left for the publisher's site.
     expect(find.byType(StoryPagerPage), findsOneWidget);
-    // The account the reader asked for, in the place this development holds:
-    // the one before it is a swipe away.
+    expect(find.byType(ArticleWebPage), findsNothing);
     expect(find.text(ndtvReport.title), findsOneWidget);
+    expect(find.text(event.title), findsNothing);
     expect(find.text(earlierStill.title), findsOneWidget);
-    expect(find.textContaining('Story so far'), findsNothing);
+
+    // Back to the first outlet: already held, so nothing is fetched again.
+    await tester.tap(find.byTooltip('The Hindu'));
+    await tester.pumpAndSettle();
+    expect(repository.calls, 1);
+    expect(find.text(event.title), findsOneWidget);
   });
 
   testWidgets('The promoted report opens without being fetched again', (
     tester,
   ) async {
-    // It is the development the chronology already handed over.
+    // The first outlet's report is the development the chronology already
+    // handed over.
     final repository = FakeArticles({});
     await openEvent(
       tester,
@@ -324,21 +271,33 @@ void main() {
       inChronology: [event, earlierStill],
       repository: repository,
     );
-    await tester.tap(find.text(sources.first.title));
-    await tester.pumpAndSettle();
     expect(repository.calls, 0);
-    expect(find.byType(StoryPagerPage), findsOneWidget);
     expect(find.text(event.title), findsOneWidget);
   });
 
+  testWidgets(
+    'Where the first outlet is another report, it is the one opened',
+    (tester) async {
+      final ndtvFirst = NewsArticle(
+        id: 'a',
+        title: 'Contractors paid after a month of protests',
+        summary: 'What happened.',
+        source: 'The Hindu',
+        url: 'https://www.thehindu.com/news/one',
+        category: 'City',
+        sources: [sources[1], sources[0], sources[2]],
+      );
+      final repository = FakeArticles({'b': ndtvReport});
+      await openEvent(tester, ndtvFirst, repository: repository);
+      expect(find.byType(ArticlePage), findsOneWidget);
+      expect(repository.calls, 1);
+      expect(find.text(ndtvReport.title), findsOneWidget);
+    },
+  );
+
   testWidgets('A development opens the app’s own story, not the publisher’s '
       'site', (tester) async {
-    await openEvent(tester, event);
-    // Several outlets, so the panel asks which one — and the answer opens the
-    // app's reading of that report rather than a web view of their page.
-    expect(find.text('Reported by 3 sources'), findsOneWidget);
-    await tester.tap(find.text('The Hindu'));
-    await tester.pumpAndSettle();
+    await openEvent(tester, event, repository: FakeArticles({}));
     expect(find.byType(ArticlePage), findsOneWidget);
     expect(find.byType(ArticleWebPage), findsNothing);
     expect(find.text(event.title), findsOneWidget);
