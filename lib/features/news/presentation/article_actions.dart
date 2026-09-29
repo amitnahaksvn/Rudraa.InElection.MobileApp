@@ -9,6 +9,7 @@ import '../../reels/presentation/bloc/reel_bloc.dart';
 import '../../reels/presentation/bloc/reel_event.dart';
 import '../domain/article_link.dart';
 import '../domain/entities/news_article.dart';
+import 'share_card.dart';
 
 /// Keeps the reading route (and its current page) alive while signing in.
 Future<void> interactWithArticle(
@@ -69,40 +70,51 @@ Future<void> interactWithArticle(
   }
 }
 
-/// What gets shared: the headline, a line on why Civix is worth opening, and
-/// a link back into the app.
+/// The message that goes with a shared story: the headline, our link, and
+/// whose it is — short, because the card above it already tells the story.
 ///
 /// The link is ours rather than the publisher's. Sharing the source URL sent
 /// the recipient to a page that knows nothing about this app — no timeline, no
 /// saving, no way back — and threw away the one thing the sender was actually
 /// passing on, which is a story as this app tells it. [ArticleLink] still gets
 /// a recipient without the app to the publisher, one tap further on.
-///
-/// The link stays in the text, set apart on its own last line. The share sheet
-/// takes either a message or a bare link, never both, and a message without the
-/// link would leave the recipient no way to open the story.
 String articleShareText(NewsArticle article) => [
   article.title,
-  kShareTagline,
-  if (article.id.isNotEmpty)
-    'Read the full story on $kAppName: ${ArticleLink.share(article.id)}',
-].join('\n\n');
+  if (article.id.isNotEmpty) ArticleLink.share(article.id).toString(),
+  kShareSignature,
+].join('\n');
 
-/// The line under a shared headline that says what the app is for.
-const String kShareTagline =
-    'Catch every twist of this story — every development, from every source, '
-    'in one clear timeline. $kAppName: the news beyond the headlines.';
+/// The last line of every shared message.
+const String kShareSignature = '- via $kAppName';
 
+/// Shares [article] as a picture of its story card with [articleShareText]
+/// under it, the way a reader would pass on a story they had just read.
+///
+/// The card is best-effort: if it cannot be drawn the text still goes out on
+/// its own, since the link is what gets the recipient to the story.
 Future<void> shareArticle(BuildContext context, NewsArticle article) async {
   final box = context.findRenderObject() as RenderBox?;
+  final origin = box == null || !box.hasSize
+      ? null
+      : box.localToGlobal(Offset.zero) & box.size;
+  final text = articleShareText(article);
+
+  XFile? card;
+  try {
+    final png = await renderShareCard(article);
+    card = XFile.fromData(png, mimeType: 'image/png', name: 'civix-story.png');
+  } catch (_) {
+    card = null;
+  }
+
   try {
     await SharePlus.instance.share(
       ShareParams(
-        text: articleShareText(article),
+        text: text,
         subject: article.title,
-        sharePositionOrigin: box == null
-            ? null
-            : box.localToGlobal(Offset.zero) & box.size,
+        files: card == null ? null : [card],
+        fileNameOverrides: card == null ? null : ['civix-story.png'],
+        sharePositionOrigin: origin,
       ),
     );
   } catch (_) {
