@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -251,19 +253,17 @@ void main() {
 
   test('Sharing sends the story in the app, not the publisher’s page', () {
     final text = articleShareText(article);
-    expect(text, contains(article.title));
-    expect(text, contains(ArticleLink.share(articleId).toString()));
-    // The point of the change: the raw source URL is no longer what gets
-    // passed on, because it lands the recipient outside the app entirely.
+    // Headline, our link, and who it came from — one short line each, the
+    // card image carrying the story itself.
+    expect(text.split('\n'), [
+      article.title,
+      ArticleLink.share(articleId).toString(),
+      kShareSignature,
+    ]);
+    expect(kShareSignature, contains(kAppName));
+    // The raw source URL is not what gets passed on, because it lands the
+    // recipient outside the app entirely.
     expect(text, isNot(contains(article.url)));
-    // Nor is the publisher's name: the headline, a line about the app, and
-    // our link, which comes last so the message reads before it.
-    expect(text, isNot(contains(article.source)));
-    expect(text, contains(kShareTagline));
-    expect(
-      text.split('\n\n').last,
-      endsWith(ArticleLink.share(articleId).toString()),
-    );
   });
 
   test('A shared link resolves to its story, and nothing else does', () {
@@ -517,15 +517,42 @@ void main() {
         null,
       ),
     );
+    // The shared card is written to a temporary file, and the photo cache
+    // keeps its files on disk; widget tests have no platform to ask where.
+    final temp = Directory.systemTemp.createTempSync('share_test');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      paths,
+      (_) async => temp.path,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        paths,
+        null,
+      ),
+    );
     await mount(tester, const NewsFeedPage());
     await tester.tap(find.byTooltip('Share').hitTestable());
+    // Drawing the story card decodes images and reads back pixels on real
+    // time, while its timeouts run on the test's fake clock; advance both.
+    for (var i = 0; i < 100 && call == null; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     await tester.pumpAndSettle();
     expect(
       call?.arguments['text'],
       contains(ArticleLink.share(articleId).toString()),
     );
+    // The story goes out as a picture of its card, with the text under it.
+    expect(call?.arguments['paths'], [endsWith('.png')]);
     expect(call?.arguments['originWidth'], greaterThan(0));
     expect(TokenStorage.isAuthenticated, isFalse);
+    // Let the photo cache's housekeeping timers run out before teardown.
+    await tester.pump(const Duration(minutes: 1));
   });
 
   testWidgets('A search result opens the story in the app', (tester) async {
