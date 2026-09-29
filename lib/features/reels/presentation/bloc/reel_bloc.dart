@@ -170,7 +170,8 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       ),
     );
     try {
-      var page = await _newsRepo.getFeed(limit: _pageSize);
+      var page = await _firstPage();
+      if (generation != _generation) return;
       final seenCursors = <String>{};
       while (page.items.every((a) => a.impact == ArticleImpact.low) &&
           page.nextCursor != null &&
@@ -226,6 +227,18 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       }
     } finally {
       if (generation == _generation) _refreshing = false;
+    }
+  }
+
+  /// The feed's first page, asked for once more if the first attempt fails.
+  /// A dropped connection or a server that was still waking usually answers
+  /// the second time, and one quiet retry beats telling the reader the feed
+  /// couldn't refresh.
+  Future<NewsFeedPage> _firstPage() async {
+    try {
+      return await _newsRepo.getFeed(limit: _pageSize);
+    } catch (_) {
+      return _newsRepo.getFeed(limit: _pageSize);
     }
   }
 
