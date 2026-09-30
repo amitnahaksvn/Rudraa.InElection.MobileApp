@@ -18,6 +18,7 @@ import 'package:in_election/features/map/data/repositories/map_repository.dart';
 import 'package:in_election/features/map/data/india_geo.dart';
 import 'package:in_election/features/map/domain/entities/state_government.dart';
 import 'package:in_election/features/map/presentation/pages/political_map_page.dart';
+import 'package:in_election/features/map/presentation/widgets/india_map.dart';
 import 'package:in_election/features/candidates/data/repositories/candidate_repository.dart';
 import 'package:in_election/features/candidates/domain/entities/person_profile.dart';
 import 'package:in_election/features/candidates/presentation/pages/person_profile_page.dart';
@@ -181,6 +182,7 @@ void main() {
           ElectionsPage(repository: ElectionsFixture()),
           PoliticalMapPage(
             repository: map,
+            electionRepository: ElectionsFixture(),
             loadShapes: () async => const [
               StateShape('Odisha', [
                 [
@@ -221,12 +223,10 @@ void main() {
           if (page is PoliticalMapPage) {
             expect(map.houses.every((h) => h == 'lok_sabha'), isTrue);
             expect(find.text('Assembly'), findsNothing);
-            await tester.ensureVisible(
-              find.byType(DropdownButtonFormField<String>),
-            );
-            await tester.tap(find.byType(DropdownButtonFormField<String>));
+            // The one state in the fixture fills the map; tap it.
+            await tester.ensureVisible(find.byType(IndiaMap));
             await tester.pumpAndSettle();
-            await tester.tap(find.text('Odisha').last);
+            await tester.tap(find.byType(IndiaMap));
             await tester.pumpAndSettle();
             expect(find.text('Largest party: Example party'), findsOneWidget);
             expect(tester.takeException(), isNull);

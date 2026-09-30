@@ -1,24 +1,48 @@
-import '../../../../core/widgets/civic_widgets.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/navigation/app_shell.dart';
-import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/party_colors.dart';
+import '../../../../core/widgets/civic_widgets.dart';
+import '../../../explore/data/election_repository.dart';
+import '../../../explore/domain/election.dart';
+import '../../data/historic_states.dart';
 import '../../data/india_geo.dart';
+import '../../data/prime_ministers.dart';
 import '../../data/repositories/map_repository.dart';
 import '../../domain/entities/state_government.dart';
 import '../widgets/india_map.dart';
 
 const Color _kNeutral = Color(0xFF7A8699);
 
+/// Independents are grey; every party has its own colour.
+const Color _kIndependent = Color(0xFF9AA0A6);
+
+Color _partyColor(String? colors, String key) {
+  final k = key.trim().toUpperCase();
+  if (k == 'IND' || k == 'IND.' || k.startsWith('INDEPENDENT')) {
+    return _kIndependent;
+  }
+  return partyBrandColor(colors, fallback: partyFallbackColor(key));
+}
+
+/// The Lok Sabha as a time machine: every general election on a timeline, the
+/// map of who won each state, and the national result for the chosen year.
+///
+/// Everything shown comes from the API. The national results come from
+/// `/api/Elections`; state colours come from `/api/StateGovernments`, which
+/// only has some years — for the rest the map says so rather than guessing.
 class PoliticalMapPage extends StatefulWidget {
   final MapRepository? repository;
+  final ElectionRepository? electionRepository;
   final Future<List<StateShape>> Function() loadShapes;
   const PoliticalMapPage({
     super.key,
     this.repository,
+    this.electionRepository,
     this.loadShapes = loadIndiaStates,
   });
 
@@ -28,109 +52,162 @@ class PoliticalMapPage extends StatefulWidget {
 
 class _PoliticalMapPageState extends State<PoliticalMapPage> {
   late final _repo = widget.repository ?? MapRepository(const ApiClient());
+  late final _electionRepo =
+      widget.electionRepository ?? ElectionRepository(const ApiClient());
 
-  // The state outlines never change, so they are loaded exactly once and are
-  // NOT tied to the government-data future. Switching house/year only refetches
-  // the (small) government data — the map itself is never torn down, which is
-  // what previously caused the whole screen to blink to a spinner.
+  // The state outlines never change, so they are loaded once and never torn
+  // down; switching year only refetches the (small) results.
   late Future<List<StateShape>> _geoFuture;
 
-  // General (Lok Sabha) elections lead by default — they carry the most weight
-  // for a national political read.
   static const _house = 'lok_sabha';
-  int? _year; // null = latest; otherwise "as of" this election year
 
-  List<int> _years = const [];
-  List<StateGovernment> _govs = const [];
+  /// General elections, oldest first.
+  List<ElectionRecord> _elections = const [];
+
+  /// Years that have state-by-state results.
+  Set<int> _stateYears = const {};
+
+  int? _year;
   Map<String, StateGovernment> _govByName = const {};
-
   int _request = 0;
-  bool _dataLoading = false; // a refresh is in flight (map stays painted)
-  bool _firstLoaded = false; // first government payload has arrived
-  bool _dataError = false;
+  bool _loadingStates = false;
+  bool _ready = false;
+  bool _error = false;
   String? _selected;
 
   @override
   void initState() {
     super.initState();
     _geoFuture = widget.loadShapes();
-    _fetchData(refreshYears: true);
+    _loadAll();
   }
 
-  /// Keeps the outlines visible while results load; stale results must not be
-  /// shown against a newly selected year.
-  Future<void> _fetchData({bool refreshYears = false}) async {
-    final request = ++_request;
+  Future<void> _loadAll() async {
     setState(() {
-      _dataLoading = true;
-      _govs = const [];
+      _ready = false;
+      _error = false;
+    });
+    List<ElectionRecord> elections = const [];
+    List<int> stateYears = const [];
+    try {
+      stateYears = await _repo.getYears(house: _house);
+    } catch (_) {}
+    try {
+      elections =
+          (await _electionRepo.getElections())
+              .where((e) => e.isGeneralElection)
+              .toList()
+            ..sort((a, b) => a.year.compareTo(b.year));
+    } catch (_) {}
+    if (!mounted) return;
+    if (elections.isEmpty && stateYears.isEmpty) {
+      setState(() {
+        _ready = true;
+        _error = true;
+      });
+      return;
+    }
+    final years = {...elections.map((e) => e.year), ...stateYears}.toList()
+      ..sort();
+    setState(() {
+      _elections = elections;
+      _stateYears = stateYears.toSet();
+      _year = years.last;
+      _ready = true;
+    });
+    await _loadStates();
+  }
+
+  /// State results for the selected year, when that year has any. Stale
+  /// results are never shown against a newly selected year.
+  Future<void> _loadStates() async {
+    final request = ++_request;
+    final year = _year;
+    if (year == null || !_stateYears.contains(year)) {
+      setState(() {
+        _govByName = const {};
+        _loadingStates = false;
+      });
+      return;
+    }
+    setState(() {
+      _loadingStates = true;
       _govByName = const {};
-      _dataError = false;
     });
     try {
-      final govs = await _repo.getStateGovernments(year: _year, house: _house);
-      final years = refreshYears ? await _repo.getYears(house: _house) : _years;
+      final govs = await _repo.getStateGovernments(year: year, house: _house);
       if (!mounted || request != _request) return;
       setState(() {
-        _govs = govs;
         _govByName = {for (final g in govs) normaliseStateName(g.stateName): g};
-        if (refreshYears) _years = years;
-        _dataLoading = false;
-        _firstLoaded = true;
+        _loadingStates = false;
       });
     } catch (_) {
       if (!mounted || request != _request) return;
-      setState(() {
-        _dataLoading = false;
-        _firstLoaded = true;
-        _dataError = true;
-      });
+      setState(() => _loadingStates = false);
     }
   }
 
-  /// Moves through the available election years. [direction] is +1 for newer,
-  /// -1 for older. The years list is newest-first.
-  void _stepYear(int direction) {
-    if (_years.isEmpty) return;
-    final current = _year ?? _years.first;
-    final idx = _years.indexOf(current);
-    if (idx < 0) return;
-    final next = idx - direction; // newest-first, so newer = smaller index
-    if (next < 0 || next >= _years.length) return;
-    setState(() {
-      _year = _years[next];
-      _selected = null;
-    });
-    _fetchData();
+  List<int> get _years {
+    final years = {..._elections.map((e) => e.year), ..._stateYears}.toList()
+      ..sort();
+    return years;
   }
 
-  bool get _isLokSabha =>
-      _house == 'lok_sabha' || _house == 'general' || _house == 'ls';
+  void _pickYear(int year) {
+    if (year == _year) return;
+    setState(() {
+      _year = year;
+      _selected = null;
+    });
+    _loadStates();
+  }
+
+  /// The Prime Ministers of the Lok Sabha an election returned, from the
+  /// public record (see prime_ministers.dart).
+  List<PrimeMinisterTerm> _pmsFor(ElectionRecord e) {
+    final date = e.electionDate;
+    if (date == null) return const [];
+    final i = _elections.indexOf(e);
+    final next = i >= 0 && i + 1 < _elections.length
+        ? _elections[i + 1].electionDate
+        : null;
+    return primeMinistersFor(date, next);
+  }
+
+  ElectionRecord? get _election {
+    for (final e in _elections) {
+      if (e.year == _year) return e;
+    }
+    return null;
+  }
 
   Color _colorFor(String norm) {
     final g = _govByName[norm];
     if (g == null) return civicColors(context).surface2;
-    return partyBrandColor(g.rulingPartyColors, fallback: _kNeutral);
+    return _partyColor(g.rulingPartyColors, g.rulingPartyCode ?? g.rulingLabel);
   }
 
-  void _onTapState(String norm, AppColorScheme colors) {
-    if (_dataLoading) return;
+  void _openState(String norm) {
+    if (_loadingStates) return;
+    final colors = civicColors(context);
     final g = _govByName[norm];
     setState(() => _selected = norm);
     if (g == null) {
-      final what = _isLokSabha ? 'general election' : 'assembly';
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
             content: Text(
-              'No $what result for this state',
-              style: AppTypography.body(colors.bg, size: 13),
+              _stateYears.contains(_year)
+                  ? 'No general election result for this state'
+                  : 'State-by-state results for $_year aren’t available yet',
+              style: GoogleFonts.publicSans(color: colors.bg, fontSize: 13),
             ),
             duration: const Duration(seconds: 2),
             backgroundColor: colors.ink,
           ),
         );
+      setState(() => _selected = null);
       return;
     }
     showModalBottomSheet(
@@ -140,18 +217,81 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
-      builder: (_) =>
-          _StateSheet(gov: g, isLokSabha: _isLokSabha, colors: colors),
+      builder: (_) => _StateSheet(gov: g),
     ).whenComplete(() {
       if (mounted) setState(() => _selected = null);
     });
   }
 
+  void _showInfo() {
+    final colors = civicColors(context);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: colors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _Grabber(),
+              Text(
+                'How to read this map',
+                style: GoogleFonts.lora(
+                  color: colors.ink,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
+              for (final line in [
+                'Pick a year on the timeline to travel through every Lok Sabha general election.',
+                'Each state is coloured by the party that won the most of its Lok Sabha seats that year. Tap a state for its full result.',
+                'Where state-by-state results for a year aren’t recorded yet, the map stays grey — the national result below still applies.',
+                'Overall results count the seats with a recorded party result. Percentages are shares of those seats.',
+                'Prime Ministers and their terms are from the public record.',
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 7, right: 10),
+                        child: Icon(
+                          Icons.circle,
+                          size: 6,
+                          color: colors.accent,
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          line,
+                          style: GoogleFonts.publicSans(
+                            color: colors.inkSoft,
+                            fontSize: 14,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _retry() {
-    setState(() {
-      _geoFuture = widget.loadShapes();
-    });
-    _fetchData(refreshYears: true);
+    setState(() => _geoFuture = widget.loadShapes());
+    _loadAll();
   }
 
   @override
@@ -160,44 +300,128 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
     return Scaffold(
       backgroundColor: colors.bg,
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _Header(colors: colors),
-            Expanded(
-              child: FutureBuilder<List<StateShape>>(
-                future: _geoFuture,
-                builder: (context, geoSnap) {
-                  // First paint waits for the outlines AND the first data load.
-                  if (geoSnap.connectionState != ConnectionState.done ||
-                      !_firstLoaded) {
-                    if (geoSnap.hasError || (_dataError && _govs.isEmpty)) {
-                      return _ErrorView(colors: colors, onRetry: _retry);
-                    }
-                    return Center(
+        bottom: false,
+        child: FutureBuilder<List<StateShape>>(
+          future: _geoFuture,
+          builder: (context, geoSnap) {
+            final shapes = geoSnap.data;
+            final header = _Header(colors: colors, onInfo: _showInfo);
+            if (geoSnap.hasError || (_ready && _error)) {
+              return Column(
+                children: [
+                  header,
+                  Expanded(
+                    child: _ErrorView(colors: colors, onRetry: _retry),
+                  ),
+                ],
+              );
+            }
+            if (shapes == null || !_ready) {
+              return Column(
+                children: [
+                  header,
+                  Expanded(
+                    child: Center(
                       child: CircularProgressIndicator(color: colors.accent),
-                    );
-                  }
-                  if (geoSnap.hasError || (_dataError && _govs.isEmpty)) {
-                    return _ErrorView(colors: colors, onRetry: _retry);
-                  }
-                  return _MapBody(
-                    shapes: geoSnap.data!,
-                    govs: _govs,
-                    colors: colors,
-                    selected: _selected,
-                    isLokSabha: _isLokSabha,
-                    years: _years,
-                    selectedYear: _year,
-                    loading: _dataLoading,
-                    onStepYear: _stepYear,
-                    colorFor: _colorFor,
-                    onTapState: (n) => _onTapState(n, colors),
+                    ),
+                  ),
+                ],
+              );
+            }
+            final year = _year!;
+            final hasStates = _stateYears.contains(year);
+            final map = _MapPanel(
+              // The states as they stood at this election.
+              shapes: statesForElection(shapes, year),
+              colors: colors,
+              colorFor: _colorFor,
+              selected: _selected,
+              onTapState: _openState,
+              loading: _loadingStates,
+              note: hasStates
+                  ? null
+                  : 'State-by-state results for $year aren’t available yet',
+            );
+            final years = _years;
+            final timeline = LayoutBuilder(
+              builder: (context, c) {
+                final bannerH = c.maxWidth * _Banner.aspect;
+                // As in the design, the wave runs across the artwork's lower
+                // part, which fades into the page behind it.
+                final top = bannerH - 30 - bannerH * 0.28;
+                return SizedBox(
+                  height: math.max(bannerH, top + _Timeline.height),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        height: bannerH,
+                        // Below the wave the artwork is gone: dark, like the page.
+                        child: _Banner(
+                          fadeTo: ((top + 22) / bannerH).clamp(0.3, 1.0),
+                        ),
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: top,
+                        height: _Timeline.height,
+                        child: _Timeline(
+                          years: years,
+                          selected: year,
+                          colors: colors,
+                          onPick: _pickYear,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+            final cards = _BottomCards(
+              colors: colors,
+              year: year,
+              election: _election,
+              ordinal: _election == null
+                  ? null
+                  : _elections.indexOf(_election!) + 1,
+              primeMinisters: _election == null
+                  ? const []
+                  : _pmsFor(_election!),
+            );
+
+            // One screen, no scrolling, wherever it fits; on a small phone or
+            // at large text sizes the page scrolls instead of squeezing.
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final roomy =
+                    constraints.maxHeight >= 700 &&
+                    MediaQuery.textScalerOf(context).scale(1) <= 1.15;
+                if (roomy) {
+                  return Column(
+                    children: [
+                      header,
+                      timeline,
+                      Expanded(child: map),
+                      cards,
+                    ],
                   );
-                },
-              ),
-            ),
-          ],
+                }
+                return SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      header,
+                      timeline,
+                      SizedBox(height: 380, child: map),
+                      cards,
+                    ],
+                  ),
+                );
+              },
+            );
+          },
         ),
       ),
     );
@@ -206,39 +430,683 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
 
 class _Header extends StatelessWidget {
   final AppColorScheme colors;
-  const _Header({required this.colors});
+  final VoidCallback onInfo;
+  const _Header({required this.colors, required this.onInfo});
 
   @override
   Widget build(BuildContext context) {
+    final c = colors;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
       child: Row(
         children: [
           // The Map tab has the bottom menu to leave by; the map opened from
           // Elections keeps its way back.
-          if (!AppTabObserver.isTabRoot(context)) ...[
-            GestureDetector(
-              onTap: () => Navigator.of(context).maybePop(),
-              child: Icon(
-                Icons.arrow_back_ios_new,
-                size: 18,
-                color: colors.ink,
+          if (!AppTabObserver.isTabRoot(context))
+            IconButton(
+              tooltip: 'Back',
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: Icon(Icons.arrow_back_rounded, color: c.accent),
+            )
+          else
+            const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'India Political Time Machine',
+                    maxLines: 1,
+                    style: GoogleFonts.publicSans(
+                      color: c.ink,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'See how India voted over the years. Tap a state for details.',
+                    maxLines: 1,
+                    style: GoogleFonts.publicSans(
+                      color: c.inkSoft,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'How to read this map',
+            onPressed: onInfo,
+            icon: Icon(Icons.info_outline_rounded, color: c.accent),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The artwork above the timeline: Prime Ministers and Parliament House in
+/// a tricolour wash. A fixed illustration, fading into the page at its foot.
+class _Banner extends StatelessWidget {
+  /// Where, as a fraction of its height, the artwork has faded to black.
+  final double fadeTo;
+  const _Banner({this.fadeTo = 1});
+
+  /// Height over width of the artwork.
+  static const aspect = 420 / 1536;
+
+  static const grey = ColorFilter.matrix([
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ]);
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (r) => LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: const [Colors.black, Colors.black, Colors.transparent],
+        stops: [0, fadeTo * 0.7, fadeTo],
+      ).createShader(r),
+      child: Image.asset(timelineBanner, fit: BoxFit.fill),
+    ),
+  );
+}
+
+/// Every election year as a node on a gentle wave, coloured from blue in the
+/// past to gold today. Tap a node to travel there.
+class _Timeline extends StatelessWidget {
+  static const height = 62.0;
+
+  final List<int> years; // oldest first
+  final int selected;
+  final AppColorScheme colors;
+  final ValueChanged<int> onPick;
+
+  const _Timeline({
+    required this.years,
+    required this.selected,
+    required this.colors,
+    required this.onPick,
+  });
+
+  static const _stops = [
+    Color(0xFF3B82F6),
+    Color(0xFF8B5CF6),
+    Color(0xFFEC4899),
+    Color(0xFFF97316),
+    Color(0xFFFACC15),
+  ];
+
+  static Color colorAt(double t) {
+    final scaled = t.clamp(0.0, 1.0) * (_stops.length - 1);
+    final i = scaled.floor().clamp(0, _stops.length - 2);
+    return Color.lerp(_stops[i], _stops[i + 1], scaled - i)!;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (years.isEmpty) return const SizedBox(height: 8);
+    return SizedBox(
+      height: height,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final geo = _TimelineGeometry(years.length, constraints.biggest);
+          return Semantics(
+            label: 'Election year $selected. ${years.length} elections.',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (d) {
+                var best = 0;
+                var bestD = double.infinity;
+                for (var i = 0; i < years.length; i++) {
+                  final dd = (geo.node(i) - d.localPosition).distanceSquared;
+                  if (dd < bestD) {
+                    bestD = dd;
+                    best = i;
+                  }
+                }
+                onPick(years[best]);
+              },
+              onHorizontalDragEnd: (d) {
+                final v = d.primaryVelocity ?? 0;
+                if (v.abs() < 120) return;
+                final i = years.indexOf(selected) + (v < 0 ? 1 : -1);
+                if (i >= 0 && i < years.length) onPick(years[i]);
+              },
+              child: CustomPaint(
+                size: constraints.biggest,
+                painter: _TimelinePainter(
+                  years: years,
+                  selected: selected,
+                  geo: geo,
+                  ink: colors.ink,
+                  inkSoft: colors.inkSoft,
+                  bg: colors.bg,
+                  accent: colors.accent,
+                  onAccent: colors.onAccent,
+                ),
               ),
             ),
-            const SizedBox(width: 16),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _TimelineGeometry {
+  final int count;
+  final Size size;
+  _TimelineGeometry(this.count, this.size);
+
+  static const _padX = 22.0;
+  static const _baseY = 28.0;
+  static const _ampY = 9.0;
+
+  double get _base => _baseY;
+  double get _amp => _ampY;
+
+  Offset node(int i) {
+    final t = count == 1 ? 0.5 : i / (count - 1);
+    final x = _padX + t * (size.width - _padX * 2);
+    final y = _base - math.sin(2 * math.pi * 1.4 * t - math.pi / 2) * _amp;
+    return Offset(x, y);
+  }
+}
+
+class _TimelinePainter extends CustomPainter {
+  final List<int> years;
+  final int selected;
+  final _TimelineGeometry geo;
+  final Color ink, inkSoft, bg, accent, onAccent;
+
+  _TimelinePainter({
+    required this.years,
+    required this.selected,
+    required this.geo,
+    required this.ink,
+    required this.inkSoft,
+    required this.bg,
+    required this.accent,
+    required this.onAccent,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final n = years.length;
+    // The line, drawn in short segments so it can shift colour along its way.
+    for (var i = 0; i < n - 1; i++) {
+      final a = geo.node(i), b = geo.node(i + 1);
+      final mid = Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2);
+      final t = n == 1 ? 0.0 : (i + 0.5) / (n - 1);
+      final seg = Path()
+        ..moveTo(a.dx, a.dy)
+        ..quadraticBezierTo(mid.dx, mid.dy, b.dx, b.dy);
+      canvas.drawPath(
+        seg,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 8
+          ..strokeCap = StrokeCap.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4)
+          ..color = _Timeline.colorAt(t).withValues(alpha: 0.55),
+      );
+      canvas.drawPath(
+        seg,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round
+          ..color = _Timeline.colorAt(t),
+      );
+    }
+    final sel = years.indexOf(selected);
+    final spacing = n > 1 ? geo.node(1).dx - geo.node(0).dx : size.width;
+    final labelSize = spacing < 22 ? 9.0 : 10.0;
+
+    // Labels go on the lower row when there's room, otherwise the upper row,
+    // otherwise they're left out; the selected year is placed first, in a pill.
+    final placed = <Rect>[];
+    TextPainter label(int i, bool isSel) => TextPainter(
+      text: TextSpan(
+        text: '${years[i]}',
+        style: TextStyle(
+          color: isSel ? onAccent : ink,
+          fontSize: isSel ? 11 : labelSize,
+          fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+          // Labels above the line sit on the artwork.
+          shadows: isSel
+              ? null
+              : const [Shadow(color: Color(0xCC000000), blurRadius: 3)],
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    for (var i = 0; i < n; i++) {
+      final p = geo.node(i);
+      final t = n == 1 ? 0.0 : i / (n - 1);
+      final isSel = i == sel;
+      if (isSel) {
+        canvas.drawCircle(
+          p,
+          11,
+          Paint()..color = accent.withValues(alpha: 0.25),
+        );
+        canvas.drawCircle(
+          p,
+          8,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3
+            ..color = accent,
+        );
+        canvas.drawCircle(p, 3.5, Paint()..color = ink);
+      } else {
+        canvas.drawCircle(p, 5, Paint()..color = _Timeline.colorAt(t));
+      }
+    }
+
+    final order = [
+      if (sel >= 0) sel,
+      for (var i = 0; i < n; i++)
+        if (i != sel) i,
+    ];
+    for (final i in order) {
+      final p = geo.node(i);
+      final isSel = i == sel;
+      final tp = label(i, isSel);
+      final x = (p.dx - tp.width / 2).clamp(2.0, size.width - tp.width - 2);
+      final below = p.dy + (isSel ? 12 : 8);
+      final above = p.dy - 8 - tp.height;
+      for (final y in isSel ? [below] : [below, above]) {
+        final rect = isSel
+            ? Rect.fromLTWH(x - 7, y - 2, tp.width + 14, tp.height + 4)
+            : Rect.fromLTWH(x, y, tp.width, tp.height);
+        if (placed.any((r) => r.overlaps(rect.inflate(1.5)))) continue;
+        placed.add(rect);
+        if (isSel) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(rect, const Radius.circular(999)),
+            Paint()..color = accent,
+          );
+        }
+        tp.paint(canvas, Offset(x, y));
+        break;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TimelinePainter old) =>
+      old.selected != selected ||
+      old.years != years ||
+      old.geo.size != geo.size ||
+      old.ink != ink ||
+      old.accent != accent;
+}
+
+class _MapPanel extends StatelessWidget {
+  final List<StateShape> shapes;
+  final AppColorScheme colors;
+  final Color Function(String) colorFor;
+  final String? selected;
+  final ValueChanged<String> onTapState;
+  final bool loading;
+  final String? note;
+
+  const _MapPanel({
+    required this.shapes,
+    required this.colors,
+    required this.colorFor,
+    required this.selected,
+    required this.onTapState,
+    required this.loading,
+    required this.note,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.zero,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          IndiaMap(
+            shapes: shapes,
+            colorOf: colorFor,
+            onTapState: onTapState,
+            selectedState: selected,
+            borderColor: colors.bg,
+            highlightColor: colors.ink,
+          ),
+          if (loading)
+            Positioned(
+              top: 0,
+              left: 40,
+              right: 40,
+              child: LinearProgressIndicator(
+                minHeight: 2.5,
+                backgroundColor: Colors.transparent,
+                valueColor: AlwaysStoppedAnimation(colors.accent),
+              ),
+            ),
+          if (note != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 6,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surface.withValues(alpha: 0.94),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 15,
+                        color: colors.inkSoft,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          note!,
+                          style: GoogleFonts.publicSans(
+                            color: colors.inkSoft,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The national result for the chosen year, beside the year itself.
+class _BottomCards extends StatelessWidget {
+  final AppColorScheme colors;
+  final int year;
+  final ElectionRecord? election;
+  final int? ordinal;
+  final List<PrimeMinisterTerm> primeMinisters;
+
+  const _BottomCards({
+    required this.colors,
+    required this.year,
+    required this.election,
+    required this.ordinal,
+    required this.primeMinisters,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final results = _Results(colors: colors, year: year, election: election);
+    final yearCard = _YearCard(
+      colors: colors,
+      year: year,
+      election: election,
+      ordinal: ordinal,
+      primeMinisters: primeMinisters,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 360 ||
+              MediaQuery.textScalerOf(context).scale(1) > 1.15) {
+            return Column(
+              children: [results, const SizedBox(height: 10), yearCard],
+            );
+          }
+          // Side by side at the same width and height.
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: results),
+                const SizedBox(width: 10),
+                Expanded(child: yearCard),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  final AppColorScheme colors;
+  final Widget child;
+  const _Card({required this.colors, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+    decoration: BoxDecoration(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: colors.border),
+    ),
+    child: child,
+  );
+}
+
+class _Results extends StatelessWidget {
+  final AppColorScheme colors;
+  final int year;
+  final ElectionRecord? election;
+  const _Results({
+    required this.colors,
+    required this.year,
+    required this.election,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = colors;
+    final all = [...?election?.results]
+      ..sort((a, b) => b.seatsWon.compareTo(a.seatsWon));
+    final total = all.fold<int>(0, (s, r) => s + r.seatsWon);
+    const top = 3;
+    final shown = all.take(top).toList();
+    final rest = all.skip(top).fold<int>(0, (s, r) => s + r.seatsWon);
+    final restCount = math.max(all.length - top, 0);
+
+    return _Card(
+      colors: c,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Overall Results ($year)',
+                    maxLines: 1,
+                    style: GoogleFonts.publicSans(
+                      color: c.ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              if (total > 0) ...[
+                const SizedBox(width: 8),
+                Text(
+                  '$total seats',
+                  style: GoogleFonts.publicSans(
+                    color: c.ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (all.isEmpty)
+            Text(
+              'No national result recorded for $year.',
+              style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 12.5),
+            )
+          else ...[
+            for (final r in shown)
+              _ResultLine(
+                colors: c,
+                label: r.partyName,
+                color: _partyColor(r.partyColors, r.partyCode ?? r.partyName),
+                seats: r.seatsWon,
+                total: total,
+              ),
+            if (restCount > 0)
+              _ResultLine(
+                colors: c,
+                label: 'Others ($restCount)',
+                color: _kNeutral,
+                seats: rest,
+                total: total,
+              ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ResultLine extends StatelessWidget {
+  final AppColorScheme colors;
+  final String label;
+  final Color color;
+  final int seats;
+  final int total;
+
+  const _ResultLine({
+    required this.colors,
+    required this.label,
+    required this.color,
+    required this.seats,
+    required this.total,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = colors;
+    final share = total == 0 ? 0.0 : seats / total;
+    // The name has the full width of its own line; the numbers sit at the
+    // end of the bar beneath it.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+          ),
+          const SizedBox(width: 7),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Lok Sabha map',
-                  style: AppTypography.headline(colors.ink, size: 22),
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.publicSans(color: c.ink, fontSize: 11.5),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  'See how India voted. Choose an election year.',
-                  style: AppTypography.caption(colors.inkSoft),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: share,
+                          minHeight: 4,
+                          backgroundColor: c.surface2,
+                          valueColor: AlwaysStoppedAnimation(color),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 32,
+                      child: Text(
+                        '$seats',
+                        textAlign: TextAlign.right,
+                        style: GoogleFonts.publicSans(
+                          color: c.ink,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 40,
+                      child: Text(
+                        '${(share * 100).toStringAsFixed(1)}%',
+                        textAlign: TextAlign.right,
+                        style: GoogleFonts.publicSans(
+                          color: c.inkSoft,
+                          fontSize: 10.5,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -249,172 +1117,212 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _MapBody extends StatelessWidget {
-  final List<StateShape> shapes;
-  final List<StateGovernment> govs;
-  final AppColorScheme colors;
-  final String? selected;
-  final bool isLokSabha;
-  final List<int> years;
-  final int? selectedYear;
-  final bool loading;
-  final ValueChanged<int> onStepYear;
-  final Color Function(String) colorFor;
-  final ValueChanged<String> onTapState;
+class _YearCard extends StatelessWidget {
+  /// Tall enough that this card matches the results card beside it.
+  static const _photoHeight = 143.0;
 
-  const _MapBody({
-    required this.shapes,
-    required this.govs,
+  final AppColorScheme colors;
+  final int year;
+  final ElectionRecord? election;
+  final int? ordinal;
+  final List<PrimeMinisterTerm> primeMinisters;
+
+  const _YearCard({
     required this.colors,
-    required this.selected,
-    required this.isLokSabha,
-    required this.years,
-    required this.selectedYear,
-    required this.loading,
-    required this.onStepYear,
-    required this.colorFor,
-    required this.onTapState,
+    required this.year,
+    required this.election,
+    required this.ordinal,
+    required this.primeMinisters,
   });
+
+  static String date(DateTime d) =>
+      '${d.day} ${_months[d.month - 1]} ${d.year}';
+
+  static String term(PrimeMinisterTerm t) =>
+      '${date(t.start)} – ${t.end == null ? 'present' : date(t.end!)}';
+
+  static String _ordinal(int n) {
+    final mod100 = n % 100;
+    if (mod100 >= 11 && mod100 <= 13) return '${n}th';
+    return switch (n % 10) {
+      1 => '${n}st',
+      2 => '${n}nd',
+      3 => '${n}rd',
+      _ => '${n}th',
+    };
+  }
+
+  static const _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+    final c = colors;
+    final e = election;
+    PrimeMinisterTerm? lead;
+    for (final t in primeMinisters) {
+      if (!t.acting) {
+        lead = t;
+        break;
+      }
+    }
+    return _Card(
+      colors: c,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Hero year + story-style progress dots. Swipe here or on the map.
-          _YearSwiper(
-            years: years,
-            selected: selectedYear,
-            colors: colors,
-            onStep: onStepYear,
-          ),
-          const SizedBox(height: 12),
-          // Horizontal swipes on the map step through election years: swipe left
-          // for a newer election, right for an older one.
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragEnd: (d) {
-              final v = d.primaryVelocity ?? 0;
-              if (v.abs() < 120) return;
-              onStepYear(v < 0 ? 1 : -1);
-            },
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 6),
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: colors.border),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(15),
-                child: AspectRatio(
-                  aspectRatio: 0.86,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      // The map is kept on screen across refreshes; only its fill
-                      // colours change once new data arrives — no blink to blank.
-                      IndiaMap(
-                        shapes: shapes,
-                        colorOf: colorFor,
-                        onTapState: onTapState,
-                        selectedState: selected,
-                        borderColor: colors.surface,
-                        highlightColor: colors.ink,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '$year',
+                      style: GoogleFonts.publicSans(
+                        color: c.ink,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        height: 1.1,
                       ),
-                      // A hairline progress bar signals a refresh without hiding
-                      // the map.
-                      if (loading)
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          child: LinearProgressIndicator(
-                            minHeight: 2.5,
-                            backgroundColor: Colors.transparent,
-                            valueColor: AlwaysStoppedAnimation(colors.accent),
-                          ),
-                        ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.touch_app_outlined,
-                  size: 13,
-                  color: colors.inkFaint,
-                ),
-                const SizedBox(width: 5),
-                Expanded(
+              if (ordinal != null) ...[
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
                   child: Text(
-                    'Tap a state for details · swipe the map to change year',
-                    style: AppTypography.caption(colors.inkFaint),
+                    '${_ordinal(ordinal!)} Lok Sabha Election',
+                    style: GoogleFonts.publicSans(
+                      color: c.ink,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          DropdownButtonFormField<String>(
-            key: ValueKey('states-$selectedYear-$loading'),
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Find a state or union territory',
-              border: OutlineInputBorder(),
-            ),
-            items: [
-              for (final shape in ([
-                ...shapes,
-              ]..sort((a, b) => a.name.compareTo(b.name))))
-                DropdownMenuItem(
-                  value: normaliseStateName(shape.name),
-                  child: Text(shape.name),
+              if (lead != null) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Container(height: 1, color: c.border),
                 ),
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: ColorFiltered(
+                        colorFilter: _Banner.grey,
+                        child: Image.asset(
+                          portraitFor(lead, year),
+                          width: 72,
+                          height: _photoHeight,
+                          fit: BoxFit.cover,
+                          alignment: const Alignment(0, -0.6),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 9),
+                    // Name and term, with the way into the details at the
+                    // bottom right.
+                    Expanded(
+                      child: SizedBox(
+                        height: _photoHeight,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Spacer(),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  lead.name,
+                                  maxLines: 2,
+                                  style: GoogleFonts.publicSans(
+                                    color: c.ink,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.15,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    '${lead.partyShort} · ${term(lead)}',
+                                    style: GoogleFonts.publicSans(
+                                      color: c.inkSoft,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            if (e != null && e.results.isNotEmpty)
+                              Align(
+                                alignment: Alignment.bottomRight,
+                                child: SizedBox(
+                                  width: 30,
+                                  height: 30,
+                                  child: IconButton.outlined(
+                                    tooltip: 'View details',
+                                    padding: EdgeInsets.zero,
+                                    iconSize: 16,
+                                    style: IconButton.styleFrom(
+                                      foregroundColor: c.accent,
+                                      side: BorderSide(
+                                        color: c.accent,
+                                        width: 1.4,
+                                      ),
+                                    ),
+                                    onPressed: () => showModalBottomSheet(
+                                      context: context,
+                                      backgroundColor: c.surface,
+                                      isScrollControlled: true,
+                                      shape: const RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.vertical(
+                                          top: Radius.circular(22),
+                                        ),
+                                      ),
+                                      builder: (_) => _ElectionSheet(
+                                        election: e,
+                                        ordinal: ordinal,
+                                        primeMinisters: primeMinisters,
+                                      ),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.arrow_forward_rounded,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
-            onChanged: loading
-                ? null
-                : (name) {
-                    if (name != null) onTapState(name);
-                  },
-          ),
-          const SizedBox(height: 22),
-          _Legend(govs: govs, colors: colors),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
-              color: colors.surface2,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.info_outline, size: 15, color: colors.inkFaint),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    isLokSabha
-                        ? 'Each state is coloured by the party that won the most '
-                              'Lok Sabha seats there in the selected general '
-                              'election. Swipe the map or pick a year above to travel '
-                              'through elections.'
-                        : 'Each state is coloured by the single party that won the '
-                              'most seats in its assembly election as of the selected '
-                              'year. In coalition states the governing alliance may differ.',
-                    style: AppTypography.caption(colors.inkSoft),
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),
@@ -422,257 +1330,161 @@ class _MapBody extends StatelessWidget {
   }
 }
 
-/// Modern, swipe-first year navigator. The year itself is the hero: it sits big
-/// and centred, animating in the direction of travel as you swipe (here or on
-/// the map). Faint chevrons hint the gesture and double as a tap fallback, and a
-/// story-style segmented bar underneath indicates position across the full run
-/// of elections. Convention throughout: left = newer, right = older.
-class _YearSwiper extends StatefulWidget {
-  final List<int> years; // newest-first
-  final int? selected; // null = latest
-  final AppColorScheme colors;
-  final ValueChanged<int> onStep; // +1 newer, -1 older
-
-  const _YearSwiper({
-    required this.years,
-    required this.selected,
-    required this.colors,
-    required this.onStep,
+/// Every party's national result for one election.
+class _ElectionSheet extends StatelessWidget {
+  final ElectionRecord election;
+  final int? ordinal;
+  final List<PrimeMinisterTerm> primeMinisters;
+  const _ElectionSheet({
+    required this.election,
+    required this.ordinal,
+    required this.primeMinisters,
   });
 
   @override
-  State<_YearSwiper> createState() => _YearSwiperState();
-}
-
-class _YearSwiperState extends State<_YearSwiper> {
-  // Direction the hero year slides in from on change. With left = newer, moving
-  // to a newer year slides in from the left (-1); older slides in from the
-  // right (+1).
-  double _dir = 1;
-
-  int get _n => widget.years.length;
-
-  int get _idx {
-    final current = widget.selected ?? widget.years.first;
-    return widget.years.indexOf(current).clamp(0, _n - 1);
-  }
-
-  @override
-  void didUpdateWidget(covariant _YearSwiper old) {
-    super.didUpdateWidget(old);
-    final oldY = old.selected ?? (old.years.isEmpty ? 0 : old.years.first);
-    final newY =
-        widget.selected ?? (widget.years.isEmpty ? 0 : widget.years.first);
-    if (newY != oldY) _dir = newY > oldY ? -1 : 1;
-  }
-
-  void _step(int d) {
-    final idx = _idx;
-    // Newest-first list: newer = smaller index. Guard the ends.
-    if (d > 0 && idx <= 0) return;
-    if (d < 0 && idx >= _n - 1) return;
-    widget.onStep(d);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final colors = widget.colors;
-    if (widget.years.isEmpty) return const SizedBox.shrink();
-
-    final idx = _idx;
-    final year = widget.years[idx];
-    final canNewer = idx > 0;
-    final canOlder = idx < _n - 1;
-    // Left = newer, so position from the left is the newest-first index itself:
-    // segment 0 = newest, segment n-1 = oldest.
-    final isLatest = idx == 0;
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onHorizontalDragEnd: (d) {
-        final v = d.primaryVelocity ?? 0;
-        if (v.abs() < 100) return;
-        _step(v < 0 ? 1 : -1); // swipe left = newer, right = older
-      },
-      child: Column(
+    final c = civicColors(context);
+    final results = [...election.results]
+      ..sort((a, b) => b.seatsWon.compareTo(a.seatsWon));
+    final total = results.fold<int>(0, (s, r) => s + r.seatsWon);
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.75,
+      builder: (_, controller) => ListView(
+        controller: controller,
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              _chevron(Icons.chevron_left, canNewer, () => _step(1)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, anim) => ClipRect(
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: Offset(0.35 * _dir, 0),
-                        end: Offset.zero,
-                      ).animate(anim),
-                      child: FadeTransition(opacity: anim, child: child),
-                    ),
-                  ),
-                  child: Wrap(
-                    key: ValueKey(year),
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      Text(
-                        '$year',
-                        style: AppTypography.headline(colors.ink, size: 26),
+          const _Grabber(),
+          Text(
+            election.name,
+            style: GoogleFonts.lora(
+              color: c.ink,
+              fontSize: 21,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            [
+              if (ordinal != null)
+                '${_YearCard._ordinal(ordinal!)} Lok Sabha election',
+              '$total seats with a recorded result',
+            ].join(' · '),
+            style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 13),
+          ),
+          if (primeMinisters.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Text(
+              primeMinisters.length == 1
+                  ? 'PRIME MINISTER'
+                  : 'PRIME MINISTERS THIS LOK SABHA',
+              style: GoogleFonts.publicSans(
+                color: c.accent,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.1,
+              ),
+            ),
+            const SizedBox(height: 10),
+            for (final t in primeMinisters)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  children: [
+                    ClipOval(
+                      child: Image.asset(
+                        portraitFor(t, election.year),
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                        alignment: const Alignment(0, -0.6),
                       ),
-                      if (isLatest) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t.acting ? '${t.name} (acting)' : t.name,
+                            style: GoogleFonts.publicSans(
+                              color: c.ink,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                          decoration: BoxDecoration(
-                            color: colors.accent.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(999),
+                          Text(
+                            '${t.party} · ${_YearCard.term(t)}',
+                            style: GoogleFonts.publicSans(
+                              color: c.inkSoft,
+                              fontSize: 12,
+                            ),
                           ),
-                          child: Text(
-                            context.l10n.t('map.latest'),
-                            style: AppTypography.caption(colors.accent)
-                                .copyWith(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 10),
-              _chevron(Icons.chevron_right, canOlder, () => _step(-1)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          // Story-style segmented position indicator (newest → oldest). Segments
-          // from the newest up to the current year fill with accent, so you can
-          // read at a glance how far back in history you are.
-          SizedBox(
-            height: 4,
-            child: Row(
+            const SizedBox(height: 8),
+            Text(
+              'RESULT',
+              style: GoogleFonts.publicSans(
+                color: c.accent,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.1,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          for (final r in results) ...[
+            Row(
               children: [
-                for (int i = 0; i < _n; i++) ...[
-                  Expanded(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      height: i == idx ? 4 : 3,
-                      decoration: BoxDecoration(
-                        color: i <= idx
-                            ? colors.accent
-                            : colors.inkFaint.withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(999),
+                Container(
+                  width: 11,
+                  height: 11,
+                  decoration: BoxDecoration(
+                    color: _partyColor(
+                      r.partyColors,
+                      r.partyCode ?? r.partyName,
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    r.partyName,
+                    style: GoogleFonts.publicSans(color: c.ink, fontSize: 14),
+                  ),
+                ),
+                Text(
+                  '${r.seatsWon}',
+                  style: GoogleFonts.publicSans(
+                    color: c.ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (r.voteSharePercent != null) ...[
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 64,
+                    child: Text(
+                      '${r.voteSharePercent!.toStringAsFixed(1)}% vote',
+                      textAlign: TextAlign.right,
+                      style: GoogleFonts.publicSans(
+                        color: c.inkSoft,
+                        fontSize: 12,
                       ),
                     ),
                   ),
-                  if (i < _n - 1) const SizedBox(width: 3),
                 ],
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _chevron(IconData icon, bool enabled, VoidCallback onTap) {
-    return IconButton(
-      tooltip: icon == Icons.chevron_left ? 'Newer election' : 'Older election',
-      onPressed: enabled ? onTap : null,
-      icon: Icon(icon),
-      color: widget.colors.inkSoft,
-    );
-  }
-}
-
-class _Legend extends StatelessWidget {
-  final List<StateGovernment> govs;
-  final AppColorScheme colors;
-  const _Legend({required this.govs, required this.colors});
-
-  @override
-  Widget build(BuildContext context) {
-    final byParty = <String, Color>{};
-    for (final g in govs) {
-      byParty.putIfAbsent(
-        g.rulingLabel,
-        () => partyBrandColor(g.rulingPartyColors, fallback: _kNeutral),
-      );
-    }
-    final entries = byParty.entries.toList()
-      ..sort((a, b) => a.key.compareTo(b.key));
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Most seats in each state',
-          style: AppTypography.bodyMed(colors.inkSoft, size: 14),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final e in entries)
-              _LegendChip(label: e.key, color: e.value, colors: colors),
-            _LegendChip(
-              label: 'Not recorded',
-              color: colors.surface2,
-              colors: colors,
-            ),
+            Divider(height: 20, color: c.border),
           ],
-        ),
-      ],
-    );
-  }
-}
-
-class _LegendChip extends StatelessWidget {
-  final String label;
-  final Color color;
-  final AppColorScheme colors;
-  const _LegendChip({
-    required this.label,
-    required this.color,
-    required this.colors,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: colors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 12,
-            height: 12,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 7),
-          Text(
-            label,
-            style: AppTypography.caption(
-              colors.ink,
-            ).copyWith(fontWeight: FontWeight.w600, fontSize: 12),
-          ),
         ],
       ),
     );
@@ -681,17 +1493,11 @@ class _LegendChip extends StatelessWidget {
 
 class _StateSheet extends StatelessWidget {
   final StateGovernment gov;
-  final bool isLokSabha;
-  final AppColorScheme colors;
-  const _StateSheet({
-    required this.gov,
-    required this.isLokSabha,
-    required this.colors,
-  });
+  const _StateSheet({required this.gov});
 
   @override
   Widget build(BuildContext context) {
-    final colors = civicColors(context);
+    final c = civicColors(context);
     final results = [...gov.results]
       ..sort((a, b) => b.seatsWon.compareTo(a.seatsWon));
     final denom =
@@ -701,22 +1507,12 @@ class _StateSheet extends StatelessWidget {
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 18),
-                decoration: BoxDecoration(
-                  color: colors.border,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
+            const _Grabber(),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -726,12 +1522,19 @@ class _StateSheet extends StatelessWidget {
                     children: [
                       Text(
                         gov.stateName,
-                        style: AppTypography.headline(colors.ink, size: 21),
+                        style: GoogleFonts.lora(
+                          color: c.ink,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         'Largest party: ${gov.rulingPartyName ?? gov.rulingLabel}',
-                        style: AppTypography.caption(colors.inkSoft),
+                        style: GoogleFonts.publicSans(
+                          color: c.inkSoft,
+                          fontSize: 13,
+                        ),
                       ),
                     ],
                   ),
@@ -742,29 +1545,30 @@ class _StateSheet extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: colors.surface2,
+                    color: c.surface2,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     '${gov.electionYear}',
-                    style: AppTypography.mono(colors.inkSoft, size: 12),
+                    style: GoogleFonts.publicSans(
+                      color: c.inkSoft,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 18),
             for (final r in results) ...[
-              _ResultRow(result: r, denom: denom, colors: colors),
+              _StateResultRow(result: r, denom: denom),
               const SizedBox(height: 12),
             ],
-            const SizedBox(height: 2),
             Text(
               gov.totalAssemblySeats != null
-                  ? (isLokSabha
-                        ? '${gov.totalAssemblySeats} Lok Sabha seats · bars show seats won'
-                        : 'Assembly of ${gov.totalAssemblySeats} seats · bars show seats won')
+                  ? '${gov.totalAssemblySeats} Lok Sabha seats · bars show seats won'
                   : 'Bars show seats won',
-              style: AppTypography.caption(colors.inkFaint),
+              style: GoogleFonts.publicSans(color: c.inkFaint, fontSize: 12),
             ),
           ],
         ),
@@ -773,22 +1577,17 @@ class _StateSheet extends StatelessWidget {
   }
 }
 
-class _ResultRow extends StatelessWidget {
+class _StateResultRow extends StatelessWidget {
   final StatePartyResult result;
   final int denom;
-  final AppColorScheme colors;
-  const _ResultRow({
-    required this.result,
-    required this.denom,
-    required this.colors,
-  });
+  const _StateResultRow({required this.result, required this.denom});
 
   @override
   Widget build(BuildContext context) {
-    final brand = partyBrandColor(result.colors, fallback: _kNeutral);
+    final c = civicColors(context);
+    final brand = _partyColor(result.colors, result.partyCode ?? result.label);
     final frac = denom <= 0 ? 0.0 : (result.seatsWon / denom).clamp(0.0, 1.0);
     final vote = result.voteSharePercent;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -803,18 +1602,22 @@ class _ResultRow extends StatelessWidget {
             Expanded(
               child: Text(
                 result.label,
-                style: AppTypography.bodyMed(colors.ink, size: 14),
+                style: GoogleFonts.publicSans(
+                  color: c.ink,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             Text(
-              '${result.seatsWon} seats',
-              style: AppTypography.mono(colors.ink, size: 12.5),
+              result.seatsWon == 1 ? '1 seat' : '${result.seatsWon} seats',
+              style: GoogleFonts.publicSans(color: c.ink, fontSize: 13),
             ),
             if (vote != null) ...[
               const SizedBox(width: 10),
               Text(
                 '${vote.toStringAsFixed(1)}%',
-                style: AppTypography.mono(colors.inkFaint, size: 12),
+                style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 12),
               ),
             ],
           ],
@@ -825,13 +1628,30 @@ class _ResultRow extends StatelessWidget {
           child: LinearProgressIndicator(
             value: frac,
             minHeight: 7,
-            backgroundColor: colors.surface2,
+            backgroundColor: c.surface2,
             valueColor: AlwaysStoppedAnimation(brand),
           ),
         ),
       ],
     );
   }
+}
+
+class _Grabber extends StatelessWidget {
+  const _Grabber();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Container(
+      width: 40,
+      height: 4,
+      margin: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(
+        color: civicColors(context).border,
+        borderRadius: BorderRadius.circular(2),
+      ),
+    ),
+  );
 }
 
 class _ErrorView extends StatelessWidget {
@@ -841,36 +1661,41 @@ class _ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = colors;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.public_off, size: 46, color: colors.inkFaint),
-            const SizedBox(height: 12),
+            Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: c.accentSoft,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.public_off_rounded, size: 38, color: c.accent),
+            ),
+            const SizedBox(height: 18),
             Text(
               "Couldn't load the political map",
-              style: AppTypography.body(colors.inkSoft),
               textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            GestureDetector(
-              onTap: onRetry,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.accent,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  'Retry',
-                  style: AppTypography.bodyMed(colors.onAccent),
-                ),
+              style: GoogleFonts.lora(
+                color: c.ink,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
               ),
+            ),
+            const SizedBox(height: 18),
+            FilledButton(
+              onPressed: onRetry,
+              style: FilledButton.styleFrom(
+                backgroundColor: c.accent,
+                foregroundColor: c.onAccent,
+                minimumSize: const Size(140, 48),
+              ),
+              child: const Text('Retry'),
             ),
           ],
         ),

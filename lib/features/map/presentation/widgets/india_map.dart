@@ -52,6 +52,21 @@ class IndiaMap extends StatelessWidget {
                 return;
               }
             }
+            // Islands, enclaves and thin strips are smaller than a finger:
+            // each piece answers to a tap near it, the nearest winning.
+            _StatePath? nearest;
+            var best = double.infinity;
+            for (final e in entries) {
+              for (final r in e.smallParts) {
+                if (!r.inflate(_reach).contains(d.localPosition)) continue;
+                final dist = (r.center - d.localPosition).distanceSquared;
+                if (dist < best) {
+                  best = dist;
+                  nearest = e;
+                }
+              }
+            }
+            if (nearest != null) onTapState(nearest.normName);
           },
           child: CustomPaint(
             size: size,
@@ -69,17 +84,37 @@ class IndiaMap extends StatelessWidget {
   }
 }
 
+/// How far, in points, a tap may land from a small place and still reach it.
+const _reach = 12.0;
+
 class _StatePath {
   final String name;
   final String normName;
   final Path path;
-  _StatePath(this.name, this.normName, this.path);
+
+  /// Centres of this shape's rings too small to see, drawn as dots.
+  final List<Offset> islands;
+
+  /// Bounds of this shape's rings too small to tap exactly.
+  final List<Rect> smallParts;
+  _StatePath(
+    this.name,
+    this.normName,
+    this.path, [
+    this.islands = const [],
+    this.smallParts = const [],
+  ]);
 }
 
 List<_StatePath> _project(List<StateShape> shapes, Size size) {
   double minLng = double.infinity, maxLng = -double.infinity;
   double minLat = double.infinity, maxLat = -double.infinity;
-  for (final s in shapes) {
+  // The map is fitted to the mainland; the islands, far to the south, are
+  // drawn where they fall rather than shrinking everything to include them.
+  final fitTo = shapes.where(
+    (s) => !normaliseStateName(s.name).startsWith('andaman'),
+  );
+  for (final s in fitTo.isEmpty ? shapes : fitTo) {
     for (final ring in s.rings) {
       for (final p in ring) {
         if (p.dx < minLng) minLng = p.dx;
@@ -96,7 +131,7 @@ List<_StatePath> _project(List<StateShape> shapes, Size size) {
   final pMinX = minLng * kx;
   final spanX = (maxLng - minLng) * kx;
   final spanY = maxLat - minLat;
-  const pad = 8.0;
+  const pad = 2.0;
   final scale = math.min(
     (size.width - pad * 2) / spanX,
     (size.height - pad * 2) / spanY,
@@ -110,9 +145,9 @@ List<_StatePath> _project(List<StateShape> shapes, Size size) {
   );
 
   final result = <_StatePath>[];
-  for (final s in shapes) {
+  Path ringsPath(List<List<Offset>> rings) {
     final path = Path();
-    for (final ring in s.rings) {
+    for (final ring in rings) {
       if (ring.isEmpty) continue;
       final first = proj(ring.first);
       path.moveTo(first.dx, first.dy);
@@ -122,7 +157,30 @@ List<_StatePath> _project(List<StateShape> shapes, Size size) {
       }
       path.close();
     }
-    result.add(_StatePath(s.name, normaliseStateName(s.name), path));
+    return path;
+  }
+
+  for (final s in shapes) {
+    var path = ringsPath(s.rings);
+    // States that were one at the time are drawn as one, with no border
+    // between today's parts.
+    final members = s.members;
+    if (members != null && members.length > 1) {
+      path = members
+          .map(ringsPath)
+          .reduce((a, b) => Path.combine(PathOperation.union, a, b));
+    }
+    final islands = <Offset>[];
+    final smallParts = <Rect>[];
+    for (final ring in s.rings) {
+      if (ring.isEmpty) continue;
+      final r = ringsPath([ring]).getBounds();
+      if (r.width < 3 && r.height < 3) islands.add(r.center);
+      if (math.min(r.width, r.height) < 16) smallParts.add(r);
+    }
+    result.add(
+      _StatePath(s.name, normaliseStateName(s.name), path, islands, smallParts),
+    );
   }
   return result;
 }
@@ -151,8 +209,13 @@ class _IndiaPainter extends CustomPainter {
       ..color = borderColor;
 
     for (final e in entries) {
-      canvas.drawPath(e.path, Paint()..color = colorOf(e.normName));
+      final fill = Paint()..color = colorOf(e.normName);
+      canvas.drawPath(e.path, fill);
       canvas.drawPath(e.path, border);
+      // Islands smaller than a pixel still show, as small dots.
+      for (final island in e.islands) {
+        canvas.drawCircle(island, 1.8, fill);
+      }
     }
 
     if (selected != null) {

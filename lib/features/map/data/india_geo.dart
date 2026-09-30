@@ -7,7 +7,12 @@ import 'package:flutter/services.dart' show rootBundle;
 class StateShape {
   final String name;
   final List<List<Offset>> rings;
-  const StateShape(this.name, this.rings);
+
+  /// When this shape is several of today's states drawn as one (a state as
+  /// it was before a later split), each member's rings; the map joins them
+  /// so no border shows between them. Null for a single state.
+  final List<List<List<Offset>>>? members;
+  const StateShape(this.name, this.rings, {this.members});
 }
 
 /// Loads and parses the bundled, simplified India-states outline asset.
@@ -37,6 +42,12 @@ String normaliseStateName(String name) {
     'uttaranchal': 'uttarakhand',
     'pondicherry': 'puducherry',
     'nctofdelhi': 'delhi',
+    'andamanandnicobar': 'andamanandnicobarislands',
+    // Earlier names of today's states, as older results record them.
+    'madras': 'tamilnadu',
+    'mysore': 'karnataka',
+    'laccadiveminicoyandamindiviislands': 'lakshadweep',
+    'goadamandiu': 'goadamananddiu',
   };
   return aliases[n] ?? n;
 }
