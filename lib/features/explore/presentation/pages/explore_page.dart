@@ -555,6 +555,10 @@ class _Tile extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Stack(
+            // The tile's own height reaches its contents, so two tiles side
+            // by side, made the same height, can each set their arrow at the
+            // very bottom.
+            fit: StackFit.passthrough,
             children: [
               _Glow(tint.last),
               _Watermark(icon: icon, color: tint.last, size: 96),
@@ -562,27 +566,34 @@ class _Tile extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _IconBadge(icon: icon, tint: tint, size: 48),
-                    const SizedBox(height: 16),
-                    Text(
-                      title,
-                      style: GoogleFonts.publicSans(
-                        color: c.ink,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _IconBadge(icon: icon, tint: tint, size: 48),
+                        const SizedBox(height: 16),
+                        Text(
+                          title,
+                          style: GoogleFonts.publicSans(
+                            color: c.ink,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          subtitle,
+                          style: GoogleFonts.publicSans(
+                            color: c.inkSoft,
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      subtitle,
-                      style: GoogleFonts.publicSans(
-                        color: c.inkSoft,
-                        fontSize: 13,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
                     Container(
                       width: 30,
                       height: 30,

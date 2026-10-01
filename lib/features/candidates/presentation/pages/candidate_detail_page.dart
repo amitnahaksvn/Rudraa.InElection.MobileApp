@@ -12,6 +12,7 @@ import '../../../../core/utils/inr_format.dart';
 import '../../../../core/widgets/detail_widgets.dart';
 import '../../data/repositories/candidate_repository.dart';
 import '../../domain/entities/candidate_detail.dart';
+import '../../domain/entities/person_profile.dart';
 
 /// Full profile of one candidature: identity, contest result and all the
 /// affidavit-derived data (criminal record, finances, income, education,
@@ -80,6 +81,7 @@ class _CandidateDetailPageState extends State<CandidateDetailPage> {
         } else {
           body = _CandidateBody(
             candidate: snap.data!,
+            repository: _repo,
             accent: accent,
             colors: colors,
           );
@@ -103,10 +105,12 @@ class _CandidateBody extends StatelessWidget {
   static const _showSources = false;
 
   final CandidateDetail candidate;
+  final CandidateRepository repository;
   final Color accent;
   final AppColorScheme colors;
   const _CandidateBody({
     required this.candidate,
+    required this.repository,
     required this.accent,
     required this.colors,
   });
@@ -153,105 +157,14 @@ class _CandidateBody extends StatelessWidget {
         ],
         body: TabBarView(
           children: [
-            ProfileTabBody(
+            // The contest, and the person behind it: their public profile
+            // is part of the overview.
+            _OverviewTab(
               key: const PageStorageKey('candidate-overview'),
-              children: [
-                _SectionTitle(
-                  'Election result',
-                  Icons.how_to_vote_rounded,
-                  colors,
-                  accent,
-                ),
-                _ContestSection(candidate: c, accent: accent, colors: colors),
-                const SizedBox(height: 24),
-                _SectionTitle(
-                  'About the candidate',
-                  Icons.person_rounded,
-                  colors,
-                  accent,
-                ),
-                _Panel(
-                  accent: accent,
-                  colors: colors,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _FactGrid(
-                        colors: colors,
-                        facts: [
-                          (
-                            Icons.cake_rounded,
-                            'Age at nomination',
-                            c.ageAtNomination == null
-                                ? 'Not recorded'
-                                : '${c.ageAtNomination} years',
-                          ),
-                          (
-                            Icons.school_rounded,
-                            'Highest education',
-                            c.highestEducation ?? 'Not recorded',
-                          ),
-                          if (c.occupation != null)
-                            (Icons.work_rounded, 'Occupation', c.occupation!),
-                          if (c.gender != null)
-                            (Icons.wc_rounded, 'Gender', c.gender!),
-                        ],
-                      ),
-                      if (c.bio?.trim().isNotEmpty == true) ...[
-                        const SizedBox(height: 14),
-                        Text(c.bio!, style: AppTypography.body(colors.inkSoft)),
-                      ],
-                      const SizedBox(height: 14),
-                      OutlinedButton.icon(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => PersonProfilePage(
-                              personId: c.personId,
-                              previewName: c.personName,
-                              previewPhotoUrl: c.photoImageUrl,
-                              accent: accent,
-                            ),
-                          ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: colors.accent,
-                          backgroundColor: colors.accent.withValues(
-                            alpha: 0.08,
-                          ),
-                          side: BorderSide(color: colors.accent, width: 1.4),
-                          shape: const StadiumBorder(),
-                        ),
-                        icon: const Icon(Icons.person_outline),
-                        label: const Text('View public profile'),
-                      ),
-                    ],
-                  ),
-                ),
-                if (c.education.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  _SectionTitle(
-                    'Education history',
-                    Icons.school_rounded,
-                    colors,
-                    accent,
-                  ),
-                  _EducationSection(
-                    candidate: c,
-                    accent: accent,
-                    colors: colors,
-                  ),
-                ],
-                if (c.contacts.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  _SectionTitle(
-                    'Public contacts',
-                    Icons.alternate_email_rounded,
-                    colors,
-                    accent,
-                  ),
-                  _ContactSection(candidate: c, accent: accent, colors: colors),
-                ],
-              ],
+              candidate: c,
+              repository: repository,
+              accent: accent,
+              colors: colors,
             ),
             ProfileTabBody(
               key: const PageStorageKey('candidate-declarations'),
@@ -308,6 +221,238 @@ class _CandidateBody extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+// ─── Overview ─────────────────────────────────────────────────────────────────
+
+/// The contest and the person behind it. The record's own sections show at
+/// once; the person's public profile is fetched alongside and its sections
+/// take their places among them when it arrives.
+class _OverviewTab extends StatefulWidget {
+  /// The public profile is part of this page now, so the button that opened
+  /// it as a page of its own is hidden; flip to bring it back.
+  static const _showPublicProfileLink = false;
+
+  final CandidateDetail candidate;
+  final CandidateRepository repository;
+  final Color accent;
+  final AppColorScheme colors;
+  const _OverviewTab({
+    super.key,
+    required this.candidate,
+    required this.repository,
+    required this.accent,
+    required this.colors,
+  });
+
+  @override
+  State<_OverviewTab> createState() => _OverviewTabState();
+}
+
+class _OverviewTabState extends State<_OverviewTab>
+    with AutomaticKeepAliveClientMixin {
+  late Future<PersonProfile> _future = widget.repository.getPerson(
+    widget.candidate.personId,
+  );
+
+  @override
+  bool get wantKeepAlive => true;
+
+  static const _icons = {
+    'Parliamentary activity': Icons.forum_rounded,
+    'Timeline': Icons.timeline_rounded,
+    'Key achievements': Icons.emoji_events_rounded,
+    'Contact': Icons.alternate_email_rounded,
+    'In the news': Icons.newspaper_rounded,
+    'Party roles': Icons.flag_rounded,
+    'Electoral history': Icons.how_to_vote_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final c = widget.candidate;
+    final colors = widget.colors;
+    final accent = widget.accent;
+    return FutureBuilder<PersonProfile>(
+      future: _future,
+      builder: (context, snap) {
+        final loading = snap.connectionState != ConnectionState.done;
+        final p = snap.data;
+
+        // Some of the profile's sections, in the record's own style.
+        Widget profile(Set<ProfilePart> parts) => PersonProfileSections(
+          profile: p!,
+          accent: accent,
+          colors: colors,
+          parts: parts,
+          header: (title) => _SectionTitle(
+            title,
+            _icons[title] ?? Icons.label_rounded,
+            colors,
+            accent,
+          ),
+        );
+
+        // What the profile says about the person, beyond the record's own
+        // lines; said once where the two repeat each other.
+        final words = <String>{
+          if (c.bio?.trim().isNotEmpty == true) c.bio!.trim(),
+          if (p?.displayBio?.trim().isNotEmpty == true) p!.displayBio!.trim(),
+          if (p?.bio?.trim().isNotEmpty == true) p!.bio!.trim(),
+        };
+
+        return ProfileTabBody(
+          children: [
+            _SectionTitle(
+              'Election result',
+              Icons.how_to_vote_rounded,
+              colors,
+              accent,
+            ),
+            _ContestSection(candidate: c, accent: accent, colors: colors),
+            // Their record at the polls, beneath this contest.
+            if (p != null) ...[
+              const SizedBox(height: 12),
+              profile({ProfilePart.stats}),
+            ] else
+              const SizedBox(height: 24),
+            _SectionTitle(
+              'About the candidate',
+              Icons.person_rounded,
+              colors,
+              accent,
+            ),
+            _Panel(
+              accent: accent,
+              colors: colors,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _FactGrid(
+                    colors: colors,
+                    facts: [
+                      (
+                        Icons.cake_rounded,
+                        'Age at nomination',
+                        c.ageAtNomination == null
+                            ? 'Not recorded'
+                            : '${c.ageAtNomination} years',
+                      ),
+                      (
+                        Icons.school_rounded,
+                        'Highest education',
+                        c.highestEducation ?? 'Not recorded',
+                      ),
+                      if (c.occupation != null)
+                        (Icons.work_rounded, 'Occupation', c.occupation!),
+                      if (c.gender != null)
+                        (Icons.wc_rounded, 'Gender', c.gender!),
+                      if (p?.dateOfBirth != null)
+                        (
+                          Icons.event_rounded,
+                          'Born',
+                          '${p!.dateOfBirth!.year}',
+                        ),
+                      if (p?.birthPlace?.trim().isNotEmpty == true)
+                        (Icons.place_rounded, 'Birthplace', p!.birthPlace!),
+                    ],
+                  ),
+                  for (final text in words) ...[
+                    const SizedBox(height: 14),
+                    Text(text, style: AppTypography.body(colors.inkSoft)),
+                  ],
+                  if (_OverviewTab._showPublicProfileLink) ...[
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => PersonProfilePage(
+                            personId: c.personId,
+                            previewName: c.personName,
+                            previewPhotoUrl: c.photoImageUrl,
+                            accent: accent,
+                          ),
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colors.accent,
+                        backgroundColor: colors.accent.withValues(alpha: 0.08),
+                        side: BorderSide(color: colors.accent, width: 1.4),
+                        shape: const StadiumBorder(),
+                      ),
+                      icon: const Icon(Icons.person_outline),
+                      label: const Text('View public profile'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            if (c.education.isNotEmpty) ...[
+              _SectionTitle(
+                'Education history',
+                Icons.school_rounded,
+                colors,
+                accent,
+              ),
+              _EducationSection(candidate: c, accent: accent, colors: colors),
+              const SizedBox(height: 24),
+            ],
+            if (p != null)
+              profile({
+                ProfilePart.activity,
+                ProfilePart.timeline,
+                ProfilePart.achievements,
+              }),
+            if (c.contacts.isNotEmpty) ...[
+              _SectionTitle(
+                'Public contacts',
+                Icons.alternate_email_rounded,
+                colors,
+                accent,
+              ),
+              _ContactSection(candidate: c, accent: accent, colors: colors),
+              const SizedBox(height: 24),
+            ],
+            if (p != null)
+              profile({
+                ProfilePart.contact,
+                ProfilePart.news,
+                ProfilePart.roles,
+                ProfilePart.history,
+              }),
+            if (loading)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Center(
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: accent,
+                    ),
+                  ),
+                ),
+              )
+            else if (snap.hasError)
+              // The record stands on its own; the rest can be asked for again.
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => setState(() {
+                    _future = widget.repository.getPerson(c.personId);
+                  }),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Load the rest of the profile'),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

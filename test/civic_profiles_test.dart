@@ -5,6 +5,7 @@ import 'package:in_election/core/network/api_client.dart';
 import 'package:in_election/core/theme/app_theme.dart';
 import 'package:in_election/features/candidates/data/repositories/candidate_repository.dart';
 import 'package:in_election/features/candidates/domain/entities/candidate_detail.dart';
+import 'package:in_election/features/candidates/domain/entities/person_profile.dart';
 import 'package:in_election/features/candidates/presentation/pages/candidate_detail_page.dart';
 import 'package:in_election/features/parties/data/repositories/party_repository.dart';
 import 'package:in_election/features/parties/domain/entities/party.dart';
@@ -63,6 +64,14 @@ class CandidateRepo extends CandidateRepository {
     if (++attempts == 1 && failFirst) throw Exception('offline');
     return candidate;
   }
+
+  @override
+  Future<PersonProfile> getPerson(int id) async => const PersonProfile(
+    id: 1,
+    fullName: 'A candidate with a long public name',
+    slug: 'candidate',
+    bioShort: 'Public service and electoral record.',
+  );
 }
 
 class PartyRepo extends PartyRepository {
@@ -170,6 +179,37 @@ void main() {
       },
     );
   }
+  testWidgets("the overview carries the person's public profile", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      app(CandidateDetailPage(candidateId: 1, repository: CandidateRepo())),
+    );
+    await tester.pumpAndSettle();
+    // No button to a page of its own, and no tab of its own.
+    expect(find.text('View public profile'), findsNothing);
+    expect(find.text('Profile'), findsNothing);
+    // Their biography is in About, and their electoral history closes the
+    // page.
+    for (final text in [
+      'Public service and electoral record.',
+      'ELECTORAL HISTORY',
+    ]) {
+      await tester.dragUntilVisible(
+        find.text(text),
+        find.byType(NestedScrollView),
+        const Offset(0, -150),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(text), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('candidate load failure can be retried', (tester) async {
     final repo = CandidateRepo(failFirst: true);
     await tester.pumpWidget(

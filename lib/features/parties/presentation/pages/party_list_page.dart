@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -36,6 +38,7 @@ class _PartyListView extends StatefulWidget {
 
 class _PartyListViewState extends State<_PartyListView> {
   final _searchController = TextEditingController();
+  final _scroll = ScrollController();
   String _query = '';
   String _recognition = 'all';
   bool _sortBySeats = true;
@@ -43,6 +46,7 @@ class _PartyListViewState extends State<_PartyListView> {
   @override
   void dispose() {
     _searchController.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -149,36 +153,57 @@ class _PartyListViewState extends State<_PartyListView> {
                   );
                 },
                 child: CustomScrollView(
+                  controller: _scroll,
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    SliverToBoxAdapter(
-                      child: _Header(
+                    // The way back and the title stay at the top while the
+                    // list scrolls.
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _Pinned(
+                        extent: _TitleBar.extentFor(context),
                         colors: colors,
-                        count: loaded ? filtered.length : null,
+                        scroll: _scroll,
+                        child: _TitleBar(colors: colors),
                       ),
                     ),
-                    SliverToBoxAdapter(
-                      child: _SearchBar(
-                        controller: _searchController,
+                    SliverToBoxAdapter(child: _Header(colors: colors)),
+                    // So does the search box, once the lines about the page
+                    // have scrolled away above it.
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _Pinned(
+                        extent: _SearchBar.extent,
                         colors: colors,
-                        onChanged: (v) => setState(() => _query = v),
-                        onClear: () {
-                          _searchController.clear();
-                          setState(() => _query = '');
-                          FocusScope.of(context).unfocus();
-                        },
+                        child: _SearchBar(
+                          controller: _searchController,
+                          colors: colors,
+                          onChanged: (v) => setState(() => _query = v),
+                          onClear: () {
+                            _searchController.clear();
+                            setState(() => _query = '');
+                            FocusScope.of(context).unfocus();
+                          },
+                        ),
                       ),
                     ),
-                    SliverToBoxAdapter(
-                      child: _Controls(
+                    // And the filters, beneath it.
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _Pinned(
+                        extent: _Controls.extentFor(context),
                         colors: colors,
-                        recognition: _recognition,
-                        sortBySeats: _sortBySeats,
-                        onRecognition: (v) => setState(() => _recognition = v),
-                        onSort: () =>
-                            setState(() => _sortBySeats = !_sortBySeats),
+                        child: _Controls(
+                          colors: colors,
+                          recognition: _recognition,
+                          sortBySeats: _sortBySeats,
+                          onRecognition: (v) =>
+                              setState(() => _recognition = v),
+                          onSort: () =>
+                              setState(() => _sortBySeats = !_sortBySeats),
+                        ),
                       ),
                     ),
                     SliverPadding(
@@ -196,85 +221,141 @@ class _PartyListViewState extends State<_PartyListView> {
   }
 }
 
-class _Header extends StatelessWidget {
+/// Holds a bar at the top of the list while the rest scrolls beneath it. The
+/// bar is clear over the page's artwork until something scrolls under it, and
+/// solid from then on.
+class _Pinned extends SliverPersistentHeaderDelegate {
+  final double extent;
   final AppColorScheme colors;
-  final int? count;
-  const _Header({required this.colors, required this.count});
+
+  /// The list's scroll position, for a bar at the very top; a bar further
+  /// down turns solid when it is told content lies beneath it.
+  final ScrollController? scroll;
+  final Widget child;
+  const _Pinned({
+    required this.extent,
+    required this.colors,
+    this.scroll,
+    required this.child,
+  });
 
   @override
-  Widget build(BuildContext context) {
-    final back = Navigator.of(context).canPop();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 20, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // The way back sits on the title's line, level with it.
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Row(
-              children: [
-                if (back)
-                  IconButton(
-                    tooltip: 'Back',
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: Icon(
-                      Icons.arrow_back_ios_new,
-                      size: 18,
-                      color: colors.ink,
-                    ),
-                  )
-                else
-                  const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Political Parties',
-                    style: GoogleFonts.lora(
-                      color: colors.ink,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w600,
-                      height: 1.15,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.only(left: back ? 48 : 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (!back) const SizedBox(height: 6),
-                Text(
-                  'The ideas, people and seats behind each party.',
-                  style: GoogleFonts.publicSans(
-                    color: colors.inkSoft,
-                    fontSize: 14,
-                    height: 1.4,
-                  ),
-                ),
-                if (count != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    count == 1 ? '1 party' : '$count parties',
-                    style: GoogleFonts.publicSans(
-                      color: colors.accent,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
+  double get minExtent => extent;
+  @override
+  double get maxExtent => extent;
+
+  Widget _bar(double solid) => DecoratedBox(
+    decoration: BoxDecoration(color: colors.bg.withValues(alpha: solid)),
+    child: SizedBox.expand(child: child),
+  );
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final scroll = this.scroll;
+    if (scroll == null) {
+      return TweenAnimationBuilder<double>(
+        tween: Tween(end: overlapsContent ? 1 : 0),
+        duration: const Duration(milliseconds: 140),
+        builder: (context, solid, _) => _bar(solid),
+      );
+    }
+    return AnimatedBuilder(
+      animation: scroll,
+      builder: (context, _) => _bar(
+        ((scroll.hasClients ? scroll.offset : 0.0) / 24).clamp(0.0, 1.0),
       ),
     );
   }
+
+  @override
+  bool shouldRebuild(_Pinned old) =>
+      old.extent != extent ||
+      old.colors != colors ||
+      old.scroll != scroll ||
+      old.child != child;
+}
+
+/// The way back and the page's title, on one line.
+class _TitleBar extends StatelessWidget {
+  static const _size = 30.0;
+  static const _line = 1.15;
+
+  final AppColorScheme colors;
+  const _TitleBar({required this.colors});
+
+  /// Tall enough for the title at the reader's text size, or the button.
+  static double extentFor(BuildContext context) =>
+      math.max(48.0, MediaQuery.textScalerOf(context).scale(_size) * _line) +
+      12;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 8, 20, 4),
+    child: Row(
+      children: [
+        if (Navigator.of(context).canPop())
+          IconButton(
+            tooltip: 'Back',
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: Icon(Icons.arrow_back_ios_new, size: 18, color: colors.ink),
+          )
+        else
+          const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            'Political Parties',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.lora(
+              color: colors.ink,
+              fontSize: _size,
+              fontWeight: FontWeight.w600,
+              height: _line,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// What the page is: the line under the title, which scrolls away.
+class _Header extends StatelessWidget {
+  final AppColorScheme colors;
+  const _Header({required this.colors});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      Navigator.of(context).canPop() ? 56 : 20,
+      0,
+      20,
+      16,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'The ideas, people and seats behind each party.',
+          style: GoogleFonts.publicSans(
+            color: colors.inkSoft,
+            fontSize: 14,
+            height: 1.4,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _SearchBar extends StatelessWidget {
+  /// The box and the space beneath it.
+  static const extent = 62.0;
+
   final TextEditingController controller;
   final AppColorScheme colors;
   final ValueChanged<String> onChanged;
@@ -365,11 +446,16 @@ class _Controls extends StatelessWidget {
     'state': 'State',
   };
 
+  /// The row's height: a chip, at the reader's text size, and its margins.
+  static double extentFor(BuildContext context) =>
+      math.max(40.0, MediaQuery.textScalerOf(context).scale(14) * 1.5 + 8) +
+      16;
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
       child: Row(
         children: [
           for (final e in _options.entries) ...[

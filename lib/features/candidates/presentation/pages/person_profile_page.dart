@@ -202,34 +202,93 @@ class _ProfileBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        StatStrip(
-          colors: colors,
-          tiles: [
-            StatTile(
-              value: '${p.contestsCount}',
-              label: 'Contests',
-              colors: colors,
-              valueColor: accent,
-            ),
-            StatTile(
-              value: '${p.winsCount}',
-              label: 'Wins',
-              colors: colors,
-              valueColor: colors.verified,
-            ),
-            StatTile(
-              value: p.contestsCount > 0
-                  ? '${((p.winsCount / p.contestsCount) * 100).round()}%'
-                  : '—',
-              label: 'Strike rate',
-              colors: colors,
-            ),
-          ],
-        ),
-        const SizedBox(height: 22),
+        PersonProfileSections(profile: p, accent: accent, colors: colors),
+      ],
+    );
+  }
+}
 
-        if (p.displayBio != null && p.displayBio!.trim().isNotEmpty) ...[
-          SectionHeader('About', colors),
+/// Everything a public profile holds beyond the person's name and portrait:
+/// their record at the polls, biography, parliamentary activity, timeline,
+/// achievements, contacts, news, party roles and electoral history. Shown on
+/// the profile page, and inside a candidate's record.
+/// The sections of a public profile, so a page can show some and not others.
+enum ProfilePart {
+  stats,
+  about,
+  activity,
+  timeline,
+  achievements,
+  contact,
+  news,
+  roles,
+  history,
+}
+
+class PersonProfileSections extends StatelessWidget {
+  final PersonProfile profile;
+  final Color accent;
+  final AppColorScheme colors;
+
+  /// Draws a section's title; the plain header when null.
+  final Widget Function(String title)? header;
+
+  /// Which sections to show, for a page that places them among its own;
+  /// all of them by default.
+  final Set<ProfilePart> parts;
+
+  const PersonProfileSections({
+    super.key,
+    required this.profile,
+    required this.accent,
+    required this.colors,
+    this.header,
+    this.parts = const {...ProfilePart.values},
+  });
+
+  bool _has(ProfilePart part) => parts.contains(part);
+
+  Widget _header(String title) =>
+      header?.call(title) ?? SectionHeader(title, colors);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = profile;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_has(ProfilePart.stats)) ...[
+          StatStrip(
+            colors: colors,
+            tiles: [
+              StatTile(
+                value: '${p.contestsCount}',
+                label: 'Contests',
+                colors: colors,
+                valueColor: accent,
+              ),
+              StatTile(
+                value: '${p.winsCount}',
+                label: 'Wins',
+                colors: colors,
+                valueColor: colors.verified,
+              ),
+              StatTile(
+                value: p.contestsCount > 0
+                    ? '${((p.winsCount / p.contestsCount) * 100).round()}%'
+                    : '—',
+                label: 'Strike rate',
+                colors: colors,
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+        ],
+
+        if (_has(ProfilePart.about) &&
+            p.displayBio != null &&
+            p.displayBio!.trim().isNotEmpty) ...[
+          _header('About'),
           InfoCard(
             colors: colors,
             child: Column(
@@ -282,8 +341,8 @@ class _ProfileBody extends StatelessWidget {
         // ── Parliamentary activity ─────────────────────────────────────────
         // Absent for ministers by design: the API withholds those rows because a
         // zero question count beside a national average would imply inactivity.
-        if (p.activities.isNotEmpty) ...[
-          SectionHeader('Parliamentary activity', colors),
+        if (_has(ProfilePart.activity) && p.activities.isNotEmpty) ...[
+          _header('Parliamentary activity'),
           _ActivityCard(
             activities: p.activities,
             accent: accent,
@@ -293,14 +352,14 @@ class _ProfileBody extends StatelessWidget {
         ],
 
         // ── Year-wise timeline with nested child events ────────────────────
-        if (p.timeline.isNotEmpty) ...[
-          SectionHeader('Timeline', colors),
+        if (_has(ProfilePart.timeline) && p.timeline.isNotEmpty) ...[
+          _header('Timeline'),
           _TimelineCard(profile: p, accent: accent, colors: colors),
           const SizedBox(height: 22),
         ],
 
-        if (p.achievements.isNotEmpty) ...[
-          SectionHeader('Key achievements', colors),
+        if (_has(ProfilePart.achievements) && p.achievements.isNotEmpty) ...[
+          _header('Key achievements'),
           InfoCard(
             colors: colors,
             child: Column(
@@ -317,8 +376,9 @@ class _ProfileBody extends StatelessWidget {
           const SizedBox(height: 22),
         ],
 
-        if (p.contacts.isNotEmpty || p.socialHandles.isNotEmpty) ...[
-          SectionHeader('Contact', colors),
+        if (_has(ProfilePart.contact) &&
+            (p.contacts.isNotEmpty || p.socialHandles.isNotEmpty)) ...[
+          _header('Contact'),
           InfoCard(
             colors: colors,
             child: Column(
@@ -358,8 +418,8 @@ class _ProfileBody extends StatelessWidget {
           const SizedBox(height: 22),
         ],
 
-        if (p.newsMentions.isNotEmpty) ...[
-          SectionHeader('In the news', colors),
+        if (_has(ProfilePart.news) && p.newsMentions.isNotEmpty) ...[
+          _header('In the news'),
           InfoCard(
             colors: colors,
             child: Column(
@@ -384,8 +444,8 @@ class _ProfileBody extends StatelessWidget {
           const SizedBox(height: 22),
         ],
 
-        if (p.leadershipRoles.isNotEmpty) ...[
-          SectionHeader('Party roles', colors),
+        if (_has(ProfilePart.roles) && p.leadershipRoles.isNotEmpty) ...[
+          _header('Party roles'),
           InfoCard(
             colors: colors,
             child: Column(
@@ -401,21 +461,23 @@ class _ProfileBody extends StatelessWidget {
           const SizedBox(height: 22),
         ],
 
-        SectionHeader('Electoral history', colors),
-        if (p.contests.isEmpty)
-          EmptyState(
-            icon: Icons.how_to_vote_outlined,
-            message: 'No contests on record yet',
-            sub:
-                'Affidavit and candidature data will appear here once ingested.',
-            colors: colors,
-          )
-        else
-          for (final c in p.contests)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: ContestTile(contest: c, colors: colors),
-            ),
+        if (_has(ProfilePart.history)) ...[
+          _header('Electoral history'),
+          if (p.contests.isEmpty)
+            EmptyState(
+              icon: Icons.how_to_vote_outlined,
+              message: 'No contests on record yet',
+              sub:
+                  'Affidavit and candidature data will appear here once ingested.',
+              colors: colors,
+            )
+          else
+            for (final c in p.contests)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: ContestTile(contest: c, colors: colors),
+              ),
+        ],
       ],
     );
   }
