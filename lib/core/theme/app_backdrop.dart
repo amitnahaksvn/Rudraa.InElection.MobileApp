@@ -1,3 +1,7 @@
+// Newer Flutter keeps CupertinoPageTransitionsBuilder in the cupertino
+// library; older Flutter exports it from material.
+// ignore: undefined_shown_name
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
