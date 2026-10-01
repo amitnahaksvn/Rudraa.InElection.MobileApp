@@ -7,42 +7,106 @@ import '../../../../core/branding/app_brand.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/news_summary.dart';
 
-/// The summary screens are always on the dark ground, whatever the theme,
-/// like the artwork they sit on.
+/// The summary screens' palette, in the app's current theme.
+///
+/// The screens set [dark] from the theme as they build (see [apply]), and
+/// every piece below them reads the colours from here, so the many small
+/// helpers need no context to pass around.
 abstract final class SummaryColors {
-  static const bg = AppColors.bgDark;
-  static const ink = AppColors.inkDark;
-  static const inkSoft = AppColors.inkSoftDark;
-  static const inkFaint = AppColors.inkFaintDark;
-  static const accent = AppColors.accentDark;
-  static const onAccent = AppColors.onAccentDark;
-  static const gold = AppColors.highlightDark;
-  static const card = Color(0xB3062C42); // surface at 70%, over the artwork
-  static const cardBorder = Color(0x33A3D8E8);
-  static const coral = Color(0xFFF87171);
-  static const blue = Color(0xFF60A5FA);
-  static const green = Color(0xFF4ADE80);
+  /// Whether the summary is on the dark ground. Set by [apply].
+  static bool dark = true;
+
+  /// Takes the theme's brightness from [context]; returns it for keying the
+  /// screen's content, so a theme change rebuilds every piece in the new
+  /// palette.
+  static Brightness apply(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    dark = brightness == Brightness.dark;
+    return brightness;
+  }
+
+  static Color get bg => dark ? AppColors.bgDark : AppColors.bgLight;
+  static Color get ink => dark ? AppColors.inkDark : AppColors.inkLight;
+  static Color get inkSoft =>
+      dark ? AppColors.inkSoftDark : AppColors.inkSoftLight;
+  static Color get inkFaint =>
+      dark ? AppColors.inkFaintDark : AppColors.inkFaintLight;
+  static Color get accent =>
+      dark ? AppColors.accentDark : AppColors.accentLight;
+  static Color get onAccent =>
+      dark ? AppColors.onAccentDark : AppColors.onAccentLight;
+  static Color get gold =>
+      dark ? AppColors.highlightDark : AppColors.highlightLight;
+
+  /// Cards sit over the artwork, so they are see-through.
+  static Color get card =>
+      dark ? const Color(0xB3062C42) : const Color(0xD9FFFFFF);
+  static Color get cardBorder =>
+      dark ? const Color(0x33A3D8E8) : AppColors.borderLight;
+
+  /// Running text: a shade softer than [ink].
+  static Color get body =>
+      dark ? const Color(0xFFD6E4EC) : const Color(0xFF22394A);
+
+  /// Small print over the ground: dates, sources, hints.
+  static Color get meta =>
+      dark ? const Color(0xFFDDE8EE) : AppColors.inkSoftLight;
+
+  /// Icons, rules and marks drawn straight on the ground.
+  static Color get icon => dark ? Colors.white : AppColors.inkLight;
+  static Color get iconOff =>
+      dark ? const Color(0x55FFFFFF) : const Color(0x550B2233);
+  static Color get rule =>
+      dark ? const Color(0x66FFFFFF) : const Color(0x550B2233);
+  static Color get dotFaint =>
+      dark ? const Color(0xFF5F7C8C) : const Color(0xFF9FB2BF);
+
+  /// The week/day switch and its menu.
+  static Color get chipBorder =>
+      dark ? const Color(0x99FFFFFF) : const Color(0x660B2233);
+  static Color get chipFill =>
+      dark ? const Color(0x33001A28) : const Color(0x99FFFFFF);
+  static Color get menu =>
+      dark ? const Color(0xFF07314A) : AppColors.surfaceLight;
+
+  /// The "TOP EVENT" label behind the rank.
+  static Color get accentWash =>
+      dark ? const Color(0x333CCBDD) : const Color(0x2207759A);
+
+  /// The ground's own colour, at [opacity]: washes that fade a photograph
+  /// into the page.
+  static Color ground(double opacity) => bg.withValues(alpha: opacity);
+
+  /// A face for a leader without a photograph.
+  static Color get avatar =>
+      dark ? const Color(0xFF0D3C57) : AppColors.surface2Light;
+
+  static Color get coral =>
+      dark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+  static Color get blue =>
+      dark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB);
+  static Color get green =>
+      dark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A);
 }
 
-TextStyle summarySerif(double size, {Color color = SummaryColors.ink}) =>
-    GoogleFonts.lora(
-      fontSize: size,
-      fontWeight: FontWeight.w700,
-      color: color,
-      height: 1.12,
-      letterSpacing: -0.01 * size,
-    );
+TextStyle summarySerif(double size, {Color? color}) => GoogleFonts.lora(
+  fontSize: size,
+  fontWeight: FontWeight.w700,
+  color: color ?? SummaryColors.ink,
+  height: 1.12,
+  letterSpacing: -0.01 * size,
+);
 
 TextStyle summarySans(
   double size, {
-  Color color = SummaryColors.ink,
+  Color? color,
   FontWeight weight = FontWeight.w400,
   double height = 1.45,
   double spacing = 0,
 }) => GoogleFonts.inter(
   fontSize: size,
   fontWeight: weight,
-  color: color,
+  color: color ?? SummaryColors.ink,
   height: height,
   letterSpacing: spacing,
 );
@@ -137,13 +201,15 @@ class SummaryBrand extends StatelessWidget {
   );
 }
 
+/// A tag's chip colour. The chips are bright, with dark text, in either
+/// theme.
 Color tagColor(String tag) => switch (tag) {
-  'Elections' => SummaryColors.accent,
-  'Parliament' || 'Assembly' => SummaryColors.gold,
+  'Elections' => AppColors.accentDark,
+  'Parliament' || 'Assembly' => AppColors.highlightDark,
   'Courts' => const Color(0xFFB79CFF),
-  'Economy' => SummaryColors.green,
-  'Diplomacy' => SummaryColors.blue,
-  'Law & Order' => SummaryColors.coral,
+  'Economy' => const Color(0xFF4ADE80),
+  'Diplomacy' => const Color(0xFF60A5FA),
+  'Law & Order' => const Color(0xFFF87171),
   'Protest' => const Color(0xFFFB923C),
   'Policy' => const Color(0xFF5EEAD4),
   'Critical' => const Color(0xFFFF5A5A),
@@ -175,7 +241,7 @@ class SummaryTags extends StatelessWidget {
             tag,
             style: summarySans(
               size,
-              color: SummaryColors.onAccent,
+              color: AppColors.onAccentDark,
               weight: FontWeight.w600,
               height: 1.1,
             ),
@@ -185,7 +251,7 @@ class SummaryTags extends StatelessWidget {
   );
 }
 
-/// A network photograph that degrades to the navy ground, never to a broken
+/// A network photograph that degrades to the page's ground, never to a broken
 /// image icon.
 class SummaryPhoto extends StatelessWidget {
   final String? url;
@@ -203,12 +269,17 @@ class SummaryPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const blank = ColoredBox(
-      color: Color(0xFF0B3A54),
+    final ground = SummaryColors.dark
+        ? const Color(0xFF0B3A54)
+        : AppColors.surface2Light;
+    final blank = ColoredBox(
+      color: ground,
       child: Center(
         child: Icon(
           Icons.account_balance_rounded,
-          color: Color(0x5586E6F2),
+          color: SummaryColors.dark
+              ? const Color(0x5586E6F2)
+              : const Color(0x5507759A),
           size: 48,
         ),
       ),
@@ -221,7 +292,7 @@ class SummaryPhoto extends StatelessWidget {
       alignment: alignment,
       memCacheWidth: cacheWidth,
       fadeInDuration: const Duration(milliseconds: 200),
-      placeholder: (_, _) => const ColoredBox(color: Color(0xFF0B3A54)),
+      placeholder: (_, _) => ColoredBox(color: ground),
       errorWidget: (_, _, _) => blank,
     );
   }
@@ -261,7 +332,7 @@ class SummaryRoundButton extends StatelessWidget {
   );
 }
 
-/// "3 / 10" in a pill.
+/// "3 / 10" in a pill: navy in either theme, as it also sits on photographs.
 class SummaryCounter extends StatelessWidget {
   final int index;
   final int count;
@@ -277,7 +348,12 @@ class SummaryCounter extends StatelessWidget {
     ),
     child: Text(
       '$index / $count',
-      style: summarySans(13, weight: FontWeight.w600, height: 1.1),
+      style: summarySans(
+        13,
+        color: Colors.white,
+        weight: FontWeight.w600,
+        height: 1.1,
+      ),
     ),
   );
 }

@@ -65,14 +65,19 @@ class SummaryEventPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final inTop = event.rank > 0;
+    final brightness = SummaryColors.apply(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
-      ),
+      value:
+          (SummaryColors.dark
+                  ? SystemUiOverlayStyle.light
+                  : SystemUiOverlayStyle.dark)
+              .copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(
         backgroundColor: SummaryColors.bg,
         body: AppBackdrop(
-          always: true,
+          // Keyed by the theme, so a change of theme while the page is open
+          // repaints every piece of it in the new palette.
+          key: ValueKey(brightness),
           child: SafeArea(
             bottom: false,
             child: Column(
@@ -138,7 +143,7 @@ class SummaryEventPage extends StatelessWidget {
                         event.summary,
                         style: summarySans(
                           16,
-                          color: const Color(0xFFD6E4EC),
+                          color: SummaryColors.body,
                           height: 1.55,
                         ),
                       ),
@@ -210,7 +215,9 @@ class SummaryEventPage extends StatelessWidget {
                             context,
                             url: event.url,
                             source: event.source,
-                            colors: AppColorScheme.dark,
+                            colors: SummaryColors.dark
+                                ? AppColorScheme.dark
+                                : AppColorScheme.light,
                           ),
                           icon: const Icon(Icons.article_outlined),
                           label: Text(
@@ -250,7 +257,7 @@ class _Bar extends StatelessWidget {
         IconButton(
           tooltip: 'Back',
           onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: Icon(Icons.arrow_back_rounded, color: SummaryColors.icon),
         ),
         Expanded(
           child: Text(
@@ -262,7 +269,7 @@ class _Bar extends StatelessWidget {
         IconButton(
           tooltip: 'Share',
           onPressed: onShare,
-          icon: const Icon(Icons.ios_share_rounded, color: Colors.white),
+          icon: Icon(Icons.ios_share_rounded, color: SummaryColors.icon),
         ),
       ],
     ),
@@ -371,7 +378,7 @@ class _KeyPoints extends StatelessWidget {
                   child: Container(
                     width: 6,
                     height: 6,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: SummaryColors.accent,
                       shape: BoxShape.circle,
                     ),
@@ -382,7 +389,7 @@ class _KeyPoints extends StatelessWidget {
                     point,
                     style: summarySans(
                       15,
-                      color: const Color(0xFFD6E4EC),
+                      color: SummaryColors.body,
                       height: 1.45,
                     ),
                   ),
@@ -457,7 +464,7 @@ class _Leader extends StatelessWidget {
                 child: ClipOval(
                   child: leader.photoUrl == null
                       ? ColoredBox(
-                          color: const Color(0xFF0D3C57),
+                          color: SummaryColors.avatar,
                           child: Center(
                             child: Text(
                               initials,
@@ -471,7 +478,7 @@ class _Leader extends StatelessWidget {
                           alignment: Alignment.topCenter,
                           memCacheWidth: 180,
                           errorWidget: (_, _, _) => ColoredBox(
-                            color: const Color(0xFF0D3C57),
+                            color: SummaryColors.avatar,
                             child: Center(
                               child: Text(
                                 initials,
