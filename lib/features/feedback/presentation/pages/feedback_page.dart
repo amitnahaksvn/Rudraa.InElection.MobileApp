@@ -125,9 +125,9 @@ class _FeedbackPageState extends State<FeedbackPage> {
     final colors = civicColors(context);
     final email = _contact?.email;
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: colors.page,
       appBar: AppBar(
-        backgroundColor: colors.bg,
+        backgroundColor: colors.page,
         surfaceTintColor: colors.bg,
         elevation: 0,
         foregroundColor: colors.ink,

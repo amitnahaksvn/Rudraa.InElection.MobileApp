@@ -79,9 +79,9 @@ class _CreatePostPageState extends State<CreatePostPage> {
         final canPost = _controller.text.trim().isNotEmpty && remaining >= 0;
 
         return Scaffold(
-          backgroundColor: colors.bg,
+          backgroundColor: colors.page,
           appBar: AppBar(
-            backgroundColor: colors.bg,
+            backgroundColor: colors.page,
             surfaceTintColor: Colors.transparent,
             elevation: 0,
             automaticallyImplyLeading: false,

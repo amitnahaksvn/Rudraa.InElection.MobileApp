@@ -78,7 +78,7 @@ class _WelcomePageState extends State<WelcomePage> {
     final c = civicColors(context);
     final last = _index == _slides.length - 1;
     return Scaffold(
-      backgroundColor: c.bg,
+      backgroundColor: c.page,
       body: DecoratedBox(
         decoration: BoxDecoration(
           gradient: RadialGradient(

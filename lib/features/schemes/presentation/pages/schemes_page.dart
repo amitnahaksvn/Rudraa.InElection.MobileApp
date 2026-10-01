@@ -30,7 +30,7 @@ class _SchemesPageState extends State<SchemesPage> {
   Widget build(BuildContext context) {
     final c = civicColors(context);
     return Scaffold(
-      backgroundColor: c.bg,
+      backgroundColor: c.page,
       body: SafeArea(
         child: CivicViewport(
           child: Column(

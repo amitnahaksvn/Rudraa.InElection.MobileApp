@@ -7,6 +7,7 @@ import '../../../finance/presentation/pages/donors_page.dart';
 import '../../../manifesto/presentation/pages/manifesto_page.dart';
 import '../../../parties/presentation/pages/party_list_page.dart';
 import '../../../schemes/presentation/pages/schemes_page.dart';
+import '../../../summary/presentation/pages/news_summary_page.dart';
 import 'elections_page.dart';
 
 class ExplorePage extends StatelessWidget {
@@ -20,7 +21,7 @@ class ExplorePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = civicColors(context);
     return Scaffold(
-      backgroundColor: c.bg,
+      backgroundColor: c.page,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -48,6 +49,16 @@ class ExplorePage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
+                _FeatureCard(
+                  colors: c,
+                  eyebrow: 'Weekly Politics',
+                  title: 'This week in Indian politics',
+                  subtitle: 'The top ten events, the leaders and what it means',
+                  action: 'Open the summary',
+                  icon: Icons.auto_awesome_rounded,
+                  onTap: () => NewsSummaryPage.open(context),
+                ),
+                const SizedBox(height: 12),
                 _FeatureCard(
                   colors: c,
                   eyebrow: 'Lok Sabha',

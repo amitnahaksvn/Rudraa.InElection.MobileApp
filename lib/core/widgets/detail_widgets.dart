@@ -331,9 +331,9 @@ class DetailScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: colors.bg,
+        backgroundColor: colors.page,
         appBar: AppBar(
-          backgroundColor: colors.bg,
+          backgroundColor: colors.page,
           elevation: 0,
           scrolledUnderElevation: 0.5,
           iconTheme: IconThemeData(color: colors.ink),

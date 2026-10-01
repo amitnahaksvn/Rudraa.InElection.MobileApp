@@ -126,7 +126,7 @@ class _CivicDirectoryState<T> extends State<CivicDirectory<T>> {
   Widget build(BuildContext context) {
     final c = civicColors(context);
     return Scaffold(
-      backgroundColor: c.bg,
+      backgroundColor: c.page,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

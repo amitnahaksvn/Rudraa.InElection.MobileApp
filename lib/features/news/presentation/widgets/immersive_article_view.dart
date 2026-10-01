@@ -88,7 +88,7 @@ class ImmersiveArticleView extends StatelessWidget {
     this.sourcesBar,
   });
 
-  static const accent = Color(0xFF60E5D9);
+  static const accent = Color(0xFF86E6F2);
 
   /// Marks the panel the story is told in, so a test can check the share of
   /// the screen it and the photograph above it are each given.
@@ -115,7 +115,7 @@ class ImmersiveArticleView extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
-            ColoredBox(color: dark ? const Color(0xFF091314) : colors.bg),
+            ColoredBox(color: dark ? Colors.transparent : colors.bg),
             Positioned(
               top: 0,
               left: 0,
@@ -193,7 +193,7 @@ class ImmersiveArticleView extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
                 decoration: BoxDecoration(
-                  color: dark ? const Color(0xF2101D1E) : colors.surface,
+                  color: dark ? const Color(0xB3012A40) : colors.surface,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(26),
                   ),
@@ -272,7 +272,7 @@ class ImmersiveArticleView extends StatelessWidget {
                                 child: _FittedSummary(
                                   text: summary,
                                   color: dark
-                                      ? const Color(0xFFE0E9E8)
+                                      ? const Color(0xFFE0EBF0)
                                       : colors.inkSoft,
                                 ),
                               ),
@@ -460,7 +460,7 @@ TextStyle _headlineStyle(double size) => GoogleFonts.lora(
 
 /// Public Sans, sized to the summary's own length.
 TextStyle _summaryStyle(double size) => GoogleFonts.inter(
-  color: const Color(0xFFE0E9E8),
+  color: const Color(0xFFE0EBF0),
   fontSize: size,
   height: 1.45,
 );
@@ -541,7 +541,7 @@ class _Tag extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: GoogleFonts.inter(
         color: colors.bg == AppColorScheme.dark.bg
-            ? const Color(0xFFB8F0EB)
+            ? const Color(0xFFB8EEF6)
             : colors.accent,
         fontSize: 10,
         fontWeight: FontWeight.w600,
@@ -872,7 +872,7 @@ class _NoPhoto extends StatelessWidget {
         end: Alignment.bottomRight,
         colors: light
             ? const [Color(0xFFDCF1F0), Color(0xFFEEF0F4), Color(0xFFF6F7F9)]
-            : const [Color(0xFF285251), Color(0xFF132B2B), Color(0xFF071011)],
+            : const [Color(0xFF0B4560), Color(0xFF06304A), Color(0xFF001C2C)],
       ),
     ),
   );

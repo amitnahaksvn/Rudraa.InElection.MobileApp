@@ -104,7 +104,7 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
         final saved = widget.kind == ArticleListKind.saved;
 
         return Scaffold(
-          backgroundColor: colors.bg,
+          backgroundColor: colors.page,
           body: SafeArea(
             bottom: false,
             child: FutureBuilder<List<NewsArticle>>(

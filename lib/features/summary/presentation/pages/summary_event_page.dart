@@ -1,0 +1,581 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../../../core/theme/app_backdrop.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../candidates/presentation/pages/person_profile_page.dart';
+import '../../../news/presentation/pages/article_web_page.dart';
+import '../../domain/news_summary.dart';
+import '../widgets/summary_parts.dart';
+
+/// The whole of one summary event: what happened, its key points, the leaders
+/// it names and the events around it.
+///
+/// Pops with a rank when the reader picks another of the period's top events
+/// from Related Events, so the summary can move to it.
+class SummaryEventPage extends StatelessWidget {
+  final SummaryPeriod period;
+  final SummaryEvent event;
+
+  const SummaryEventPage({
+    super.key,
+    required this.period,
+    required this.event,
+  });
+
+  Future<void> _share() => SharePlus.instance.share(
+    ShareParams(
+      text: event.url.isEmpty
+          ? event.headline
+          : '${event.headline}\n${event.url}',
+      subject: event.headline,
+    ),
+  );
+
+  void _openRelated(BuildContext context, SummaryRelated related) {
+    if (related.rank != null) {
+      Navigator.of(context).pop(related.rank);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SummaryEventPage(
+          period: period,
+          event: SummaryEvent.fromRelated(related),
+        ),
+      ),
+    );
+  }
+
+  void _openLeader(BuildContext context, SummaryLeader leader) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PersonProfilePage(
+          personId: leader.personId,
+          previewName: leader.name,
+          previewPhotoUrl: leader.photoUrl,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inTop = event.rank > 0;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: SummaryColors.bg,
+        body: AppBackdrop(
+          always: true,
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                _Bar(onShare: _share),
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      4,
+                      16,
+                      MediaQuery.paddingOf(context).bottom + 24,
+                    ),
+                    children: [
+                      AspectRatio(
+                        aspectRatio: 16 / 10,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              SummaryPhoto(
+                                url: event.imageUrl,
+                                alignment: const Alignment(0, -0.35),
+                              ),
+                              if (inTop)
+                                Positioned(
+                                  top: 12,
+                                  right: 12,
+                                  child: SummaryCounter(
+                                    index: event.rank,
+                                    count: period.events.length,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _DateBlock(date: event.date),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(event.headline, style: summarySerif(24)),
+                                if (event.tags.isNotEmpty) ...[
+                                  const SizedBox(height: 10),
+                                  SummaryTags(tags: event.tags, size: 12.5),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      _Source(event: event),
+                      const SizedBox(height: 12),
+                      Text(
+                        event.summary,
+                        style: summarySans(
+                          16,
+                          color: const Color(0xFFD6E4EC),
+                          height: 1.55,
+                        ),
+                      ),
+                      if (event.keyPoints.isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        _KeyPoints(
+                          points: event.keyPoints,
+                          days: period.kind == SummaryKind.week
+                              ? event.daysInNews
+                              : 0,
+                        ),
+                      ],
+                      if (event.leaders.isNotEmpty) ...[
+                        const SizedBox(height: 22),
+                        _SectionTitle(
+                          icon: Icons.groups_rounded,
+                          title: 'Related Leaders',
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 96,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: event.leaders.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 14),
+                            itemBuilder: (context, i) => _Leader(
+                              leader: event.leaders[i],
+                              onTap: () =>
+                                  _openLeader(context, event.leaders[i]),
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (event.related.isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        _SectionTitle(
+                          icon: Icons.account_balance_rounded,
+                          title: 'Related Events',
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 150,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: event.related.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 12),
+                            itemBuilder: (context, i) => _RelatedTile(
+                              related: event.related[i],
+                              onTap: () =>
+                                  _openRelated(context, event.related[i]),
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (event.url.isNotEmpty) ...[
+                        const SizedBox(height: 24),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: SummaryColors.accent,
+                            foregroundColor: SummaryColors.onAccent,
+                            minimumSize: const Size.fromHeight(50),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: () => openArticleUrl(
+                            context,
+                            url: event.url,
+                            source: event.source,
+                            colors: AppColorScheme.dark,
+                          ),
+                          icon: const Icon(Icons.article_outlined),
+                          label: Text(
+                            event.source.isEmpty
+                                ? 'Read the full report'
+                                : 'Read the full report · ${event.source}',
+                            style: summarySans(
+                              15,
+                              weight: FontWeight.w700,
+                              color: SummaryColors.onAccent,
+                              height: 1.1,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Bar extends StatelessWidget {
+  final VoidCallback onShare;
+  const _Bar({required this.onShare});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 52,
+    child: Row(
+      children: [
+        IconButton(
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+        ),
+        Expanded(
+          child: Text(
+            'Event Details',
+            textAlign: TextAlign.center,
+            style: summarySans(17, weight: FontWeight.w600, height: 1.1),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Share',
+          onPressed: onShare,
+          icon: const Icon(Icons.ios_share_rounded, color: Colors.white),
+        ),
+      ],
+    ),
+  );
+}
+
+class _DateBlock extends StatelessWidget {
+  final DateTime date;
+  const _DateBlock({required this.date});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 62,
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    decoration: BoxDecoration(
+      color: SummaryColors.card,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: SummaryColors.cardBorder),
+    ),
+    child: Column(
+      children: [
+        Text(
+          '${date.day}',
+          style: summarySans(26, weight: FontWeight.w700, height: 1.0),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          DateFormat('MMM').format(date).toUpperCase(),
+          style: summarySans(12.5, weight: FontWeight.w600, height: 1.0),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${date.year}',
+          style: summarySans(12, color: SummaryColors.inkSoft, height: 1.0),
+        ),
+      ],
+    ),
+  );
+}
+
+class _Source extends StatelessWidget {
+  final SummaryEvent event;
+  const _Source({required this.event});
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = [
+      if (event.location != null) event.location!,
+      if (event.source.isNotEmpty)
+        event.sourceCount > 1
+            ? '${event.source} and ${event.sourceCount - 1} more'
+            : event.source,
+    ];
+    if (parts.isEmpty) return const SizedBox.shrink();
+    return Row(
+      children: [
+        Icon(
+          event.location != null
+              ? Icons.location_on_outlined
+              : Icons.newspaper_rounded,
+          color: SummaryColors.inkSoft,
+          size: 17,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            parts.join(' · '),
+            style: summarySans(14, color: SummaryColors.inkSoft, height: 1.3),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _KeyPoints extends StatelessWidget {
+  final List<String> points;
+  final int days;
+  const _KeyPoints({required this.points, required this.days});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+    decoration: BoxDecoration(
+      color: SummaryColors.card,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: SummaryColors.cardBorder),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionTitle(
+          icon: Icons.description_outlined,
+          title: 'Key Points',
+          trailing: days > 1 ? 'In the news $days days' : null,
+        ),
+        const SizedBox(height: 10),
+        for (final point in points)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, right: 10),
+                  child: Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: SummaryColors.accent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    point,
+                    style: summarySans(
+                      15,
+                      color: const Color(0xFFD6E4EC),
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class _SectionTitle extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? trailing;
+  const _SectionTitle({required this.icon, required this.title, this.trailing});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Row(
+      children: [
+        Icon(icon, color: SummaryColors.blue, size: 20),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: summarySans(17, weight: FontWeight.w700, height: 1.1),
+        ),
+        const Spacer(),
+        if (trailing != null)
+          Text(
+            trailing!,
+            style: summarySans(12.5, color: SummaryColors.gold, height: 1.1),
+          ),
+      ],
+    ),
+  );
+}
+
+class _Leader extends StatelessWidget {
+  final SummaryLeader leader;
+  final VoidCallback onTap;
+  const _Leader({required this.leader, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final initials = leader.name
+        .split(' ')
+        .where((w) => w.isNotEmpty)
+        .take(2)
+        .map((w) => w[0])
+        .join();
+    return Semantics(
+      button: true,
+      label: leader.name,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: 72,
+          child: Column(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: SummaryColors.accent, width: 2),
+                ),
+                child: ClipOval(
+                  child: leader.photoUrl == null
+                      ? ColoredBox(
+                          color: const Color(0xFF0D3C57),
+                          child: Center(
+                            child: Text(
+                              initials,
+                              style: summarySans(18, weight: FontWeight.w700),
+                            ),
+                          ),
+                        )
+                      : CachedNetworkImage(
+                          imageUrl: leader.photoUrl!,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          memCacheWidth: 180,
+                          errorWidget: (_, _, _) => ColoredBox(
+                            color: const Color(0xFF0D3C57),
+                            child: Center(
+                              child: Text(
+                                initials,
+                                style: summarySans(18, weight: FontWeight.w700),
+                              ),
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                leader.name,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: summarySans(
+                  11.5,
+                  color: SummaryColors.inkSoft,
+                  height: 1.2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RelatedTile extends StatelessWidget {
+  final SummaryRelated related;
+  final VoidCallback onTap;
+  const _RelatedTile({required this.related, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: related.headline,
+    excludeSemantics: true,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 150,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                height: 86,
+                width: 150,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    SummaryPhoto(url: related.imageUrl, cacheWidth: 450),
+                    if (related.rank != null)
+                      Positioned(
+                        left: 6,
+                        top: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: SummaryColors.accent,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '#${related.rank}',
+                            style: summarySans(
+                              11.5,
+                              weight: FontWeight.w800,
+                              color: SummaryColors.onAccent,
+                              height: 1.1,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              related.headline,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: summarySans(12.5, height: 1.3, weight: FontWeight.w500),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              eventDate(related.date),
+              style: summarySans(
+                11,
+                color: SummaryColors.inkFaint,
+                height: 1.2,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

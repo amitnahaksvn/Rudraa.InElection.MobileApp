@@ -52,9 +52,9 @@ class YouPage extends StatelessWidget {
           );
 
           return Scaffold(
-            backgroundColor: colors.bg,
+            backgroundColor: colors.page,
             appBar: AppBar(
-              backgroundColor: colors.bg,
+              backgroundColor: colors.page,
               surfaceTintColor: colors.bg,
               elevation: 0,
               foregroundColor: colors.ink,

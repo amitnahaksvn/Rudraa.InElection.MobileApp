@@ -1,4 +1,5 @@
 import '../../../../core/storage/token_storage.dart';
+import '../../../../core/theme/app_backdrop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -58,7 +59,9 @@ class ReelBottomNav extends StatelessWidget {
         settings: RouteSettings(name: name),
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
-        pageBuilder: (context, _, _) => builder(context),
+        // No transition here, so the theme's (which carries the background
+        // artwork) never runs: the page brings its own.
+        pageBuilder: (context, _, _) => AppBackdrop(child: builder(context)),
       ),
       (route) => route.isFirst,
     );
@@ -94,7 +97,7 @@ class ReelBottomNav extends StatelessWidget {
           height: heightFor(context),
           decoration: BoxDecoration(
             color: colors.bg == AppColorScheme.dark.bg
-                ? const Color(0xF20B1718)
+                ? const Color(0xF2011A29)
                 : colors.surface,
             border: Border(top: BorderSide(color: colors.border)),
           ),
@@ -196,7 +199,7 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = active
         ? (colors.bg == AppColorScheme.dark.bg
-              ? const Color(0xFF60E5D9)
+              ? const Color(0xFF86E6F2)
               : colors.accent)
         : colors.ink.withValues(alpha: 0.65);
     return Expanded(

@@ -189,13 +189,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<Scaffold>(find.byType(Scaffold).last).backgroundColor,
-        AppColorScheme.light.bg,
+        AppColorScheme.light.page,
       );
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
       await tester.pumpAndSettle();
       expect(
+        // Transparent: the route paints the background artwork behind it.
         tester.widget<Scaffold>(find.byType(Scaffold).last).backgroundColor,
-        AppColorScheme.dark.bg,
+        AppColorScheme.dark.page,
       );
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();

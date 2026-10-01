@@ -11,7 +11,7 @@ class TermsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = civicColors(context);
     return Scaffold(
-      backgroundColor: c.bg,
+      backgroundColor: c.page,
       appBar: AppBar(title: const Text('Terms & Data Sources')),
       body: CivicViewport(
         child: ListView(

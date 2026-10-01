@@ -44,7 +44,7 @@ class SchemeDetailPage extends StatelessWidget {
     final accent = _categoryColor(colors);
 
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: colors.page,
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(

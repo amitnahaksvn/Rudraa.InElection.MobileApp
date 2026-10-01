@@ -85,9 +85,9 @@ class _ArticleWebPageState extends State<ArticleWebPage> {
     // No PopScope: the back button and the edge-swipe should both do the same
     // plain thing — leave the reader and return to the feed.
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: colors.page,
       appBar: AppBar(
-        backgroundColor: colors.bg,
+        backgroundColor: colors.page,
         surfaceTintColor: colors.bg,
         elevation: 0,
         leading: IconButton(

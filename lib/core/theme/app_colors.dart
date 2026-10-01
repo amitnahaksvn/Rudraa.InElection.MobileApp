@@ -2,29 +2,37 @@ import 'package:flutter/material.dart';
 
 class AppColors {
   // ── Light theme ──────────────────────────────────────────────────────────
-  static const Color bgLight = Color(0xFFF6F7F9);
+  // The palette is drawn from the brand artwork: the deep teal-navy of the
+  // app's background (assets/branding/app_background.jpg), the cyan of the
+  // globe logo, and the saffron of the Parliament sunset for highlights.
+
+  static const Color bgLight = Color(0xFFF3F7F9);
   static const Color surfaceLight = Color(0xFFFFFFFF);
-  static const Color surface2Light = Color(0xFFEEF0F4);
-  static const Color borderLight = Color(0xFFE4E7EC);
-  static const Color inkLight = Color(0xFF161B2E);
-  static const Color inkSoftLight = Color(0xFF5A6072);
-  static const Color inkFaintLight = Color(0xFF727A89);
-  static const Color accentLight = Color(0xFF0E8A86);
-  static const Color accentStrongLight = Color(0xFF0A6E6B);
-  static const Color accentSoftLight = Color(0xFFDCF1F0);
+  static const Color surface2Light = Color(0xFFE8F0F4);
+  static const Color borderLight = Color(0xFFDAE5EB);
+  static const Color inkLight = Color(0xFF0B2233);
+  static const Color inkSoftLight = Color(0xFF4E6575);
+  static const Color inkFaintLight = Color(0xFF5A6C7C);
+  static const Color accentLight = Color(0xFF07759A);
+  static const Color accentStrongLight = Color(0xFF055E7C);
+  static const Color accentSoftLight = Color(0xFFDDF0F6);
   static const Color onAccentLight = Color(0xFFFFFFFF);
+  static const Color highlightLight = Color(0xFF9A5C00);
 
   // ── Dark theme ────────────────────────────────────────────────────────────
-  static const Color bgDark = Color(0xFF06070A);
-  static const Color surfaceDark = Color(0xFF161A24);
-  static const Color surface2Dark = Color(0xFF1F2430);
-  static const Color borderDark = Color(0xFF2A3040);
-  static const Color inkDark = Color(0xFFEAECEF);
-  static const Color inkSoftDark = Color(0xFF9BA3B2);
-  static const Color inkFaintDark = Color(0xFF929BAB);
-  static const Color accentDark = Color(0xFF2BB6B0);
-  static const Color accentSoftDark = Color(0xFF123F3E);
-  static const Color onAccentDark = Color(0xFF04201F);
+  /// The navy the background artwork is painted in, so anything that fades
+  /// into the page fades into the artwork.
+  static const Color bgDark = Color(0xFF002336);
+  static const Color surfaceDark = Color(0xFF07314A);
+  static const Color surface2Dark = Color(0xFF0D3C57);
+  static const Color borderDark = Color(0xFF1C4C68);
+  static const Color inkDark = Color(0xFFEAF4F8);
+  static const Color inkSoftDark = Color(0xFFA3BCCA);
+  static const Color inkFaintDark = Color(0xFF8FA9B8);
+  static const Color accentDark = Color(0xFF3CCBDD);
+  static const Color accentSoftDark = Color(0xFF0B4560);
+  static const Color onAccentDark = Color(0xFF002331);
+  static const Color highlightDark = Color(0xFFF5B544);
 
   // ── Status ────────────────────────────────────────────────────────────────
   static const Color verifiedLight = Color(0xFF1E9E62);
@@ -50,6 +58,14 @@ class AppColors {
 
 class AppColorScheme {
   final Color bg;
+
+  /// What a page's Scaffold is painted with. Opaque [bg] in the light theme;
+  /// transparent in the dark one, where every page route paints the app's
+  /// background artwork behind its page (see `AppBackdrop`).
+  final Color page;
+
+  /// A warm counterpoint to [accent], for the odd word that should stand out.
+  final Color highlight;
   final Color surface;
   final Color surface2;
   final Color border;
@@ -70,6 +86,8 @@ class AppColorScheme {
 
   const AppColorScheme({
     required this.bg,
+    required this.page,
+    required this.highlight,
     required this.surface,
     required this.surface2,
     required this.border,
@@ -91,6 +109,8 @@ class AppColorScheme {
 
   static const AppColorScheme light = AppColorScheme(
     bg: AppColors.bgLight,
+    page: AppColors.bgLight,
+    highlight: AppColors.highlightLight,
     surface: AppColors.surfaceLight,
     surface2: AppColors.surface2Light,
     border: AppColors.borderLight,
@@ -112,6 +132,8 @@ class AppColorScheme {
 
   static const AppColorScheme dark = AppColorScheme(
     bg: AppColors.bgDark,
+    page: Color(0x00000000),
+    highlight: AppColors.highlightDark,
     surface: AppColors.surfaceDark,
     surface2: AppColors.surface2Dark,
     border: AppColors.borderDark,

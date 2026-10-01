@@ -10,7 +10,7 @@ import 'source_avatars.dart';
 
 Color _accent(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-    ? const Color(0xFF60E5D9)
+    ? const Color(0xFF86E6F2)
     : civicColors(context).accent;
 Color _sheetBackground(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark

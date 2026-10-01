@@ -2,36 +2,38 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../branding/app_brand.dart';
+import 'app_backdrop.dart';
 
 /// Shared visual language for the pre-auth flow (onboarding + login).
 ///
 /// The language / welcome / phone / OTP screens all sit on the same dark
-/// ground with a teal glow behind the brand. These tokens and widgets keep that skin in
+/// ground with a cyan glow behind the brand. These tokens and widgets keep that skin in
 /// one place instead of duplicating it across every page.
 
 // ── Palette ─────────────────────────────────────────────────────────────────
-const kLoginText = Color(0xFFEAECEF);
+const kLoginText = Color(0xFFEAF4F8);
 const kLoginTextSoft = Color(0xA8FFFFFF); // 65% white
 const kLoginTextFaint = Color(0x61FFFFFF); // 38% white
 const kLoginBorder = Color(0x26FFFFFF); // 15% white
 const kLoginInputBg = Color(0x12FFFFFF); // 7% white
 const kLoginSurface2 = Color(0x1AFFFFFF); // 10% white
-const kLoginAccentBg = Color(0x382BB6B0);
-const kAccent = Color(0xFF2BB6B0);
-const kAccentStrong = Color(0xFF0A6E6B);
+const kLoginAccentBg = Color(0x383CCBDD);
+const kAccent = Color(0xFF3CCBDD);
+const kAccentStrong = Color(0xFF07759A);
 const kLoginError = Color(0xFFEB6A6A);
 
-const kOnAccent = Color(0xFF04201F);
+const kOnAccent = Color(0xFF002331);
 
 // ── Background ───────────────────────────────────────────────────────────────
-/// The news feed's ground, so signing in feels like the same app.
-const kLoginBg = Color(0xFF091314);
+/// The dark theme's navy, the colour of the background artwork, so signing
+/// in feels like the same app.
+const kLoginBg = Color(0xFF002336);
 
-/// A soft teal glow from the top of the screen, where the logo sits.
+/// A soft cyan glow from the top of the screen, where the logo sits.
 const loginGlow = RadialGradient(
   center: Alignment(0, -1.05),
   radius: 1.15,
-  colors: [Color(0xFF0E5A54), Color(0x000E5A54)],
+  colors: [Color(0xFF0B5A78), Color(0x000B5A78)],
 );
 
 /// Full-bleed gradient shell + safe area. Every pre-auth page wraps its content
@@ -52,10 +54,15 @@ class LoginBackground extends StatelessWidget {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: kLoginBg,
-        body: DecoratedBox(
-          decoration: const BoxDecoration(gradient: loginGlow),
-          child: SafeArea(
-            child: Padding(padding: padding, child: child),
+        // The app's background artwork, whatever the theme: these pages are
+        // always on the dark ground.
+        body: AppBackdrop(
+          always: true,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(gradient: loginGlow),
+            child: SafeArea(
+              child: Padding(padding: padding, child: child),
+            ),
           ),
         ),
       ),
