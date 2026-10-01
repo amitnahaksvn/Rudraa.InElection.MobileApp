@@ -33,11 +33,11 @@ class ShareCard extends StatelessWidget {
   static const Size size = Size(360, 640);
   static const double pixelRatio = 3;
 
-  static const _background = Color(0xFF071011);
-  static const _accent = Color(0xFF60E5D9);
+  static const _background = Color(0xFF002336);
+  static const _accent = Color(0xFF86E6F2);
   static const _ink = Color(0xFFFFFFFF);
-  static const _body = Color(0xFFC9D8D7);
-  static const _muted = Color(0xFF6F8786);
+  static const _body = Color(0xFFC9DCE5);
+  static const _muted = Color(0xFF7F9AAA);
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +60,7 @@ class ShareCard extends StatelessWidget {
                   if (photo != null)
                     RawImage(image: photo, fit: BoxFit.cover)
                   else
-                    const ColoredBox(color: Color(0xFF0F2A2B)),
+                    const ColoredBox(color: Color(0xFF0B3A54)),
                   Positioned(
                     left: 0,
                     bottom: 0,

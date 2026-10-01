@@ -69,7 +69,7 @@ class _SavedStoryPagerPageState extends State<SavedStoryPagerPage> {
   Widget build(BuildContext context) {
     final colors = civicColors(context);
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: colors.page,
       body: Stack(
         children: [
           PageView.builder(

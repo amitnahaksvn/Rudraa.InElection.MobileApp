@@ -15,6 +15,7 @@ import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
 import '../widgets/immersive_article_view.dart';
 import 'news_search_page.dart';
+import '../../../summary/presentation/pages/news_summary_page.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 
 /// The app's home screen: one article filling the screen, swipe up for the next.
@@ -150,7 +151,7 @@ class _NewsFeedPageState extends State<NewsFeedPage>
                         : Brightness.dark,
                   ),
           child: Scaffold(
-            backgroundColor: colors.bg,
+            backgroundColor: colors.page,
             body: Stack(
               children: [
                 // The article runs edge to edge, behind the header. The bottom
@@ -180,6 +181,7 @@ class _NewsFeedPageState extends State<NewsFeedPage>
                     overPhoto: overPhoto,
                     refreshing: state.refreshing,
                     onSearchTap: () => _openSearch(state, colors),
+                    onSummaryTap: () => NewsSummaryPage.open(context),
                   ),
                 ),
               ],

@@ -169,9 +169,9 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
     final l = context.l10n;
 
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: colors.page,
       appBar: AppBar(
-        backgroundColor: colors.bg,
+        backgroundColor: colors.page,
         elevation: 0,
         foregroundColor: colors.ink,
         title: Text(

@@ -33,7 +33,7 @@ class _ElectionsPageState extends State<ElectionsPage> {
   Widget build(BuildContext context) {
     final c = civicColors(context);
     return Scaffold(
-      backgroundColor: c.bg,
+      backgroundColor: c.page,
       body: SafeArea(
         child: CivicViewport(
           child: Column(

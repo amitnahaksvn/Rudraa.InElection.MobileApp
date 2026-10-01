@@ -94,7 +94,7 @@ class _SentimentContent extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0xFFC8602E), Color(0xFF2BB6B0)],
+                      colors: [Color(0xFFC8602E), Color(0xFF3CCBDD)],
                     ),
                   ),
                   alignment: Alignment.center,

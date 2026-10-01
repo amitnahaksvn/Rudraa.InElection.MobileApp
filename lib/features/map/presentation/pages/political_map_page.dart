@@ -298,7 +298,7 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
   Widget build(BuildContext context) {
     final colors = civicColors(context);
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: colors.page,
       body: SafeArea(
         bottom: false,
         child: FutureBuilder<List<StateShape>>(
@@ -503,7 +503,7 @@ class _Banner extends StatelessWidget {
   const _Banner({this.fadeTo = 1});
 
   /// Height over width of the artwork.
-  static const aspect = 420 / 1536;
+  static const aspect = 480 / 1280;
 
   static const grey = ColorFilter.matrix([
     0.2126,

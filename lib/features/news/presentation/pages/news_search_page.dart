@@ -55,9 +55,9 @@ class _NewsSearchPageState extends State<NewsSearchPage> {
     final hasQuery = _query.trim().isNotEmpty;
 
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: colors.page,
       appBar: AppBar(
-        backgroundColor: colors.bg,
+        backgroundColor: colors.page,
         surfaceTintColor: colors.bg,
         elevation: 0,
         leading: IconButton(

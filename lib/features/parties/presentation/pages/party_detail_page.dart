@@ -118,7 +118,7 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
     final rs = d?.rajyaSabhaSeatsCurrentCount ?? p.rajyaSabhaSeatsCurrentCount;
 
     return Scaffold(
-      backgroundColor: c.bg,
+      backgroundColor: c.page,
       body: CivicViewport(
         child: Stack(
           children: [

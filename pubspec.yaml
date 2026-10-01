@@ -48,6 +48,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
 
@@ -56,11 +58,11 @@ dev_dependencies:
 flutter_launcher_icons:
   image_path: "assets/branding/app_icon.png"
   android: true
-  # Android 8+ masks icons to each launcher's shape. The generator insets the
-  # foreground 16%, which lands the full tile on the visible area; the
-  # background is the tile's own edge colour.
-  adaptive_icon_background: "#011F20"
-  adaptive_icon_foreground: "assets/branding/app_icon.png"
+  # Android 8+ masks icons to each launcher's shape: the foreground is the
+  # globe alone on transparent, and the background is the tile's dark navy
+  # edge, so every mask shape reads as the same tile.
+  adaptive_icon_background: "#00182A"
+  adaptive_icon_foreground: "assets/branding/app_icon_foreground.png"
   ios: true
   remove_alpha_ios: true
   web:

@@ -78,7 +78,7 @@ class _PartyListViewState extends State<_PartyListView> {
     final colors = civicColors(context);
 
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: colors.page,
       body: SafeArea(
         child: CivicViewport(
           child: BlocBuilder<PartyBloc, PartyState>(

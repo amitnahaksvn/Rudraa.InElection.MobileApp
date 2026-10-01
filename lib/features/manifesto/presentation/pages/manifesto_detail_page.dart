@@ -100,7 +100,7 @@ class _ManifestoDetailPageState extends State<ManifestoDetailPage> {
           });
 
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: colors.page,
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(

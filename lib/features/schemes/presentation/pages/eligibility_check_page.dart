@@ -107,7 +107,7 @@ class _EligibilityCheckPageState extends State<EligibilityCheckPage> {
   Widget build(BuildContext context) {
     final c = civicColors(context);
     return Scaffold(
-      backgroundColor: c.bg,
+      backgroundColor: c.page,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

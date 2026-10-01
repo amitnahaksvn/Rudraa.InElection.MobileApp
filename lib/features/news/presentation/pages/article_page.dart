@@ -62,7 +62,7 @@ class _ArticlePageState extends State<ArticlePage> {
   Widget build(BuildContext context) {
     final colors = civicColors(context);
     return Scaffold(
-      backgroundColor: colors.bg,
+      backgroundColor: colors.page,
       body: FutureBuilder<NewsArticle>(
         future: _article,
         builder: (context, snapshot) {

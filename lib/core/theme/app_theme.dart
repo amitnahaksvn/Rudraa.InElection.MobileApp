@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'app_backdrop.dart';
 import 'app_colors.dart';
 
 class AppTheme {
@@ -34,7 +35,11 @@ class AppTheme {
   static ThemeData dark() {
     return ThemeData(
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: AppColors.bgDark,
+      // Pages are see-through: each route paints the background artwork
+      // behind its page (AppBackdrop), and a Scaffold must not cover it.
+      scaffoldBackgroundColor: Colors.transparent,
+      pageTransitionsTheme: backdropPageTransitions,
+      canvasColor: AppColors.bgDark,
       colorScheme: const ColorScheme.dark(
         primary: AppColors.accentDark,
         onPrimary: AppColors.onAccentDark,

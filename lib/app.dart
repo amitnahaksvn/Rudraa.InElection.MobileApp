@@ -8,6 +8,7 @@ import 'core/navigation/app_shell.dart';
 import 'core/network/api_client.dart';
 import 'core/storage/onboarding_storage.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/civic_widgets.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
@@ -72,9 +73,9 @@ class _InElectionAppState extends State<InElectionApp> {
                                   : SystemUiOverlayStyle.dark)
                               .copyWith(
                                 statusBarColor: Colors.transparent,
-                                systemNavigationBarColor: Theme.of(
+                                systemNavigationBarColor: civicColors(
                                   context,
-                                ).scaffoldBackgroundColor,
+                                ).bg,
                               ),
                       child: AppShell(
                         navigatorKey: navigatorKey,
