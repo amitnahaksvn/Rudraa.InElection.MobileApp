@@ -147,7 +147,7 @@ void main() {
       expect(find.text('Total liabilities'), findsOneWidget);
       // Scrolling the tab saves its offset; coming back to it must not read
       // that offset back as the tile's open state.
-      await tester.tap(find.text('Sources'));
+      await tester.tap(find.text('Overview'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Declarations'));
       await tester.pumpAndSettle();

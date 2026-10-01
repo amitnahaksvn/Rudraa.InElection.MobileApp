@@ -36,11 +36,14 @@ Color _partyColor(String? colors, String key) {
 /// `/api/Elections`; state colours come from `/api/StateGovernments`, which
 /// only has some years — for the rest the map says so rather than guessing.
 class PoliticalMapPage extends StatefulWidget {
+  /// The election to open on; the latest when null or not on the timeline.
+  final int? initialYear;
   final MapRepository? repository;
   final ElectionRepository? electionRepository;
   final Future<List<StateShape>> Function() loadShapes;
   const PoliticalMapPage({
     super.key,
+    this.initialYear,
     this.repository,
     this.electionRepository,
     this.loadShapes = loadIndiaStates,
@@ -116,7 +119,9 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
     setState(() {
       _elections = elections;
       _stateYears = stateYears.toSet();
-      _year = years.last;
+      _year = years.contains(widget.initialYear)
+          ? widget.initialYear
+          : years.last;
       _ready = true;
     });
     await _loadStates();
@@ -484,58 +489,76 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = colors;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
-      child: Row(
-        children: [
-          // The Map tab has the bottom menu to leave by; the map opened from
-          // Elections keeps its way back.
-          if (!AppTabObserver.isTabRoot(context))
-            IconButton(
-              tooltip: 'Back',
-              onPressed: () => Navigator.of(context).maybePop(),
-              icon: Icon(Icons.arrow_back_rounded, color: c.accent),
-            )
-          else
+    final title = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        'India Political Time Machine',
+        maxLines: 1,
+        style: GoogleFonts.publicSans(
+          color: c.ink,
+          fontSize: 21,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.3,
+        ),
+      ),
+    );
+    final subtitle = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        'See how India voted over the years. Tap a state for details.',
+        maxLines: 1,
+        style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 12.5),
+      ),
+    );
+    final info = IconButton(
+      tooltip: 'How to read this map',
+      onPressed: onInfo,
+      icon: Icon(Icons.info_outline_rounded, color: c.accent),
+    );
+    // The Map tab has the bottom menu to leave by, and no way back to show.
+    if (AppTabObserver.isTabRoot(context)) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+        child: Row(
+          children: [
             const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [title, const SizedBox(height: 2), subtitle],
+              ),
+            ),
+            info,
+          ],
+        ),
+      );
+    }
+    // The map opened from Elections keeps its way back, on the title's line
+    // and level with it.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 2, 8, 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 40,
+            child: Row(
               children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'India Political Time Machine',
-                    maxLines: 1,
-                    style: GoogleFonts.publicSans(
-                      color: c.ink,
-                      fontSize: 21,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
+                IconButton(
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: Icon(Icons.arrow_back_rounded, color: c.accent),
                 ),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'See how India voted over the years. Tap a state for details.',
-                    maxLines: 1,
-                    style: GoogleFonts.publicSans(
-                      color: c.inkSoft,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ),
+                Expanded(child: title),
+                info,
               ],
             ),
           ),
-          IconButton(
-            tooltip: 'How to read this map',
-            onPressed: onInfo,
-            icon: Icon(Icons.info_outline_rounded, color: c.accent),
+          Padding(
+            padding: const EdgeInsets.only(left: 48, right: 48),
+            child: subtitle,
           ),
         ],
       ),

@@ -16,26 +16,37 @@ class CivicHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = civicColors(context);
+    final back = Navigator.of(context).canPop();
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 20, 16),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (Navigator.of(context).canPop())
-            IconButton(
-              tooltip: 'Back',
-              onPressed: () => Navigator.of(context).maybePop(),
-              icon: const Icon(Icons.arrow_back_rounded),
-            ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: AppTypography.headline(c.ink, size: 28)),
-                const SizedBox(height: 6),
-                Text(subtitle, style: AppTypography.body(c.inkSoft, size: 13)),
-              ],
+          // The way back sits on the title's line, level with it.
+          Row(
+            children: [
+              if (back)
+                IconButton(
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTypography.headline(c.ink, size: 28),
+                ),
+              ),
+            ],
+          ),
+          // The button already leaves room beneath the title.
+          if (!back) const SizedBox(height: 6),
+          Padding(
+            padding: EdgeInsets.only(left: back ? 56 : 8),
+            child: Text(
+              subtitle,
+              style: AppTypography.body(c.inkSoft, size: 13),
             ),
           ),
         ],

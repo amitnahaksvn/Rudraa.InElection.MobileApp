@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -10,12 +12,25 @@ import '../../../schemes/presentation/pages/schemes_page.dart';
 import '../../../summary/presentation/pages/news_summary_page.dart';
 import 'elections_page.dart';
 
+/// Each destination has a pair of colours of its own, for its icon and the
+/// light it casts on its card.
+const _weekly = [Color(0xFFF97316), Color(0xFFFBBF24)];
+const _elections = [Color(0xFF3B82F6), Color(0xFF8B5CF6)];
+const _parties = [Color(0xFFEC4899), Color(0xFFF97316)];
+const _candidates = [Color(0xFF14B8A6), Color(0xFF22C55E)];
+const _manifesto = [Color(0xFF8B5CF6), Color(0xFFEC4899)];
+const _schemes = [Color(0xFF22C55E), Color(0xFF84CC16)];
+const _funding = [Color(0xFFF59E0B), Color(0xFFF97316)];
+
 class ExplorePage extends StatelessWidget {
   const ExplorePage({super.key});
 
   // The Manifesto Tracker, Government Schemes and Political Funding links are
   // hidden for now; flip to bring them back.
   static const _showHiddenFeatures = false;
+
+  // The Weekly Politics card is hidden for now; flip to bring it back.
+  static const _showWeeklyPolitics = false;
 
   @override
   Widget build(BuildContext context) {
@@ -48,41 +63,54 @@ class ExplorePage extends StatelessWidget {
                     height: 1.45,
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 22),
+                if (_showWeeklyPolitics) ...[
+                  _FeatureCard(
+                    colors: c,
+                    tint: _weekly,
+                    eyebrow: 'Weekly Politics',
+                    title: 'This week in Indian politics',
+                    subtitle:
+                        'The top ten events, the leaders and what it means',
+                    action: 'Open the summary',
+                    icon: Icons.newspaper_rounded,
+                    onTap: () => NewsSummaryPage.open(context),
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 _FeatureCard(
                   colors: c,
-                  eyebrow: 'Weekly Politics',
-                  title: 'This week in Indian politics',
-                  subtitle: 'The top ten events, the leaders and what it means',
-                  action: 'Open the summary',
-                  icon: Icons.auto_awesome_rounded,
-                  onTap: () => NewsSummaryPage.open(context),
-                ),
-                const SizedBox(height: 12),
-                _FeatureCard(
-                  colors: c,
+                  tint: _elections,
                   eyebrow: 'Lok Sabha',
-                  title: 'India general elections',
+                  title: 'India General Elections',
                   subtitle: 'Explore the vote that shapes the Lok Sabha',
                   action: 'Explore results',
                   icon: Icons.how_to_vote_rounded,
+                  // The house itself, faintly, in place of the icon.
+                  art: const _HouseArt(),
                   onTap: () => _open(context, const ElectionsPage()),
                 ),
-                _Section(title: 'Know your representatives', colors: c),
+                _Section(
+                  title: 'Know your representatives',
+                  colors: c,
+                  tint: _parties,
+                ),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final tiles = [
                       _Tile(
                         colors: c,
-                        icon: Icons.groups_rounded,
-                        title: 'Political parties',
+                        tint: _parties,
+                        icon: Icons.flag_rounded,
+                        title: 'Political Parties',
                         subtitle:
                             'The ideas, symbols and people behind each party',
                         onTap: () => _open(context, const PartyListPage()),
                       ),
                       _Tile(
                         colors: c,
-                        icon: Icons.badge_rounded,
+                        tint: _candidates,
+                        icon: Icons.co_present_rounded,
                         title: 'Candidates',
                         subtitle: 'Meet the people seeking your vote',
                         onTap: () => _open(context, const CandidatesPage()),
@@ -113,10 +141,15 @@ class ExplorePage extends StatelessWidget {
                   },
                 ),
                 if (_showHiddenFeatures) ...[
-                  _Section(title: 'From promises to everyday life', colors: c),
+                  _Section(
+                    title: 'From promises to everyday life',
+                    colors: c,
+                    tint: _manifesto,
+                  ),
                   _Row(
                     colors: c,
-                    icon: Icons.fact_check_outlined,
+                    tint: _manifesto,
+                    icon: Icons.fact_check_rounded,
                     title: 'Manifesto tracker',
                     subtitle: 'Follow promises and recorded progress',
                     onTap: () => _open(context, const ManifestoPage()),
@@ -124,15 +157,21 @@ class ExplorePage extends StatelessWidget {
                   const SizedBox(height: 10),
                   _Row(
                     colors: c,
-                    icon: Icons.volunteer_activism_outlined,
+                    tint: _schemes,
+                    icon: Icons.volunteer_activism_rounded,
                     title: 'Government schemes',
                     subtitle: 'Find benefits and how to apply',
                     onTap: () => _open(context, const SchemesPage()),
                   ),
-                  _Section(title: 'Follow the money', colors: c),
+                  _Section(
+                    title: 'Follow the money',
+                    colors: c,
+                    tint: _funding,
+                  ),
                   _Row(
                     colors: c,
-                    icon: Icons.account_balance_outlined,
+                    tint: _funding,
+                    icon: Icons.currency_rupee_rounded,
                     title: 'Political funding',
                     subtitle: 'Trace contributions to political parties',
                     onTap: () => _open(context, const DonorsPage()),
@@ -150,128 +189,325 @@ class ExplorePage extends StatelessWidget {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 }
 
-class _Section extends StatelessWidget {
-  final String title;
-  final AppColorScheme colors;
-  const _Section({required this.title, required this.colors});
+/// A destination's icon: white on a tile of its two colours, lit from above
+/// and glowing beneath.
+class _IconBadge extends StatelessWidget {
+  final IconData icon;
+  final List<Color> tint;
+  final double size;
+  const _IconBadge({
+    required this.icon,
+    required this.tint,
+    required this.size,
+  });
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(2, 30, 2, 12),
-    child: Text(
-      title.toUpperCase(),
-      style: GoogleFonts.publicSans(
-        color: colors.accent,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 1.1,
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(size * 0.3),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: tint,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: tint.first.withValues(alpha: 0.45),
+          blurRadius: size * 0.3,
+          offset: Offset(0, size * 0.12),
+        ),
+      ],
+    ),
+    foregroundDecoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(size * 0.3),
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.center,
+        colors: [
+          Colors.white.withValues(alpha: 0.28),
+          Colors.white.withValues(alpha: 0),
+        ],
+      ),
+    ),
+    child: Icon(icon, color: Colors.white, size: size * 0.54),
+  );
+}
+
+/// The light a destination casts on its card, from the top right corner.
+class _Glow extends StatelessWidget {
+  final Color color;
+  const _Glow(this.color);
+
+  @override
+  Widget build(BuildContext context) => Positioned.fill(
+    child: IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(1, -1),
+            radius: 1.25,
+            colors: [color.withValues(alpha: 0.26), color.withValues(alpha: 0)],
+          ),
+        ),
       ),
     ),
   );
 }
 
-/// The one destination Explore leads with: large, lit, with a clear action.
+/// A destination's icon again, huge and faint, tilted into a card's corner.
+class _Watermark extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final double size;
+  const _Watermark({
+    required this.icon,
+    required this.color,
+    required this.size,
+  });
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    right: -size * 0.16,
+    bottom: -size * 0.2,
+    child: IgnorePointer(
+      child: ExcludeSemantics(
+        child: Transform.rotate(
+          angle: -0.2,
+          child: Icon(icon, size: size, color: color.withValues(alpha: 0.11)),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The Lok Sabha as it sits, in rows of dots: the elections card's artwork.
+class _HouseArt extends StatelessWidget {
+  const _HouseArt();
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    right: -34,
+    bottom: -8,
+    width: 190,
+    height: 95,
+    child: IgnorePointer(
+      child: ExcludeSemantics(child: CustomPaint(painter: _HousePainter())),
+    ),
+  );
+}
+
+class _HousePainter extends CustomPainter {
+  static const _blocks = [
+    Color(0xFF3B82F6),
+    Color(0xFF8B5CF6),
+    Color(0xFFEC4899),
+    Color(0xFFF97316),
+    Color(0xFFFBBF24),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height);
+    final outer = size.width / 2;
+    const rows = 5;
+    final gap = outer * 0.56 / rows;
+    final paint = Paint();
+    for (var i = 0; i < rows; i++) {
+      final r = outer * 0.44 + gap * (i + 0.5);
+      final n = (math.pi * r / (gap * 1.05)).floor();
+      for (var j = 0; j < n; j++) {
+        final along = (j + 0.5) / n;
+        final angle = math.pi * (1 - along);
+        final block = (along * _blocks.length).floor().clamp(
+          0,
+          _blocks.length - 1,
+        );
+        paint.color = _blocks[block].withValues(alpha: 0.3);
+        canvas.drawCircle(
+          centre + Offset(math.cos(angle) * r, -math.sin(angle) * r),
+          gap * 0.36,
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HousePainter old) => false;
+}
+
+class _Section extends StatelessWidget {
+  final String title;
+  final AppColorScheme colors;
+  final List<Color> tint;
+  const _Section({
+    required this.title,
+    required this.colors,
+    required this.tint,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 28, 2, 12),
+    child: Row(
+      children: [
+        Container(
+          width: 18,
+          height: 4,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(2),
+            gradient: LinearGradient(colors: tint),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            title.toUpperCase(),
+            style: GoogleFonts.publicSans(
+              color: colors.accent,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A destination Explore leads with: large, lit in its own colours, with its
+/// icon, its artwork in the corner and a clear action.
 class _FeatureCard extends StatelessWidget {
   final AppColorScheme colors;
+  final List<Color> tint;
   final String eyebrow;
   final String title;
   final String subtitle;
   final String action;
   final IconData icon;
+
+  /// Artwork for the card's corner; the icon, huge and faint, when null.
+  final Widget? art;
   final VoidCallback onTap;
 
   const _FeatureCard({
     required this.colors,
+    required this.tint,
     required this.eyebrow,
     required this.title,
     required this.subtitle,
     required this.action,
     required this.icon,
+    this.art,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final c = colors;
-    return Material(
-      color: c.surface,
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: c.border),
-            gradient: RadialGradient(
-              center: const Alignment(0.9, -0.9),
-              radius: 1.3,
-              colors: [c.accent.withValues(alpha: 0.28), c.surface],
-            ),
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [tint.last.withValues(alpha: 0.9), c.border, c.border],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: tint.first.withValues(alpha: 0.16),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
           ),
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+      ),
+      padding: const EdgeInsets.all(1.3),
+      child: Material(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(22.7),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      eyebrow.toUpperCase(),
-                      style: GoogleFonts.publicSans(
-                        color: c.accent,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.1,
+              _Glow(tint.last),
+              art ?? _Watermark(icon: icon, color: tint.last, size: 150),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        _IconBadge(icon: icon, tint: tint, size: 54),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            eyebrow.toUpperCase(),
+                            style: GoogleFonts.publicSans(
+                              color: c.accent,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.1,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      title,
+                      style: GoogleFonts.lora(
+                        color: c.ink,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w600,
+                        height: 1.2,
                       ),
                     ),
-                  ),
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: c.accent,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Icon(icon, color: c.onAccent, size: 28),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Text(
-                title,
-                style: GoogleFonts.lora(
-                  color: c.ink,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                subtitle,
-                style: GoogleFonts.publicSans(
-                  color: c.inkSoft,
-                  fontSize: 14.5,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      action,
+                    const SizedBox(height: 6),
+                    Text(
+                      subtitle,
                       style: GoogleFonts.publicSans(
-                        color: c.accent,
+                        color: c.inkSoft,
                         fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
+                        height: 1.4,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Icon(Icons.arrow_forward_rounded, color: c.accent, size: 18),
-                ],
+                    const SizedBox(height: 16),
+                    // The way in, as a pill in the card's colours.
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(15, 9, 11, 9),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        gradient: LinearGradient(colors: tint),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              action,
+                              style: GoogleFonts.publicSans(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: Colors.white,
+                            size: 17,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -284,6 +520,7 @@ class _FeatureCard extends StatelessWidget {
 /// A destination as a tile, used two across.
 class _Tile extends StatelessWidget {
   final AppColorScheme colors;
+  final List<Color> tint;
   final IconData icon;
   final String title;
   final String subtitle;
@@ -291,6 +528,7 @@ class _Tile extends StatelessWidget {
 
   const _Tile({
     required this.colors,
+    required this.tint,
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -300,50 +538,67 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = colors;
-    return Material(
-      color: c.surface,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: c.border),
-          ),
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [tint.last.withValues(alpha: 0.85), c.border, c.border],
+        ),
+      ),
+      padding: const EdgeInsets.all(1.3),
+      child: Material(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(18.7),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
             children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: c.accentSoft,
-                  borderRadius: BorderRadius.circular(14),
+              _Glow(tint.last),
+              _Watermark(icon: icon, color: tint.last, size: 96),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _IconBadge(icon: icon, tint: tint, size: 48),
+                    const SizedBox(height: 16),
+                    Text(
+                      title,
+                      style: GoogleFonts.publicSans(
+                        color: c.ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      subtitle,
+                      style: GoogleFonts.publicSans(
+                        color: c.inkSoft,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: c.accent, width: 1.4),
+                      ),
+                      child: Icon(
+                        Icons.arrow_forward_rounded,
+                        color: c.accent,
+                        size: 16,
+                      ),
+                    ),
+                  ],
                 ),
-                child: Icon(icon, color: c.accent, size: 24),
               ),
-              const SizedBox(height: 18),
-              Text(
-                title,
-                style: GoogleFonts.publicSans(
-                  color: c.ink,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                subtitle,
-                style: GoogleFonts.publicSans(
-                  color: c.inkSoft,
-                  fontSize: 13,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Icon(Icons.arrow_forward_rounded, color: c.accent, size: 20),
             ],
           ),
         ),
@@ -355,6 +610,7 @@ class _Tile extends StatelessWidget {
 /// A destination as a full-width row, for the lists kept behind the flag.
 class _Row extends StatelessWidget {
   final AppColorScheme colors;
+  final List<Color> tint;
   final IconData icon;
   final String title;
   final String subtitle;
@@ -362,6 +618,7 @@ class _Row extends StatelessWidget {
 
   const _Row({
     required this.colors,
+    required this.tint,
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -385,15 +642,7 @@ class _Row extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           child: Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: c.accentSoft,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: c.accent, size: 22),
-              ),
+              _IconBadge(icon: icon, tint: tint, size: 42),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(

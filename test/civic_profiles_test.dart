@@ -124,7 +124,7 @@ void main() {
 
   for (final dark in [false, true]) {
     testWidgets(
-      'candidate tabs retain source and missing case information, dark=$dark',
+      'candidate tabs retain missing case information, without Sources, dark=$dark',
       (tester) async {
         tester.view.physicalSize = const Size(320, 740);
         tester.view.devicePixelRatio = 1;
@@ -139,10 +139,23 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        // The page is titled with the candidate's name, shown once.
+        expect(find.text(candidate.personName), findsOneWidget);
+        expect(find.text('Candidate record'), findsNothing);
+        // On a small phone at large text the tabs start below the fold:
+        // bring them up, then into view along their own row.
+        await tester.drag(find.byType(NestedScrollView), const Offset(0, -400));
+        await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Declarations'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Declarations'));
         await tester.pumpAndSettle();
-        await tester.drag(find.byType(NestedScrollView), const Offset(0, -450));
+        // Past the hero and the figures, to the criminal cases.
+        await tester.dragUntilVisible(
+          find.textContaining('2 cases declared;'),
+          find.byType(NestedScrollView),
+          const Offset(0, -150),
+        );
         await tester.pumpAndSettle();
         expect(find.textContaining('2 cases declared;'), findsOneWidget);
         expect(
@@ -150,11 +163,9 @@ void main() {
           findsNothing,
         );
         expect(tester.takeException(), isNull);
-        await tester.ensureVisible(find.text('Sources'));
-        await tester.tap(find.text('Sources'));
-        await tester.pumpAndSettle();
-        expect(find.text('Original affidavit'), findsOneWidget);
-        expect(find.text('Candidate record source'), findsOneWidget);
+        // The Sources tab is hidden for now.
+        expect(find.text('Sources'), findsNothing);
+        expect(find.byType(Tab), findsNWidgets(2));
         expect(tester.takeException(), isNull);
       },
     );

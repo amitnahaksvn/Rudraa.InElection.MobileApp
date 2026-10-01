@@ -203,32 +203,49 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final back = Navigator.of(context).canPop();
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 20, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (Navigator.of(context).canPop())
-            IconButton(
-              tooltip: 'Back',
-              onPressed: () => Navigator.of(context).maybePop(),
-              icon: Icon(Icons.arrow_back_ios_new, size: 18, color: colors.ink),
-            ),
+          // The way back sits on the title's line, level with it.
           Padding(
-            padding: const EdgeInsets.only(left: 12, top: 4),
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              children: [
+                if (back)
+                  IconButton(
+                    tooltip: 'Back',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: Icon(
+                      Icons.arrow_back_ios_new,
+                      size: 18,
+                      color: colors.ink,
+                    ),
+                  )
+                else
+                  const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Political Parties',
+                    style: GoogleFonts.lora(
+                      color: colors.ink,
+                      fontSize: 30,
+                      fontWeight: FontWeight.w600,
+                      height: 1.15,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.only(left: back ? 48 : 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Political parties',
-                  style: GoogleFonts.lora(
-                    color: colors.ink,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w600,
-                    height: 1.15,
-                  ),
-                ),
-                const SizedBox(height: 6),
+                if (!back) const SizedBox(height: 6),
                 Text(
                   'The ideas, people and seats behind each party.',
                   style: GoogleFonts.publicSans(
@@ -448,6 +465,11 @@ class _Chip extends StatelessWidget {
 }
 
 class _PartyCard extends StatelessWidget {
+  /// Elected seats in the Lok Sabha and seats in the Rajya Sabha, against
+  /// which a party's strength in each house is drawn.
+  static const _lokSabhaSeats = 543;
+  static const _rajyaSabhaSeats = 245;
+
   final Party party;
   final AppColorScheme colors;
   final VoidCallback onTap;
@@ -470,93 +492,191 @@ class _PartyCard extends StatelessWidget {
     final recognition = _shortRecognition(party.recognitionStatus);
     final summary = party.ideologySummary ?? party.description;
     final meta = [party.abbreviation ?? party.partyCode, ?recognition];
-
-    return Material(
-      color: colors.surface,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: colors.border),
+    // Two zeros say one thing: no seats in either house.
+    final noSeats = ls == 0 && rs == 0;
+    final figures = [
+      if (noSeats)
+        _Figure(colors: colors, value: '0', label: 'No seats in Parliament')
+      else ...[
+        if (ls != null)
+          _Figure(
+            colors: colors,
+            value: '$ls',
+            label: 'Lok Sabha',
+            share: ls / _lokSabhaSeats,
+            brand: brand,
           ),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        if (rs != null)
+          _Figure(
+            colors: colors,
+            value: '$rs',
+            label: 'Rajya Sabha',
+            share: rs / _rajyaSabhaSeats,
+            brand: brand,
+          ),
+      ],
+      if (founded != null)
+        _Figure(colors: colors, value: '$founded', label: 'Est.'),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [brand.withValues(alpha: 0.85), colors.border, colors.border],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: brand.withValues(alpha: 0.12),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(1.3),
+      child: Material(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18.7),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
             children: [
-              Row(
-                children: [
-                  _PartyAvatar(party: party, brand: brand),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
+              // The card is lit in the party's colour.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(1, -1),
+                        radius: 1.1,
+                        colors: [
+                          brand.withValues(alpha: 0.22),
+                          brand.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          party.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.publicSans(
-                            color: colors.ink,
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w700,
-                            height: 1.25,
+                        _PartyAvatar(party: party, brand: brand),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                party.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.publicSans(
+                                  color: colors.ink,
+                                  fontSize: 16.5,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.25,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                meta.join(' · '),
+                                style: GoogleFonts.publicSans(
+                                  color: colors.inkSoft,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              if (party.isRulingAtCentre) ...[
+                                const SizedBox(height: 6),
+                                _Pill(
+                                  colors: colors,
+                                  text: 'Ruling at centre',
+                                  icon: Icons.account_balance_rounded,
+                                  strong: true,
+                                ),
+                              ],
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          meta.join(' · '),
-                          style: GoogleFonts.publicSans(
-                            color: colors.inkSoft,
-                            fontSize: 13,
+                        const SizedBox(width: 8),
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: colors.accent,
+                              width: 1.4,
+                            ),
+                          ),
+                          child: Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 15,
+                            color: colors.accent,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Icon(Icons.chevron_right_rounded, color: colors.inkFaint),
-                ],
-              ),
-              if (summary != null && summary.trim().isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(
-                  summary,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.publicSans(
-                    color: colors.inkSoft,
-                    fontSize: 13.5,
-                    height: 1.45,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  if (party.isRulingAtCentre)
-                    _Pill(
-                      colors: colors,
-                      text: 'Ruling at centre',
-                      icon: Icons.account_balance_rounded,
-                      strong: true,
-                    ),
-                  // Two zeros say one thing: no seats in either house.
-                  if (ls == 0 && rs == 0)
-                    _Pill(colors: colors, text: 'No seats in Parliament')
-                  else ...[
-                    if (ls != null)
-                      _Pill(colors: colors, text: '$ls Lok Sabha'),
-                    if (rs != null)
-                      _Pill(colors: colors, text: '$rs Rajya Sabha'),
+                    if (summary != null && summary.trim().isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        summary,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.publicSans(
+                          color: colors.inkSoft,
+                          fontSize: 13.5,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                    if (figures.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      // Its strength in each house, and its age, side by side.
+                      Container(
+                        decoration: BoxDecoration(
+                          color: colors.surface2.withValues(alpha: 0.7),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: colors.border),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 9,
+                        ),
+                        child: IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final (i, figure) in figures.indexed) ...[
+                                if (i > 0)
+                                  VerticalDivider(
+                                    width: 21,
+                                    color: colors.border,
+                                  ),
+                                Expanded(
+                                  // A house's seats get the room; the year
+                                  // needs less.
+                                  flex: figure.share != null || noSeats && i == 0
+                                      ? 3
+                                      : 2,
+                                  child: figure,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
-                  if (founded != null)
-                    _Pill(colors: colors, text: 'Est. $founded'),
-                ],
+                ),
               ),
             ],
           ),
@@ -576,6 +696,57 @@ class _PartyCard extends StatelessWidget {
     if (t.contains('registered')) return 'Registered';
     return null;
   }
+}
+
+/// One figure about a party: the number, what it counts and, for seats in a
+/// house, a bar of the share of that house it holds.
+class _Figure extends StatelessWidget {
+  final AppColorScheme colors;
+  final String value;
+  final String label;
+  final double? share;
+  final Color? brand;
+  const _Figure({
+    required this.colors,
+    required this.value,
+    required this.label,
+    this.share,
+    this.brand,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Text(
+        value,
+        style: GoogleFonts.publicSans(
+          color: colors.ink,
+          fontSize: 17,
+          fontWeight: FontWeight.w800,
+          height: 1.15,
+        ),
+      ),
+      const SizedBox(height: 1),
+      Text(
+        label,
+        style: GoogleFonts.publicSans(color: colors.inkSoft, fontSize: 11.5),
+      ),
+      if (share != null) ...[
+        const SizedBox(height: 5),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: LinearProgressIndicator(
+            value: share!.clamp(0.0, 1.0),
+            minHeight: 4,
+            backgroundColor: colors.border,
+            valueColor: AlwaysStoppedAnimation(brand ?? colors.accent),
+          ),
+        ),
+      ],
+    ],
+  );
 }
 
 class _Pill extends StatelessWidget {
