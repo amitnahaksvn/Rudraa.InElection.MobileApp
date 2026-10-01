@@ -48,6 +48,11 @@ class _OneWeek extends NewsSummaryRepository {
 }
 
 String _backdrop(WidgetTester tester) {
+  final image = _backdropImage(tester).image;
+  return (image as AssetImage).assetName;
+}
+
+DecorationImage _backdropImage(WidgetTester tester) {
   final box = tester.widget<DecoratedBox>(
     find
         .byWidgetPredicate(
@@ -56,10 +61,10 @@ String _backdrop(WidgetTester tester) {
               w.decoration is BoxDecoration &&
               (w.decoration as BoxDecoration).image != null,
         )
-        .first,
+        // The innermost: the page's own, in front of the route's.
+        .last,
   );
-  final image = (box.decoration as BoxDecoration).image!.image;
-  return (image as AssetImage).assetName;
+  return (box.decoration as BoxDecoration).image!;
 }
 
 void main() {
@@ -83,6 +88,11 @@ void main() {
       expect(
         _backdrop(tester),
         dark ? kAppBackgroundAsset : kAppBackgroundLightAsset,
+      );
+      // Fainter than on other pages: the summary is dense with text.
+      expect(
+        _backdropImage(tester).opacity,
+        dark ? AppBackdrop.quietDarkOpacity : AppBackdrop.quietLightOpacity,
       );
       final overview = tester.widget<Text>(find.text('The week in brief.'));
       expect(
