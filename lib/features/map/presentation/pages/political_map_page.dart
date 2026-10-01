@@ -391,9 +391,11 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
                 final bannerH = c.maxWidth * _Banner.aspect;
                 // As in the design, the wave runs across the artwork's lower
                 // part, which fades into the page behind it.
-                final top = bannerH - 30 - bannerH * 0.28;
+                final top = bannerH - 30 - bannerH * 0.33;
                 return SizedBox(
-                  height: math.max(bannerH, top + _Timeline.height),
+                  // The artwork has faded out by the foot of the timeline, so the
+                  // block ends there and the map takes the rest.
+                  height: top + _Timeline.height,
                   child: Stack(
                     children: [
                       Positioned(
