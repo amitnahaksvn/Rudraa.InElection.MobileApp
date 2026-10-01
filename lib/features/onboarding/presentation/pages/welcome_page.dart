@@ -371,7 +371,7 @@ class _CivicIllustration extends StatelessWidget {
       children: [
         _CivicRow(
           icon: Icons.groups_outlined,
-          title: 'Political parties',
+          title: 'Political Parties',
           detail: 'Leaders, ideas and seats',
         ),
         _Divider(),

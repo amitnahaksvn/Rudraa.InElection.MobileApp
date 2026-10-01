@@ -5,6 +5,7 @@ import 'package:in_election/core/network/api_client.dart';
 import 'package:in_election/core/theme/app_theme.dart';
 import 'package:in_election/features/candidates/data/repositories/candidate_repository.dart';
 import 'package:in_election/features/candidates/domain/entities/candidate_detail.dart';
+import 'package:in_election/features/candidates/domain/entities/person_profile.dart';
 import 'package:in_election/features/candidates/presentation/pages/candidate_detail_page.dart';
 import 'package:in_election/features/parties/data/repositories/party_repository.dart';
 import 'package:in_election/features/parties/domain/entities/party.dart';
@@ -63,6 +64,14 @@ class CandidateRepo extends CandidateRepository {
     if (++attempts == 1 && failFirst) throw Exception('offline');
     return candidate;
   }
+
+  @override
+  Future<PersonProfile> getPerson(int id) async => const PersonProfile(
+    id: 1,
+    fullName: 'A candidate with a long public name',
+    slug: 'candidate',
+    bioShort: 'Public service and electoral record.',
+  );
 }
 
 class PartyRepo extends PartyRepository {
@@ -124,7 +133,7 @@ void main() {
 
   for (final dark in [false, true]) {
     testWidgets(
-      'candidate tabs retain source and missing case information, dark=$dark',
+      'candidate tabs retain missing case information, without Sources, dark=$dark',
       (tester) async {
         tester.view.physicalSize = const Size(320, 740);
         tester.view.devicePixelRatio = 1;
@@ -139,10 +148,23 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        // The page is titled with the candidate's name, shown once.
+        expect(find.text(candidate.personName), findsOneWidget);
+        expect(find.text('Candidate record'), findsNothing);
+        // On a small phone at large text the tabs start below the fold:
+        // bring them up, then into view along their own row.
+        await tester.drag(find.byType(NestedScrollView), const Offset(0, -400));
+        await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Declarations'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Declarations'));
         await tester.pumpAndSettle();
-        await tester.drag(find.byType(NestedScrollView), const Offset(0, -450));
+        // Past the hero and the figures, to the criminal cases.
+        await tester.dragUntilVisible(
+          find.textContaining('2 cases declared;'),
+          find.byType(NestedScrollView),
+          const Offset(0, -150),
+        );
         await tester.pumpAndSettle();
         expect(find.textContaining('2 cases declared;'), findsOneWidget);
         expect(
@@ -150,15 +172,44 @@ void main() {
           findsNothing,
         );
         expect(tester.takeException(), isNull);
-        await tester.ensureVisible(find.text('Sources'));
-        await tester.tap(find.text('Sources'));
-        await tester.pumpAndSettle();
-        expect(find.text('Original affidavit'), findsOneWidget);
-        expect(find.text('Candidate record source'), findsOneWidget);
+        // The Sources tab is hidden for now.
+        expect(find.text('Sources'), findsNothing);
+        expect(find.byType(Tab), findsNWidgets(2));
         expect(tester.takeException(), isNull);
       },
     );
   }
+  testWidgets("the overview carries the person's public profile", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      app(CandidateDetailPage(candidateId: 1, repository: CandidateRepo())),
+    );
+    await tester.pumpAndSettle();
+    // No button to a page of its own, and no tab of its own.
+    expect(find.text('View public profile'), findsNothing);
+    expect(find.text('Profile'), findsNothing);
+    // Their biography is in About, and their electoral history closes the
+    // page.
+    for (final text in [
+      'Public service and electoral record.',
+      'ELECTORAL HISTORY',
+    ]) {
+      await tester.dragUntilVisible(
+        find.text(text),
+        find.byType(NestedScrollView),
+        const Offset(0, -150),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(text), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('candidate load failure can be retried', (tester) async {
     final repo = CandidateRepo(failFirst: true);
     await tester.pumpWidget(

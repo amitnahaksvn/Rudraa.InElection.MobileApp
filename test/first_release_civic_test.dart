@@ -202,14 +202,14 @@ void main() {
           expect(tester.takeException(), isNull, reason: '${page.runtimeType}');
           if (page is ExplorePage) {
             await tester.scrollUntilVisible(
-              find.text('India general elections'),
+              find.text('India General Elections'),
               200,
             );
             expect(find.text('Check my eligibility'), findsNothing);
             expect(find.text('Manifesto tracker'), findsNothing);
             expect(find.text('Government schemes'), findsNothing);
             expect(find.text('Political funding'), findsNothing);
-            expect(find.text('India general elections'), findsOneWidget);
+            expect(find.text('India General Elections'), findsOneWidget);
           }
           if (page is ElectionsPage) {
             expect(find.text('General election 2024'), findsOneWidget);

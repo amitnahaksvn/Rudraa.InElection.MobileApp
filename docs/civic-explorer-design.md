@@ -9,7 +9,7 @@ The distinctive element is a civic route map on Explore: a prominent personal-su
     Explore / Public life, explained
     [ Find support for you / eligibility action ]
     Know your representatives
-    [ Political parties ] [ Candidates ]
+    [ Political Parties ] [ Candidates ]
     [ Manifesto tracker / promises and progress ]
     [ Government schemes / benefits and applications ]
     [ Elections / contests and results ]

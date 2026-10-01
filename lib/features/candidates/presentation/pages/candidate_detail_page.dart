@@ -12,6 +12,7 @@ import '../../../../core/utils/inr_format.dart';
 import '../../../../core/widgets/detail_widgets.dart';
 import '../../data/repositories/candidate_repository.dart';
 import '../../domain/entities/candidate_detail.dart';
+import '../../domain/entities/person_profile.dart';
 
 /// Full profile of one candidature: identity, contest result and all the
 /// affidavit-derived data (criminal record, finances, income, education,
@@ -80,13 +81,16 @@ class _CandidateDetailPageState extends State<CandidateDetailPage> {
         } else {
           body = _CandidateBody(
             candidate: snap.data!,
+            repository: _repo,
             accent: accent,
             colors: colors,
           );
         }
 
         return DetailScaffold(
-          title: 'Candidate record',
+          // The candidate's name, which stays in view once the page scrolls.
+          title:
+              snap.data?.personName ?? widget.previewName ?? 'Candidate record',
           colors: colors,
           accent: accent,
           body: CivicViewport(child: body),
@@ -97,11 +101,16 @@ class _CandidateDetailPageState extends State<CandidateDetailPage> {
 }
 
 class _CandidateBody extends StatelessWidget {
+  /// The Sources tab is hidden for now; flip to bring it back.
+  static const _showSources = false;
+
   final CandidateDetail candidate;
+  final CandidateRepository repository;
   final Color accent;
   final AppColorScheme colors;
   const _CandidateBody({
     required this.candidate,
+    required this.repository,
     required this.accent,
     required this.colors,
   });
@@ -109,120 +118,106 @@ class _CandidateBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = candidate;
+    final tabs = ['Overview', 'Declarations', if (_showSources) 'Sources'];
     return DefaultTabController(
-      length: 3,
+      length: tabs.length,
       child: NestedScrollView(
         headerSliverBuilder: (context, _) => [
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-              child: _Header(candidate: c, accent: accent, colors: colors),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: _Hero(candidate: c, accent: accent, colors: colors),
             ),
           ),
           SliverPersistentHeader(
             pinned: true,
             delegate: ProfileTabs(
+              // The chosen tab is a pill, like the app's other filters.
               TabBar(
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                labelPadding: const EdgeInsets.symmetric(horizontal: 18),
+                dividerColor: Colors.transparent,
+                indicatorSize: TabBarIndicatorSize.tab,
+                indicatorPadding: const EdgeInsets.symmetric(vertical: 6),
+                indicator: BoxDecoration(
+                  color: colors.accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: colors.accent, width: 1.4),
+                ),
+                splashBorderRadius: BorderRadius.circular(999),
                 labelColor: colors.accent,
                 unselectedLabelColor: colors.inkSoft,
-                indicatorColor: colors.accent,
                 labelStyle: AppTypography.bodyMed(colors.ink, size: 14),
-                tabs: const [
-                  Tab(text: 'Overview'),
-                  Tab(text: 'Declarations'),
-                  Tab(text: 'Sources'),
-                ],
+                tabs: [for (final t in tabs) Tab(text: t)],
               ),
             ),
           ),
         ],
         body: TabBarView(
           children: [
-            ProfileTabBody(
+            // The contest, and the person behind it: their public profile
+            // is part of the overview.
+            _OverviewTab(
               key: const PageStorageKey('candidate-overview'),
-              children: [
-                SectionHeader('Election result', colors),
-                _ContestSection(candidate: c, accent: accent, colors: colors),
-                const SizedBox(height: 24),
-                SectionHeader('About the candidate', colors),
-                ProfileFacts(
-                  facts: {
-                    'Age at nomination': c.ageAtNomination == null
-                        ? 'Not recorded'
-                        : '${c.ageAtNomination} years',
-                    'Highest education': c.highestEducation ?? 'Not recorded',
-                    if (c.occupation != null) 'Occupation': c.occupation!,
-                    if (c.gender != null) 'Gender': c.gender!,
-                  },
-                ),
-                if (c.bio?.trim().isNotEmpty == true) ...[
-                  const SizedBox(height: 16),
-                  Text(c.bio!, style: AppTypography.body(colors.inkSoft)),
-                ],
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => PersonProfilePage(
-                        personId: c.personId,
-                        previewName: c.personName,
-                        previewPhotoUrl: c.photoImageUrl,
-                        accent: accent,
-                      ),
-                    ),
-                  ),
-                  icon: const Icon(Icons.person_outline),
-                  label: const Text('View public profile'),
-                ),
-                if (c.education.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  SectionHeader('Education history', colors),
-                  _EducationSection(
-                    candidate: c,
-                    accent: accent,
-                    colors: colors,
-                  ),
-                ],
-                if (c.contacts.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  SectionHeader('Public contacts', colors),
-                  _ContactSection(candidate: c, accent: accent, colors: colors),
-                ],
-              ],
+              candidate: c,
+              repository: repository,
+              accent: accent,
+              colors: colors,
             ),
             ProfileTabBody(
               key: const PageStorageKey('candidate-declarations'),
               children: [
-                SectionHeader('Assets & liabilities', colors),
+                _SectionTitle(
+                  'Assets & liabilities',
+                  Icons.account_balance_wallet_rounded,
+                  colors,
+                  accent,
+                ),
                 _FinancialSection(candidate: c, accent: accent, colors: colors),
                 const SizedBox(height: 24),
-                SectionHeader('Recorded criminal cases', colors),
+                _SectionTitle(
+                  'Recorded criminal cases',
+                  Icons.gavel_rounded,
+                  colors,
+                  accent,
+                ),
                 _CriminalSection(candidate: c, colors: colors),
                 if (c.incomeRecords.isNotEmpty) ...[
                   const SizedBox(height: 24),
-                  SectionHeader('Income tax declarations', colors),
+                  _SectionTitle(
+                    'Income tax declarations',
+                    Icons.receipt_long_rounded,
+                    colors,
+                    accent,
+                  ),
                   _IncomeSection(candidate: c, colors: colors),
                 ],
                 if (c.expenses.isNotEmpty) ...[
                   const SizedBox(height: 24),
-                  SectionHeader('Election expenses', colors),
+                  _SectionTitle(
+                    'Election expenses',
+                    Icons.payments_rounded,
+                    colors,
+                    accent,
+                  ),
                   _ExpenseSection(candidate: c, colors: colors),
                 ],
               ],
             ),
-            ProfileTabBody(
-              key: const PageStorageKey('candidate-sources'),
-              children: [
-                _AffidavitSection(candidate: c, colors: colors),
-                if (c.notes?.trim().isNotEmpty == true) ...[
-                  const SizedBox(height: 24),
-                  SectionHeader('Record notes', colors),
-                  Text(c.notes!, style: AppTypography.body(colors.inkSoft)),
+            if (_showSources)
+              ProfileTabBody(
+                key: const PageStorageKey('candidate-sources'),
+                children: [
+                  _AffidavitSection(candidate: c, colors: colors),
+                  if (c.notes?.trim().isNotEmpty == true) ...[
+                    const SizedBox(height: 24),
+                    SectionHeader('Record notes', colors),
+                    Text(c.notes!, style: AppTypography.body(colors.inkSoft)),
+                  ],
                 ],
-              ],
-            ),
+              ),
           ],
         ),
       ),
@@ -230,13 +225,506 @@ class _CandidateBody extends StatelessWidget {
   }
 }
 
-// ─── Header ───────────────────────────────────────────────────────────────────
+// ─── Overview ─────────────────────────────────────────────────────────────────
 
-class _Header extends StatelessWidget {
+/// The contest and the person behind it. The record's own sections show at
+/// once; the person's public profile is fetched alongside and its sections
+/// take their places among them when it arrives.
+class _OverviewTab extends StatefulWidget {
+  /// The public profile is part of this page now, so the button that opened
+  /// it as a page of its own is hidden; flip to bring it back.
+  static const _showPublicProfileLink = false;
+
+  final CandidateDetail candidate;
+  final CandidateRepository repository;
+  final Color accent;
+  final AppColorScheme colors;
+  const _OverviewTab({
+    super.key,
+    required this.candidate,
+    required this.repository,
+    required this.accent,
+    required this.colors,
+  });
+
+  @override
+  State<_OverviewTab> createState() => _OverviewTabState();
+}
+
+class _OverviewTabState extends State<_OverviewTab>
+    with AutomaticKeepAliveClientMixin {
+  late Future<PersonProfile> _future = widget.repository.getPerson(
+    widget.candidate.personId,
+  );
+
+  @override
+  bool get wantKeepAlive => true;
+
+  static const _icons = {
+    'Parliamentary activity': Icons.forum_rounded,
+    'Timeline': Icons.timeline_rounded,
+    'Key achievements': Icons.emoji_events_rounded,
+    'Contact': Icons.alternate_email_rounded,
+    'In the news': Icons.newspaper_rounded,
+    'Party roles': Icons.flag_rounded,
+    'Electoral history': Icons.how_to_vote_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final c = widget.candidate;
+    final colors = widget.colors;
+    final accent = widget.accent;
+    return FutureBuilder<PersonProfile>(
+      future: _future,
+      builder: (context, snap) {
+        final loading = snap.connectionState != ConnectionState.done;
+        final p = snap.data;
+
+        // Some of the profile's sections, in the record's own style.
+        Widget profile(Set<ProfilePart> parts) => PersonProfileSections(
+          profile: p!,
+          accent: accent,
+          colors: colors,
+          parts: parts,
+          header: (title) => _SectionTitle(
+            title,
+            _icons[title] ?? Icons.label_rounded,
+            colors,
+            accent,
+          ),
+        );
+
+        // What the profile says about the person, beyond the record's own
+        // lines; said once where the two repeat each other.
+        final words = <String>{
+          if (c.bio?.trim().isNotEmpty == true) c.bio!.trim(),
+          if (p?.displayBio?.trim().isNotEmpty == true) p!.displayBio!.trim(),
+          if (p?.bio?.trim().isNotEmpty == true) p!.bio!.trim(),
+        };
+
+        return ProfileTabBody(
+          children: [
+            _SectionTitle(
+              'Election result',
+              Icons.how_to_vote_rounded,
+              colors,
+              accent,
+            ),
+            _ContestSection(candidate: c, accent: accent, colors: colors),
+            // Their record at the polls, beneath this contest.
+            if (p != null) ...[
+              const SizedBox(height: 12),
+              profile({ProfilePart.stats}),
+            ] else
+              const SizedBox(height: 24),
+            _SectionTitle(
+              'About the candidate',
+              Icons.person_rounded,
+              colors,
+              accent,
+            ),
+            _Panel(
+              accent: accent,
+              colors: colors,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _FactGrid(
+                    colors: colors,
+                    facts: [
+                      (
+                        Icons.cake_rounded,
+                        'Age at nomination',
+                        c.ageAtNomination == null
+                            ? 'Not recorded'
+                            : '${c.ageAtNomination} years',
+                      ),
+                      (
+                        Icons.school_rounded,
+                        'Highest education',
+                        c.highestEducation ?? 'Not recorded',
+                      ),
+                      if (c.occupation != null)
+                        (Icons.work_rounded, 'Occupation', c.occupation!),
+                      if (c.gender != null)
+                        (Icons.wc_rounded, 'Gender', c.gender!),
+                      if (p?.dateOfBirth != null)
+                        (
+                          Icons.event_rounded,
+                          'Born',
+                          '${p!.dateOfBirth!.year}',
+                        ),
+                      if (p?.birthPlace?.trim().isNotEmpty == true)
+                        (Icons.place_rounded, 'Birthplace', p!.birthPlace!),
+                    ],
+                  ),
+                  for (final text in words) ...[
+                    const SizedBox(height: 14),
+                    Text(text, style: AppTypography.body(colors.inkSoft)),
+                  ],
+                  if (_OverviewTab._showPublicProfileLink) ...[
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => PersonProfilePage(
+                            personId: c.personId,
+                            previewName: c.personName,
+                            previewPhotoUrl: c.photoImageUrl,
+                            accent: accent,
+                          ),
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colors.accent,
+                        backgroundColor: colors.accent.withValues(alpha: 0.08),
+                        side: BorderSide(color: colors.accent, width: 1.4),
+                        shape: const StadiumBorder(),
+                      ),
+                      icon: const Icon(Icons.person_outline),
+                      label: const Text('View public profile'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            if (c.education.isNotEmpty) ...[
+              _SectionTitle(
+                'Education history',
+                Icons.school_rounded,
+                colors,
+                accent,
+              ),
+              _EducationSection(candidate: c, accent: accent, colors: colors),
+              const SizedBox(height: 24),
+            ],
+            if (p != null)
+              profile({
+                ProfilePart.activity,
+                ProfilePart.timeline,
+                ProfilePart.achievements,
+              }),
+            if (c.contacts.isNotEmpty) ...[
+              _SectionTitle(
+                'Public contacts',
+                Icons.alternate_email_rounded,
+                colors,
+                accent,
+              ),
+              _ContactSection(candidate: c, accent: accent, colors: colors),
+              const SizedBox(height: 24),
+            ],
+            if (p != null)
+              profile({
+                ProfilePart.contact,
+                ProfilePart.news,
+                ProfilePart.roles,
+                ProfilePart.history,
+              }),
+            if (loading)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Center(
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: accent,
+                    ),
+                  ),
+                ),
+              )
+            else if (snap.hasError)
+              // The record stands on its own; the rest can be asked for again.
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => setState(() {
+                    _future = widget.repository.getPerson(c.personId);
+                  }),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Load the rest of the profile'),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+// ─── Building blocks ──────────────────────────────────────────────────────────
+
+/// A card for a section. With an [accent] it is edged and lit from its corner
+/// in that colour, the party's; without one it is plain.
+class _Panel extends StatelessWidget {
+  final Color? accent;
+  final AppColorScheme colors;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+  const _Panel({
+    this.accent,
+    required this.colors,
+    this.padding = const EdgeInsets.all(14),
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final lit = accent;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            lit?.withValues(alpha: 0.85) ?? colors.border,
+            colors.border,
+            colors.border,
+          ],
+        ),
+        boxShadow: [
+          if (lit != null)
+            BoxShadow(
+              color: lit.withValues(alpha: 0.12),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+        ],
+      ),
+      padding: const EdgeInsets.all(1.3),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(18.7),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            if (lit != null)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(1, -1),
+                        radius: 1.1,
+                        colors: [
+                          lit.withValues(alpha: 0.2),
+                          lit.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            Padding(padding: padding, child: child),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A section's name, behind a short bar of the party's colour and its icon.
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  final AppColorScheme colors;
+  final Color accent;
+  const _SectionTitle(this.text, this.icon, this.colors, this.accent);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 0, 2, 12),
+    child: Row(
+      children: [
+        Container(
+          width: 18,
+          height: 4,
+          decoration: BoxDecoration(
+            color: accent,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Icon(icon, size: 16, color: colors.accent),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text.toUpperCase(),
+            style: GoogleFonts.publicSans(
+              color: colors.accent,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// An icon on a soft tile of [tone].
+class _IconTile extends StatelessWidget {
+  final IconData icon;
+  final Color tone;
+  final double size;
+  const _IconTile(this.icon, this.tone, {this.size = 34});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: tone.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(size * 0.3),
+    ),
+    child: Icon(icon, size: size * 0.52, color: tone),
+  );
+}
+
+/// Facts as tiles, two across where they fit: an icon, the value and what it
+/// is.
+class _FactGrid extends StatelessWidget {
+  final AppColorScheme colors;
+  final List<(IconData, String, String)> facts;
+  const _FactGrid({required this.colors, required this.facts});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final columns =
+          constraints.maxWidth < 300 ||
+              MediaQuery.textScalerOf(context).scale(1) > 1.2
+          ? 1
+          : 2;
+      const gap = 14.0;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final (icon, label, value) in facts)
+            SizedBox(
+              width: (constraints.maxWidth - gap * (columns - 1)) / columns,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _IconTile(icon, colors.accent),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          value,
+                          style: AppTypography.bodyMed(colors.ink, size: 14.5),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          label,
+                          style: AppTypography.caption(colors.inkSoft),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+/// A headline figure in a tile of its own: an icon, the amount and its name.
+class _FigureTile extends StatelessWidget {
+  final AppColorScheme colors;
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color tone;
+  const _FigureTile({
+    required this.colors,
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.tone,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: colors.surface2.withValues(alpha: 0.7),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: colors.border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _IconTile(icon, tone),
+        const SizedBox(height: 12),
+        Text(value, style: AppTypography.headline(colors.ink, size: 20)),
+        const SizedBox(height: 3),
+        Text(label, style: AppTypography.caption(colors.inkSoft)),
+      ],
+    ),
+  );
+}
+
+/// Tiles side by side where they fit, one above the other on a narrow screen
+/// or at large text sizes.
+class _TileRow extends StatelessWidget {
+  final List<Widget> tiles;
+  const _TileRow(this.tiles);
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth < 300 ||
+          MediaQuery.textScalerOf(context).scale(1) > 1.2) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, t) in tiles.indexed) ...[
+              if (i > 0) const SizedBox(height: 10),
+              t,
+            ],
+          ],
+        );
+      }
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, t) in tiles.indexed) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(child: t),
+            ],
+          ],
+        ),
+      );
+    },
+  );
+}
+
+// ─── Hero ─────────────────────────────────────────────────────────────────────
+
+/// The top of the record: who, for which party and where, how it went, and
+/// the three figures people look for first.
+class _Hero extends StatelessWidget {
   final CandidateDetail candidate;
   final Color accent;
   final AppColorScheme colors;
-  const _Header({
+  const _Hero({
     required this.candidate,
     required this.accent,
     required this.colors,
@@ -245,76 +733,199 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = candidate;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Avatar(
-              photoUrl: c.photoImageUrl,
-              name: c.personName,
-              accent: accent,
-              size: 76,
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
+    final cases = c.criminalCaseCount;
+    final figures = [
+      (
+        c.voteSharePercent == null
+            ? '—'
+            : '${c.voteSharePercent!.toStringAsFixed(1)}%',
+        'Vote share',
+        null as Color?,
+      ),
+      (
+        c.totalAssets == null ? '—' : inrCompact(c.totalAssets),
+        'Declared assets',
+        null as Color?,
+      ),
+      (
+        cases == null ? '—' : '$cases',
+        'Declared cases',
+        // A declared case stands out; none does not.
+        cases != null && cases > 0 ? colors.disputed : null,
+      ),
+    ];
+    return _Panel(
+      accent: accent,
+      colors: colors,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // The portrait, ringed in the party's colour.
+              final portrait = Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: accent, width: 2.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: accent.withValues(alpha: 0.4),
+                      blurRadius: 14,
+                    ),
+                  ],
+                ),
+                child: Avatar(
+                  photoUrl: c.photoImageUrl,
+                  name: c.personName,
+                  accent: accent,
+                  size: 72,
+                ),
+              );
+              final who = Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    c.partyLabel,
-                    style: AppTypography.bodyMed(colors.inkSoft, size: 14),
+                  // The name is the page's title, above; the card starts with
+                  // the party.
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 7),
+                        child: Container(
+                          width: 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                            color: accent,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          c.partyLabel,
+                          style: AppTypography.headline(colors.ink, size: 18),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${c.electionYear} election',
-                    style: AppTypography.caption(colors.inkSoft),
+                  const SizedBox(height: 7),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.location_on_rounded,
+                        color: colors.accent,
+                        size: 15,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          [c.constituencyName, ?c.stateName].join(', '),
+                          style: AppTypography.body(colors.inkSoft, size: 13.5),
+                        ),
+                      ),
+                    ],
                   ),
+                  if (c.aliasName?.trim().isNotEmpty == true) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      'Also known as ${c.aliasName}',
+                      style: AppTypography.caption(colors.inkSoft),
+                    ),
+                  ],
                 ],
+              );
+              // Beside the portrait where there is room; beneath it on a
+              // narrow screen or at large text sizes, so the name is not
+              // squeezed into a column.
+              if (constraints.maxWidth < 280 ||
+                  MediaQuery.textScalerOf(context).scale(1) > 1.2) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [portrait, const SizedBox(height: 12), who],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  portrait,
+                  const SizedBox(width: 14),
+                  Expanded(child: who),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Pill(
+                c.result,
+                _resultColor(c.result, colors),
+                icon: c.isWinner
+                    ? Icons.check_circle_outline
+                    : Icons.how_to_vote_outlined,
               ),
+              Pill('${c.electionYear} election', colors.inkSoft),
+              if (c.isSittingMember) Pill('Sitting member', colors.inkSoft),
+              if (c.isReContesting) Pill('Recontesting', colors.inkSoft),
+            ],
+          ),
+          const SizedBox(height: 14),
+          // The record at a glance.
+          Container(
+            decoration: BoxDecoration(
+              color: colors.surface2.withValues(alpha: 0.7),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: colors.border),
             ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        Text(c.personName, style: AppTypography.headline(colors.ink, size: 28)),
-        if (c.aliasName?.trim().isNotEmpty == true) ...[
-          const SizedBox(height: 5),
-          Text(
-            'Also known as ${c.aliasName}',
-            style: AppTypography.caption(colors.inkSoft),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                Widget figure((String, String, Color?) f) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      f.$1,
+                      style: AppTypography.headline(
+                        f.$3 ?? colors.ink,
+                        size: 17,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(f.$2, style: AppTypography.caption(colors.inkSoft)),
+                  ],
+                );
+                if (constraints.maxWidth < 280 ||
+                    MediaQuery.textScalerOf(context).scale(1) > 1.2) {
+                  return Wrap(
+                    spacing: 22,
+                    runSpacing: 10,
+                    children: [for (final f in figures) figure(f)],
+                  );
+                }
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, f) in figures.indexed) ...[
+                        if (i > 0)
+                          VerticalDivider(width: 21, color: colors.border),
+                        Expanded(child: figure(f)),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ],
-        const SizedBox(height: 10),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.location_on_outlined, color: colors.inkSoft, size: 18),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                [c.constituencyName, ?c.stateName].join(', '),
-                style: AppTypography.body(colors.inkSoft, size: 14),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            Pill(
-              c.result,
-              _resultColor(c.result, colors),
-              icon: c.isWinner
-                  ? Icons.check_circle_outline
-                  : Icons.how_to_vote_outlined,
-            ),
-            if (c.isSittingMember) Pill('Sitting member', colors.inkSoft),
-            if (c.isReContesting) Pill('Recontesting', colors.inkSoft),
-          ],
-        ),
-      ],
+      ),
     );
   }
 }
@@ -334,54 +945,177 @@ class _ContestSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = candidate;
-    return Column(
+    final stats = [
+      (
+        'Votes received',
+        c.votesReceived == null ? 'Not recorded' : inrGroup(c.votesReceived),
+      ),
+      if (c.rankPosition != null) ('Position in contest', '#${c.rankPosition}'),
+      if (c.marginVotes != null)
+        ('Recorded margin', '${inrGroup(c.marginVotes)} votes'),
+    ];
+    final ring = _ShareRing(
+      percent: c.voteSharePercent,
+      accent: accent,
+      colors: colors,
+    );
+    final figures = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          c.electionName,
-          style: AppTypography.body(colors.inkSoft, size: 14),
-        ),
-        const SizedBox(height: 14),
-        ProfileFacts(
-          facts: {
-            'Votes received': c.votesReceived == null
-                ? 'Not recorded'
-                : inrGroup(c.votesReceived),
-            'Vote share': c.voteSharePercent == null
-                ? 'Not recorded'
-                : '${c.voteSharePercent!.toStringAsFixed(1)}%',
-            if (c.rankPosition != null)
-              'Position in contest': '#${c.rankPosition}',
-            if (c.marginVotes != null)
-              'Recorded margin': '${inrGroup(c.marginVotes)} votes',
-          },
-        ),
-        if (c.voteSharePercent != null) ...[
-          const SizedBox(height: 14),
-          LinearProgressIndicator(
-            value: (c.voteSharePercent! / 100).clamp(0, 1),
-            minHeight: 8,
-            color: colors.accent,
-            backgroundColor: colors.surface2,
-            borderRadius: BorderRadius.circular(4),
-            semanticsLabel: 'Recorded vote share',
+        for (final (i, (label, value)) in stats.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          Text(
+            value,
+            style: AppTypography.headline(colors.ink, size: i == 0 ? 20 : 16),
           ),
+          const SizedBox(height: 2),
+          Text(label, style: AppTypography.caption(colors.inkSoft)),
         ],
-        if (c.constituencyType != null)
-          ProfileField(
-            label: 'Seat type',
-            value: c.constituencyType!,
-            colors: colors,
-          ),
-        if (c.symbolName != null)
-          ProfileField(
-            label: 'Election symbol',
-            value: c.symbolName!,
-            colors: colors,
-          ),
       ],
     );
+    return _Panel(
+      accent: accent,
+      colors: colors,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            c.electionName,
+            style: AppTypography.bodyMed(colors.inkSoft, size: 14),
+          ),
+          const SizedBox(height: 14),
+          LayoutBuilder(
+            builder: (context, constraints) =>
+                constraints.maxWidth < 280 ||
+                    MediaQuery.textScalerOf(context).scale(1) > 1.2
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [ring, const SizedBox(height: 14), figures],
+                  )
+                : Row(
+                    children: [
+                      ring,
+                      const SizedBox(width: 18),
+                      Expanded(child: figures),
+                    ],
+                  ),
+          ),
+          if (c.constituencyType != null || c.symbolName != null) ...[
+            const SizedBox(height: 10),
+            Divider(height: 1, color: colors.border),
+          ],
+          if (c.constituencyType != null)
+            ProfileField(
+              label: 'Seat type',
+              value: c.constituencyType!,
+              colors: colors,
+            ),
+          if (c.symbolName != null)
+            ProfileField(
+              label: 'Election symbol',
+              value: c.symbolName!,
+              colors: colors,
+            ),
+        ],
+      ),
+    );
   }
+}
+
+/// The share of the vote as a ring that fills as the page opens, with the
+/// figure at its centre.
+class _ShareRing extends StatelessWidget {
+  final double? percent;
+  final Color accent;
+  final AppColorScheme colors;
+  const _ShareRing({
+    required this.percent,
+    required this.accent,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: percent == null
+        ? 'Vote share not recorded'
+        : 'Recorded vote share ${percent!.toStringAsFixed(1)} percent',
+    child: ExcludeSemantics(
+      child: SizedBox(
+        width: 104,
+        height: 104,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: ((percent ?? 0) / 100).clamp(0.0, 1.0)),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 1000),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, child) => CustomPaint(
+            painter: _RingPainter(
+              value: value,
+              fill: accent,
+              track: colors.surface2,
+            ),
+            child: child,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    percent == null
+                        ? 'Not recorded'
+                        : '${percent!.toStringAsFixed(1)}%',
+                    maxLines: 1,
+                    style: AppTypography.headline(
+                      colors.ink,
+                      size: percent == null ? 12 : 19,
+                    ),
+                  ),
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'Vote share',
+                    maxLines: 1,
+                    style: AppTypography.caption(colors.inkSoft),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _RingPainter extends CustomPainter {
+  final double value;
+  final Color fill;
+  final Color track;
+  _RingPainter({required this.value, required this.fill, required this.track});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 9.0;
+    final rect = (Offset.zero & size).deflate(stroke / 2);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, 0, 6.2832, false, paint..color = track);
+    if (value > 0) {
+      canvas.drawArc(rect, -1.5708, 6.2832 * value, false, paint..color = fill);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.value != value || old.fill != fill || old.track != track;
 }
 
 // ─── Criminal record ──────────────────────────────────────────────────────────
@@ -395,12 +1129,16 @@ class _CriminalSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final cases = candidate.criminalCases;
     if (cases.isEmpty) {
-      return InfoCard(
+      final declared = (candidate.criminalCaseCount ?? 0) > 0;
+      return _Panel(
         colors: colors,
         child: Row(
           children: [
-            Icon(Icons.info_outline, size: 20, color: colors.inkSoft),
-            const SizedBox(width: 10),
+            _IconTile(
+              declared ? Icons.gavel_rounded : Icons.info_outline_rounded,
+              declared ? colors.disputed : colors.inkSoft,
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 candidate.criminalCaseCount == null
@@ -512,18 +1250,36 @@ class _FinancialSection extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ProfileFacts(
-            facts: {
-              'Declared assets': candidate.totalAssets == null
+          _TileRow([
+            _FigureTile(
+              colors: colors,
+              icon: Icons.account_balance_wallet_rounded,
+              tone: colors.accent,
+              label: 'Declared assets',
+              value: candidate.totalAssets == null
                   ? 'Not recorded'
                   : inrCompact(candidate.totalAssets),
-              'Declared liabilities': candidate.totalLiabilities == null
+            ),
+            _FigureTile(
+              colors: colors,
+              icon: Icons.credit_card_rounded,
+              tone: colors.disputed,
+              label: 'Declared liabilities',
+              value: candidate.totalLiabilities == null
                   ? 'Not recorded'
                   : inrCompact(candidate.totalLiabilities),
-              if (candidate.netWorth != null)
-                'Net worth': inrCompact(candidate.netWorth),
-            },
-          ),
+            ),
+          ]),
+          if (candidate.netWorth != null) ...[
+            const SizedBox(height: 10),
+            _FigureTile(
+              colors: colors,
+              icon: Icons.savings_rounded,
+              tone: colors.verified,
+              label: 'Net worth',
+              value: inrCompact(candidate.netWorth),
+            ),
+          ],
           const SizedBox(height: 12),
           Text(
             'An itemised financial declaration is not available in this record.',
@@ -534,16 +1290,26 @@ class _FinancialSection extends StatelessWidget {
     }
     return Column(
       children: [
-        ProfileFacts(
-          facts: {
-            'Declared assets': f.totalAssets == null
+        _TileRow([
+          _FigureTile(
+            colors: colors,
+            icon: Icons.account_balance_wallet_rounded,
+            tone: colors.accent,
+            label: 'Declared assets',
+            value: f.totalAssets == null
                 ? 'Not recorded'
                 : inrCompact(f.totalAssets),
-            'Declared liabilities': f.totalLiabilities == null
+          ),
+          _FigureTile(
+            colors: colors,
+            icon: Icons.credit_card_rounded,
+            tone: colors.disputed,
+            label: 'Declared liabilities',
+            value: f.totalLiabilities == null
                 ? 'Not recorded'
                 : inrCompact(f.totalLiabilities),
-          },
-        ),
+          ),
+        ]),
         if (f.asOnDate != null)
           Padding(
             padding: const EdgeInsets.only(top: 10),
@@ -555,72 +1321,86 @@ class _FinancialSection extends StatelessWidget {
               ),
             ),
           ),
-        Theme(
-          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            // Its own storage key. Without one, the tile's saved open/closed
-            // state is looked up under the enclosing tab's PageStorageKey —
-            // where the list keeps its scroll offset — and reading that double
-            // back as a bool broke the whole Declarations tab.
-            key: const PageStorageKey('candidate-financial-details'),
-            tilePadding: EdgeInsets.zero,
-            title: Text(
-              'Detailed amounts',
-              style: AppTypography.bodyMed(colors.accent, size: 14),
+        const SizedBox(height: 10),
+        _Panel(
+          colors: colors,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          // The tile draws its ink on a Material of its own, above the
+          // panel's surface.
+          child: Material(
+            type: MaterialType.transparency,
+            child: Theme(
+              data: Theme.of(
+                context,
+              ).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                // Its own storage key. Without one, the tile's saved open/closed
+                // state is looked up under the enclosing tab's PageStorageKey —
+                // where the list keeps its scroll offset — and reading that double
+                // back as a bool broke the whole Declarations tab.
+                key: const PageStorageKey('candidate-financial-details'),
+                tilePadding: EdgeInsets.zero,
+                title: Text(
+                  'Detailed amounts',
+                  style: AppTypography.bodyMed(colors.accent, size: 14),
+                ),
+                iconColor: colors.accent,
+                collapsedIconColor: colors.accent,
+                children: [
+                  ProfileField(
+                    label: 'Total assets',
+                    value: inrFull(f.totalAssets),
+                    colors: colors,
+                  ),
+                  if (f.movableAssets != null)
+                    ProfileField(
+                      label: 'Movable assets',
+                      value: inrFull(f.movableAssets),
+                      colors: colors,
+                    ),
+                  if (f.immovableAssets != null)
+                    ProfileField(
+                      label: 'Immovable assets',
+                      value: inrFull(f.immovableAssets),
+                      colors: colors,
+                    ),
+                  if (f.selfAssets != null)
+                    ProfileField(
+                      label: 'Self',
+                      value: inrFull(f.selfAssets),
+                      colors: colors,
+                    ),
+                  if (f.spouseAssets != null)
+                    ProfileField(
+                      label: 'Spouse',
+                      value: inrFull(f.spouseAssets),
+                      colors: colors,
+                    ),
+                  if (f.dependentAssets != null)
+                    ProfileField(
+                      label: 'Dependants',
+                      value: inrFull(f.dependentAssets),
+                      colors: colors,
+                    ),
+                  if (f.hufAssets != null)
+                    ProfileField(
+                      label: 'Hindu undivided family',
+                      value: inrFull(f.hufAssets),
+                      colors: colors,
+                    ),
+                  ProfileField(
+                    label: 'Total liabilities',
+                    value: inrFull(f.totalLiabilities),
+                    colors: colors,
+                  ),
+                  ProfileField(
+                    label: 'Net worth',
+                    value: inrFull(f.netWorth),
+                    colors: colors,
+                  ),
+                ],
+              ),
             ),
-            children: [
-              ProfileField(
-                label: 'Total assets',
-                value: inrFull(f.totalAssets),
-                colors: colors,
-              ),
-              if (f.movableAssets != null)
-                ProfileField(
-                  label: 'Movable assets',
-                  value: inrFull(f.movableAssets),
-                  colors: colors,
-                ),
-              if (f.immovableAssets != null)
-                ProfileField(
-                  label: 'Immovable assets',
-                  value: inrFull(f.immovableAssets),
-                  colors: colors,
-                ),
-              if (f.selfAssets != null)
-                ProfileField(
-                  label: 'Self',
-                  value: inrFull(f.selfAssets),
-                  colors: colors,
-                ),
-              if (f.spouseAssets != null)
-                ProfileField(
-                  label: 'Spouse',
-                  value: inrFull(f.spouseAssets),
-                  colors: colors,
-                ),
-              if (f.dependentAssets != null)
-                ProfileField(
-                  label: 'Dependants',
-                  value: inrFull(f.dependentAssets),
-                  colors: colors,
-                ),
-              if (f.hufAssets != null)
-                ProfileField(
-                  label: 'Hindu undivided family',
-                  value: inrFull(f.hufAssets),
-                  colors: colors,
-                ),
-              ProfileField(
-                label: 'Total liabilities',
-                value: inrFull(f.totalLiabilities),
-                colors: colors,
-              ),
-              ProfileField(
-                label: 'Net worth',
-                value: inrFull(f.netWorth),
-                colors: colors,
-              ),
-            ],
           ),
         ),
         if (f.assets.isNotEmpty) ...[
@@ -686,7 +1466,7 @@ class _LineItemsCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => InfoCard(
+  Widget build(BuildContext context) => _Panel(
     colors: colors,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -746,7 +1526,7 @@ class _IncomeSection extends StatelessWidget {
   const _IncomeSection({required this.candidate, required this.colors});
 
   @override
-  Widget build(BuildContext context) => InfoCard(
+  Widget build(BuildContext context) => _Panel(
     colors: colors,
     child: Column(
       children: [
@@ -818,7 +1598,8 @@ class _EducationSection extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => InfoCard(
+  Widget build(BuildContext context) => _Panel(
+    accent: accent,
     colors: colors,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -829,7 +1610,7 @@ class _EducationSection extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.school_outlined, size: 16, color: accent),
+                _IconTile(Icons.school_rounded, colors.accent, size: 30),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -874,7 +1655,7 @@ class _ExpenseSection extends StatelessWidget {
   const _ExpenseSection({required this.candidate, required this.colors});
 
   @override
-  Widget build(BuildContext context) => InfoCard(
+  Widget build(BuildContext context) => _Panel(
     colors: colors,
     child: Column(
       children: [
@@ -910,7 +1691,8 @@ class _ContactSection extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => InfoCard(
+  Widget build(BuildContext context) => _Panel(
+    accent: accent,
     colors: colors,
     child: Column(
       children: [
@@ -919,7 +1701,7 @@ class _ContactSection extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(
               children: [
-                Icon(_iconFor(ct.kind), size: 15, color: accent),
+                _IconTile(_iconFor(ct.kind), colors.accent, size: 30),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(

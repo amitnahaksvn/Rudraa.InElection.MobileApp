@@ -6,6 +6,11 @@ class CandidateSummary {
   final String personName;
   final String? photoImageUrl;
 
+  /// The person's popularity as stored by the API, which orders the list by
+  /// it: views of their Wikipedia article over twelve months. `null` means it
+  /// was never measured.
+  final int? popularityScore;
+
   final int? partyId;
   final String? partyCode;
   final String? partyName;
@@ -37,6 +42,7 @@ class CandidateSummary {
     required this.personId,
     required this.personName,
     this.photoImageUrl,
+    this.popularityScore,
     this.partyId,
     this.partyCode,
     this.partyName,
@@ -67,6 +73,7 @@ class CandidateSummary {
         personId: json['personId'] as int,
         personName: json['personName'] as String? ?? '',
         photoImageUrl: json['photoImageUrl'] as String?,
+        popularityScore: (json['popularityScore'] as num?)?.toInt(),
         partyId: json['partyId'] as int?,
         partyCode: json['partyCode'] as String?,
         partyName: json['partyName'] as String?,

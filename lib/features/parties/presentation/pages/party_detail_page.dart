@@ -149,11 +149,14 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _Parliament(
-                          lokSabha: ls,
-                          rajyaSabha: rs,
-                          partyColor: accent,
-                          colors: c,
+                        _Reveal(
+                          order: 0,
+                          child: _Parliament(
+                            lokSabha: ls,
+                            rajyaSabha: rs,
+                            partyColor: accent,
+                            colors: c,
+                          ),
                         ),
                         if (_failed) ...[
                           const SizedBox(height: 16),
@@ -167,24 +170,44 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
                             ),
                           ),
                         ],
-                        if (ideologies.isNotEmpty) ...[
-                          _Label('Ideology', c),
-                          _IdeologyRows(
-                            ideologies: ideologies,
-                            partyColor: accent,
-                            colors: c,
+                        if (ideologies.isNotEmpty)
+                          _Reveal(
+                            order: 1,
+                            children: [
+                              _Label('Ideology', c, accent),
+                              _IdeologyRows(
+                                ideologies: ideologies,
+                                partyColor: accent,
+                                colors: c,
+                              ),
+                            ],
                           ),
-                        ],
-                        if (about?.trim().isNotEmpty == true) ...[
-                          _Label('About', c),
-                          _About(text: about!.trim(), colors: c),
-                        ],
-                        if (facts.isNotEmpty) ...[
-                          _Label('Key facts', c),
-                          _Facts(facts: facts, partyColor: accent, colors: c),
-                        ],
+                        if (about?.trim().isNotEmpty == true)
+                          _Reveal(
+                            order: 2,
+                            children: [
+                              _Label('About', c, accent),
+                              _About(
+                                text: about!.trim(),
+                                partyColor: accent,
+                                colors: c,
+                              ),
+                            ],
+                          ),
+                        if (facts.isNotEmpty)
+                          _Reveal(
+                            order: 3,
+                            children: [
+                              _Label('Key facts', c, accent),
+                              _Facts(
+                                facts: facts,
+                                partyColor: accent,
+                                colors: c,
+                              ),
+                            ],
+                          ),
                         if (leaders.isNotEmpty) ...[
-                          _Label('Leadership', c),
+                          _Label('Leadership', c, accent),
                           Padding(
                             padding: const EdgeInsets.only(bottom: 14),
                             child: Text(
@@ -203,8 +226,12 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
                         ],
                         // The address last, where people look for it.
                         if (d?.headquarters?.trim().isNotEmpty == true) ...[
-                          _Label('Headquarters', c),
-                          _Address(text: d!.headquarters!.trim(), colors: c),
+                          _Label('Headquarters', c, accent),
+                          _Address(
+                            text: d!.headquarters!.trim(),
+                            partyColor: accent,
+                            colors: c,
+                          ),
                         ],
                       ],
                     ),
@@ -392,26 +419,34 @@ class _AbbrText extends StatelessWidget {
 /// The party's headquarters address, set as an address.
 class _Address extends StatelessWidget {
   final String text;
+  final Color partyColor;
   final AppColorScheme colors;
-  const _Address({required this.text, required this.colors});
+  const _Address({
+    required this.text,
+    required this.partyColor,
+    required this.colors,
+  });
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Icon(Icons.location_on_outlined, color: colors.accent, size: 22),
-      const SizedBox(width: 12),
-      Expanded(
-        child: SelectableText(
-          text,
-          style: GoogleFonts.publicSans(
-            color: colors.ink,
-            fontSize: 15,
-            height: 1.5,
+  Widget build(BuildContext context) => _Panel(
+    partyColor: partyColor,
+    colors: colors,
+    child: Row(
+      children: [
+        _IconBadge(icon: Icons.location_on_rounded, partyColor: partyColor),
+        const SizedBox(width: 12),
+        Expanded(
+          child: SelectableText(
+            text,
+            style: GoogleFonts.publicSans(
+              color: colors.ink,
+              fontSize: 15,
+              height: 1.5,
+            ),
           ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 
@@ -436,7 +471,6 @@ class _Hero extends StatelessWidget {
     final c = colors;
     final abbr = detail?.abbreviation ?? party.abbreviation ?? party.partyCode;
     final name = detail?.name ?? party.name;
-    final translation = detail?.translation ?? party.translation;
     final founded = detail?.foundedYear ?? party.foundedDate?.year;
     final recognition = _shortRecognition(
       detail?.recognitionStatus ?? party.recognitionStatus,
@@ -598,16 +632,6 @@ class _Hero extends StatelessWidget {
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  if (translation?.trim().isNotEmpty == true) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      translation!,
-                      style: GoogleFonts.publicSans(
-                        color: c.inkSoft,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
                   if (ruling || website?.trim().isNotEmpty == true) ...[
                     const SizedBox(height: 14),
                     Wrap(
@@ -710,32 +734,37 @@ class _Parliament extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Label('In Parliament', c),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _Chamber(
-                name: 'Lok Sabha',
-                total: _lokSabhaSeats,
-                seats: lokSabha,
-                rows: 12,
-                partyColor: partyColor,
-                colors: c,
+        _Label('In Parliament', c, partyColor),
+        _Panel(
+          partyColor: partyColor,
+          colors: c,
+          padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _Chamber(
+                  name: 'Lok Sabha',
+                  total: _lokSabhaSeats,
+                  seats: lokSabha,
+                  rows: 12,
+                  partyColor: partyColor,
+                  colors: c,
+                ),
               ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _Chamber(
-                name: 'Rajya Sabha',
-                total: _rajyaSabhaSeats,
-                seats: rajyaSabha,
-                rows: 8,
-                partyColor: partyColor,
-                colors: c,
+              const SizedBox(width: 16),
+              Expanded(
+                child: _Chamber(
+                  name: 'Rajya Sabha',
+                  total: _rajyaSabhaSeats,
+                  seats: rajyaSabha,
+                  rows: 8,
+                  partyColor: partyColor,
+                  colors: c,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -779,33 +808,45 @@ class _Chamber extends StatelessWidget {
           children: [
             AspectRatio(
               aspectRatio: 2,
-              child: Stack(
-                alignment: Alignment.bottomCenter,
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _HemicyclePainter(
-                        total: total,
-                        filled: seats ?? 0,
-                        rows: rows,
-                        fill: partyColor,
-                        empty: c.surface2,
+              // The party's seats light up, and the count climbs with them,
+              // as the chamber appears.
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 1100),
+                curve: Curves.easeOutCubic,
+                builder: (context, t, _) {
+                  final lit = ((seats ?? 0) * t).round();
+                  return Stack(
+                    alignment: Alignment.bottomCenter,
+                    children: [
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: _HemicyclePainter(
+                            total: total,
+                            filled: lit,
+                            rows: rows,
+                            fill: partyColor,
+                            empty: c.surface2,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      seats == null ? '—' : '$seats',
-                      style: GoogleFonts.lora(
-                        color: c.ink,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w600,
-                        height: 1,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          seats == null ? '—' : '$lit',
+                          style: GoogleFonts.lora(
+                            color: c.ink,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                            height: 1,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
+                    ],
+                  );
+                },
               ),
             ),
             const SizedBox(height: 8),
@@ -893,21 +934,139 @@ class _HemicyclePainter extends CustomPainter {
       old.empty != empty;
 }
 
+/// Lets a section rise into place as the page opens, each a beat after the
+/// one above it. Still, where the reader has asked for less motion.
+class _Reveal extends StatelessWidget {
+  final int order;
+  final Widget? child;
+  final List<Widget>? children;
+  const _Reveal({required this.order, this.child, this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final section =
+        child ??
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children!,
+        );
+    if (MediaQuery.disableAnimationsOf(context)) return section;
+    const rise = 420;
+    final wait = order * 110;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: wait + rise),
+      curve: Interval(wait / (wait + rise), 1, curve: Curves.easeOutCubic),
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, 18 * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: section,
+    );
+  }
+}
+
+/// A section's name, behind a short bar of the party's colour.
 class _Label extends StatelessWidget {
   final String text;
   final AppColorScheme colors;
-  const _Label(this.text, this.colors);
+  final Color partyColor;
+  const _Label(this.text, this.colors, this.partyColor);
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(2, 28, 2, 14),
-    child: Text(
-      text.toUpperCase(),
-      style: GoogleFonts.publicSans(
-        color: colors.accent,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 1.1,
+    child: Row(
+      children: [
+        Container(
+          width: 18,
+          height: 4,
+          decoration: BoxDecoration(
+            color: partyColor,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text.toUpperCase(),
+            style: GoogleFonts.publicSans(
+              color: colors.accent,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A card for a section, edged and lit from its corner in the party's colour.
+class _Panel extends StatelessWidget {
+  final Color partyColor;
+  final AppColorScheme colors;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+  const _Panel({
+    required this.partyColor,
+    required this.colors,
+    this.padding = const EdgeInsets.all(14),
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(20),
+      gradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [
+          partyColor.withValues(alpha: 0.85),
+          colors.border,
+          colors.border,
+        ],
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: partyColor.withValues(alpha: 0.12),
+          blurRadius: 18,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    ),
+    padding: const EdgeInsets.all(1.3),
+    child: Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18.7),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(1, -1),
+                    radius: 1.1,
+                    colors: [
+                      partyColor.withValues(alpha: 0.2),
+                      partyColor.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(padding: padding, child: child),
+        ],
       ),
     ),
   );
@@ -947,19 +1106,32 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
     decoration: BoxDecoration(
-      color: Color.alphaBlend(partyColor.withValues(alpha: 0.1), colors.bg),
+      color: Color.alphaBlend(partyColor.withValues(alpha: 0.18), colors.bg),
       borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: partyColor.withValues(alpha: 0.35)),
+      border: Border.all(color: partyColor.withValues(alpha: 0.6)),
     ),
-    child: Text(
-      text,
-      style: GoogleFonts.publicSans(
-        color: colors.ink,
-        fontSize: 11.5,
-        fontWeight: FontWeight.w600,
-      ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(color: partyColor, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            style: GoogleFonts.publicSans(
+              color: colors.ink,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -1003,8 +1175,13 @@ class _Notice extends StatelessWidget {
 /// for more.
 class _About extends StatefulWidget {
   final String text;
+  final Color partyColor;
   final AppColorScheme colors;
-  const _About({required this.text, required this.colors});
+  const _About({
+    required this.text,
+    required this.partyColor,
+    required this.colors,
+  });
 
   @override
   State<_About> createState() => _AboutState();
@@ -1017,10 +1194,19 @@ class _AboutState extends State<_About> {
   Widget build(BuildContext context) {
     final c = widget.colors;
     final style = GoogleFonts.publicSans(
-      color: c.inkSoft,
-      fontSize: 15.5,
+      color: c.ink.withValues(alpha: 0.86),
+      fontSize: 15,
       height: 1.6,
     );
+    return _Panel(
+      partyColor: widget.partyColor,
+      colors: c,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: _body(c, style),
+    );
+  }
+
+  Widget _body(AppColorScheme c, TextStyle style) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final painter = TextPainter(
@@ -1040,15 +1226,31 @@ class _AboutState extends State<_About> {
               overflow: _open ? null : TextOverflow.ellipsis,
             ),
             if (long)
-              TextButton(
-                onPressed: () => setState(() => _open = !_open),
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  foregroundColor: c.accent,
-                ),
-                child: Text(
-                  _open ? 'Show less' : 'Read more',
-                  style: GoogleFonts.publicSans(fontWeight: FontWeight.w700),
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: OutlinedButton.icon(
+                  onPressed: () => setState(() => _open = !_open),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: c.accent,
+                    backgroundColor: c.accent.withValues(alpha: 0.08),
+                    side: BorderSide(color: c.accent, width: 1.4),
+                    shape: const StadiumBorder(),
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 7,
+                    ),
+                  ),
+                  icon: Icon(
+                    _open
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _open ? 'Show less' : 'Read more',
+                    style: GoogleFonts.publicSans(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
           ],
@@ -1092,9 +1294,12 @@ class _Facts extends StatelessWidget {
           spacing: gap,
           runSpacing: gap,
           children: [
-            for (final f in facts)
+            for (final (i, f) in facts.indexed)
               SizedBox(
-                width: width,
+                // An odd one out at the end takes the whole row.
+                width: columns == 2 && facts.length.isOdd && i == facts.length - 1
+                    ? constraints.maxWidth
+                    : width,
                 child: _FactTile(
                   fact: f,
                   partyColor: partyColor,
@@ -1106,6 +1311,38 @@ class _Facts extends StatelessWidget {
       },
     );
   }
+}
+
+/// An icon in white on a tile of the party's colour, lit from above.
+class _IconBadge extends StatelessWidget {
+  final IconData icon;
+  final Color partyColor;
+  const _IconBadge({required this.icon, required this.partyColor});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 38,
+    height: 38,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(12),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Color.lerp(partyColor, Colors.white, 0.18)!,
+          Color.lerp(partyColor, Colors.black, 0.18)!,
+        ],
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: partyColor.withValues(alpha: 0.4),
+          blurRadius: 10,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Icon(icon, color: onBrandColor(partyColor), size: 20),
+  );
 }
 
 class _FactTile extends StatelessWidget {
@@ -1124,36 +1361,19 @@ class _FactTile extends StatelessWidget {
     final image = fact.imageUrl?.trim().isNotEmpty == true
         ? fact.imageUrl
         : null;
-    return Container(
-      constraints: const BoxConstraints(minHeight: 128),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.alphaBlend(partyColor.withValues(alpha: 0.16), c.bg),
-            Color.alphaBlend(partyColor.withValues(alpha: 0.04), c.bg),
-          ],
-        ),
-        border: Border.all(color: partyColor.withValues(alpha: 0.25)),
-      ),
-      child: Column(
+    return _Panel(
+      partyColor: partyColor,
+      colors: c,
+      // Tiles in a row keep to one height, with or without a symbol.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 100),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: partyColor.withValues(alpha: 0.22),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(fact.icon, color: c.ink, size: 18),
-              ),
+              _IconBadge(icon: fact.icon, partyColor: partyColor),
               const Spacer(),
               if (image != null)
                 Container(
@@ -1193,6 +1413,7 @@ class _FactTile extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -1255,16 +1476,34 @@ class _LeadershipState extends State<_Leadership> {
               ],
             ),
             if (groups.length > 6)
-              TextButton(
-                onPressed: () => setState(() => _showAll = !_showAll),
-                style: TextButton.styleFrom(
-                  foregroundColor: widget.colors.accent,
-                ),
-                child: Text(
-                  _showAll
-                      ? 'Show fewer leaders'
-                      : 'Show all ${groups.length} leaders',
-                  style: GoogleFonts.publicSans(fontWeight: FontWeight.w700),
+              Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: OutlinedButton.icon(
+                  onPressed: () => setState(() => _showAll = !_showAll),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: widget.colors.accent,
+                    backgroundColor: widget.colors.accent.withValues(
+                      alpha: 0.08,
+                    ),
+                    side: BorderSide(color: widget.colors.accent, width: 1.4),
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 9,
+                    ),
+                  ),
+                  icon: Icon(
+                    _showAll
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _showAll
+                        ? 'Show fewer leaders'
+                        : 'Show all ${groups.length} leaders',
+                    style: GoogleFonts.publicSans(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
           ],

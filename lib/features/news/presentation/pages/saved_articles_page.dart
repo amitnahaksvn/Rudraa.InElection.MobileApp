@@ -294,20 +294,25 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // The Saved tab has the bottom menu to leave by; the lists opened
-          // from You keep their way back.
-          if (!AppTabObserver.isTabRoot(context))
-            IconButton(
-              tooltip: 'Back',
-              icon: Icon(Icons.arrow_back_ios_new, size: 18, color: colors.ink),
-              onPressed: () => Navigator.of(context).maybePop(),
-            )
-          else
-            const SizedBox(height: 8),
+          const SizedBox(height: 8),
           Padding(
-            padding: const EdgeInsets.only(left: 12, top: 4),
+            padding: const EdgeInsets.only(top: 4),
             child: Row(
               children: [
+                // The Saved tab has the bottom menu to leave by; the lists
+                // opened from You keep their way back, on the title's line.
+                if (!AppTabObserver.isTabRoot(context))
+                  IconButton(
+                    tooltip: 'Back',
+                    icon: Icon(
+                      Icons.arrow_back_ios_new,
+                      size: 18,
+                      color: colors.ink,
+                    ),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  )
+                else
+                  const SizedBox(width: 12),
                 Container(
                   width: 40,
                   height: 40,
