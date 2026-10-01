@@ -75,6 +75,7 @@ class SummaryEventPage extends StatelessWidget {
       child: Scaffold(
         backgroundColor: SummaryColors.bg,
         body: AppBackdrop(
+          quiet: true,
           // Keyed by the theme, so a change of theme while the page is open
           // repaints every piece of it in the new palette.
           key: ValueKey(brightness),
@@ -126,7 +127,7 @@ class SummaryEventPage extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(event.headline, style: summarySerif(24)),
+                                Text(event.headline, style: summarySerif(21)),
                                 if (event.tags.isNotEmpty) ...[
                                   const SizedBox(height: 10),
                                   SummaryTags(tags: event.tags, size: 12.5),

@@ -217,7 +217,7 @@ class _Ground extends StatelessWidget {
   const _Ground({required this.child});
 
   @override
-  Widget build(BuildContext context) => AppBackdrop(child: child);
+  Widget build(BuildContext context) => AppBackdrop(quiet: true, child: child);
 }
 
 class _Problem extends StatelessWidget {
@@ -1111,7 +1111,7 @@ class _EventSlide extends StatelessWidget {
                         event.headline,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: summarySerif(compact ? 24 : 28),
+                        style: summarySerif(compact ? 20 : 22),
                       ),
                       const SizedBox(height: 10),
                       _Meta(event: event),

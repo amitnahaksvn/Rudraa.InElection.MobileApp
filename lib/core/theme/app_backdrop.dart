@@ -22,12 +22,26 @@ const String kAppBackgroundLightAsset =
 class AppBackdrop extends StatelessWidget {
   final Widget child;
   final bool always;
-  const AppBackdrop({super.key, required this.child, this.always = false});
+
+  /// Paints the artwork fainter still, for pages dense with text of their
+  /// own (the summary).
+  final bool quiet;
+
+  const AppBackdrop({
+    super.key,
+    required this.child,
+    this.always = false,
+    this.quiet = false,
+  });
 
   /// How strongly the artwork shows over the page's own colour. Kept faint so
   /// it reads as a backdrop rather than competing with the text over it.
   static const double darkOpacity = 0.55;
   static const double lightOpacity = 0.7;
+
+  /// The [quiet] strengths.
+  static const double quietDarkOpacity = 0.35;
+  static const double quietLightOpacity = 0.45;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +53,9 @@ class AppBackdrop extends StatelessWidget {
           image: AssetImage(
             dark ? kAppBackgroundAsset : kAppBackgroundLightAsset,
           ),
-          opacity: dark ? darkOpacity : lightOpacity,
+          opacity: quiet
+              ? (dark ? quietDarkOpacity : quietLightOpacity)
+              : (dark ? darkOpacity : lightOpacity),
           // The skyline stays on the floor of the screen on any phone shape;
           // the sky above it is plain, so cropping it costs nothing.
           fit: BoxFit.cover,
