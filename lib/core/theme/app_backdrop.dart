@@ -18,42 +18,23 @@ class AppBackdrop extends StatelessWidget {
   final bool always;
   const AppBackdrop({super.key, required this.child, this.always = false});
 
-  /// How far below the page's floor the artwork's own floor sits, as a share
-  /// of the page's height. The skyline then starts below where a story's text
-  /// usually ends instead of behind its last lines; what is lost is the empty
-  /// hills along the artwork's bottom edge.
-  static const sink = 0.12;
-
   @override
   Widget build(BuildContext context) {
     if (!always && Theme.of(context).brightness != Brightness.dark) {
       return child;
     }
-    return ColoredBox(
-      color: AppColors.bgDark,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          LayoutBuilder(
-            builder: (context, box) {
-              final drop = box.maxHeight.isFinite ? box.maxHeight * sink : 0.0;
-              // Taller than the page and anchored to its bottom, so the sky
-              // still fills the top with no seam where the artwork begins.
-              return OverflowBox(
-                alignment: Alignment.topCenter,
-                maxHeight: box.maxHeight + drop,
-                minHeight: box.maxHeight + drop,
-                child: const Image(
-                  image: AssetImage(kAppBackgroundAsset),
-                  fit: BoxFit.cover,
-                  alignment: Alignment.bottomCenter,
-                ),
-              );
-            },
-          ),
-          child,
-        ],
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.bgDark,
+        image: DecorationImage(
+          image: AssetImage(kAppBackgroundAsset),
+          // The skyline stays on the floor of the screen on any phone shape;
+          // the sky above it is plain navy, so cropping it costs nothing.
+          fit: BoxFit.cover,
+          alignment: Alignment.bottomCenter,
+        ),
       ),
+      child: child,
     );
   }
 }

@@ -193,7 +193,7 @@ class ImmersiveArticleView extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
                 decoration: BoxDecoration(
-                  color: dark ? const Color(0xD9012A40) : colors.surface,
+                  color: dark ? const Color(0xB3012A40) : colors.surface,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(26),
                   ),
