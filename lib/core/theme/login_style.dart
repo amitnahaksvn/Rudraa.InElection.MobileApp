@@ -54,16 +54,10 @@ class LoginBackground extends StatelessWidget {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: kLoginBg,
-        body: DecoratedBox(
-          // The app's background artwork, whatever the theme: these pages
-          // are always on the dark ground.
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage(kAppBackgroundAsset),
-              fit: BoxFit.cover,
-              alignment: Alignment.bottomCenter,
-            ),
-          ),
+        // The app's background artwork, whatever the theme: these pages are
+        // always on the dark ground.
+        body: AppBackdrop(
+          always: true,
           child: DecoratedBox(
             decoration: const BoxDecoration(gradient: loginGlow),
             child: SafeArea(

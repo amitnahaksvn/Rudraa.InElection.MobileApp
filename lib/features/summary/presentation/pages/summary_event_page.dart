@@ -71,14 +71,8 @@ class SummaryEventPage extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: SummaryColors.bg,
-        body: DecoratedBox(
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage(kAppBackgroundAsset),
-              fit: BoxFit.cover,
-              alignment: Alignment.bottomCenter,
-            ),
-          ),
+        body: AppBackdrop(
+          always: true,
           child: SafeArea(
             bottom: false,
             child: Column(

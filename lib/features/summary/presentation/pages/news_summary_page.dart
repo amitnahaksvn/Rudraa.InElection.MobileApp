@@ -219,17 +219,7 @@ class _Ground extends StatelessWidget {
   const _Ground({required this.child});
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: SummaryColors.bg,
-      image: DecorationImage(
-        image: AssetImage(kAppBackgroundAsset),
-        fit: BoxFit.cover,
-        alignment: Alignment.bottomCenter,
-      ),
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) => AppBackdrop(always: true, child: child);
 }
 
 class _Problem extends StatelessWidget {

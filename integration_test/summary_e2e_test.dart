@@ -16,6 +16,7 @@ import 'package:in_election/core/storage/onboarding_storage.dart';
 import 'package:in_election/core/storage/theme_storage.dart';
 import 'package:in_election/core/storage/token_storage.dart';
 import 'package:in_election/features/reels/presentation/bloc/reel_bloc.dart';
+import 'package:in_election/features/news/presentation/widgets/immersive_article_view.dart';
 import 'package:in_election/features/reels/presentation/bloc/reel_event.dart';
 import 'package:in_election/features/summary/presentation/pages/news_summary_page.dart';
 import 'package:in_election/features/summary/presentation/pages/summary_event_page.dart';
@@ -102,6 +103,8 @@ void main() {
     // Home, with the new pill in its top bar.
     final pill = find.bySemanticsLabel('This week in politics');
     await until(tester, pill);
+    // The first story, so the picture shows the artwork behind a real article.
+    await until(tester, find.byType(ImmersiveArticleView));
     await shot(tester, '01_home_dark');
 
     // 1. The week's summary.
