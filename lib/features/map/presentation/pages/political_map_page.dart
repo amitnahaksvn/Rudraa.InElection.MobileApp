@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/navigation/app_shell.dart';
@@ -9,6 +11,7 @@ import '../../../../core/theme/party_colors.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../../explore/data/election_repository.dart';
 import '../../../explore/domain/election.dart';
+import '../../../parties/data/repositories/party_repository.dart';
 import '../../data/historic_states.dart';
 import '../../data/india_geo.dart';
 import '../../data/prime_ministers.dart';
@@ -20,6 +23,8 @@ const Color _kNeutral = Color(0xFF7A8699);
 
 /// Independents are grey; every party has its own colour.
 const Color _kIndependent = Color(0xFF9AA0A6);
+
+String _logoKey(String? partyCode) => (partyCode ?? '').trim().toUpperCase();
 
 Color _partyColor(String? colors, String key) {
   final k = key.trim().toUpperCase();
@@ -38,11 +43,13 @@ Color _partyColor(String? colors, String key) {
 class PoliticalMapPage extends StatefulWidget {
   final MapRepository? repository;
   final ElectionRepository? electionRepository;
+  final PartyRepository? partyRepository;
   final Future<List<StateShape>> Function() loadShapes;
   const PoliticalMapPage({
     super.key,
     this.repository,
     this.electionRepository,
+    this.partyRepository,
     this.loadShapes = loadIndiaStates,
   });
 
@@ -54,6 +61,12 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
   late final _repo = widget.repository ?? MapRepository(const ApiClient());
   late final _electionRepo =
       widget.electionRepository ?? ElectionRepository(const ApiClient());
+  late final _partyRepo =
+      widget.partyRepository ?? PartyRepository(const ApiClient());
+
+  /// Each party's logo, by party code. Results show a plain colour dot for a
+  /// party without one, and for every party until these arrive.
+  Map<String, String> _logos = const {};
 
   // The state outlines never change, so they are loaded once and never torn
   // down; switching year only refetches the (small) results.
@@ -79,11 +92,38 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
   /// that button can show it is working; 0 when the timeline was used.
   int _stepDir = 0;
 
+  /// Holds back the results request while a finger slides along the
+  /// timeline, so only the year it rests on is fetched.
+  Timer? _scrubTimer;
+
   @override
   void initState() {
     super.initState();
     _geoFuture = widget.loadShapes();
     _loadAll();
+    _loadLogos();
+  }
+
+  Future<void> _loadLogos() async {
+    try {
+      final parties = await _partyRepo.getParties();
+      if (!mounted) return;
+      setState(() {
+        _logos = {
+          for (final p in parties)
+            if (p.logoImageUrl != null && p.logoImageUrl!.isNotEmpty)
+              _logoKey(p.partyCode): p.logoImageUrl!,
+        };
+      });
+    } catch (_) {
+      // The results read fine without logos.
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrubTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadAll() async {
@@ -165,11 +205,28 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
 
   void _pickYear(int year) {
     if (year == _year) return;
+    _scrubTimer?.cancel();
     setState(() {
       _year = year;
       _selected = null;
     });
     _loadStates();
+  }
+
+  /// A year passed over while sliding along the timeline: the page follows
+  /// at once, and its results are fetched when the finger settles.
+  void _scrubYear(int year) {
+    if (year == _year) return;
+    _scrubTimer?.cancel();
+    // Whatever was being fetched belongs to a year already left behind.
+    _request++;
+    setState(() {
+      _year = year;
+      _selected = null;
+      _govByName = const {};
+      _loadingStates = _stateYears.contains(year);
+    });
+    _scrubTimer = Timer(const Duration(milliseconds: 180), _loadStates);
   }
 
   /// Steps to the election before ([by] -1) or after (+1) the chosen one.
@@ -251,7 +308,7 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
-      builder: (_) => _StateSheet(gov: g),
+      builder: (_) => _StateSheet(gov: g, logos: _logos),
     ).whenComplete(() {
       if (mounted) setState(() => _selected = null);
     });
@@ -391,7 +448,7 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
                 final bannerH = c.maxWidth * _Banner.aspect;
                 // As in the design, the wave runs across the artwork's lower
                 // part, which fades into the page behind it.
-                final top = bannerH - 30 - bannerH * 0.33;
+                final top = bannerH - 40 - bannerH * 0.33;
                 return SizedBox(
                   // The artwork has faded out by the foot of the timeline, so the
                   // block ends there and the map takes the rest.
@@ -405,7 +462,7 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
                         height: bannerH,
                         // Below the wave the artwork is gone: dark, like the page.
                         child: _Banner(
-                          fadeTo: ((top + 22) / bannerH).clamp(0.3, 1.0),
+                          fadeTo: ((top + 32) / bannerH).clamp(0.3, 1.0),
                         ),
                       ),
                       Positioned(
@@ -420,6 +477,10 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
                           onPick: (y) {
                             _stepDir = 0;
                             _pickYear(y);
+                          },
+                          onScrub: (y) {
+                            _stepDir = 0;
+                            _scrubYear(y);
                           },
                         ),
                       ),
@@ -438,6 +499,7 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
               primeMinisters: _election == null
                   ? const []
                   : _pmsFor(_election!),
+              logos: _logos,
             );
 
             // One screen, no scrolling, wherever it fits; on a small phone or
@@ -592,7 +654,8 @@ class _Banner extends StatelessWidget {
 }
 
 /// Every election year as a node on a gentle wave, coloured from blue in the
-/// past to gold today. Tap a node to travel there.
+/// past to gold today. Tap a node to travel there, or slide along the wave
+/// to pass through the years.
 class _Timeline extends StatelessWidget {
   static const height = 62.0;
 
@@ -601,11 +664,15 @@ class _Timeline extends StatelessWidget {
   final AppColorScheme colors;
   final ValueChanged<int> onPick;
 
+  /// A year reached by sliding, which may be one of many in quick succession.
+  final ValueChanged<int> onScrub;
+
   const _Timeline({
     required this.years,
     required this.selected,
     required this.colors,
     required this.onPick,
+    required this.onScrub,
   });
 
   static const _stops = [
@@ -646,12 +713,12 @@ class _Timeline extends StatelessWidget {
                 }
                 onPick(years[best]);
               },
-              onHorizontalDragEnd: (d) {
-                final v = d.primaryVelocity ?? 0;
-                if (v.abs() < 120) return;
-                final i = years.indexOf(selected) + (v < 0 ? 1 : -1);
-                if (i >= 0 && i < years.length) onPick(years[i]);
-              },
+              // Sliding follows the finger across, wherever it drifts up or
+              // down, and picks the year beneath it.
+              onHorizontalDragStart: (d) =>
+                  onScrub(years[geo.nearestAcross(d.localPosition.dx)]),
+              onHorizontalDragUpdate: (d) =>
+                  onScrub(years[geo.nearestAcross(d.localPosition.dx)]),
               child: CustomPaint(
                 size: constraints.biggest,
                 painter: _TimelinePainter(
@@ -690,6 +757,13 @@ class _TimelineGeometry {
     final x = _padX + t * (size.width - _padX * 2);
     final y = _base - math.sin(2 * math.pi * 1.4 * t - math.pi / 2) * _amp;
     return Offset(x, y);
+  }
+
+  /// The node closest to [x], going by position across only.
+  int nearestAcross(double x) {
+    if (count == 1) return 0;
+    final t = (x - _padX) / (size.width - _padX * 2);
+    return (t * (count - 1)).round().clamp(0, count - 1);
   }
 }
 
@@ -1167,12 +1241,87 @@ class _StepButtonState extends State<_StepButton>
 }
 
 /// The national result for the chosen year, beside the year itself.
+/// A party's logo on white inside a ring of its colour; a dot of that colour
+/// where there is no logo. Either way it takes the same room.
+class _PartyMark extends StatelessWidget {
+  final String? logo;
+  final Color color;
+  final double size;
+  final double dot;
+  const _PartyMark({
+    required this.logo,
+    required this.color,
+    required this.size,
+    required this.dot,
+  });
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: Center(
+      child: logo == null
+          ? Container(
+              width: dot,
+              height: dot,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            )
+          : Container(
+              width: size,
+              height: size,
+              padding: EdgeInsets.all(size * 0.14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: color, width: size * 0.08),
+              ),
+              child: ClipOval(
+                child: CachedNetworkImage(
+                  imageUrl: logo!,
+                  fit: BoxFit.contain,
+                  fadeInDuration: const Duration(milliseconds: 120),
+                  errorWidget: (ctx, url, err) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+    ),
+  );
+}
+
+/// Opens an election's details: every party's result and, when any are
+/// given, its Prime Ministers. Null when the election has no results to show.
+VoidCallback? _detailsOpener(
+  BuildContext context,
+  AppColorScheme colors,
+  ElectionRecord? election,
+  int? ordinal,
+  List<PrimeMinisterTerm> primeMinisters,
+  Map<String, String> logos,
+) {
+  if (election == null || election.results.isEmpty) return null;
+  return () => showModalBottomSheet(
+    context: context,
+    backgroundColor: colors.surface,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    ),
+    builder: (_) => _ElectionSheet(
+      election: election,
+      ordinal: ordinal,
+      primeMinisters: primeMinisters,
+      logos: logos,
+    ),
+  );
+}
+
 class _BottomCards extends StatelessWidget {
   final AppColorScheme colors;
   final int year;
   final ElectionRecord? election;
   final int? ordinal;
   final List<PrimeMinisterTerm> primeMinisters;
+  final Map<String, String> logos;
 
   const _BottomCards({
     required this.colors,
@@ -1180,17 +1329,33 @@ class _BottomCards extends StatelessWidget {
     required this.election,
     required this.ordinal,
     required this.primeMinisters,
+    required this.logos,
   });
 
   @override
   Widget build(BuildContext context) {
-    final results = _Results(colors: colors, year: year, election: election);
+    final results = _Results(
+      colors: colors,
+      year: year,
+      election: election,
+      logos: logos,
+      // The results on their own; the Prime Ministers are on the other card.
+      onOpen: _detailsOpener(
+        context,
+        colors,
+        election,
+        ordinal,
+        const [],
+        logos,
+      ),
+    );
     final yearCard = _YearCard(
       colors: colors,
       year: year,
       election: election,
       ordinal: ordinal,
       primeMinisters: primeMinisters,
+      logos: logos,
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -1240,10 +1405,16 @@ class _Results extends StatelessWidget {
   final AppColorScheme colors;
   final int year;
   final ElectionRecord? election;
+
+  /// Opens the election's details from anywhere on the card.
+  final VoidCallback? onOpen;
+  final Map<String, String> logos;
   const _Results({
     required this.colors,
     required this.year,
     required this.election,
+    required this.onOpen,
+    required this.logos,
   });
 
   @override
@@ -1257,7 +1428,7 @@ class _Results extends StatelessWidget {
     final rest = all.skip(top).fold<int>(0, (s, r) => s + r.seatsWon);
     final restCount = math.max(all.length - top, 0);
 
-    return _Card(
+    final card = _Card(
       colors: c,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1305,6 +1476,7 @@ class _Results extends StatelessWidget {
                 colors: c,
                 label: r.partyName,
                 color: _partyColor(r.partyColors, r.partyCode ?? r.partyName),
+                logo: logos[_logoKey(r.partyCode)],
                 seats: r.seatsWon,
                 total: total,
               ),
@@ -1320,6 +1492,12 @@ class _Results extends StatelessWidget {
         ],
       ),
     );
+    if (onOpen == null) return card;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onOpen,
+      child: card,
+    );
   }
 }
 
@@ -1327,6 +1505,7 @@ class _ResultLine extends StatelessWidget {
   final AppColorScheme colors;
   final String label;
   final Color color;
+  final String? logo;
   final int seats;
   final int total;
 
@@ -1334,6 +1513,7 @@ class _ResultLine extends StatelessWidget {
     required this.colors,
     required this.label,
     required this.color,
+    this.logo,
     required this.seats,
     required this.total,
   });
@@ -1349,14 +1529,7 @@ class _ResultLine extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
-          ),
+          _PartyMark(logo: logo, color: color, size: 20, dot: 9),
           const SizedBox(width: 7),
           Expanded(
             child: Column(
@@ -1425,6 +1598,7 @@ class _YearCard extends StatelessWidget {
   final ElectionRecord? election;
   final int? ordinal;
   final List<PrimeMinisterTerm> primeMinisters;
+  final Map<String, String> logos;
 
   const _YearCard({
     required this.colors,
@@ -1432,6 +1606,7 @@ class _YearCard extends StatelessWidget {
     required this.election,
     required this.ordinal,
     required this.primeMinisters,
+    required this.logos,
   });
 
   static String date(DateTime d) =>
@@ -1469,7 +1644,6 @@ class _YearCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = colors;
-    final e = election;
     // The Prime Minister the election returned; for an election newer than
     // the list, the first to hold office in its term.
     var lead = leadPrimeMinister(year);
@@ -1481,7 +1655,15 @@ class _YearCard extends StatelessWidget {
         }
       }
     }
-    return _Card(
+    final openDetails = _detailsOpener(
+      context,
+      c,
+      election,
+      ordinal,
+      primeMinisters,
+      logos,
+    );
+    final card = _Card(
       colors: c,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1580,7 +1762,7 @@ class _YearCard extends StatelessWidget {
                               ],
                             ),
                             const Spacer(),
-                            if (e != null && e.results.isNotEmpty)
+                            if (openDetails != null)
                               Align(
                                 alignment: Alignment.bottomRight,
                                 child: SizedBox(
@@ -1597,21 +1779,7 @@ class _YearCard extends StatelessWidget {
                                         width: 1.4,
                                       ),
                                     ),
-                                    onPressed: () => showModalBottomSheet(
-                                      context: context,
-                                      backgroundColor: c.surface,
-                                      isScrollControlled: true,
-                                      shape: const RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.vertical(
-                                          top: Radius.circular(22),
-                                        ),
-                                      ),
-                                      builder: (_) => _ElectionSheet(
-                                        election: e,
-                                        ordinal: ordinal,
-                                        primeMinisters: primeMinisters,
-                                      ),
-                                    ),
+                                    onPressed: openDetails,
                                     icon: const Icon(
                                       Icons.arrow_forward_rounded,
                                     ),
@@ -1630,6 +1798,13 @@ class _YearCard extends StatelessWidget {
         ],
       ),
     );
+    if (openDetails == null) return card;
+    // The whole card opens the details, as its button does.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: openDetails,
+      child: card,
+    );
   }
 }
 
@@ -1638,10 +1813,12 @@ class _ElectionSheet extends StatelessWidget {
   final ElectionRecord election;
   final int? ordinal;
   final List<PrimeMinisterTerm> primeMinisters;
+  final Map<String, String> logos;
   const _ElectionSheet({
     required this.election,
     required this.ordinal,
     required this.primeMinisters,
+    required this.logos,
   });
 
   @override
@@ -1744,16 +1921,11 @@ class _ElectionSheet extends StatelessWidget {
           for (final r in results) ...[
             Row(
               children: [
-                Container(
-                  width: 11,
-                  height: 11,
-                  decoration: BoxDecoration(
-                    color: _partyColor(
-                      r.partyColors,
-                      r.partyCode ?? r.partyName,
-                    ),
-                    shape: BoxShape.circle,
-                  ),
+                _PartyMark(
+                  logo: logos[_logoKey(r.partyCode)],
+                  color: _partyColor(r.partyColors, r.partyCode ?? r.partyName),
+                  size: 30,
+                  dot: 11,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -1772,14 +1944,21 @@ class _ElectionSheet extends StatelessWidget {
                 ),
                 if (r.voteSharePercent != null) ...[
                   const SizedBox(width: 12),
+                  // Always on one line: wide enough for "100.0% vote", and
+                  // scaled down rather than wrapped at large text sizes.
                   SizedBox(
-                    width: 64,
-                    child: Text(
-                      '${r.voteSharePercent!.toStringAsFixed(1)}% vote',
-                      textAlign: TextAlign.right,
-                      style: GoogleFonts.publicSans(
-                        color: c.inkSoft,
-                        fontSize: 12,
+                    width: 74,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '${r.voteSharePercent!.toStringAsFixed(1)}% vote',
+                        maxLines: 1,
+                        softWrap: false,
+                        style: GoogleFonts.publicSans(
+                          color: c.inkSoft,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ),
@@ -1796,7 +1975,8 @@ class _ElectionSheet extends StatelessWidget {
 
 class _StateSheet extends StatelessWidget {
   final StateGovernment gov;
-  const _StateSheet({required this.gov});
+  final Map<String, String> logos;
+  const _StateSheet({required this.gov, required this.logos});
 
   @override
   Widget build(BuildContext context) {
@@ -1864,7 +2044,14 @@ class _StateSheet extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             for (final r in results) ...[
-              _StateResultRow(result: r, denom: denom),
+              _StateResultRow(
+                result: r,
+                denom: denom,
+                // The logo sent with the result, or else the party's own.
+                logo: (r.logoImageUrl?.isNotEmpty ?? false)
+                    ? r.logoImageUrl
+                    : logos[_logoKey(r.partyCode)],
+              ),
               const SizedBox(height: 12),
             ],
             Text(
@@ -1883,7 +2070,12 @@ class _StateSheet extends StatelessWidget {
 class _StateResultRow extends StatelessWidget {
   final StatePartyResult result;
   final int denom;
-  const _StateResultRow({required this.result, required this.denom});
+  final String? logo;
+  const _StateResultRow({
+    required this.result,
+    required this.denom,
+    required this.logo,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1896,11 +2088,7 @@ class _StateResultRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            Container(
-              width: 12,
-              height: 12,
-              decoration: BoxDecoration(color: brand, shape: BoxShape.circle),
-            ),
+            _PartyMark(logo: logo, color: brand, size: 30, dot: 12),
             const SizedBox(width: 9),
             Expanded(
               child: Text(

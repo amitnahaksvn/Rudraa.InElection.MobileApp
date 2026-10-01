@@ -11,11 +11,19 @@ Color partyBrandColor(String? colorsText, {required Color fallback}) {
   if (colorsText == null || colorsText.trim().isEmpty) return fallback;
   final t = colorsText.toLowerCase();
 
-  // Order matters: check the more specific phrases first.
+  // The colour named first in the text wins ("Red and Green" is red). Where
+  // two words start at the same place, the more specific one, listed first,
+  // is kept ("sky blue" over "blue").
+  Color? found;
+  var foundAt = t.length;
   for (final entry in _colorWords) {
-    if (t.contains(entry.key)) return entry.value;
+    final at = t.indexOf(entry.key);
+    if (at >= 0 && at < foundAt) {
+      found = entry.value;
+      foundAt = at;
+    }
   }
-  return fallback;
+  return found ?? fallback;
 }
 
 /// A readable on-colour (text/icon) for a given brand colour, picked by luma.
