@@ -31,12 +31,14 @@ const _merges = <_Merge>[
     'Dadra and Nagar Haveli',
     'Daman and Diu',
   ], from: 2020),
-  // Andhra Pradesh, formed in 1956, included Telangana until 2 Jun 2014,
-  // after that year's polling. In 1951 its parts lay in Madras and Hyderabad.
+  // Andhra Pradesh, formed in 1956, included Telangana until June 2014. The
+  // 2014 election, weeks before the split, is recorded for the two states
+  // separately, so they are drawn apart from that year. In 1951 its parts
+  // lay in Madras and Hyderabad.
   _Merge(
     'Andhra Pradesh',
     ['Andhra Pradesh', 'Telangana'],
-    until: 2014,
+    until: 2009,
     from: 1957,
   ),
   // Chhattisgarh, Jharkhand and Uttarakhand formed in November 2000.
@@ -121,3 +123,11 @@ List<StateShape> statesForElection(List<StateShape> current, int year) {
   }
   return result;
 }
+
+/// Where a state's result is recorded when it has none under its own name:
+/// Dadra and Nagar Haveli and Daman and Diu were separate territories until
+/// 2020, but results are kept under the merged territory's name.
+String? resultFallbackFor(String normName) => const {
+  'dadraandnagarhaveli': 'dadraandnagarhavelianddamananddiu',
+  'damananddiu': 'dadraandnagarhavelianddamananddiu',
+}[normName];
