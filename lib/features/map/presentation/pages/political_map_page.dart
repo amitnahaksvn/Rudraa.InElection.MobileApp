@@ -142,7 +142,13 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
       final govs = await _repo.getStateGovernments(year: year, house: _house);
       if (!mounted || request != _request) return;
       setState(() {
-        _govByName = {for (final g in govs) normaliseStateName(g.stateName): g};
+        // The API answers with each state's latest result up to this year,
+        // so a state that held no election (or has none recorded) comes back
+        // with an older one. Only this election's results belong on its map.
+        _govByName = {
+          for (final g in govs)
+            if (g.electionYear == year) normaliseStateName(g.stateName): g,
+        };
         _loadingStates = false;
       });
     } catch (_) {
@@ -200,8 +206,17 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
     return null;
   }
 
+  /// This year's result for a state on the map: its own, or the one recorded
+  /// for the unit it belongs to (see [resultFallbackFor]).
+  StateGovernment? _govFor(String norm) {
+    final own = _govByName[norm];
+    if (own != null) return own;
+    final group = resultFallbackFor(norm);
+    return group == null ? null : _govByName[group];
+  }
+
   Color _colorFor(String norm) {
-    final g = _govByName[norm];
+    final g = _govFor(norm);
     if (g == null) return civicColors(context).surface2;
     return _partyColor(g.rulingPartyColors, g.rulingPartyCode ?? g.rulingLabel);
   }
@@ -209,7 +224,7 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
   void _openState(String norm) {
     if (_loadingStates) return;
     final colors = civicColors(context);
-    final g = _govByName[norm];
+    final g = _govFor(norm);
     setState(() => _selected = norm);
     if (g == null) {
       ScaffoldMessenger.of(context)
@@ -360,7 +375,7 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
               // In a year with results, a state without one held no
               // election (or has none recorded): striped, so it stands out.
               noResult: hasStates && !_loadingStates && _govByName.isNotEmpty
-                  ? (norm) => !_govByName.containsKey(norm)
+                  ? (norm) => _govFor(norm) == null
                   : null,
               onPrevious: _stepper(-1),
               onNext: _stepper(1),
