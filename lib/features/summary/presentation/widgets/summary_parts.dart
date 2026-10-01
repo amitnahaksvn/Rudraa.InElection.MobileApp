@@ -145,18 +145,6 @@ String periodRange(SummaryPeriod period) {
   return period.isComplete ? range : '$range · SO FAR';
 }
 
-/// "Top 10 Political Events This Week", "… Today", "… On Monday".
-String eventsTitle(SummaryPeriod period) {
-  final name = periodName(period);
-  final when = switch (name) {
-    'This Week' || 'Last Week' || 'Today' || 'Yesterday' => name,
-    'The Week' => 'That Week',
-    'The Day' => 'That Day',
-    _ => 'On $name',
-  };
-  return 'Top ${period.events.length} Political Events $when';
-}
-
 String eventDate(DateTime date) => DateFormat('d MMM y').format(date);
 
 // ── Pieces ─────────────────────────────────────────────────────────────────

@@ -1021,29 +1021,19 @@ class _EventSlide extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                // The dates and the count alone: the event's own headline,
+                // below its photograph, is the heading here.
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            periodRange(period),
-                            style: summarySans(
-                              13,
-                              weight: FontWeight.w600,
-                              spacing: 1.0,
-                              color: SummaryColors.inkSoft,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            eventsTitle(period),
-                            maxLines: 2,
-                            style: summarySerif(compact ? 24 : 28),
-                          ),
-                        ],
+                      child: Text(
+                        periodRange(period),
+                        style: summarySans(
+                          13,
+                          weight: FontWeight.w600,
+                          spacing: 1.0,
+                          color: SummaryColors.inkSoft,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -1052,8 +1042,10 @@ class _EventSlide extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
+              // The photograph takes about two-fifths of the room, so the
+              // story under it fits.
               Expanded(
-                flex: 11,
+                flex: 9,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: ClipRRect(
@@ -1107,7 +1099,7 @@ class _EventSlide extends StatelessWidget {
                 ),
               ),
               Expanded(
-                flex: 12,
+                flex: 14,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                   child: Column(
