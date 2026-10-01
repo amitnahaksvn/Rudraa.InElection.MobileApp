@@ -31,8 +31,14 @@ const _merges = <_Merge>[
     'Dadra and Nagar Haveli',
     'Daman and Diu',
   ], from: 2020),
-  // Telangana formed on 2 Jun 2014, after that year's polling.
-  _Merge('Andhra Pradesh', ['Andhra Pradesh', 'Telangana'], until: 2014),
+  // Andhra Pradesh, formed in 1956, included Telangana until 2 Jun 2014,
+  // after that year's polling. In 1951 its parts lay in Madras and Hyderabad.
+  _Merge(
+    'Andhra Pradesh',
+    ['Andhra Pradesh', 'Telangana'],
+    until: 2014,
+    from: 1957,
+  ),
   // Chhattisgarh, Jharkhand and Uttarakhand formed in November 2000.
   _Merge('Madhya Pradesh', ['Madhya Pradesh', 'Chhattisgarh'], until: 1999),
   _Merge('Bihar', ['Bihar', 'Jharkhand'], until: 1999),

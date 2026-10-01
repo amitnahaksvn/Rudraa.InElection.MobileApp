@@ -223,6 +223,14 @@ void main() {
           if (page is PoliticalMapPage) {
             expect(map.houses.every((h) => h == 'lok_sabha'), isTrue);
             expect(find.text('Assembly'), findsNothing);
+            // The buttons beside the map step through the elections.
+            await tester.ensureVisible(find.byTooltip('Previous election'));
+            await tester.tap(find.byTooltip('Previous election'));
+            await tester.pumpAndSettle();
+            expect(find.text('Overall Results (2019)'), findsOneWidget);
+            await tester.tap(find.byTooltip('Next election'));
+            await tester.pumpAndSettle();
+            expect(find.text('Overall Results (2024)'), findsOneWidget);
             // The one state in the fixture fills the map; tap it.
             await tester.ensureVisible(find.byType(IndiaMap));
             await tester.pumpAndSettle();

@@ -75,6 +75,10 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
   bool _error = false;
   String? _selected;
 
+  /// Which step button started the load in flight (-1 previous, +1 next), so
+  /// that button can show it is working; 0 when the timeline was used.
+  int _stepDir = 0;
+
   @override
   void initState() {
     super.initState();
@@ -162,9 +166,24 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
     _loadStates();
   }
 
+  /// Steps to the election before ([by] -1) or after (+1) the chosen one.
+  /// Null at either end of the timeline, which disables that button.
+  VoidCallback? _stepper(int by) {
+    final years = _years;
+    final i = years.indexOf(_year ?? -1) + by;
+    if (i < 0 || i >= years.length) return null;
+    return () {
+      _stepDir = by;
+      _pickYear(years[i]);
+    };
+  }
+
   /// The Prime Ministers of the Lok Sabha an election returned, from the
   /// public record (see prime_ministers.dart).
   List<PrimeMinisterTerm> _pmsFor(ElectionRecord e) {
+    final listed = primeMinistersOfLokSabha(e.year);
+    if (listed.isNotEmpty) return listed;
+    // An election newer than the list: whoever held office in its term.
     final date = e.electionDate;
     if (date == null) return const [];
     final i = _elections.indexOf(e);
@@ -338,6 +357,15 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
               selected: _selected,
               onTapState: _openState,
               loading: _loadingStates,
+              // In a year with results, a state without one held no
+              // election (or has none recorded): striped, so it stands out.
+              noResult: hasStates && !_loadingStates && _govByName.isNotEmpty
+                  ? (norm) => !_govByName.containsKey(norm)
+                  : null,
+              onPrevious: _stepper(-1),
+              onNext: _stepper(1),
+              busyPrevious: _loadingStates && _stepDir < 0,
+              busyNext: _loadingStates && _stepDir > 0,
               note: hasStates
                   ? null
                   : 'State-by-state results for $year aren’t available yet',
@@ -372,7 +400,10 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
                           years: years,
                           selected: year,
                           colors: colors,
-                          onPick: _pickYear,
+                          onPick: (y) {
+                            _stepDir = 0;
+                            _pickYear(y);
+                          },
                         ),
                       ),
                     ],
@@ -786,6 +817,18 @@ class _MapPanel extends StatelessWidget {
   final bool loading;
   final String? note;
 
+  /// True for states with no result this year, drawn striped; null when
+  /// the year has no state results at all.
+  final bool Function(String normName)? noResult;
+
+  /// Step to the election before or after; null at the ends.
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
+  /// The button whose tap is still loading.
+  final bool busyPrevious;
+  final bool busyNext;
+
   const _MapPanel({
     required this.shapes,
     required this.colors,
@@ -794,6 +837,11 @@ class _MapPanel extends StatelessWidget {
     required this.onTapState,
     required this.loading,
     required this.note,
+    this.noResult,
+    required this.onPrevious,
+    required this.onNext,
+    this.busyPrevious = false,
+    this.busyNext = false,
   });
 
   @override
@@ -810,6 +858,34 @@ class _MapPanel extends StatelessWidget {
             selectedState: selected,
             borderColor: colors.bg,
             highlightColor: colors.ink,
+            hatchOf: noResult,
+            hatchColor: colors.inkSoft,
+          ),
+          // What the stripes mean, shown only when some state has them.
+          if (noResult != null &&
+              shapes.any((s) => noResult!(normaliseStateName(s.name))))
+            Positioned(top: 6, right: 10, child: _StripeLegend(colors: colors)),
+          // Previous and next election, at the map's edges over open sea so
+          // they don't cover a state.
+          Align(
+            alignment: const Alignment(-1, 0.3),
+            child: _StepButton(
+              colors: colors,
+              icon: Icons.chevron_left_rounded,
+              tooltip: 'Previous election',
+              onPressed: onPrevious,
+              busy: busyPrevious,
+            ),
+          ),
+          Align(
+            alignment: const Alignment(1, 0.3),
+            child: _StepButton(
+              colors: colors,
+              icon: Icons.chevron_right_rounded,
+              tooltip: 'Next election',
+              onPressed: onNext,
+              busy: busyNext,
+            ),
           ),
           if (loading)
             Positioned(
@@ -862,6 +938,212 @@ class _MapPanel extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _StripeLegend extends StatelessWidget {
+  final AppColorScheme colors;
+  const _StripeLegend({required this.colors});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(
+      color: colors.surface.withValues(alpha: 0.92),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: colors.border),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 16,
+          height: 12,
+          child: CustomPaint(painter: _StripeSwatch(colors.inkSoft)),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          'No election or result',
+          style: GoogleFonts.publicSans(
+            color: colors.inkSoft,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _StripeSwatch extends CustomPainter {
+  final Color color;
+  _StripeSwatch(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(3),
+    );
+    canvas.save();
+    canvas.clipRRect(rect);
+    final line = Paint()
+      ..color = color.withValues(alpha: 0.75)
+      ..strokeWidth = 1.2;
+    for (var x = -size.height; x < size.width; x += 5) {
+      canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), line);
+    }
+    canvas.restore();
+    canvas.drawRRect(
+      rect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_StripeSwatch old) => old.color != color;
+}
+
+class _StepButton extends StatefulWidget {
+  final AppColorScheme colors;
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  /// This button's tap is still loading: its arrow gives way to a spinner,
+  /// its ring lights up and it pulses until the results arrive.
+  final bool busy;
+
+  const _StepButton({
+    required this.colors,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.busy = false,
+  });
+
+  @override
+  State<_StepButton> createState() => _StepButtonState();
+}
+
+class _StepButtonState extends State<_StepButton>
+    with SingleTickerProviderStateMixin {
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 650),
+  );
+  bool _down = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_StepButton old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  /// Pulses while busy, unless the reader has asked for less motion.
+  void _sync() {
+    final animate = widget.busy && !MediaQuery.disableAnimationsOf(context);
+    if (animate && !_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    } else if (!animate && (_pulse.isAnimating || _pulse.value != 0)) {
+      _pulse.animateTo(0, duration: const Duration(milliseconds: 150));
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final busy = widget.busy;
+    final enabled = widget.onPressed != null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      // Shrinks under the finger, springs back, then swells and settles in a
+      // slow pulse while its results load.
+      child: Listener(
+        onPointerDown: enabled ? (_) => setState(() => _down = true) : null,
+        onPointerUp: (_) => setState(() => _down = false),
+        onPointerCancel: (_) => setState(() => _down = false),
+        child: AnimatedScale(
+          scale: _down ? 0.86 : 1,
+          duration: const Duration(milliseconds: 110),
+          curve: Curves.easeOut,
+          child: ScaleTransition(
+            scale: Tween(
+              begin: 1.0,
+              end: 1.16,
+            ).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut)),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: busy
+                    ? [
+                        BoxShadow(
+                          color: colors.accent.withValues(alpha: 0.45),
+                          blurRadius: 14,
+                        ),
+                      ]
+                    : const [],
+              ),
+              child: IconButton(
+                tooltip: widget.tooltip,
+                onPressed: widget.onPressed,
+                iconSize: 28,
+                // The same teal outline as the page's other round buttons.
+                style: IconButton.styleFrom(
+                  backgroundColor: colors.bg.withValues(alpha: 0.7),
+                  foregroundColor: colors.accent,
+                  disabledBackgroundColor: colors.bg.withValues(alpha: 0.4),
+                  disabledForegroundColor: colors.accent.withValues(alpha: 0.3),
+                  side: BorderSide(
+                    color: enabled
+                        ? colors.accent
+                        : colors.accent.withValues(alpha: 0.3),
+                    width: 1.4,
+                  ),
+                  minimumSize: const Size(44, 44),
+                ),
+                icon: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  transitionBuilder: (child, animation) => ScaleTransition(
+                    scale: animation,
+                    child: FadeTransition(opacity: animation, child: child),
+                  ),
+                  child: busy
+                      ? SizedBox(
+                          key: const ValueKey('busy'),
+                          width: 28,
+                          height: 28,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.4,
+                              color: colors.accent,
+                            ),
+                          ),
+                        )
+                      : Icon(widget.icon, key: const ValueKey('arrow')),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1171,11 +1453,15 @@ class _YearCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = colors;
     final e = election;
-    PrimeMinisterTerm? lead;
-    for (final t in primeMinisters) {
-      if (!t.acting) {
-        lead = t;
-        break;
+    // The Prime Minister the election returned; for an election newer than
+    // the list, the first to hold office in its term.
+    var lead = leadPrimeMinister(year);
+    if (lead == null) {
+      for (final t in primeMinisters) {
+        if (!t.acting) {
+          lead = t;
+          break;
+        }
       }
     }
     return _Card(

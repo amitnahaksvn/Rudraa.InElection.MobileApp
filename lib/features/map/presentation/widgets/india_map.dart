@@ -23,6 +23,11 @@ class IndiaMap extends StatelessWidget {
   final Color borderColor;
   final Color highlightColor;
 
+  /// States this returns true for are drawn striped in [hatchColor] rather
+  /// than filled: places with nothing to show, set apart from every party.
+  final bool Function(String normName)? hatchOf;
+  final Color hatchColor;
+
   const IndiaMap({
     super.key,
     required this.shapes,
@@ -31,6 +36,8 @@ class IndiaMap extends StatelessWidget {
     this.selectedState,
     this.borderColor = Colors.white,
     this.highlightColor = const Color(0xFF161B2E),
+    this.hatchOf,
+    this.hatchColor = const Color(0xFF9AA0A6),
   });
 
   @override
@@ -76,6 +83,8 @@ class IndiaMap extends StatelessWidget {
               selected: selectedState,
               borderColor: borderColor,
               highlightColor: highlightColor,
+              hatchOf: hatchOf,
+              hatchColor: hatchColor,
             ),
           ),
         );
@@ -191,6 +200,8 @@ class _IndiaPainter extends CustomPainter {
   final String? selected;
   final Color borderColor;
   final Color highlightColor;
+  final bool Function(String)? hatchOf;
+  final Color hatchColor;
 
   _IndiaPainter({
     required this.entries,
@@ -198,7 +209,32 @@ class _IndiaPainter extends CustomPainter {
     required this.selected,
     required this.borderColor,
     required this.highlightColor,
+    this.hatchOf,
+    this.hatchColor = const Color(0xFF9AA0A6),
   });
+
+  /// Diagonal stripes across [path], with an outline, in [hatchColor].
+  void _hatch(Canvas canvas, Path path) {
+    final b = path.getBounds();
+    final line = Paint()
+      ..color = hatchColor.withValues(alpha: 0.75)
+      ..strokeWidth = 1.2;
+    canvas.save();
+    canvas.clipPath(path);
+    const gap = 5.0;
+    for (var x = b.left - b.height; x < b.right; x += gap) {
+      canvas.drawLine(Offset(x, b.bottom), Offset(x + b.height, b.top), line);
+    }
+    canvas.restore();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..strokeJoin = StrokeJoin.round
+        ..color = hatchColor,
+    );
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -208,14 +244,22 @@ class _IndiaPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..color = borderColor;
 
+    final hatched = <_StatePath>[];
     for (final e in entries) {
+      final hatch = hatchOf?.call(e.normName) ?? false;
       final fill = Paint()..color = colorOf(e.normName);
       canvas.drawPath(e.path, fill);
       canvas.drawPath(e.path, border);
+      if (hatch) hatched.add(e);
       // Islands smaller than a pixel still show, as small dots.
+      final dot = hatch ? (Paint()..color = hatchColor) : fill;
       for (final island in e.islands) {
-        canvas.drawCircle(island, 1.8, fill);
+        canvas.drawCircle(island, 1.8, dot);
       }
+    }
+    // Striped states go on top, so their outline isn't cut by a neighbour's.
+    for (final e in hatched) {
+      _hatch(canvas, e.path);
     }
 
     if (selected != null) {
@@ -241,5 +285,7 @@ class _IndiaPainter extends CustomPainter {
       old.entries != entries ||
       old.borderColor != borderColor ||
       old.highlightColor != highlightColor ||
-      old.colorOf != colorOf;
+      old.colorOf != colorOf ||
+      old.hatchOf != hatchOf ||
+      old.hatchColor != hatchColor;
 }

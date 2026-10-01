@@ -207,6 +207,82 @@ List<PrimeMinisterTerm> primeMinistersFor(
   ];
 }
 
+/// The Prime Ministers listed for each Lok Sabha, by its election year, in
+/// the order they are shown: name and the year that term began. [lead] is the
+/// position of the Prime Minister the election returned, shown on the year
+/// card; where the list opens with the outgoing Prime Minister, that is the
+/// second name.
+const _byLokSabha = <int, ({List<(String, int)> pms, int lead})>{
+  1951: (pms: [('Jawaharlal Nehru', 1947)], lead: 0),
+  1957: (pms: [('Jawaharlal Nehru', 1947)], lead: 0),
+  1962: (
+    pms: [
+      ('Jawaharlal Nehru', 1947),
+      ('Lal Bahadur Shastri', 1964),
+      ('Gulzarilal Nanda', 1964),
+    ],
+    lead: 0,
+  ),
+  1967: (pms: [('Indira Gandhi', 1966)], lead: 0),
+  1971: (pms: [('Indira Gandhi', 1966)], lead: 0),
+  1977: (pms: [('Morarji Desai', 1977), ('Charan Singh', 1979)], lead: 0),
+  1980: (pms: [('Indira Gandhi', 1980)], lead: 0),
+  1984: (pms: [('Rajiv Gandhi', 1984)], lead: 0),
+  1989: (
+    pms: [
+      ('Rajiv Gandhi', 1984),
+      ('V. P. Singh', 1989),
+      ('Chandra Shekhar', 1990),
+    ],
+    lead: 1,
+  ),
+  1991: (
+    pms: [('Chandra Shekhar', 1990), ('P. V. Narasimha Rao', 1991)],
+    lead: 1,
+  ),
+  1996: (
+    pms: [
+      ('P. V. Narasimha Rao', 1991),
+      ('Atal Bihari Vajpayee', 1996),
+      ('H. D. Deve Gowda', 1996),
+      ('I. K. Gujral', 1997),
+    ],
+    lead: 1,
+  ),
+  1998: (pms: [('Atal Bihari Vajpayee', 1998)], lead: 0),
+  1999: (pms: [('Atal Bihari Vajpayee', 1998)], lead: 0),
+  2004: (
+    pms: [('Atal Bihari Vajpayee', 1998), ('Manmohan Singh', 2004)],
+    lead: 1,
+  ),
+  2009: (pms: [('Manmohan Singh', 2004)], lead: 0),
+  2014: (pms: [('Manmohan Singh', 2004), ('Narendra Modi', 2014)], lead: 1),
+  2019: (pms: [('Narendra Modi', 2014)], lead: 0),
+  2024: (pms: [('Narendra Modi', 2014)], lead: 0),
+};
+
+PrimeMinisterTerm? _term(String name, int startYear) {
+  for (final t in primeMinisterTerms) {
+    if (t.name == name && t.start.year == startYear) return t;
+  }
+  return null;
+}
+
+/// The Prime Ministers to list for the Lok Sabha elected in [year], in
+/// order; empty for a year not yet recorded here.
+List<PrimeMinisterTerm> primeMinistersOfLokSabha(int year) => [
+  for (final (name, start) in _byLokSabha[year]?.pms ?? const <(String, int)>[])
+    ?_term(name, start),
+];
+
+/// The Prime Minister the [year] election returned, for the year card.
+PrimeMinisterTerm? leadPrimeMinister(int year) {
+  final entry = _byLokSabha[year];
+  if (entry == null) return null;
+  final (name, start) = entry.pms[entry.lead];
+  return _term(name, start);
+}
+
 /// Portraits for particular elections, where one was chosen for that year.
 /// Otherwise a Prime Minister's usual portrait is used.
 const _electionPortraits = {
