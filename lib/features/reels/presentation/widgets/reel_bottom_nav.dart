@@ -123,13 +123,15 @@ class ReelBottomNav extends StatelessWidget {
                   label: context.l10n.t('nav.home'),
                   active: active == 0,
                   colors: colors,
-                  // Home always means "latest news": back to the feed, reloaded
-                  // from the top rather than restored to wherever the reader
-                  // had scrolled to.
+                  // From any other page, Home goes back to the feed as the
+                  // reader left it, on the story they were reading. Tapping
+                  // Home again while already on the feed reloads it from the
+                  // top, for the latest news.
                   onTap: () {
                     final navigator = navigatorKey.currentState;
-                    if (navigator != null) {
+                    if (navigator != null && navigator.canPop()) {
                       _clearTo(navigator, (route) => route.isFirst);
+                      return;
                     }
                     context.read<ReelBloc>().add(const ReelHomeReselected());
                   },
