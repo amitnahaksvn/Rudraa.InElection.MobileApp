@@ -8,7 +8,10 @@ class AppTheme {
   static ThemeData light() {
     return ThemeData(
       brightness: Brightness.light,
-      scaffoldBackgroundColor: AppColors.bgLight,
+      // As in the dark theme: pages are see-through over the artwork.
+      scaffoldBackgroundColor: Colors.transparent,
+      pageTransitionsTheme: backdropPageTransitions,
+      canvasColor: AppColors.bgLight,
       colorScheme: const ColorScheme.light(
         primary: AppColors.accentLight,
         onPrimary: AppColors.onAccentLight,

@@ -59,9 +59,9 @@ class AppColors {
 class AppColorScheme {
   final Color bg;
 
-  /// What a page's Scaffold is painted with. Opaque [bg] in the light theme;
-  /// transparent in the dark one, where every page route paints the app's
-  /// background artwork behind its page (see `AppBackdrop`).
+  /// What a page's Scaffold is painted with: transparent in both themes, where
+  /// every page route paints the app's background artwork behind its page (see
+  /// `AppBackdrop`).
   final Color page;
 
   /// A warm counterpoint to [accent], for the odd word that should stand out.
@@ -109,7 +109,7 @@ class AppColorScheme {
 
   static const AppColorScheme light = AppColorScheme(
     bg: AppColors.bgLight,
-    page: AppColors.bgLight,
+    page: Color(0x00000000),
     highlight: AppColors.highlightLight,
     surface: AppColors.surfaceLight,
     surface2: AppColors.surface2Light,

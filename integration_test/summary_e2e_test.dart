@@ -100,7 +100,7 @@ void main() {
   testWidgets('weekly and daily summary, end to end', (tester) async {
     await start(tester, onboarded: true);
 
-    // Home, with the new pill in its top bar.
+    // Home, with the summary button in the middle of the bottom menu.
     final pill = find.bySemanticsLabel('This week in politics');
     await until(tester, pill);
     // The first story, so the picture shows the artwork behind a real article.
