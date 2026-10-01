@@ -10,6 +10,7 @@ import 'package:in_election/core/storage/theme_storage.dart';
 import 'package:in_election/core/storage/token_storage.dart';
 import 'package:in_election/core/theme/app_colors.dart';
 import 'package:in_election/core/theme/app_theme.dart';
+import 'package:in_election/core/theme/app_backdrop.dart';
 import 'package:in_election/features/news/domain/entities/news_article.dart'
     show NewsArticle;
 import 'package:in_election/features/news/presentation/pages/news_feed_page.dart';
@@ -52,7 +53,7 @@ void main() {
       expect(find.byType(WelcomePage), findsOneWidget);
       expect(
         tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-        AppColorScheme.light.bg,
+        AppColorScheme.light.page,
       );
       expect(
         SystemChrome.latestStyle?.statusBarIconBrightness,
@@ -130,7 +131,7 @@ void main() {
       );
       expect(
         tester.widget<Scaffold>(feed).backgroundColor,
-        AppColorScheme.light.bg,
+        AppColorScheme.light.page,
       );
       expect(
         tester.widget<ReelBottomNav>(find.byType(ReelBottomNav)).colors,
@@ -187,17 +188,38 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('You'));
       await tester.pumpAndSettle();
+      // Transparent in both themes: the route paints the theme's background
+      // artwork behind it.
+      String backdrop() {
+        final box = tester.widget<DecoratedBox>(
+          find
+              .ancestor(
+                of: find.byType(Scaffold).last,
+                matching: find.byWidgetPredicate(
+                  (w) =>
+                      w is DecoratedBox &&
+                      w.decoration is BoxDecoration &&
+                      (w.decoration as BoxDecoration).image != null,
+                ),
+              )
+              .first,
+        );
+        final image = (box.decoration as BoxDecoration).image!.image;
+        return (image as AssetImage).assetName;
+      }
+
       expect(
         tester.widget<Scaffold>(find.byType(Scaffold).last).backgroundColor,
         AppColorScheme.light.page,
       );
+      expect(backdrop(), kAppBackgroundLightAsset);
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
       await tester.pumpAndSettle();
       expect(
-        // Transparent: the route paints the background artwork behind it.
         tester.widget<Scaffold>(find.byType(Scaffold).last).backgroundColor,
         AppColorScheme.dark.page,
       );
+      expect(backdrop(), kAppBackgroundAsset);
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
       expect(

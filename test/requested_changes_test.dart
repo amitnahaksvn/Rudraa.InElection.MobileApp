@@ -26,6 +26,7 @@ import 'package:in_election/features/news/domain/entities/news_article.dart'
     show NewsArticle;
 import 'package:in_election/features/news/presentation/pages/news_feed_page.dart';
 import 'package:in_election/features/news/presentation/pages/saved_articles_page.dart';
+import 'package:in_election/features/summary/presentation/pages/news_summary_page.dart';
 import 'package:in_election/features/news/presentation/pages/saved_story_pager_page.dart';
 import 'package:in_election/features/news/presentation/pages/article_web_page.dart';
 import 'package:in_election/features/reels/presentation/bloc/reel_bloc.dart';
@@ -259,13 +260,33 @@ void main() {
       expect(find.byType(ExplorePage), findsNothing);
       expect(find.byType(NewsFeedPage), findsOneWidget);
 
-      await tester.tap(find.text('Saved'));
+      await tester.tap(find.text('You'));
       await tester.pumpAndSettle();
-      expect(find.byType(SavedArticlesPage), findsOneWidget);
+      expect(find.byType(YouPage), findsOneWidget);
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
-      expect(find.byType(SavedArticlesPage), findsNothing);
+      expect(find.byType(YouPage), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the middle button opens the summary; Saved is not a tab', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const InElectionApp());
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(ReelBottomNav),
+          matching: find.text('Saved'),
+        ),
+        findsNothing,
+      );
+      expect(find.byType(ReelSummaryButton), findsOneWidget);
+      await tester.tap(find.byType(ReelSummaryButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(NewsSummaryPage), findsOneWidget);
+      // The summary is full screen, so the menu and its button step aside.
+      expect(find.byType(ReelSummaryButton), findsNothing);
     });
 
     testWidgets('tab pages have no Back button and open without a slide', (
@@ -276,7 +297,6 @@ void main() {
 
       for (final (tab, type) in [
         ('Explore', ExplorePage),
-        ('Saved', SavedArticlesPage),
         ('Map', PoliticalMapPage),
         ('You', YouPage),
       ]) {

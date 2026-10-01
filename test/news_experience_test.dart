@@ -452,9 +452,10 @@ void main() {
   ) async {
     await mount(tester, const NewsFeedPage());
     expect(find.text(kAppName), findsNothing);
-    // Nor on a "For you" tab naming the only feed there is: search alone.
+    // Nor on a "For you" tab naming the only feed there is.
     expect(find.text('For you'), findsNothing);
-    expect(find.byTooltip('Search the feed'), findsOneWidget);
+    // Search is hidden for now.
+    expect(find.byTooltip('Search the feed'), findsNothing);
   });
 
   testWidgets('Vertical swipe advances the article; guest can cancel saving', (
@@ -557,7 +558,17 @@ void main() {
 
   testWidgets('A search result opens the story in the app', (tester) async {
     await mount(tester, const NewsFeedPage());
-    await tester.tap(find.byTooltip('Search the feed'));
+    // The feed's header no longer offers search, so open the page directly.
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => const NewsSearchPage(
+              articles: [article],
+              colors: AppColorScheme.dark,
+            ),
+          ),
+        );
     await tester.pumpAndSettle();
     expect(find.byType(NewsSearchPage), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'city travel');

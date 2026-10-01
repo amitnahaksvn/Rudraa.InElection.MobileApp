@@ -15,8 +15,11 @@ import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
 import '../widgets/immersive_article_view.dart';
 import 'news_search_page.dart';
-import '../../../summary/presentation/pages/news_summary_page.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+
+/// Whether the feed's header offers search. Hidden for now; the search page
+/// itself is kept so it can come back by flipping this.
+const bool kFeedSearchEnabled = false;
 
 /// The app's home screen: one article filling the screen, swipe up for the next.
 ///
@@ -180,8 +183,9 @@ class _NewsFeedPageState extends State<NewsFeedPage>
                     // back to theme colours.
                     overPhoto: overPhoto,
                     refreshing: state.refreshing,
-                    onSearchTap: () => _openSearch(state, colors),
-                    onSummaryTap: () => NewsSummaryPage.open(context),
+                    onSearchTap: kFeedSearchEnabled
+                        ? () => _openSearch(state, colors)
+                        : null,
                   ),
                 ),
               ],

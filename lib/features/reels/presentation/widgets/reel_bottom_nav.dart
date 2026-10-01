@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/theme/app_backdrop.dart';
 import 'package:flutter/foundation.dart';
@@ -12,7 +14,7 @@ import '../../../../features/settings/presentation/pages/you_page.dart';
 import '../../../../core/navigation/app_shell.dart';
 import '../bloc/reel_bloc.dart';
 import '../bloc/reel_event.dart';
-import '../../../news/presentation/pages/saved_articles_page.dart';
+import '../../../summary/presentation/pages/news_summary_page.dart';
 
 class ReelBottomNav extends StatelessWidget {
   final AppColorScheme colors;
@@ -34,6 +36,12 @@ class ReelBottomNav extends StatelessWidget {
   /// The menu's height, including the home-indicator inset it sits over.
   static double heightFor(BuildContext context) =>
       64 + MediaQuery.paddingOf(context).bottom;
+
+  /// The summary button's diameter. It sits centred on the menu's top edge,
+  /// apart from it, in a notch [summaryGap] wider than itself all round.
+  static const double summaryButtonSize = 60;
+  static const double summaryGap = 7;
+  static const double _notchRadius = summaryButtonSize / 2 + summaryGap;
 
   /// Opens [tab], as a tab rather than as one more page on the pile.
   ///
@@ -93,87 +101,254 @@ class ReelBottomNav extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: activeTab,
       builder: (context, active, _) {
-        return Container(
-          height: heightFor(context),
-          decoration: BoxDecoration(
-            color: colors.bg == AppColorScheme.dark.bg
-                ? const Color(0xF2011A29)
-                : colors.surface,
-            border: Border(top: BorderSide(color: colors.border)),
+        final dark = colors.bg == AppColorScheme.dark.bg;
+        return CustomPaint(
+          painter: _NotchedBarPainter(
+            fill: dark ? const Color(0xF2011A29) : colors.surface,
+            border: colors.border,
+            notchRadius: _notchRadius,
           ),
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).padding.bottom + 6,
-            left: 6,
-            right: 6,
-          ),
-          child: Row(
-            children: [
-              _NavItem(
-                icon: Icons.home_outlined,
-                iconFilled: Icons.home,
-                label: context.l10n.t('nav.home'),
-                active: active == 0,
-                colors: colors,
-                // Home always means "latest news": back to the feed, reloaded
-                // from the top rather than restored to wherever the reader
-                // had scrolled to.
-                onTap: () {
-                  final navigator = navigatorKey.currentState;
-                  if (navigator != null) {
-                    _clearTo(navigator, (route) => route.isFirst);
-                  }
-                  context.read<ReelBloc>().add(const ReelHomeReselected());
-                },
-              ),
-              _NavItem(
-                icon: Icons.search,
-                iconFilled: Icons.search,
-                label: context.l10n.t('nav.explore'),
-                active: active == 1,
-                colors: colors,
-                onTap: () => _openTab(1, (_) => const ExplorePage()),
-              ),
-              _NavItem(
-                icon: Icons.bookmark_border,
-                iconFilled: Icons.bookmark,
-                label: 'Saved',
-                active: active == 2,
-                colors: colors,
-                onTap: () => _openTab(
-                  2,
-                  (_) => const SavedArticlesPage(kind: ArticleListKind.saved),
-                ),
-              ),
-              _NavItem(
-                icon: Icons.map_outlined,
-                iconFilled: Icons.map,
-                label: context.l10n.t('nav.map'),
-                active: active == 3,
-                colors: colors,
-                onTap: () => _openTab(3, (_) => const PoliticalMapPage()),
-              ),
-              ValueListenableBuilder<int>(
-                valueListenable: TokenStorage.changes,
-                builder: (context, _, _) => _NavItem(
-                  tooltip: TokenStorage.isAuthenticated
-                      ? 'Signed in — your account'
-                      : 'Guest — sign in from You',
-                  icon: TokenStorage.isAuthenticated
-                      ? Icons.verified_user_outlined
-                      : Icons.person_outline,
-                  iconFilled: Icons.person,
-                  label: context.l10n.t('nav.you'),
-                  active: active == 4,
+          child: Container(
+            height: heightFor(context),
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(context).padding.bottom + 6,
+              left: 6,
+              right: 6,
+            ),
+            child: Row(
+              children: [
+                _NavItem(
+                  icon: Icons.home_outlined,
+                  iconFilled: Icons.home,
+                  label: context.l10n.t('nav.home'),
+                  active: active == 0,
                   colors: colors,
-                  onTap: () => _openTab(4, (_) => const YouPage()),
+                  // Home always means "latest news": back to the feed, reloaded
+                  // from the top rather than restored to wherever the reader
+                  // had scrolled to.
+                  onTap: () {
+                    final navigator = navigatorKey.currentState;
+                    if (navigator != null) {
+                      _clearTo(navigator, (route) => route.isFirst);
+                    }
+                    context.read<ReelBloc>().add(const ReelHomeReselected());
+                  },
                 ),
-              ),
-            ],
+                _NavItem(
+                  icon: Icons.search,
+                  iconFilled: Icons.search,
+                  label: context.l10n.t('nav.explore'),
+                  active: active == 1,
+                  colors: colors,
+                  onTap: () => _openTab(1, (_) => const ExplorePage()),
+                ),
+                // The summary button's place; the button itself is the app
+                // shell's, above the menu (see [ReelSummaryButton]).
+                const Expanded(child: SizedBox()),
+                _NavItem(
+                  icon: Icons.map_outlined,
+                  iconFilled: Icons.map,
+                  label: context.l10n.t('nav.map'),
+                  active: active == 3,
+                  colors: colors,
+                  onTap: () => _openTab(3, (_) => const PoliticalMapPage()),
+                ),
+                ValueListenableBuilder<int>(
+                  valueListenable: TokenStorage.changes,
+                  builder: (context, _, _) => _NavItem(
+                    tooltip: TokenStorage.isAuthenticated
+                        ? 'Signed in — your account'
+                        : 'Guest — sign in from You',
+                    icon: TokenStorage.isAuthenticated
+                        ? Icons.verified_user_outlined
+                        : Icons.person_outline,
+                    iconFilled: Icons.person,
+                    label: context.l10n.t('nav.you'),
+                    active: active == 4,
+                    colors: colors,
+                    onTap: () => _openTab(4, (_) => const YouPage()),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
     );
   }
+}
+
+/// The menu's background: a bar with a round notch cut from the middle of its
+/// top edge, for the summary button to sit in with a gap all round.
+class _NotchedBarPainter extends CustomPainter {
+  final Color fill;
+  final Color border;
+  final double notchRadius;
+
+  const _NotchedBarPainter({
+    required this.fill,
+    required this.border,
+    required this.notchRadius,
+  });
+
+  /// The notch's rim and the bar's top edge meet in a short curve rather than
+  /// a sharp corner.
+  static const double _shoulder = 7;
+
+  Path _edge(Size size) {
+    final cx = size.width / 2;
+    final r = notchRadius;
+    // Where the notch's circle crosses the line [_shoulder] below the top.
+    final dx = math.sqrt(r * r - _shoulder * _shoulder);
+    return Path()
+      ..moveTo(0, 0)
+      ..lineTo(cx - dx - _shoulder, 0)
+      ..quadraticBezierTo(cx - dx - 1, 0, cx - dx, _shoulder)
+      ..arcToPoint(
+        Offset(cx + dx, _shoulder),
+        radius: Radius.circular(r),
+        clockwise: false,
+      )
+      ..quadraticBezierTo(cx + dx + 1, 0, cx + dx + _shoulder, 0)
+      ..lineTo(size.width, 0);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final edge = _edge(size);
+    final body = Path.from(edge)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(body, Paint()..color = fill);
+    canvas.drawPath(
+      edge,
+      Paint()
+        ..color = border
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_NotchedBarPainter old) =>
+      old.fill != fill ||
+      old.border != border ||
+      old.notchRadius != notchRadius;
+}
+
+/// The big round button in the middle of the menu, opening the week's
+/// politics summary.
+class ReelSummaryButton extends StatelessWidget {
+  final AppColorScheme colors;
+
+  /// The app's navigator: like the menu, the button sits outside every page.
+  final GlobalKey<NavigatorState> navigatorKey;
+
+  const ReelSummaryButton({
+    super.key,
+    required this.colors,
+    required this.navigatorKey,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = colors.bg == AppColorScheme.dark.bg;
+    const size = ReelBottomNav.summaryButtonSize;
+    // No tooltip: outside every page, there is no overlay to show one in.
+    return Semantics(
+      button: true,
+      label: 'This week in politics',
+      excludeSemantics: true,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppColors.accentDark,
+              AppColors.accentLight,
+              AppColors.accentStrongLight,
+            ],
+            stops: [0, 0.7, 1],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: dark
+                  ? const Color(0x73000000)
+                  : AppColors.accentLight.withValues(alpha: 0.35),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              final navigatorContext = navigatorKey.currentContext;
+              if (navigatorContext != null) {
+                NewsSummaryPage.open(navigatorContext);
+              }
+            },
+            child: const Center(
+              child: CustomPaint(
+                size: Size.square(30),
+                painter: _SummaryIconPainter(Colors.white),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lines of text with a pair of sparkles beside them: a summary.
+class _SummaryIconPainter extends CustomPainter {
+  final Color color;
+  const _SummaryIconPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Drawn on a 24-unit grid, like Material's icons.
+    canvas.scale(size.width / 24, size.height / 24);
+    final paint = Paint()..color = color;
+    const line = Radius.circular(1);
+    for (final r in const [
+      Rect.fromLTWH(3, 5, 11, 2),
+      Rect.fromLTWH(3, 11, 11, 2),
+      Rect.fromLTWH(3, 17, 7, 2),
+    ]) {
+      canvas.drawRRect(RRect.fromRectAndRadius(r, line), paint);
+    }
+    canvas.drawPath(_sparkle(19.5, 6.2, 3.3, 2.3), paint);
+    canvas.drawPath(_sparkle(17, 14, 2.5, 1.7), paint);
+  }
+
+  /// A four-pointed star centred on ([x], [y]), [tall] from centre to its top
+  /// and bottom points and [wide] to its side ones.
+  static Path _sparkle(double x, double y, double tall, double wide) {
+    final waist = wide * 0.43;
+    return Path()
+      ..moveTo(x, y - tall)
+      ..lineTo(x + waist, y - waist)
+      ..lineTo(x + wide, y)
+      ..lineTo(x + waist, y + waist)
+      ..lineTo(x, y + tall)
+      ..lineTo(x - waist, y + waist)
+      ..lineTo(x - wide, y)
+      ..lineTo(x - waist, y - waist)
+      ..close();
+  }
+
+  @override
+  bool shouldRepaint(_SummaryIconPainter old) => old.color != color;
 }
 
 class _NavItem extends StatelessWidget {

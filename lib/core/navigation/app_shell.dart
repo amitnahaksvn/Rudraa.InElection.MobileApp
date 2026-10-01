@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../storage/onboarding_storage.dart';
+import '../theme/app_backdrop.dart';
 import '../widgets/civic_widgets.dart';
 import '../../features/reels/presentation/widgets/reel_bottom_nav.dart';
 
@@ -11,12 +12,17 @@ import '../../features/reels/presentation/widgets/reel_bottom_nav.dart';
 /// from it sits above it on the stack. So the tab being read is the one whose
 /// page is on the stack, and when none is, it is Home.
 class AppTabObserver extends NavigatorObserver {
-  /// The tab the reader is in: 0 Home, 1 Explore, 2 Saved, 3 Map, 4 You.
+  /// The tab the reader is in: 0 Home, 1 Explore, 3 Map, 4 You. (2 was
+  /// Saved; the summary button took its place, and opens a page, not a tab.)
   final ValueNotifier<int> activeTab = ValueNotifier(0);
 
   /// Whether the top page covers the whole screen — a photograph opened full
   /// screen — so the menu steps aside for it.
   final ValueNotifier<bool> fullScreen = ValueNotifier(false);
+
+  /// Whether a sheet or dialog is open over the page. The summary button
+  /// floats above every page, so it steps aside rather than cover one.
+  final ValueNotifier<bool> popupOpen = ValueNotifier(false);
 
   final List<Route<dynamic>> _stack = [];
 
@@ -47,6 +53,7 @@ class AppTabObserver extends NavigatorObserver {
     activeTab.value = tab;
     final top = _stack.whereType<PageRoute<dynamic>>().lastOrNull;
     fullScreen.value = top?.fullscreenDialog ?? false;
+    popupOpen.value = _stack.lastOrNull is PopupRoute;
   }
 
   @override
@@ -111,7 +118,8 @@ class AppShell extends StatelessWidget {
         valueListenable: observer.fullScreen,
         builder: (context, fullScreen, _) {
           final showMenu = onboarded && !keyboardUp && !fullScreen;
-          return Column(
+          final menuHeight = ReelBottomNav.heightFor(context);
+          final column = Column(
             children: [
               Expanded(
                 // The menu takes the bottom inset, so the pages above it must
@@ -129,23 +137,52 @@ class AppShell extends StatelessWidget {
               if (showMenu)
                 // Outside every page, so the menu brings what a page's
                 // Scaffold would give it: a Material for its text to be set
-                // on, and an overlay for its tooltips.
+                // on, and an overlay for its tooltips. The artwork under it
+                // shows through the notch around the summary button, carrying
+                // on from the page above.
                 SizedBox(
-                  height: ReelBottomNav.heightFor(context),
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Overlay(
-                      initialEntries: [
-                        OverlayEntry(
-                          builder: (context) => ReelBottomNav(
-                            colors: civicColors(context),
-                            navigatorKey: navigatorKey,
-                            activeTab: observer.activeTab,
+                  height: menuHeight,
+                  child: AppBackdrop(
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: Overlay(
+                        initialEntries: [
+                          OverlayEntry(
+                            builder: (context) => ReelBottomNav(
+                              colors: civicColors(context),
+                              navigatorKey: navigatorKey,
+                              activeTab: observer.activeTab,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
+                ),
+            ],
+          );
+          final button = ValueListenableBuilder<bool>(
+            valueListenable: observer.popupOpen,
+            builder: (context, popupOpen, child) =>
+                popupOpen ? const SizedBox.shrink() : child!,
+            child: ReelSummaryButton(
+              colors: civicColors(context),
+              navigatorKey: navigatorKey,
+            ),
+          );
+          // The summary button rides on the menu's top edge, half over the
+          // page above it, so it sits over both rather than inside either.
+          // Always a Stack, so the navigator inside [column] keeps its place
+          // in the tree (and its pages) when the menu comes and goes.
+          return Stack(
+            children: [
+              column,
+              if (showMenu)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: menuHeight - ReelBottomNav.summaryButtonSize / 2,
+                  child: Center(child: button),
                 ),
             ],
           );

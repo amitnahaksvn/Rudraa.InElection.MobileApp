@@ -6,8 +6,14 @@ import 'app_colors.dart';
 /// navy.
 const String kAppBackgroundAsset = 'assets/branding/app_background.jpg';
 
-/// Paints the background artwork behind [child]: in the dark theme only,
-/// unless [always] (the sign-in pages and the summary are always dark).
+/// The light theme's background artwork: the same skyline by day, in pale sky
+/// blue.
+const String kAppBackgroundLightAsset =
+    'assets/branding/app_background_light.jpg';
+
+/// Paints the theme's background artwork behind [child]. [always] paints the
+/// dark one whatever the theme (the sign-in pages and the summary are always
+/// dark).
 ///
 /// Every page route carries its own copy (see [BackdropPageTransitionsBuilder])
 /// rather than the app holding one behind the navigator. A page sliding in over
@@ -18,18 +24,24 @@ class AppBackdrop extends StatelessWidget {
   final bool always;
   const AppBackdrop({super.key, required this.child, this.always = false});
 
+  /// How strongly the artwork shows over the page's own colour. Kept faint so
+  /// it reads as a backdrop rather than competing with the text over it.
+  static const double darkOpacity = 0.55;
+  static const double lightOpacity = 0.7;
+
   @override
   Widget build(BuildContext context) {
-    if (!always && Theme.of(context).brightness != Brightness.dark) {
-      return child;
-    }
+    final dark = always || Theme.of(context).brightness == Brightness.dark;
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.bgDark,
+      decoration: BoxDecoration(
+        color: dark ? AppColors.bgDark : AppColors.bgLight,
         image: DecorationImage(
-          image: AssetImage(kAppBackgroundAsset),
+          image: AssetImage(
+            dark ? kAppBackgroundAsset : kAppBackgroundLightAsset,
+          ),
+          opacity: dark ? darkOpacity : lightOpacity,
           // The skyline stays on the floor of the screen on any phone shape;
-          // the sky above it is plain navy, so cropping it costs nothing.
+          // the sky above it is plain, so cropping it costs nothing.
           fit: BoxFit.cover,
           alignment: Alignment.bottomCenter,
         ),
@@ -61,7 +73,7 @@ class BackdropPageTransitionsBuilder extends PageTransitionsBuilder {
   );
 }
 
-/// Page transitions for the dark theme: the defaults, each with the backdrop.
+/// Page transitions for both themes: the defaults, each with the backdrop.
 const PageTransitionsTheme backdropPageTransitions = PageTransitionsTheme(
   builders: {
     TargetPlatform.android: BackdropPageTransitionsBuilder(
