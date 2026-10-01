@@ -256,6 +256,18 @@ void main() {
       await tester.pumpAndSettle();
       final title = tester.widget<Text>(find.text(_article.title));
       expect(title.style?.color, dark ? Colors.white : colors.ink);
+      // The story panel is see-through in both themes, so the page's artwork
+      // shows under the story.
+      final panel = tester.widget<Container>(
+        find
+            .descendant(
+              of: find.byKey(ImmersiveArticleView.storyPanelKey),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      final fill = (panel.decoration! as BoxDecoration).color!;
+      expect(fill.a, lessThan(1));
       expect(tester.takeException(), isNull);
     });
   }

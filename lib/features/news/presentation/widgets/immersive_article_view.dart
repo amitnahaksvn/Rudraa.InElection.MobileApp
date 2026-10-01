@@ -115,7 +115,8 @@ class ImmersiveArticleView extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
-            ColoredBox(color: dark ? Colors.transparent : colors.bg),
+            // Nothing under the story: the page's artwork shows through, in
+            // either theme.
             Positioned(
               top: 0,
               left: 0,
@@ -193,7 +194,11 @@ class ImmersiveArticleView extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
                 decoration: BoxDecoration(
-                  color: dark ? const Color(0xB3012A40) : colors.surface,
+                  // See-through, so the skyline shows under the story; light
+                  // enough in either theme to keep the faintest text at AA.
+                  color: dark
+                      ? const Color(0xB3012A40)
+                      : const Color(0xCCFFFFFF),
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(26),
                   ),

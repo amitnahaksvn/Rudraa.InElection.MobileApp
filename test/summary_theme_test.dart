@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/core/theme/app_backdrop.dart';
+import 'package:in_election/core/theme/app_colors.dart';
+import 'package:in_election/core/theme/app_theme.dart';
+import 'package:in_election/features/summary/data/news_summary_repository.dart';
+import 'package:in_election/features/summary/domain/news_summary.dart';
+import 'package:in_election/features/summary/presentation/pages/news_summary_page.dart';
+import 'package:in_election/features/summary/presentation/pages/summary_event_page.dart';
+
+/// One week with one event, without the network.
+class _OneWeek extends NewsSummaryRepository {
+  @override
+  Future<SummaryPage> getPage(
+    SummaryKind kind, {
+    String? before,
+    int? limit,
+  }) async => SummaryPage.fromJson({
+    'items': [
+      {
+        'kind': kind.name,
+        'start': '2026-09-28',
+        'end': '2026-10-04',
+        'isComplete': false,
+        'overview': 'The week in brief.',
+        'stats': {
+          'keyEvents': 1,
+          'leaders': 0,
+          'developing': 0,
+          'storiesAnalysed': 10,
+        },
+        'events': [
+          {
+            'rank': 1,
+            'eventId': 'e1',
+            'headline': 'Winter session opens',
+            'summary': 'What happened.',
+            'date': '2026-09-29',
+            'source': 'NDTV',
+            'url': '',
+            'tags': ['Parliament'],
+          },
+        ],
+      },
+    ],
+  });
+}
+
+String _backdrop(WidgetTester tester) {
+  final box = tester.widget<DecoratedBox>(
+    find
+        .byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).image != null,
+        )
+        .first,
+  );
+  final image = (box.decoration as BoxDecoration).image!.image;
+  return (image as AssetImage).assetName;
+}
+
+void main() {
+  setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
+
+  for (final dark in [false, true]) {
+    final mode = dark ? 'dark' : 'light';
+
+    testWidgets('The summary follows the $mode theme', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: dark ? AppTheme.dark() : AppTheme.light(),
+          home: NewsSummaryPage(repository: _OneWeek()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor,
+        dark ? AppColors.bgDark : AppColors.bgLight,
+      );
+      expect(
+        _backdrop(tester),
+        dark ? kAppBackgroundAsset : kAppBackgroundLightAsset,
+      );
+      final overview = tester.widget<Text>(find.text('The week in brief.'));
+      expect(
+        overview.style?.color,
+        dark ? const Color(0xFFD6E4EC) : const Color(0xFF22394A),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('An event page follows the $mode theme', (tester) async {
+      final period = (await _OneWeek().getPage(SummaryKind.week)).items.single;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: dark ? AppTheme.dark() : AppTheme.light(),
+          home: SummaryEventPage(period: period, event: period.events.single),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        _backdrop(tester),
+        dark ? kAppBackgroundAsset : kAppBackgroundLightAsset,
+      );
+      final headline = tester.widget<Text>(find.text('Winter session opens'));
+      expect(
+        headline.style?.color,
+        dark ? AppColors.inkDark : AppColors.inkLight,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

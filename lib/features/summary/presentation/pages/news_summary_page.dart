@@ -131,16 +131,18 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final brightness = SummaryColors.apply(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
-      ),
+      value:
+          (SummaryColors.dark
+                  ? SystemUiOverlayStyle.light
+                  : SystemUiOverlayStyle.dark)
+              .copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(
         backgroundColor: SummaryColors.bg,
-        body: Theme(
-          data: Theme.of(context).copyWith(brightness: Brightness.dark),
-          child: _body(),
-        ),
+        // Keyed by the theme, so a change of theme while the summary is open
+        // repaints every piece of it in the new palette.
+        body: KeyedSubtree(key: ValueKey(brightness), child: _body()),
       ),
     );
   }
@@ -157,9 +159,7 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
                   child: _error != null
                       ? _Problem(onRetry: () => _load(reset: true))
                       : _loading
-                      ? const CircularProgressIndicator(
-                          color: SummaryColors.accent,
-                        )
+                      ? CircularProgressIndicator(color: SummaryColors.accent)
                       : const _Problem(empty: true),
                 ),
               ),
@@ -186,9 +186,7 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
               child: Center(
                 child: _error != null
                     ? _Problem(onRetry: _load)
-                    : const CircularProgressIndicator(
-                        color: SummaryColors.accent,
-                      ),
+                    : CircularProgressIndicator(color: SummaryColors.accent),
               ),
             );
           }
@@ -213,13 +211,13 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
   void _close() => Navigator.of(context).maybePop();
 }
 
-/// The navy ground and the skyline artwork.
+/// The theme's ground and skyline artwork.
 class _Ground extends StatelessWidget {
   final Widget child;
   const _Ground({required this.child});
 
   @override
-  Widget build(BuildContext context) => AppBackdrop(always: true, child: child);
+  Widget build(BuildContext context) => AppBackdrop(child: child);
 }
 
 class _Problem extends StatelessWidget {
@@ -233,11 +231,7 @@ class _Problem extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(
-          Icons.cloud_off_rounded,
-          color: SummaryColors.inkSoft,
-          size: 40,
-        ),
+        Icon(Icons.cloud_off_rounded, color: SummaryColors.inkSoft, size: 40),
         const SizedBox(height: 14),
         Text(
           empty
@@ -288,9 +282,9 @@ class _TopRow extends StatelessWidget {
           IconButton(
             tooltip: 'Back to the summary',
             onPressed: onBackToCover,
-            icon: const Icon(
+            icon: Icon(
               Icons.close_rounded,
-              color: Colors.white,
+              color: SummaryColors.icon,
               size: 28,
             ),
           )
@@ -299,9 +293,9 @@ class _TopRow extends StatelessWidget {
           IconButton(
             tooltip: 'Close',
             onPressed: onClose,
-            icon: const Icon(
+            icon: Icon(
               Icons.keyboard_arrow_down_rounded,
-              color: Colors.white,
+              color: SummaryColors.icon,
               size: 30,
             ),
           ),
@@ -321,7 +315,7 @@ class _KindSwitch extends StatelessWidget {
     tooltip: 'Week or day',
     initialValue: kind,
     onSelected: onKind,
-    color: const Color(0xFF07314A),
+    color: SummaryColors.menu,
     position: PopupMenuPosition.under,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     itemBuilder: (_) => [
@@ -342,8 +336,8 @@ class _KindSwitch extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0x99FFFFFF)),
-        color: const Color(0x33001A28),
+        border: Border.all(color: SummaryColors.chipBorder),
+        color: SummaryColors.chipFill,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -353,9 +347,9 @@ class _KindSwitch extends StatelessWidget {
             kind == SummaryKind.week ? 'Week' : 'Day',
             style: summarySans(14, weight: FontWeight.w600, height: 1.1),
           ),
-          const Icon(
+          Icon(
             Icons.keyboard_arrow_down_rounded,
-            color: Colors.white,
+            color: SummaryColors.icon,
             size: 20,
           ),
         ],
@@ -486,7 +480,7 @@ class _Cover extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // The period's lead photograph, fading into the navy below.
+          // The period's lead photograph, fading into the ground below.
           Positioned(
             top: 0,
             left: 0,
@@ -507,31 +501,31 @@ class _Cover extends StatelessWidget {
               ),
             ),
           ),
-          // A navy wash, deepening downwards, so the title reads over any
-          // photograph: news photos are often busy graphics with text of
-          // their own.
+          // A wash of the ground's colour, deepening downwards, so the title
+          // reads over any photograph: news photos are often busy graphics
+          // with text of their own.
           Positioned(
             top: 0,
             left: 0,
             right: 0,
             height: size.height * 0.62,
-            child: const DecoratedBox(
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0x33002336),
-                    Color(0x99002336),
-                    Color(0xE6002336),
+                    SummaryColors.ground(0.2),
+                    SummaryColors.ground(SummaryColors.dark ? 0.6 : 0.7),
+                    SummaryColors.ground(0.9),
                   ],
-                  stops: [0, 0.45, 0.8],
+                  stops: const [0, 0.45, 0.8],
                 ),
               ),
             ),
           ),
           // A scrim so the header reads on any photograph.
-          const Positioned(
+          Positioned(
             top: 0,
             left: 0,
             right: 0,
@@ -541,7 +535,9 @@ class _Cover extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xCC001522), Color(0x00001522)],
+                  colors: SummaryColors.dark
+                      ? const [Color(0xCC001522), Color(0x00001522)]
+                      : [SummaryColors.ground(0.8), SummaryColors.ground(0)],
                 ),
               ),
             ),
@@ -575,7 +571,7 @@ class _Cover extends StatelessWidget {
                                   13,
                                   weight: FontWeight.w600,
                                   spacing: 1.1,
-                                  color: const Color(0xFFDDE8EE),
+                                  color: SummaryColors.meta,
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -594,12 +590,14 @@ class _Cover extends StatelessWidget {
                                   ],
                                 ),
                                 style: summarySerif(titleSize).copyWith(
-                                  shadows: const [
-                                    Shadow(
-                                      color: Color(0x88000000),
-                                      blurRadius: 12,
-                                    ),
-                                  ],
+                                  shadows: SummaryColors.dark
+                                      ? const [
+                                          Shadow(
+                                            color: Color(0x88000000),
+                                            blurRadius: 12,
+                                          ),
+                                        ]
+                                      : null,
                                 ),
                               ),
                               const SizedBox(height: 10),
@@ -696,10 +694,7 @@ class _Rail extends StatelessWidget {
                   Positioned(
                     top: 8,
                     bottom: 8,
-                    child: Container(
-                      width: 1.5,
-                      color: const Color(0x66FFFFFF),
-                    ),
+                    child: Container(width: 1.5, color: SummaryColors.rule),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -744,7 +739,7 @@ class _RailEnd extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = onTap == null ? const Color(0x55FFFFFF) : Colors.white;
+    final color = onTap == null ? SummaryColors.iconOff : SummaryColors.icon;
     final arrow = Icon(icon, color: color, size: 22);
     final text = Text(
       label,
@@ -789,10 +784,15 @@ class _Dot extends StatelessWidget {
       color: current
           ? SummaryColors.gold
           : faint
-          ? const Color(0xFF5F7C8C)
-          : Colors.white,
+          ? SummaryColors.dotFaint
+          : SummaryColors.icon,
       boxShadow: current
-          ? const [BoxShadow(color: Color(0x88F5B544), blurRadius: 10)]
+          ? [
+              BoxShadow(
+                color: SummaryColors.gold.withValues(alpha: 0.53),
+                blurRadius: 10,
+              ),
+            ]
           : null,
     ),
   );
@@ -908,7 +908,7 @@ class _Overview extends StatelessWidget {
     color: SummaryColors.card,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
-      side: const BorderSide(color: SummaryColors.cardBorder),
+      side: BorderSide(color: SummaryColors.cardBorder),
     ),
     child: InkWell(
       borderRadius: BorderRadius.circular(14),
@@ -924,7 +924,7 @@ class _Overview extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: summarySans(
                 compact ? 14.5 : 16,
-                color: const Color(0xFFD6E4EC),
+                color: SummaryColors.body,
                 height: 1.45,
               ),
             ),
@@ -942,7 +942,7 @@ class _Overview extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_rounded,
                   color: SummaryColors.accent,
                   size: 18,
@@ -965,12 +965,12 @@ class _SwipeHint extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       if (showArrow)
-        const Icon(
+        Icon(
           Icons.keyboard_arrow_up_rounded,
-          color: Colors.white,
+          color: SummaryColors.icon,
           size: 24,
         ),
-      Text(text, style: summarySans(13.5, color: const Color(0xFFDDE8EE))),
+      Text(text, style: summarySans(13.5, color: SummaryColors.meta)),
     ],
   );
 }
@@ -1134,7 +1134,7 @@ class _EventSlide extends StatelessWidget {
                           overflow: TextOverflow.fade,
                           style: summarySans(
                             compact ? 14.5 : 16,
-                            color: const Color(0xFFD6E4EC),
+                            color: SummaryColors.body,
                             height: 1.5,
                           ),
                         ),
@@ -1192,7 +1192,7 @@ class _RankBadge extends StatelessWidget {
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: const Color(0x333CCBDD),
+          color: SummaryColors.accentWash,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
@@ -1215,7 +1215,7 @@ class _Meta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = summarySans(14, color: const Color(0xFFDDE8EE), height: 1.2);
+    final style = summarySans(14, color: SummaryColors.meta, height: 1.2);
     final where =
         event.location ??
         (event.sourceCount > 1
@@ -1223,7 +1223,7 @@ class _Meta extends StatelessWidget {
             : event.source);
     return Row(
       children: [
-        const Icon(Icons.calendar_today_rounded, color: Colors.white, size: 16),
+        Icon(Icons.calendar_today_rounded, color: SummaryColors.icon, size: 16),
         const SizedBox(width: 6),
         Text(eventDate(event.date), style: style),
         const SizedBox(width: 18),
@@ -1231,7 +1231,7 @@ class _Meta extends StatelessWidget {
           event.location != null
               ? Icons.location_on_outlined
               : Icons.newspaper_rounded,
-          color: Colors.white,
+          color: SummaryColors.icon,
           size: 17,
         ),
         const SizedBox(width: 6),
@@ -1268,7 +1268,7 @@ class _Progress extends StatelessWidget {
             decoration: BoxDecoration(
               color: i == selected
                   ? SummaryColors.accent
-                  : const Color(0x55FFFFFF),
+                  : SummaryColors.iconOff,
               borderRadius: BorderRadius.circular(4),
             ),
           ),
