@@ -518,8 +518,8 @@ void main() {
         null,
       ),
     );
-    // The shared card is written to a temporary file, and the photo cache
-    // keeps its files on disk; widget tests have no platform to ask where.
+    // The shared card is written to a temporary file; widget tests have no
+    // platform to ask where.
     final temp = Directory.systemTemp.createTempSync('share_test');
     addTearDown(() => temp.deleteSync(recursive: true));
     const paths = MethodChannel('plugins.flutter.io/path_provider');
@@ -533,7 +533,23 @@ void main() {
         null,
       ),
     );
-    await mount(tester, const NewsFeedPage());
+    await mount(
+      tester,
+      const NewsFeedPage(),
+      repository: FakeFeed([
+        [
+          model.NewsArticle(
+            id: articleId,
+            title: article.title,
+            summary: article.summary,
+            source: article.source,
+            url: article.url,
+            category: article.category,
+            newsFeed: true,
+          ),
+        ],
+      ]),
+    );
     await tester.tap(find.byTooltip('Share').hitTestable());
     // Drawing the story card decodes images and reads back pixels on real
     // time, while its timeouts run on the test's fake clock; advance both.
