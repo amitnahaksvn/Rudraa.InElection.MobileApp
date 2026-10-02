@@ -27,7 +27,7 @@ import 'summary_event_page.dart';
 /// Daily or weekly politics, one period to a screen.
 ///
 /// A swipe up or down moves to the period before or after. Within a period, the first screen is its summary and
-/// swiping sideways walks its top events; tap an event, or swipe up on it, for
+/// swiping sideways walks its top events; tap an event for
 /// the whole of it.
 class NewsSummaryPage extends StatefulWidget {
   final SummaryKind initialKind;
@@ -1455,11 +1455,6 @@ class _EventSlideState extends State<_EventSlide> {
       child: AppBackdrop(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          // Up on an event opens the whole of it; the period only changes from
-          // its summary.
-          onVerticalDragEnd: (details) {
-            if ((details.primaryVelocity ?? 0) < -250) onOpen();
-          },
           child: LayoutBuilder(
             builder: (context, box) {
               // The words come first: the summary and "Why it matters"
