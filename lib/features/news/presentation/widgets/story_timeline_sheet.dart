@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 
 import '../../data/repositories/news_repository.dart';
@@ -10,11 +11,11 @@ import 'source_avatars.dart';
 
 Color _accent(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-    ? const Color(0xFF86E6F2)
+    ? AppColors.accentDark
     : civicColors(context).accent;
 Color _sheetBackground(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-    ? const Color(0xFF101D1E)
+    ? AppColors.surfaceDark
     : civicColors(context).surface;
 
 Future<void> showStoryTimeline(

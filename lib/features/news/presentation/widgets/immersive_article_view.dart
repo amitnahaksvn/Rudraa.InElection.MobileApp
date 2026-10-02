@@ -88,7 +88,7 @@ class ImmersiveArticleView extends StatelessWidget {
     this.sourcesBar,
   });
 
-  static const accent = Color(0xFF86E6F2);
+  static const accent = AppColors.accentDark;
 
   /// Marks the panel the story is told in, so a test can check the share of
   /// the screen it and the photograph above it are each given.
