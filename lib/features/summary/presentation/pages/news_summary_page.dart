@@ -650,33 +650,18 @@ class _Cover extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Semantics(
             header: true,
-            child: week
-                ? Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: '$name\n', style: gold),
-                        const TextSpan(text: 'in Indian Politics'),
-                      ],
-                    ),
-                    textAlign: TextAlign.center,
-                    style: title,
-                  )
-                // A day's title on one line, drawn smaller where a long
-                // name ("Last Wednesday") would not otherwise fit.
-                : FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(text: name, style: gold),
-                          const TextSpan(text: ' in Indian Politics'),
-                        ],
-                      ),
-                      maxLines: 1,
-                      softWrap: false,
-                      style: title,
-                    ),
-                  ),
+            // Two lines, a week's and a day's alike: the name, then
+            // "in Indian Politics".
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: '$name\n', style: gold),
+                  const TextSpan(text: 'in Indian Politics'),
+                ],
+              ),
+              textAlign: TextAlign.center,
+              style: title,
+            ),
           ),
         ),
         // A week's dates; a day's are in its title.
