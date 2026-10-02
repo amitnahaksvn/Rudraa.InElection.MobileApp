@@ -285,8 +285,9 @@ void main() {
       await tester.tap(find.byType(ReelSummaryButton));
       await tester.pumpAndSettle();
       expect(find.byType(NewsSummaryPage), findsOneWidget);
-      // The summary is full screen, so the menu and its button step aside.
-      expect(find.byType(ReelSummaryButton), findsNothing);
+      // The menu and its button stay, as on the menu's other pages.
+      expect(find.byType(ReelBottomNav), findsOneWidget);
+      expect(find.byType(ReelSummaryButton), findsOneWidget);
     });
 
     testWidgets('tab pages have no Back button and open without a slide', (
