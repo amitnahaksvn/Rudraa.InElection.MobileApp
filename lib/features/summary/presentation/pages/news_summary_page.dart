@@ -1,38 +1,79 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/navigation/app_shell.dart';
 import '../../../../core/theme/app_backdrop.dart';
+import '../../../../core/widgets/civic_widgets.dart';
+import '../../../news/data/repositories/news_repository.dart';
+import '../../../news/domain/entities/news_article.dart';
+import '../../../news/presentation/article_actions.dart';
+import '../../../news/presentation/pages/article_web_page.dart';
+import '../../../news/presentation/widgets/immersive_article_view.dart';
+import '../../../news/presentation/widgets/sourced_article_view.dart';
+import '../../../reels/presentation/bloc/reel_bloc.dart';
+import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../data/news_summary_repository.dart';
 import '../../domain/news_summary.dart';
 import '../widgets/summary_parts.dart';
 import 'summary_event_page.dart';
 
-/// Weekly (or daily) politics, one period to a screen.
+/// Daily or weekly politics, one period to a screen.
 ///
-/// Swipe up for the period before, down for the one after. Within a period,
-/// the first screen is its summary and swiping sideways walks its top events;
-/// tap an event, or swipe up on it, for the whole of it.
+/// A swipe up or down moves to the period before or after. Within a period, the first screen is its summary and
+/// swiping sideways walks its top events; tap an event, or swipe up on it, for
+/// the whole of it.
 class NewsSummaryPage extends StatefulWidget {
   final SummaryKind initialKind;
   final NewsSummaryRepository? repository;
 
+  /// Supplied only by tests; another outlet's report otherwise comes from the
+  /// live feed.
+  final NewsRepository? newsRepository;
+
   const NewsSummaryPage({
     super.key,
-    this.initialKind = SummaryKind.week,
+    this.initialKind = SummaryKind.day,
     this.repository,
+    this.newsRepository,
   });
 
-  /// Opens the summary over the app, without the bottom menu.
+  /// The summary's place among the bottom menu's tabs: the middle, where its
+  /// button is.
+  static const int tab = 2;
+
+  /// Opens the summary as a tab of its own, straight over Home, with the
+  /// bottom menu still showing: like the menu's other pages, and without a
+  /// slide. Does nothing when the summary is already the page on screen.
   static Future<void> open(
     BuildContext context, {
-    SummaryKind kind = SummaryKind.week,
-  }) => Navigator.of(context).push(
-    MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (_) => NewsSummaryPage(initialKind: kind),
-    ),
-  );
+    SummaryKind kind = SummaryKind.day,
+  }) async {
+    final navigator = Navigator.of(context);
+    final name = AppTabObserver.routeName(tab);
+    Route<dynamic>? top;
+    // Reads the top route without popping it.
+    navigator.popUntil((route) {
+      top = route;
+      return true;
+    });
+    if (top?.settings.name == name) return;
+    await navigator.pushAndRemoveUntil(
+      PageRouteBuilder<void>(
+        settings: RouteSettings(name: name),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (_, _, _) => NewsSummaryPage(initialKind: kind),
+      ),
+      (route) => route.isFirst,
+    );
+  }
 
   @override
   State<NewsSummaryPage> createState() => _NewsSummaryPageState();
@@ -41,8 +82,15 @@ class NewsSummaryPage extends StatefulWidget {
 class _NewsSummaryPageState extends State<NewsSummaryPage> {
   late final NewsSummaryRepository _repository =
       widget.repository ?? NewsSummaryRepository();
+
+  /// The kind whose periods are on screen.
   late SummaryKind _kind = widget.initialKind;
-  final List<SummaryPeriod> _periods = [];
+
+  /// The kind chosen on the switch. It moves at once; the page follows when
+  /// that kind's first periods arrive, so nothing blank shows in between.
+  late final ValueNotifier<SummaryKind> _chosen = ValueNotifier(_kind);
+  int _switching = 0;
+  List<SummaryPeriod> _periods = [];
   String? _nextBefore;
   bool _loading = false;
   bool _exhausted = false;
@@ -55,6 +103,10 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
   final ValueNotifier<bool> _onCover = ValueNotifier(true);
   PageController _vertical = PageController();
 
+  /// Controllers of kinds switched away from: the page they drive is still
+  /// on screen while it fades out, so they are let go with this one.
+  final List<PageController> _retired = [];
+
   @override
   void initState() {
     super.initState();
@@ -64,7 +116,11 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
   @override
   void dispose() {
     _vertical.dispose();
+    for (final controller in _retired) {
+      controller.dispose();
+    }
     _onCover.dispose();
+    _chosen.dispose();
     super.dispose();
   }
 
@@ -74,7 +130,7 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
       _loading = true;
       _error = null;
       if (reset) {
-        _periods.clear();
+        _periods = [];
         _nextBefore = null;
         _exhausted = false;
         _current = 0;
@@ -107,26 +163,55 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
     }
   }
 
-  void _switchKind(SummaryKind kind) {
-    if (kind == _kind) return;
-    _kind = kind;
-    _load(reset: true);
+  /// Daily to weekly, or back. The switch moves straight away; the periods
+  /// on screen stay until the other kind's arrive, then give way to them in a
+  /// short fade and slide.
+  Future<void> _switchKind(SummaryKind kind) async {
+    if (kind == _chosen.value) return;
+    _chosen.value = kind;
+    final request = ++_switching;
+    if (kind == _kind) return; // Changed their mind before the other arrived.
+    // Nothing on screen to keep: load as the page first did.
+    if (_periods.isEmpty) {
+      _kind = kind;
+      _loading = false;
+      return _load(reset: true);
+    }
+    try {
+      final page = await _repository.getPage(kind);
+      if (!mounted || request != _switching) return;
+      setState(() {
+        _kind = kind;
+        _periods = List.of(page.items);
+        _nextBefore = page.nextBefore;
+        _exhausted = page.nextBefore == null;
+        _loading = false;
+        _error = null;
+        _current = 0;
+        _onCover.value = true;
+        _retired.add(_vertical);
+        _vertical = PageController();
+      });
+      _precache(1);
+    } catch (_) {
+      if (!mounted || request != _switching) return;
+      // The periods on screen are still good; say so and put the switch back.
+      _chosen.value = _kind;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            'The ${kind == SummaryKind.week ? 'weekly' : 'daily'} summary '
+            'couldn’t be loaded.',
+          ),
+        ),
+      );
+    }
   }
 
   void _onPeriodChanged(int index) {
     setState(() => _current = index);
     _precache(index + 1);
     if (index >= _periods.length - 2) _load();
-  }
-
-  void _step(int delta) {
-    final target = _current + delta;
-    if (target < 0 || target >= _periods.length) return;
-    _vertical.animateToPage(
-      target,
-      duration: const Duration(milliseconds: 380),
-      curve: Curves.easeOutCubic,
-    );
   }
 
   @override
@@ -153,7 +238,8 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
         child: SafeArea(
           child: Column(
             children: [
-              _TopRow(kind: _kind, onKind: _switchKind, onClose: _close),
+              const SizedBox(height: 8),
+              _KindToggle(chosen: _chosen, onKind: _switchKind),
               Expanded(
                 child: Center(
                   child: _error != null
@@ -168,20 +254,25 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
         ),
       );
     }
+    // Held here, so the kind fading out keeps its own periods and position
+    // while the one fading in is built from the new ones.
     final more = !_exhausted;
-    return ValueListenableBuilder<bool>(
+    final kind = _kind;
+    final periods = _periods;
+    final controller = _vertical;
+    final pager = ValueListenableBuilder<bool>(
+      key: ValueKey(kind),
       valueListenable: _onCover,
       builder: (context, onCover, _) => PageView.builder(
-        key: ValueKey(_kind),
-        controller: _vertical,
+        controller: controller,
         scrollDirection: Axis.vertical,
         physics: onCover
             ? const PageScrollPhysics()
             : const NeverScrollableScrollPhysics(),
         onPageChanged: _onPeriodChanged,
-        itemCount: _periods.length + (more ? 1 : 0),
+        itemCount: periods.length + (more ? 1 : 0),
         itemBuilder: (context, index) {
-          if (index >= _periods.length) {
+          if (index >= periods.length) {
             return _Ground(
               child: Center(
                 child: _error != null
@@ -191,24 +282,32 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
             );
           }
           return _PeriodPager(
-            key: ValueKey('${_kind.name}-${_periods[index].start}'),
-            period: _periods[index],
-            index: index,
-            count: _periods.length,
-            hasOlder: index < _periods.length - 1 || more,
+            key: ValueKey('${kind.name}-${periods[index].start}'),
+            period: periods[index],
+            chosen: _chosen,
+            newsRepository: widget.newsRepository,
             onKind: _switchKind,
-            onClose: _close,
-            onStep: _step,
             onCoverChanged: (cover) {
-              if (index == _current) _onCover.value = cover;
+              if (kind == _kind && index == _current) _onCover.value = cover;
             },
           );
         },
       ),
     );
+    // The other kind fades in over the one on screen, which stays whole
+    // beneath it until it is covered: nothing slides, and the page never
+    // shows through between the two.
+    return AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 280),
+      switchInCurve: Curves.easeOut,
+      transitionBuilder: (child, animation) => child.key == ValueKey(kind)
+          ? FadeTransition(opacity: animation, child: child)
+          : child,
+      child: pager,
+    );
   }
-
-  void _close() => Navigator.of(context).maybePop();
 }
 
 /// The theme's ground and skyline artwork.
@@ -256,128 +355,20 @@ class _Problem extends StatelessWidget {
   );
 }
 
-/// Brand on the left; the week/day switch, or a close button, on the right.
-class _TopRow extends StatelessWidget {
-  final SummaryKind kind;
-  final ValueChanged<SummaryKind>? onKind;
-  final VoidCallback onClose;
-  final VoidCallback? onBackToCover;
-
-  const _TopRow({
-    required this.kind,
-    required this.onClose,
-    this.onKind,
-    this.onBackToCover,
-  });
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
-    child: Row(
-      children: [
-        const SizedBox(width: 2),
-        Semantics(header: true, child: SummaryBrand(kind: kind)),
-        const Spacer(),
-        if (onBackToCover != null)
-          IconButton(
-            tooltip: 'Back to the summary',
-            onPressed: onBackToCover,
-            icon: Icon(
-              Icons.close_rounded,
-              color: SummaryColors.icon,
-              size: 28,
-            ),
-          )
-        else ...[
-          if (onKind != null) _KindSwitch(kind: kind, onKind: onKind!),
-          IconButton(
-            tooltip: 'Close',
-            onPressed: onClose,
-            icon: Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: SummaryColors.icon,
-              size: 30,
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
-}
-
-class _KindSwitch extends StatelessWidget {
-  final SummaryKind kind;
-  final ValueChanged<SummaryKind> onKind;
-  const _KindSwitch({required this.kind, required this.onKind});
-
-  @override
-  Widget build(BuildContext context) => PopupMenuButton<SummaryKind>(
-    tooltip: 'Week or day',
-    initialValue: kind,
-    onSelected: onKind,
-    color: SummaryColors.menu,
-    position: PopupMenuPosition.under,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-    itemBuilder: (_) => [
-      for (final k in SummaryKind.values)
-        PopupMenuItem(
-          value: k,
-          child: Text(
-            k == SummaryKind.week ? 'Weekly summary' : 'Daily summary',
-            style: summarySans(
-              15,
-              weight: k == kind ? FontWeight.w700 : FontWeight.w500,
-              color: k == kind ? SummaryColors.accent : SummaryColors.ink,
-            ),
-          ),
-        ),
-    ],
-    child: Container(
-      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: SummaryColors.chipBorder),
-        color: SummaryColors.chipFill,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // The mode, not the period on screen: that is the title's job.
-          Text(
-            kind == SummaryKind.week ? 'Week' : 'Day',
-            style: summarySans(14, weight: FontWeight.w600, height: 1.1),
-          ),
-          Icon(
-            Icons.keyboard_arrow_down_rounded,
-            color: SummaryColors.icon,
-            size: 20,
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
 /// One period: its summary, then its events, side by side.
 class _PeriodPager extends StatefulWidget {
   final SummaryPeriod period;
-  final int index;
-  final int count;
-  final bool hasOlder;
+  final ValueListenable<SummaryKind> chosen;
+  final NewsRepository? newsRepository;
   final ValueChanged<SummaryKind> onKind;
-  final VoidCallback onClose;
-  final ValueChanged<int> onStep;
   final ValueChanged<bool> onCoverChanged;
 
   const _PeriodPager({
     super.key,
     required this.period,
-    required this.index,
-    required this.count,
-    required this.hasOlder,
+    required this.chosen,
+    required this.newsRepository,
     required this.onKind,
-    required this.onClose,
-    required this.onStep,
     required this.onCoverChanged,
   });
 
@@ -405,8 +396,8 @@ class _PeriodPagerState extends State<_PeriodPager> {
     final period = widget.period;
     final event = period.events[rank - 1];
     final moveTo = await Navigator.of(context).push<int>(
+      // An ordinary page, so the bottom menu stays under it.
       MaterialPageRoute(
-        fullscreenDialog: true,
         builder: (_) => SummaryEventPage(period: period, event: event),
       ),
     );
@@ -426,21 +417,17 @@ class _PeriodPagerState extends State<_PeriodPager> {
       itemBuilder: (context, page) => page == 0
           ? _Cover(
               period: period,
-              index: widget.index,
-              count: widget.count,
-              hasOlder: widget.hasOlder,
+              chosen: widget.chosen,
               onKind: widget.onKind,
-              onClose: widget.onClose,
-              onStep: widget.onStep,
-              onOpenEvents: () => _go(1),
+              onOpenEvent: _go,
             )
           : _EventSlide(
+              key: ValueKey(period.events[page - 1].eventId),
               period: period,
               rank: page,
               selected: _page,
+              newsRepository: widget.newsRepository,
               onClose: () => _go(0),
-              onPrevious: () => _go(page - 1),
-              onNext: page < period.events.length ? () => _go(page + 1) : null,
               onOpen: () => _openEvent(page),
             ),
     );
@@ -449,703 +436,91 @@ class _PeriodPagerState extends State<_PeriodPager> {
 
 // ── The summary ────────────────────────────────────────────────────────────
 
-class _Cover extends StatelessWidget {
-  final SummaryPeriod period;
-  final int index;
-  final int count;
-  final bool hasOlder;
-  final ValueChanged<SummaryKind> onKind;
-  final VoidCallback onClose;
-  final ValueChanged<int> onStep;
-  final VoidCallback onOpenEvents;
+/// Daily on the left, Weekly on the right. A filled thumb sits under the one
+/// chosen and slides across when the other is.
+class _KindToggle extends StatelessWidget {
+  static const _kinds = [SummaryKind.day, SummaryKind.week];
 
-  const _Cover({
-    required this.period,
-    required this.index,
-    required this.count,
-    required this.hasOlder,
-    required this.onKind,
-    required this.onClose,
-    required this.onStep,
-    required this.onOpenEvents,
-  });
+  final ValueListenable<SummaryKind> chosen;
+  final ValueChanged<SummaryKind> onKind;
+  const _KindToggle({required this.chosen, required this.onKind});
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final compact = size.height < 760;
-    final titleSize = (size.height * 0.058).clamp(36.0, 54.0);
-    final week = period.kind == SummaryKind.week;
-    return _Ground(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // The period's lead photograph, fading into the ground below.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: size.height * 0.62,
-            child: ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (r) => const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.black, Colors.black, Colors.transparent],
-                stops: [0, 0.55, 1],
-              ).createShader(r),
-              child: SummaryPhoto(
-                url: period.heroImageUrl,
-                alignment: const Alignment(0, -0.3),
-                cacheWidth: (size.width * 3).round(),
-              ),
-            ),
-          ),
-          // A wash of the ground's colour, deepening downwards, so the title
-          // reads over any photograph: news photos are often busy graphics
-          // with text of their own.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: size.height * 0.62,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    SummaryColors.ground(0.2),
-                    SummaryColors.ground(SummaryColors.dark ? 0.6 : 0.7),
-                    SummaryColors.ground(0.9),
-                  ],
-                  stops: const [0, 0.45, 0.8],
-                ),
-              ),
-            ),
-          ),
-          // A scrim so the header reads on any photograph.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 170,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: SummaryColors.dark
-                      ? const [Color(0xCC001522), Color(0x00001522)]
-                      : [SummaryColors.ground(0.8), SummaryColors.ground(0)],
-                ),
-              ),
-            ),
-          ),
-          SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _TopRow(kind: period.kind, onKind: onKind, onClose: onClose),
-                Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _Rail(
-                        kind: period.kind,
-                        index: index,
-                        count: count,
-                        hasOlder: hasOlder,
-                        onStep: onStep,
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 260);
+    return Center(
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 300),
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: SummaryColors.chipFill,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: SummaryColors.chipBorder),
+        ),
+        child: ValueListenableBuilder<SummaryKind>(
+          valueListenable: chosen,
+          builder: (context, kind, _) => Stack(
+            children: [
+              Positioned.fill(
+                child: AnimatedAlign(
+                  duration: duration,
+                  curve: Curves.easeOutCubic,
+                  alignment: kind == SummaryKind.day
+                      ? Alignment.centerLeft
+                      : Alignment.centerRight,
+                  child: FractionallySizedBox(
+                    widthFactor: 0.5,
+                    heightFactor: 1,
+                    child: DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: SummaryColors.accent,
+                        shape: const StadiumBorder(),
                       ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Text(
-                                periodRange(period),
+                    ),
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  for (final k in _kinds)
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        selected: k == kind,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          shape: const StadiumBorder(),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => onKind(k),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              child: AnimatedDefaultTextStyle(
+                                duration: duration,
+                                textAlign: TextAlign.center,
                                 style: summarySans(
-                                  13,
-                                  weight: FontWeight.w600,
-                                  spacing: 1.1,
-                                  color: SummaryColors.meta,
+                                  14.5,
+                                  weight: k == kind
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: k == kind
+                                      ? SummaryColors.onAccent
+                                      : SummaryColors.inkSoft,
+                                  height: 1.2,
+                                ),
+                                child: Text(
+                                  k == SummaryKind.day ? 'Daily' : 'Weekly',
                                 ),
                               ),
-                              const SizedBox(height: 8),
-                              Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(text: '${periodName(period)}\n'),
-                                    const TextSpan(text: 'in Indian\n'),
-                                    TextSpan(
-                                      text: 'Politics',
-                                      style: summarySerif(
-                                        titleSize,
-                                        color: SummaryColors.gold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                style: summarySerif(titleSize).copyWith(
-                                  shadows: SummaryColors.dark
-                                      ? const [
-                                          Shadow(
-                                            color: Color(0x88000000),
-                                            blurRadius: 12,
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                'Key developments, major leaders and what '
-                                'it means.',
-                                style: summarySans(
-                                  compact ? 15 : 17,
-                                  color: SummaryColors.inkSoft,
-                                  height: 1.35,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: _Stats(stats: period.stats, compact: compact),
-                ),
-                const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: _Overview(
-                    text: period.overview,
-                    compact: compact,
-                    onOpen: onOpenEvents,
-                    count: period.events.length,
-                  ),
-                ),
-                SizedBox(height: compact ? 8 : 12),
-                _SwipeHint(
-                  text: hasOlder
-                      ? 'Swipe up for the ${week ? 'week' : 'day'} before'
-                      : 'This is the earliest summary',
-                  showArrow: hasOlder,
-                ),
-                const SizedBox(height: 10),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The vertical timeline down the left: one dot per period loaded, the one on
-/// screen in gold. Tapping an arrow moves one period.
-class _Rail extends StatelessWidget {
-  final SummaryKind kind;
-  final int index;
-  final int count;
-  final bool hasOlder;
-  final ValueChanged<int> onStep;
-
-  const _Rail({
-    required this.kind,
-    required this.index,
-    required this.count,
-    required this.hasOlder,
-    required this.onStep,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final unit = kind == SummaryKind.week ? 'Week' : 'Day';
-    // A window of dots around the current one, so a long history stays tidy.
-    const window = 7;
-    final first = (index - window ~/ 2).clamp(
-      0,
-      (count - window).clamp(0, count),
-    );
-    final last = (first + window).clamp(0, count);
-    return SizedBox(
-      width: 74,
-      child: Column(
-        children: [
-          const SizedBox(height: 18),
-          _RailEnd(
-            label: 'Newer\n$unit',
-            icon: Icons.arrow_upward_rounded,
-            onTap: index > 0 ? () => onStep(-1) : null,
-          ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, c) => Stack(
-                alignment: Alignment.topCenter,
-                children: [
-                  Positioned(
-                    top: 8,
-                    bottom: 8,
-                    child: Container(width: 1.5, color: SummaryColors.rule),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        for (var i = first; i < last; i++)
-                          _Dot(current: i == index),
-                        if (hasOlder && last == count) const _Dot(faint: true),
-                      ],
                     ),
-                  ),
                 ],
               ),
-            ),
-          ),
-          _RailEnd(
-            label: 'Earlier\n$unit',
-            icon: Icons.arrow_downward_rounded,
-            onTap: hasOlder ? () => onStep(1) : null,
-            below: true,
-          ),
-          const SizedBox(height: 4),
-        ],
-      ),
-    );
-  }
-}
-
-class _RailEnd extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final VoidCallback? onTap;
-  final bool below;
-
-  const _RailEnd({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-    this.below = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = onTap == null ? SummaryColors.iconOff : SummaryColors.icon;
-    final arrow = Icon(icon, color: color, size: 22);
-    final text = Text(
-      label,
-      textAlign: TextAlign.center,
-      style: summarySans(
-        11.5,
-        color: color,
-        height: 1.2,
-        weight: FontWeight.w500,
-      ),
-    );
-    return Semantics(
-      button: true,
-      enabled: onTap != null,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
-          child: Column(
-            children: below
-                ? [text, const SizedBox(height: 2), arrow]
-                : [arrow, const SizedBox(height: 2), text],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Dot extends StatelessWidget {
-  final bool current;
-  final bool faint;
-  const _Dot({this.current = false, this.faint = false});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: current ? 14 : 10,
-    height: current ? 14 : 10,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: current
-          ? SummaryColors.gold
-          : faint
-          ? SummaryColors.dotFaint
-          : SummaryColors.icon,
-      boxShadow: current
-          ? [
-              BoxShadow(
-                color: SummaryColors.gold.withValues(alpha: 0.53),
-                blurRadius: 10,
-              ),
-            ]
-          : null,
-    ),
-  );
-}
-
-class _Stats extends StatelessWidget {
-  final SummaryStats stats;
-  final bool compact;
-  const _Stats({required this.stats, required this.compact});
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: _Stat(
-          icon: Icons.description_rounded,
-          color: SummaryColors.coral,
-          value: stats.keyEvents,
-          label: 'Key Events',
-          compact: compact,
-        ),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: _Stat(
-          icon: Icons.groups_rounded,
-          color: SummaryColors.blue,
-          value: stats.leaders,
-          label: 'Major Leaders',
-          compact: compact,
-        ),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: _Stat(
-          icon: Icons.account_balance_rounded,
-          color: SummaryColors.green,
-          value: stats.developing,
-          label: 'Developing',
-          compact: compact,
-        ),
-      ),
-    ],
-  );
-}
-
-class _Stat extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final int value;
-  final String label;
-  final bool compact;
-
-  const _Stat({
-    required this.icon,
-    required this.color,
-    required this.value,
-    required this.label,
-    required this.compact,
-  });
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: '$value $label',
-    excludeSemantics: true,
-    child: Container(
-      padding: EdgeInsets.symmetric(vertical: compact ? 10 : 14),
-      decoration: BoxDecoration(
-        color: SummaryColors.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: SummaryColors.cardBorder),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: compact ? 24 : 30),
-          SizedBox(height: compact ? 4 : 8),
-          Text(
-            '$value',
-            style: summarySans(
-              compact ? 24 : 28,
-              weight: FontWeight.w700,
-              height: 1.0,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: summarySans(12.5, color: SummaryColors.inkSoft, height: 1.2),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _Overview extends StatelessWidget {
-  final String text;
-  final bool compact;
-  final int count;
-  final VoidCallback onOpen;
-
-  const _Overview({
-    required this.text,
-    required this.compact,
-    required this.count,
-    required this.onOpen,
-  });
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: SummaryColors.card,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: BorderSide(color: SummaryColors.cardBorder),
-    ),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onOpen,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              text,
-              maxLines: compact ? 3 : 4,
-              overflow: TextOverflow.ellipsis,
-              style: summarySans(
-                compact ? 14.5 : 16,
-                color: SummaryColors.body,
-                height: 1.45,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Text(
-                  'See the top $count',
-                  style: summarySans(
-                    14,
-                    color: SummaryColors.accent,
-                    weight: FontWeight.w600,
-                    height: 1.1,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  color: SummaryColors.accent,
-                  size: 18,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _SwipeHint extends StatelessWidget {
-  final String text;
-  final bool showArrow;
-  const _SwipeHint({required this.text, required this.showArrow});
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      if (showArrow)
-        Icon(
-          Icons.keyboard_arrow_up_rounded,
-          color: SummaryColors.icon,
-          size: 24,
-        ),
-      Text(text, style: summarySans(13.5, color: SummaryColors.meta)),
-    ],
-  );
-}
-
-// ── An event ───────────────────────────────────────────────────────────────
-
-class _EventSlide extends StatelessWidget {
-  final SummaryPeriod period;
-  final int rank;
-  final int selected;
-  final VoidCallback onClose;
-  final VoidCallback onPrevious;
-  final VoidCallback? onNext;
-  final VoidCallback onOpen;
-
-  const _EventSlide({
-    required this.period,
-    required this.rank,
-    required this.selected,
-    required this.onClose,
-    required this.onPrevious,
-    required this.onNext,
-    required this.onOpen,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final event = period.events[rank - 1];
-    final size = MediaQuery.sizeOf(context);
-    final compact = size.height < 760;
-    final count = period.events.length;
-    return _Ground(
-      child: SafeArea(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onOpen,
-          // Up on an event opens it; the period only changes from its summary.
-          onVerticalDragEnd: (details) {
-            if ((details.primaryVelocity ?? 0) < -250) onOpen();
-          },
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _TopRow(
-                kind: period.kind,
-                onClose: onClose,
-                onBackToCover: onClose,
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                // The dates and the count alone: the event's own headline,
-                // below its photograph, is the heading here.
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        periodRange(period),
-                        style: summarySans(
-                          13,
-                          weight: FontWeight.w600,
-                          spacing: 1.0,
-                          color: SummaryColors.inkSoft,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    SummaryCounter(index: rank, count: count),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              // The photograph takes about two-fifths of the room, so the
-              // story under it fits.
-              Expanded(
-                flex: 9,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        SummaryPhoto(
-                          url: event.imageUrl,
-                          alignment: const Alignment(0, -0.35),
-                          cacheWidth: (size.width * 3).round(),
-                        ),
-                        const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [Color(0x00002336), Color(0xCC002336)],
-                              stops: [0.55, 1],
-                            ),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 10),
-                            child: SummaryRoundButton(
-                              icon: Icons.chevron_left_rounded,
-                              tooltip: rank == 1
-                                  ? 'Back to the summary'
-                                  : 'Previous event',
-                              onTap: onPrevious,
-                            ),
-                          ),
-                        ),
-                        if (onNext != null)
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: Padding(
-                              padding: const EdgeInsets.only(right: 10),
-                              child: SummaryRoundButton(
-                                icon: Icons.chevron_right_rounded,
-                                tooltip: 'Next event',
-                                onTap: onNext,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 14,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _RankBadge(rank: rank),
-                      const SizedBox(height: 10),
-                      Text(
-                        event.headline,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: summarySerif(compact ? 20 : 22),
-                      ),
-                      const SizedBox(height: 10),
-                      _Meta(event: event),
-                      if (event.tags.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        SummaryTags(tags: event.tags),
-                      ],
-                      const SizedBox(height: 12),
-                      Expanded(
-                        child: Text(
-                          event.summary,
-                          overflow: TextOverflow.fade,
-                          style: summarySans(
-                            compact ? 14.5 : 16,
-                            color: SummaryColors.body,
-                            height: 1.5,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              _Progress(count: count, selected: selected),
-              const SizedBox(height: 10),
-              Text(
-                rank < count
-                    ? 'Swipe left for the next event · tap for details'
-                    : 'Tap for details',
-                textAlign: TextAlign.center,
-                style: summarySans(13, color: SummaryColors.inkSoft),
-              ),
-              const SizedBox(height: 10),
             ],
           ),
         ),
@@ -1154,93 +529,1415 @@ class _EventSlide extends StatelessWidget {
   }
 }
 
-class _RankBadge extends StatelessWidget {
-  final int rank;
-  const _RankBadge({required this.rank});
+/// The hour of the morning at which the summary's "today" moves on a day.
+const int dayTurnsAt = 5;
+
+/// What a day is called in its title: "Today", "Yesterday", then "Last
+/// Monday" for the rest of the past seven days, and its date ("1 October")
+/// for anything older.
+///
+/// The day is taken to run until [dayTurnsAt] in the morning, not midnight:
+/// someone reading at one in the night still thinks of it as the evening
+/// before, and of the day just ended as today.
+String dayTitle(DateTime day, {DateTime? now}) {
+  final today = (now ?? DateTime.now()).subtract(
+    const Duration(hours: dayTurnsAt),
+  );
+  final days = DateTime(
+    today.year,
+    today.month,
+    today.day,
+  ).difference(DateTime(day.year, day.month, day.day)).inDays;
+  if (days == 0) return 'Today';
+  if (days == 1) return 'Yesterday';
+  if (days > 1 && days <= 7) return 'Last ${DateFormat('EEEE').format(day)}';
+  return DateFormat('d MMMM').format(day);
+}
+
+/// The ISO week of the year [date] falls in.
+int _isoWeek(DateTime date) {
+  final day = DateTime.utc(date.year, date.month, date.day);
+  final thursday = day.add(Duration(days: 4 - day.weekday));
+  return 1 + thursday.difference(DateTime.utc(thursday.year)).inDays ~/ 7;
+}
+
+/// "21 – 27 SEP 2026 • WEEK 39".
+String _coverDate(SummaryPeriod period) {
+  final start = period.start, end = period.end;
+  final from = DateFormat(
+    start.year != end.year
+        ? 'd MMM y'
+        : start.month != end.month
+        ? 'd MMM'
+        : 'd',
+  ).format(start);
+  final range = '$from – ${DateFormat('d MMM y').format(end)}';
+  return '$range • Week ${_isoWeek(start)}'.toUpperCase();
+}
+
+/// The skyline from the app's artwork, as a band across the summary.
+class _Skyline extends StatelessWidget {
+  const _Skyline();
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        width: 34,
-        height: 34,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: SummaryColors.accent,
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Text(
-          '$rank',
-          style: summarySans(
-            18,
-            weight: FontWeight.w800,
-            color: SummaryColors.onAccent,
-            height: 1.0,
-          ),
-        ),
-      ),
-      const SizedBox(width: 6),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: SummaryColors.accentWash,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Text(
-          rank == 1 ? 'TOP EVENT' : 'EVENT $rank',
-          style: summarySans(
-            13,
-            weight: FontWeight.w700,
-            spacing: 0.8,
-            height: 1.0,
-          ),
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.transparent,
+            Colors.black,
+            Colors.black,
+            Colors.transparent,
+          ],
+          stops: [0, 0.35, 0.8, 1],
+        ).createShader(r),
+        child: Image.asset(
+          SummaryColors.dark ? kAppBackgroundAsset : kAppBackgroundLightAsset,
+          fit: BoxFit.cover,
+          alignment: Alignment.bottomCenter,
+          // Faint, so the words set over it stay easy to read.
+          opacity: const AlwaysStoppedAnimation(0.45),
         ),
       ),
-    ],
+    ),
   );
 }
 
-class _Meta extends StatelessWidget {
-  final SummaryEvent event;
-  const _Meta({required this.event});
+class _Cover extends StatelessWidget {
+  /// The summary button rides on the bottom menu's top edge, half over the
+  /// foot of the page; this keeps the page's last line clear of it.
+  static const _footRoom = 40.0;
+
+  /// Whether the carousel of top stories shows under the overview. One switch,
+  /// so it can be hidden again if the overview needs the room.
+  static const _showHighlights = true;
+
+  final SummaryPeriod period;
+  final ValueListenable<SummaryKind> chosen;
+  final ValueChanged<SummaryKind> onKind;
+  final ValueChanged<int> onOpenEvent;
+
+  const _Cover({
+    required this.period,
+    required this.chosen,
+    required this.onKind,
+    required this.onOpenEvent,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final style = summarySans(14, color: SummaryColors.meta, height: 1.2);
-    final where =
-        event.location ??
-        (event.sourceCount > 1
-            ? '${event.source} · ${event.sourceCount} sources'
-            : event.source);
-    return Row(
+    final size = MediaQuery.sizeOf(context);
+    final padding = MediaQuery.paddingOf(context);
+    final week = period.kind == SummaryKind.week;
+    final name = week ? periodName(period) : dayTitle(period.start);
+    // A day old enough to go by its date ("25 September") rather than a name.
+    final dated = !week && RegExp(r'^\d').hasMatch(name);
+    // Modest, so the overview under it has the room.
+    final titleSize = (size.width * 0.066).clamp(22.0, 27.0);
+    final events = period.events.length;
+    final title = summarySerif(titleSize).copyWith(height: 1.12);
+    final gold = title.copyWith(color: SummaryColors.gold);
+
+    final top = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.calendar_today_rounded, color: SummaryColors.icon, size: 16),
-        const SizedBox(width: 6),
-        Text(eventDate(event.date), style: style),
-        const SizedBox(width: 18),
-        Icon(
-          event.location != null
-              ? Icons.location_on_outlined
-              : Icons.newspaper_rounded,
-          color: SummaryColors.icon,
-          size: 17,
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            where,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Semantics(
+            header: true,
+            child: week
+                ? Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: '$name\n', style: gold),
+                        const TextSpan(text: 'in Indian Politics'),
+                      ],
+                    ),
+                    textAlign: TextAlign.center,
+                    style: title,
+                  )
+                // A day's title on one line, drawn smaller where a long
+                // name ("Last Wednesday") would not otherwise fit.
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: name, style: gold),
+                          const TextSpan(text: ' in Indian Politics'),
+                        ],
+                      ),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: title,
+                    ),
+                  ),
           ),
         ),
+        // A week's dates; a day's are in its title.
+        if (week) ...[
+          const SizedBox(height: 10),
+          Text(
+            _coverDate(period),
+            textAlign: TextAlign.center,
+            style: summarySans(
+              12.5,
+              weight: FontWeight.w600,
+              spacing: 1.6,
+              color: SummaryColors.meta,
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        // The overview is what the page is for: larger and brighter than the
+        // lines around it, on a card of its own so the artwork behind never
+        // shows through the words.
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 18),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: BoxDecoration(
+            color: SummaryColors.ground(SummaryColors.dark ? 0.82 : 0.9),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: SummaryColors.cardBorder),
+          ),
+          child: _OverviewText(
+            text: period.overview.trim().isNotEmpty
+                ? period.overview
+                : week
+                ? 'A week of major developments across Parliament, states, '
+                      'policy and key political events.'
+                : 'A quick look at the most important political '
+                      'developments from across India.',
+          ),
+        ),
+        const SizedBox(height: 14),
+      ],
+    );
+
+    final bottom = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: _Stats(
+            stats: period.stats,
+            categories: period.categoryBreakdown,
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (_showHighlights) ...[
+          _Highlights(
+            period: period,
+            // The day, as the title names it: "today", "last Thursday", or
+            // "on 25 September".
+            title: week
+                ? 'Top highlights of the week'
+                : dated
+                ? 'Top stories on $name'
+                : 'Top stories ${name.toLowerCase()}',
+            onOpenEvent: onOpenEvent,
+          ),
+          const SizedBox(height: 12),
+        ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: FilledButton(
+            onPressed: () => onOpenEvent(1),
+            style: FilledButton.styleFrom(
+              backgroundColor: SummaryColors.accent,
+              foregroundColor: SummaryColors.onAccent,
+              minimumSize: const Size.fromHeight(50),
+              shape: const StadiumBorder(),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    week
+                        ? 'Explore $events major event${events == 1 ? '' : 's'}'
+                        : 'Explore ${dated ? name : name.toLowerCase()}’s '
+                              '$events highlight${events == 1 ? '' : 's'}',
+                    style: summarySans(
+                      16,
+                      weight: FontWeight.w700,
+                      color: SummaryColors.onAccent,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Icon(Icons.arrow_forward_rounded, size: 20),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: _footRoom),
+      ],
+    );
+
+    return _Ground(
+      child: LayoutBuilder(
+        builder: (context, box) => Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: box.maxHeight * 0.3,
+              height: box.maxHeight * 0.32,
+              child: const _Skyline(),
+            ),
+            SafeArea(
+              // Fits one screen on a phone; scrolls rather than squeezes on
+              // a small one or at large text sizes.
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: math.max(0, box.maxHeight - padding.vertical),
+                  ),
+                  // While the other kind is being fetched the switch has
+                  // already moved: a line runs under it and the page beneath
+                  // dims, so the wait reads as work in hand, and nothing
+                  // changes size when the new page arrives.
+                  child: ValueListenableBuilder<SummaryKind>(
+                    valueListenable: chosen,
+                    builder: (context, chosenKind, _) {
+                      final waiting = chosenKind != period.kind;
+                      Widget settle(Widget child) => IgnorePointer(
+                        ignoring: waiting,
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 180),
+                          opacity: waiting ? 0.3 : 1,
+                          child: child,
+                        ),
+                      );
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SizedBox(height: 8),
+                              _KindToggle(chosen: chosen, onKind: onKind),
+                              SizedBox(
+                                height: 12,
+                                child: waiting
+                                    ? Center(
+                                        child: SizedBox(
+                                          width: 120,
+                                          child: ClipRRect(
+                                            borderRadius: BorderRadius.circular(
+                                              2,
+                                            ),
+                                            child: LinearProgressIndicator(
+                                              minHeight: 2.5,
+                                              color: SummaryColors.accent,
+                                              backgroundColor:
+                                                  SummaryColors.cardBorder,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    : null,
+                              ),
+                              settle(top),
+                            ],
+                          ),
+                          settle(bottom),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The icon and colour that go with a category of event.
+(IconData, Color) _categoryMark(String category) => switch (category) {
+  'Parliament' => (Icons.account_balance_rounded, SummaryColors.blue),
+  'States' => (Icons.groups_rounded, SummaryColors.coral),
+  'Elections' => (Icons.how_to_vote_rounded, const Color(0xFF38BDF8)),
+  'Judiciary' => (Icons.balance_rounded, const Color(0xFFB79CFF)),
+  'Policy' => (Icons.description_rounded, SummaryColors.green),
+  'Party Politics' => (Icons.flag_rounded, const Color(0xFFFB923C)),
+  'Security' => (Icons.shield_rounded, const Color(0xFFF87171)),
+  'International' => (Icons.public_rounded, const Color(0xFF60A5FA)),
+  'Economy' => (Icons.trending_up_rounded, const Color(0xFF4ADE80)),
+  'Social Issues' => (Icons.diversity_3_rounded, const Color(0xFFF472B6)),
+  _ => (Icons.more_horiz_rounded, const Color(0xFF9B8CF2)),
+};
+
+/// The overview, shown whole. Where it lists the period's stories with "|"
+/// between them, each is a point of its own; otherwise it is a paragraph.
+class _OverviewText extends StatelessWidget {
+  final String text;
+  const _OverviewText({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final paragraph = summarySans(
+      15.5,
+      weight: FontWeight.w500,
+      color: SummaryColors.ink,
+      height: 1.4,
+    );
+    // A list of headlines is set a little tighter than a paragraph, so more
+    // of it is in view at once.
+    final style = summarySans(
+      14.5,
+      weight: FontWeight.w500,
+      color: SummaryColors.ink,
+      height: 1.32,
+    );
+    final points = text
+        .split('|')
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (points.length < 2) return Text(text.trim(), style: paragraph);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (i, point) in points.indexed)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 7),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 7),
+                  child: Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: SummaryColors.accent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text(point, style: style)),
+              ],
+            ),
+          ),
       ],
     );
   }
 }
 
-/// One mark per event; the one on screen drawn long.
+/// The period's events by category, side by side in one card: its three
+/// largest categories, then the rest. Where the API sends no breakdown, the
+/// period's four headline figures stand in.
+class _Stats extends StatelessWidget {
+  final SummaryStats stats;
+  final List<SummaryCategory> categories;
+  const _Stats({required this.stats, required this.categories});
+
+  @override
+  Widget build(BuildContext context) {
+    final cells = categories.isNotEmpty
+        ? [
+            for (final c in categories)
+              (
+                _categoryMark(c.category).$1,
+                _categoryMark(c.category).$2,
+                c.count,
+                c.category,
+              ),
+          ]
+        : [
+            (
+              Icons.event_note_rounded,
+              SummaryColors.blue,
+              stats.keyEvents,
+              'Key events',
+            ),
+            (
+              Icons.groups_rounded,
+              SummaryColors.coral,
+              stats.leaders,
+              'Leaders',
+            ),
+            (
+              Icons.trending_up_rounded,
+              SummaryColors.green,
+              stats.developing,
+              'Developing',
+            ),
+            (
+              Icons.article_rounded,
+              const Color(0xFF9B8CF2),
+              stats.storiesAnalysed,
+              'Stories',
+            ),
+          ];
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: SummaryColors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: SummaryColors.cardBorder),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, (icon, color, value, label)) in cells.indexed) ...[
+              if (i > 0)
+                VerticalDivider(
+                  width: 1,
+                  indent: 8,
+                  endIndent: 8,
+                  color: SummaryColors.cardBorder,
+                ),
+              Expanded(
+                child: Semantics(
+                  label: '$value $label',
+                  excludeSemantics: true,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.22),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icon, color: color, size: 16),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '$value',
+                        style: summarySans(
+                          16.5,
+                          weight: FontWeight.w700,
+                          height: 1.1,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: summarySans(
+                            11.5,
+                            color: SummaryColors.inkSoft,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The period's top events as cards, three to a page, under their heading.
+class _Highlights extends StatefulWidget {
+  final SummaryPeriod period;
+  final String title;
+  final ValueChanged<int> onOpenEvent;
+  const _Highlights({
+    required this.period,
+    required this.title,
+    required this.onOpenEvent,
+  });
+
+  @override
+  State<_Highlights> createState() => _HighlightsState();
+}
+
+class _HighlightsState extends State<_Highlights> {
+  static const _perPage = 3;
+  static const _gap = 10.0;
+  static const _side = 18.0;
+
+  final _pages = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final events = widget.period.events;
+    final pageCount = (events.length / _perPage).ceil();
+    return LayoutBuilder(
+      builder: (context, box) {
+        final cardWidth =
+            (box.maxWidth - _side * 2 - _gap * (_perPage - 1)) / _perPage;
+        final imageHeight = cardWidth / 1.7;
+        // Two lines of headline at the reader's text size.
+        final textHeight =
+            MediaQuery.textScalerOf(context).scale(12.5) * 1.3 * 2 + 18;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InkWell(
+              onTap: () => widget.onOpenEvent(1),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(_side + 2, 4, 12, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.title,
+                        style: summarySans(
+                          17,
+                          weight: FontWeight.w600,
+                          height: 1.2,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: SummaryColors.icon,
+                      size: 24,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(
+              height: imageHeight + textHeight,
+              child: PageView.builder(
+                controller: _pages,
+                itemCount: pageCount,
+                onPageChanged: (page) => setState(() => _page = page),
+                itemBuilder: (context, page) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: _side),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < _perPage; i++) ...[
+                        if (i > 0) const SizedBox(width: _gap),
+                        Expanded(
+                          child: page * _perPage + i < events.length
+                              ? _HighlightCard(
+                                  event: events[page * _perPage + i],
+                                  imageHeight: imageHeight,
+                                  onTap: () => widget.onOpenEvent(
+                                    page * _perPage + i + 1,
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            // One dot per page of cards; none for a single page.
+            ExcludeSemantics(
+              child: SizedBox(
+                height: 8,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (pageCount > 1)
+                      for (var i = 0; i < pageCount; i++)
+                        Container(
+                          width: 8,
+                          height: 8,
+                          margin: const EdgeInsets.symmetric(horizontal: 6),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: i == _page
+                                ? SummaryColors.accent
+                                : SummaryColors.iconOff,
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _HighlightCard extends StatelessWidget {
+  final SummaryEvent event;
+  final double imageHeight;
+  final VoidCallback onTap;
+  const _HighlightCard({
+    required this.event,
+    required this.imageHeight,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: SummaryColors.card,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: BorderSide(color: SummaryColors.cardBorder),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: imageHeight,
+            child: SummaryPhoto(
+              url: event.imageUrl,
+              alignment: const Alignment(0, -0.3),
+              cacheWidth: 420,
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 7, 8, 0),
+              child: Text(
+                event.headline,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: summarySans(12.5, height: 1.3),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+// ── An event ───────────────────────────────────────────────────────────────
+
+/// The icon that goes with an event's leading tag.
+IconData _tagIcon(String tag) => switch (tag) {
+  'Elections' => Icons.how_to_vote_outlined,
+  'Parliament' || 'Assembly' => Icons.account_balance_outlined,
+  'Courts' => Icons.balance_rounded,
+  'Economy' => Icons.trending_up_rounded,
+  'Diplomacy' => Icons.public_rounded,
+  'Law & Order' => Icons.local_police_outlined,
+  'Protest' => Icons.campaign_outlined,
+  'Policy' => Icons.description_outlined,
+  _ => Icons.place_outlined, // a state
+};
+
+/// One of the period's top events, a screen to itself, set like a story in
+/// the home feed: the photograph above, and under it a panel with what the
+/// event is about and when, its headline and the story in brief.
+class _EventSlide extends StatefulWidget {
+  /// The share of the screen the photograph takes, as in the feed.
+  static const _photoFraction = 0.40;
+
+  final SummaryPeriod period;
+  final int rank;
+  final int selected;
+  final NewsRepository? newsRepository;
+  final VoidCallback onClose;
+  final VoidCallback onOpen;
+
+  const _EventSlide({
+    super.key,
+    required this.period,
+    required this.rank,
+    required this.selected,
+    required this.newsRepository,
+    required this.onClose,
+    required this.onOpen,
+  });
+
+  @override
+  State<_EventSlide> createState() => _EventSlideState();
+}
+
+/// Holds which outlet's report of the event is being read. As on a story's
+/// own page, every outlet that covered it is a mark along the bottom, and a
+/// tap on one swaps the story in place for that outlet's report.
+class _EventSlideState extends State<_EventSlide> {
+  late final NewsRepository _repository =
+      widget.newsRepository ?? NewsRepository();
+
+  /// Reports already fetched, so flicking between two outlets is instant.
+  final Map<String, NewsArticle> _reports = {};
+
+  /// The outlet's report on screen; null while it is the summary's own.
+  NewsArticle? _report;
+  String? _selectedId;
+  String? _loadingId;
+
+  SummaryEvent get _event => widget.period.events[widget.rank - 1];
+  List<NewsArticleSource> get _sources => _event.sources;
+
+  @override
+  void initState() {
+    super.initState();
+    // The summary's own report is the first outlet's.
+    if (_sources.isNotEmpty) _selectedId = _sources.first.id;
+  }
+
+  Future<void> _select(NewsArticleSource source) async {
+    if (source.id.isEmpty) return;
+    // Back to the summary's own words.
+    if (source.id == _sources.first.id) {
+      setState(() {
+        _loadingId = null;
+        _selectedId = source.id;
+        _report = null;
+      });
+      return;
+    }
+    final cached = _reports[source.id];
+    if (cached != null) {
+      setState(() {
+        _loadingId = null;
+        _selectedId = source.id;
+        _report = cached;
+      });
+      return;
+    }
+    if (_loadingId == source.id) return;
+    setState(() => _loadingId = source.id);
+    try {
+      final report = await _repository.getArticle(source.id);
+      _reports[source.id] = report;
+      // A later tap wins.
+      if (!mounted || _loadingId != source.id) return;
+      setState(() {
+        _loadingId = null;
+        _selectedId = source.id;
+        _report = report;
+      });
+    } catch (_) {
+      if (!mounted || _loadingId != source.id) return;
+      setState(() => _loadingId = null);
+      final name = source.name.isEmpty ? 'This source' : source.name;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text("$name's report couldn't be opened.")),
+      );
+    }
+  }
+
+  /// The story on screen, for liking, saving and sharing it: the chosen
+  /// outlet's report, or the summary's own.
+  NewsArticle _article(SummaryEvent event) => _report ?? event.toArticle();
+
+  /// How tall the story's panel has to be to show everything in it without
+  /// scrolling: the label row, headline, byline, summary, "Why it matters",
+  /// the outlets, the dots and the room under them.
+  double _panelHeight(
+    BuildContext context, {
+    required double width,
+    required String headline,
+    required String summary,
+    required List<String> points,
+  }) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    // Measured as a Text widget would draw it: over the page's default
+    // style, whose letter spacing it inherits and which changes where the
+    // lines break.
+    final base = DefaultTextStyle.of(context).style;
+    double tall(String text, TextStyle style, double width, {int? maxLines}) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: base.merge(style)),
+        maxLines: maxLines,
+        textScaler: scaler,
+        textDirection: direction,
+      )..layout(maxWidth: width);
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    final inner = width - 40;
+    final why = points.isEmpty
+        ? 0.0
+        // The rule, the heading and the gaps round them, then the points.
+        : 14 +
+              1 +
+              12 +
+              scaler.scale(15.5) * 1.2 +
+              8 +
+              points.fold<double>(
+                0,
+                (sum, point) =>
+                    sum +
+                    tall(point, summarySans(14.5, height: 1.4), inner - 21) +
+                    6,
+              );
+    return 16 +
+        // The label and date row, then the headline and the byline.
+        scaler.scale(10) * 1.1 +
+        12 +
+        10 +
+        tall(
+          headline,
+          GoogleFonts.lora(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            height: 1.3,
+          ),
+          inner,
+          maxLines: 3,
+        ) +
+        8 +
+        scaler.scale(11.5) * 1.45 +
+        10 +
+        tall(summary, GoogleFonts.inter(fontSize: 15, height: 1.45), inner) +
+        why +
+        6 +
+        // The outlets, the dots, and the room the summary button needs.
+        (_sources.length > 1 ? SourceSwitcher.markSize + 20 : 10) +
+        9 +
+        _Cover._footRoom +
+        MediaQuery.paddingOf(context).bottom +
+        // A little air, so the last line never sits on the edge.
+        8;
+  }
+
+  /// The app's likes and saves, where the page is inside the app.
+  ReelBloc? _bloc(BuildContext context) => context.read<ReelBloc?>();
+
+  @override
+  Widget build(BuildContext context) {
+    final event = _event;
+    final period = widget.period;
+    final rank = widget.rank;
+    final onOpen = widget.onOpen;
+    final onClose = widget.onClose;
+    final selected = widget.selected;
+    final safeTop = MediaQuery.paddingOf(context).top;
+    final count = period.events.length;
+    final dark = SummaryColors.dark;
+    // What is being read: the chosen outlet's report, or the summary's own.
+    final report = _report;
+    final headline = report?.title ?? event.headline;
+    final summary = (report?.summary.trim().isNotEmpty ?? false)
+        ? report!.summary
+        : event.summary;
+    final imageUrl = report?.imageUrl ?? event.imageUrl;
+    final url = report?.url ?? event.url;
+    final outlet = report?.source ?? event.source;
+    // The headline and the story go to the publisher, in the app's reader,
+    // as they do on a story's own page.
+    void openSource() => openArticleUrl(
+      context,
+      url: url,
+      source: outlet,
+      colors: civicColors(context),
+    );
+    // What the event is about: its category, or its leading tag where the
+    // category is unknown or "Other".
+    final category = event.category;
+    final tag = category.isNotEmpty && category != 'Other'
+        ? category
+        : event.tags.firstOrNull;
+    final (tagIcon, tagTone) = category == tag
+        ? _categoryMark(category)
+        : (_tagIcon(tag ?? ''), tagColor(tag ?? ''));
+    // The feed's own artwork, at the feed's strength, shows under the story.
+    // The status bar sits on a dark strip above the photograph, so its icons
+    // are light in either theme.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: AppBackdrop(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          // Up on an event opens the whole of it; the period only changes from
+          // its summary.
+          onVerticalDragEnd: (details) {
+            if ((details.primaryVelocity ?? 0) < -250) onOpen();
+          },
+          child: LayoutBuilder(
+            builder: (context, box) {
+              // The words come first: the summary and "Why it matters"
+              // are always shown whole, and the photograph takes what is
+              // left. It is never taller than in the feed, and never
+              // shorter than the bar that sits over it; only a story too
+              // long even for that scrolls.
+              final full = box.maxHeight * _EventSlide._photoFraction;
+              final least = math.min(full, safeTop + 64);
+              final photoHeight =
+                  (box.maxHeight -
+                          _panelHeight(
+                            context,
+                            width: box.maxWidth,
+                            headline: headline,
+                            summary: summary,
+                            points: event.whyItMatters,
+                          ) +
+                          22)
+                      .clamp(least, full);
+              // Shown as the feed shows it only at the feed's height; a
+              // shorter band is filled edge to edge.
+              final asInFeed = photoHeight >= full - 0.5;
+              return Stack(
+                children: [
+                  // The photograph, as the feed shows one: it starts below
+                  // the status bar, so none of it is hidden behind the hardware;
+                  // it fills the band, or is shown whole over a blur of itself
+                  // where it is too tall to; and a dark wash from the top keeps
+                  // the bar over it readable.
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: photoHeight,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        const ColoredBox(color: Color(0xFF07151E)),
+                        Positioned(
+                          top: safeTop,
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: imageUrl == null
+                              ? const SummaryPhoto(url: null)
+                              : LayoutBuilder(
+                                  builder: (context, frame) => ClipRect(
+                                    child: CachedNetworkImage(
+                                      imageUrl: imageUrl,
+                                      fit: BoxFit.cover,
+                                      memCacheWidth:
+                                          (frame.maxWidth *
+                                                  MediaQuery.devicePixelRatioOf(
+                                                    context,
+                                                  ))
+                                              .round(),
+                                      // A short band is always filled:
+                                      // shown whole, a photograph would be
+                                      // a thumbnail in the middle of it.
+                                      imageBuilder: (_, image) => asInFeed
+                                          ? FramedPhoto(
+                                              image: image,
+                                              frame: frame.biggest,
+                                            )
+                                          : Image(
+                                              image: image,
+                                              fit: BoxFit.cover,
+                                              alignment: const Alignment(
+                                                0,
+                                                -0.4,
+                                              ),
+                                            ),
+                                      placeholder: (_, _) =>
+                                          const SizedBox.shrink(),
+                                      errorWidget: (_, _, _) =>
+                                          const SummaryPhoto(url: null),
+                                    ),
+                                  ),
+                                ),
+                        ),
+                        const IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Color(0xB3000000), Color(0x00000000)],
+                                stops: [0, 0.55],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Like, save and share, on the photograph, as in the feed.
+                  Positioned(
+                    // On the photograph's foot, but never up over the status
+                    // bar.
+                    top: math.max(safeTop + 2, photoHeight - 22 - 52),
+                    right: 10,
+                    child: _EventActions(
+                      article: _article(event),
+                      bloc: _bloc(context),
+                    ),
+                  ),
+                  // The story's panel, as in the feed: see-through, so the
+                  // skyline shows under it, with a rounded top over the foot of
+                  // the photograph.
+                  Positioned(
+                    top: photoHeight - 22,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      decoration: BoxDecoration(
+                        color: dark
+                            ? const Color(0xB3012A40)
+                            : const Color(0xCCFFFFFF),
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(26),
+                        ),
+                        border: Border(
+                          top: BorderSide(
+                            color: dark
+                                ? Colors.white.withValues(alpha: 0.15)
+                                : SummaryColors.cardBorder,
+                          ),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              if (tag != null)
+                                Flexible(
+                                  child: Container(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      9,
+                                      5,
+                                      11,
+                                      5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(color: tagTone),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(tagIcon, size: 14, color: tagTone),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            tag.toUpperCase(),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: summarySans(
+                                              10,
+                                              weight: FontWeight.w600,
+                                              spacing: 0.9,
+                                              height: 1.1,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              const Spacer(),
+                              Text(
+                                eventDate(event.date).toUpperCase(),
+                                style: summarySans(
+                                  11.5,
+                                  weight: FontWeight.w600,
+                                  spacing: 0.8,
+                                  color: SummaryColors.meta,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          // The headline and the story are one tap target:
+                          // both go to the publisher.
+                          Expanded(
+                            child: Semantics(
+                              button: true,
+                              label: 'Read at $outlet',
+                              child: InkWell(
+                                onTap: openSource,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // The feed's headline: Lora, 18.
+                                    Text(
+                                      headline,
+                                      maxLines: 3,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.lora(
+                                        color: dark
+                                            ? Colors.white
+                                            : SummaryColors.ink,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w600,
+                                        height: 1.3,
+                                        letterSpacing: -0.09,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    // Whose report it is and how long ago,
+                                    // as under a headline in the feed.
+                                    Text(
+                                      [
+                                        outlet,
+                                        newsTimeAgo(
+                                          report?.displayTime ?? event.date,
+                                        ),
+                                      ].where((s) => s.isNotEmpty).join(' · '),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.inter(
+                                        color: dark
+                                            ? Colors.white70
+                                            : SummaryColors.inkSoft,
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    // The story, and under it why it
+                                    // matters, where the event says. They
+                                    // scroll together when they run long, so
+                                    // neither is cut short for the other.
+                                    Expanded(
+                                      child: SingleChildScrollView(
+                                        physics: const ClampingScrollPhysics(),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            // The feed's summary: Inter, 15.
+                                            Text(
+                                              summary,
+                                              style: GoogleFonts.inter(
+                                                color: dark
+                                                    ? const Color(0xFFE0EBF0)
+                                                    : SummaryColors.body,
+                                                fontSize: 15,
+                                                height: 1.45,
+                                              ),
+                                            ),
+                                            if (event.whyItMatters.isNotEmpty)
+                                              _WhyItMatters(
+                                                points: event.whyItMatters,
+                                              ),
+                                            const SizedBox(height: 6),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          // Every outlet that covered it, where more than one
+                          // did: a tap swaps the story for that outlet's.
+                          if (_sources.length > 1)
+                            SourceSwitcher(
+                              sources: _sources,
+                              selectedId: _selectedId,
+                              loadingId: _loadingId,
+                              onSelect: _select,
+                            )
+                          else
+                            const SizedBox(height: 10),
+                          _Progress(count: count, selected: selected),
+                          SizedBox(
+                            height:
+                                _Cover._footRoom +
+                                MediaQuery.paddingOf(context).bottom,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 2, 6, 0),
+                      child: Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Back to the summary',
+                            onPressed: onClose,
+                            icon: Icon(
+                              Icons.arrow_back_rounded,
+                              color: Colors.white,
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              '$rank / $count',
+                              textAlign: TextAlign.center,
+                              style: summarySans(
+                                15,
+                                weight: FontWeight.w600,
+                                spacing: 1,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          // Balances the back button, so the count sits centred.
+                          const SizedBox(width: 48),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Why an event matters: a heading under a rule, then a point to a line.
+class _WhyItMatters extends StatelessWidget {
+  final List<String> points;
+  const _WhyItMatters({required this.points});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const SizedBox(height: 14),
+      Container(height: 1, color: SummaryColors.cardBorder),
+      const SizedBox(height: 12),
+      Row(
+        children: [
+          Icon(Icons.bar_chart_rounded, size: 20, color: SummaryColors.gold),
+          const SizedBox(width: 8),
+          Text(
+            'Why it matters',
+            style: summarySans(15.5, weight: FontWeight.w700, height: 1.2),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      for (final point in points)
+        Padding(
+          padding: const EdgeInsets.only(left: 6, bottom: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Container(
+                  width: 5,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: SummaryColors.inkSoft,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  point,
+                  style: summarySans(
+                    14.5,
+                    color: SummaryColors.body,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
+}
+
+/// Like, save and share for the story on screen, in a dark pill that reads on
+/// any photograph: the feed's own buttons, doing what they do there.
+class _EventActions extends StatelessWidget {
+  final NewsArticle article;
+  final ReelBloc? bloc;
+  const _EventActions({required this.article, required this.bloc});
+
+  Widget _button(
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    bool active = false,
+  }) => IconButton(
+    tooltip: label,
+    onPressed: onTap,
+    style: IconButton.styleFrom(
+      foregroundColor: active ? const Color(0xFF86E6F2) : Colors.white,
+      minimumSize: const Size(42, 44),
+      padding: const EdgeInsets.all(7),
+    ),
+    icon: Icon(icon, size: 21),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final share = Builder(
+      builder: (buttonContext) => _button(
+        Icons.ios_share,
+        'Share',
+        () => shareArticle(buttonContext, article),
+      ),
+    );
+    final bloc = this.bloc;
+    // Liking and saving need the report's own id, and the app's record of
+    // them; sharing needs neither.
+    final canKeep = bloc != null && article.id.isNotEmpty;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0x59000000),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: !canKeep
+          ? share
+          : BlocBuilder<ReelBloc, ReelState>(
+              bloc: bloc,
+              builder: (context, state) {
+                final liked = state.isLiked(article.id);
+                final saved = state.isSaved(article.id);
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _button(
+                      liked ? Icons.favorite : Icons.favorite_border,
+                      liked ? 'Unlike' : 'Like',
+                      () => interactWithArticle(context, article, save: false),
+                      active: liked,
+                    ),
+                    _button(
+                      saved ? Icons.bookmark : Icons.bookmark_border,
+                      saved ? 'Unsave' : 'Save',
+                      () => interactWithArticle(context, article, save: true),
+                      active: saved,
+                    ),
+                    share,
+                  ],
+                );
+              },
+            ),
+    );
+  }
+}
+
+/// One dot per event; the one on screen lit.
 class _Progress extends StatelessWidget {
   final int count;
   final int selected;
@@ -1254,14 +1951,14 @@ class _Progress extends StatelessWidget {
         for (var i = 1; i <= count; i++)
           AnimatedContainer(
             duration: const Duration(milliseconds: 220),
-            margin: const EdgeInsets.symmetric(horizontal: 3.5),
-            width: i == selected ? 30 : 8,
-            height: 8,
+            margin: const EdgeInsets.symmetric(horizontal: 5),
+            width: i == selected ? 9 : 7,
+            height: i == selected ? 9 : 7,
             decoration: BoxDecoration(
+              shape: BoxShape.circle,
               color: i == selected
                   ? SummaryColors.accent
                   : SummaryColors.iconOff,
-              borderRadius: BorderRadius.circular(4),
             ),
           ),
       ],

@@ -239,7 +239,7 @@ class _NotchedBarPainter extends CustomPainter {
       old.notchRadius != notchRadius;
 }
 
-/// The big round button in the middle of the menu, opening the week's
+/// The big round button in the middle of the menu, opening the day's
 /// politics summary.
 class ReelSummaryButton extends StatelessWidget {
   final AppColorScheme colors;
@@ -260,7 +260,7 @@ class ReelSummaryButton extends StatelessWidget {
     // No tooltip: outside every page, there is no overlay to show one in.
     return Semantics(
       button: true,
-      label: 'This week in politics',
+      label: 'Today in politics',
       excludeSemantics: true,
       child: Container(
         width: size,

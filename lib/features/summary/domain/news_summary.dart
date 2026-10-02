@@ -2,6 +2,8 @@
 /// top events, with what each led to and who it named.
 library;
 
+import '../../news/domain/entities/news_article.dart';
+
 enum SummaryKind {
   week,
   day;
@@ -89,6 +91,11 @@ class SummaryEvent {
   final DateTime date;
   final String? location;
   final List<String> tags;
+
+  /// What the event is about, from the API's fixed list ("Parliament",
+  /// "States", "Elections", "Judiciary", "Policy" … "Other"); empty when an
+  /// older API did not say.
+  final String category;
   final String impact;
   final int sourceCount;
   final String source;
@@ -97,8 +104,16 @@ class SummaryEvent {
   /// How many days of the period the story was among the top stories.
   final int daysInNews;
   final List<String> keyPoints;
+
+  /// Why the event matters, in a line or two each; empty where the pipeline
+  /// gave none.
+  final List<String> whyItMatters;
   final List<SummaryLeader> leaders;
   final List<SummaryRelated> related;
+
+  /// Every publisher that reported the event, the summary's own report first.
+  /// Empty from an API that does not list them.
+  final List<NewsArticleSource> sources;
 
   const SummaryEvent({
     required this.rank,
@@ -113,13 +128,33 @@ class SummaryEvent {
     this.imageUrl,
     this.location,
     this.tags = const [],
+    this.category = '',
     this.impact = '',
     this.sourceCount = 1,
     this.daysInNews = 1,
     this.keyPoints = const [],
+    this.whyItMatters = const [],
     this.leaders = const [],
     this.related = const [],
+    this.sources = const [],
   });
+
+  /// The event as the feed knows a story, for liking, saving and sharing it:
+  /// its own report, which is the first outlet's. The id is empty where the
+  /// API names no outlets, and such a story can be shared but not kept.
+  NewsArticle toArticle() => NewsArticle(
+    id: sources.isEmpty ? '' : sources.first.id,
+    eventId: eventId,
+    eventDate: date,
+    title: headline,
+    summary: summary,
+    source: source,
+    url: url,
+    imageUrl: imageUrl,
+    category: category,
+    tags: tags,
+    sources: sources,
+  );
 
   /// A related event opened on its own, outside any summary's top list.
   factory SummaryEvent.fromRelated(SummaryRelated related) => SummaryEvent(
@@ -148,6 +183,7 @@ class SummaryEvent {
     tags: (json['tags'] as List<dynamic>? ?? const [])
         .whereType<String>()
         .toList(growable: false),
+    category: _text(json['category']).trim(),
     impact: _text(json['impact']),
     sourceCount: (json['sourceCount'] as num?)?.toInt() ?? 1,
     source: _text(json['source']),
@@ -156,9 +192,32 @@ class SummaryEvent {
     keyPoints: (json['keyPoints'] as List<dynamic>? ?? const [])
         .whereType<String>()
         .toList(growable: false),
+    whyItMatters: (json['whyItMatters'] as List<dynamic>? ?? const [])
+        .whereType<String>()
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList(growable: false),
     leaders: _list(json['leaders'], SummaryLeader.fromJson),
     related: _list(json['related'], SummaryRelated.fromJson),
+    sources: _list(
+      json['sources'],
+      NewsArticleSource.fromJson,
+    ).where((s) => s.url.isNotEmpty).toList(growable: false),
   );
+}
+
+/// How many of a period's events fall in one category.
+class SummaryCategory {
+  final String category;
+  final int count;
+
+  const SummaryCategory({required this.category, required this.count});
+
+  factory SummaryCategory.fromJson(Map<String, dynamic> json) =>
+      SummaryCategory(
+        category: _text(json['category']),
+        count: (json['count'] as num?)?.toInt() ?? 0,
+      );
 }
 
 class SummaryStats {
@@ -194,6 +253,10 @@ class SummaryPeriod {
   final String overview;
   final String? heroImageUrl;
   final SummaryStats stats;
+
+  /// The period's events by category, as the API counts them: its three
+  /// largest categories, then "Other" for the rest. Empty from an older API.
+  final List<SummaryCategory> categoryBreakdown;
   final List<SummaryEvent> events;
 
   const SummaryPeriod({
@@ -205,6 +268,7 @@ class SummaryPeriod {
     required this.events,
     this.isComplete = true,
     this.heroImageUrl,
+    this.categoryBreakdown = const [],
   });
 
   factory SummaryPeriod.fromJson(Map<String, dynamic> json) => SummaryPeriod(
@@ -217,6 +281,10 @@ class SummaryPeriod {
     stats: SummaryStats.fromJson(
       json['stats'] as Map<String, dynamic>? ?? const {},
     ),
+    categoryBreakdown: _list(
+      json['categoryBreakdown'],
+      SummaryCategory.fromJson,
+    ).where((c) => c.category.isNotEmpty).toList(growable: false),
     events: _list(json['events'], SummaryEvent.fromJson),
   );
 }
