@@ -1,6 +1,7 @@
 import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/navigation/app_shell.dart';
+import '../../../../core/notifications/push_notifications.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/branding/app_brand.dart';
@@ -134,6 +135,7 @@ class YouPage extends StatelessWidget {
                       colors: colors,
                       onTap: () => _pickScreenMode(context, reelState),
                     ),
+                    _AlertsTile(colors: colors),
                   ],
                 ),
 
@@ -850,6 +852,144 @@ class _Tile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The high-priority alerts switch.
+///
+/// Only critical and high-impact stories are ever sent; the API decides which,
+/// so there is nothing here to tune beyond on and off.
+class _AlertsTile extends StatefulWidget {
+  final AppColorScheme colors;
+  const _AlertsTile({required this.colors});
+
+  static const Key switchKey = ValueKey('highPriorityAlertsSwitch');
+
+  @override
+  State<_AlertsTile> createState() => _AlertsTileState();
+}
+
+class _AlertsTileState extends State<_AlertsTile> {
+  bool _busy = false;
+
+  Future<void> _toggle(bool value) async {
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await PushNotifications.setEnabled(value);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (result) {
+      case PushToggleResult.done:
+        break;
+      case PushToggleResult.permissionDenied:
+        _explainBlocked();
+      case PushToggleResult.failed:
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not update alerts. Check your connection and try again.',
+            ),
+          ),
+        );
+    }
+  }
+
+  void _explainBlocked() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Notifications are off'),
+        content: Text(
+          'Notifications for $kAppName are turned off in your device '
+          'settings. Turn them on there, then switch alerts on here.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    return ValueListenableBuilder<PushStatus>(
+      valueListenable: PushNotifications.status,
+      builder: (context, status, _) {
+        final subtitle = switch (status) {
+          PushStatus.unavailable => 'Not available in this version',
+          PushStatus.blocked => 'Blocked in device settings',
+          PushStatus.on ||
+          PushStatus.off => 'Only breaking, high-impact stories',
+        };
+        final enabled = status != PushStatus.unavailable && !_busy;
+        return MergeSemantics(
+          child: InkWell(
+            onTap: !enabled
+                ? null
+                : status == PushStatus.blocked
+                ? _explainBlocked
+                : () => _toggle(status != PushStatus.on),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: colors.accentSoft,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(
+                      Icons.notifications_active_outlined,
+                      size: 19,
+                      color: colors.accent,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'High-priority alerts',
+                          style: GoogleFonts.publicSans(
+                            color: colors.ink,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: GoogleFonts.publicSans(
+                            color: colors.inkSoft,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch.adaptive(
+                    key: _AlertsTile.switchKey,
+                    value: status == PushStatus.on,
+                    onChanged: !enabled
+                        ? null
+                        : status == PushStatus.blocked
+                        ? (_) => _explainBlocked()
+                        : _toggle,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

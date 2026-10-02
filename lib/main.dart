@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'core/notifications/push_notifications.dart';
 import 'core/storage/token_storage.dart';
 import 'core/storage/onboarding_storage.dart';
 import 'app.dart';
@@ -10,6 +11,8 @@ void main() async {
   await TokenStorage.init();
   await OnboardingStorage.init();
   await ThemeStorage.init();
+  await PushNotifications.init();
+  WidgetsBinding.instance.addObserver(PushLifecycleObserver());
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(const InElectionApp());
 }

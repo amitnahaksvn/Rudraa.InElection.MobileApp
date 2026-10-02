@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/notifications/push_notifications.dart';
 import '../domain/article_link.dart';
 import 'pages/article_page.dart';
 
@@ -12,6 +13,9 @@ import 'pages/article_page.dart';
 /// Wraps the app's home rather than living in `main`, because a link has to be
 /// pushed onto a navigator that exists — and because a link can arrive at any
 /// moment while someone is reading, not only at launch.
+///
+/// A tapped high-priority alert carries the same `civix://article/<id>` link
+/// and comes through here too, so it is checked exactly as strictly.
 class DeepLinkListener extends StatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
   final Widget child;
@@ -28,6 +32,7 @@ class DeepLinkListener extends StatefulWidget {
 
 class _DeepLinkListenerState extends State<DeepLinkListener> {
   StreamSubscription<Uri>? _links;
+  StreamSubscription<Uri>? _alerts;
 
   /// The last article opened from a link. iOS hands the launch link to both
   /// `getInitialLink` and the stream, so without this a cold start on a shared
@@ -42,11 +47,18 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
     appLinks.getInitialLink().then((uri) {
       if (uri != null) _open(uri);
     }, onError: (_) {});
+    _alerts = PushNotifications.taps.listen(_open);
+    final launchAlert = PushNotifications.takePendingTap();
+    if (launchAlert != null) {
+      // The navigator is attached once this first frame is built.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _open(launchAlert));
+    }
   }
 
   @override
   void dispose() {
     _links?.cancel();
+    _alerts?.cancel();
     super.dispose();
   }
 
