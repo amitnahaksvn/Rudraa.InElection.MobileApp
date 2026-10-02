@@ -116,19 +116,20 @@ void main() {
     tester,
   ) async {
     await open(tester, breakdown: true);
-    // A day's title is one line; a week's breaks after its name.
-    final dayTitleLine = find.textContaining(RegExp(r'\S in Indian Politics'));
-    final weekTitle = find.textContaining('\nin Indian Politics');
+    // Both titles break after the name; only a week's name carries its dates.
+    final dayTitleLine = find.textContaining('in Indian Politics');
+    final weekTitle = find.textContaining(' · ');
     expect(dayTitleLine, findsOneWidget);
+    expect(weekTitle, findsNothing);
     await tester.tap(find.text('Weekly'));
     // Part-way through: the day is still there, with the week arriving.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
-    expect(dayTitleLine, findsOneWidget);
+    expect(dayTitleLine, findsWidgets);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     await tester.pumpAndSettle();
     expect(weekTitle, findsOneWidget);
-    expect(dayTitleLine, findsNothing);
+    expect(dayTitleLine, findsOneWidget);
     expect(find.text('Explore 2 major events'), findsOneWidget);
 
     // And back again.
