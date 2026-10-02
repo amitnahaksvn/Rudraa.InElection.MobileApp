@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/theme/app_backdrop.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 
@@ -13,10 +14,6 @@ Color _accent(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
     ? AppColors.accentDark
     : civicColors(context).accent;
-Color _sheetBackground(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? AppColors.surfaceDark
-    : civicColors(context).surface;
 
 Future<void> showStoryTimeline(
   BuildContext context,
@@ -26,9 +23,30 @@ Future<void> showStoryTimeline(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: _sheetBackground(context),
-  showDragHandle: true,
-  builder: (_) => _StoryTimeline(article: article, repository: repository),
+  // The sheet paints nothing of its own: the feed's skyline backdrop is drawn
+  // inside it, so the timeline sits on the same ground as the feed.
+  backgroundColor: Colors.transparent,
+  elevation: 0,
+  builder: (context) => ClipRRect(
+    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+    child: AppBackdrop(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 32,
+            height: 4,
+            margin: const EdgeInsets.symmetric(vertical: 16),
+            decoration: BoxDecoration(
+              color: civicColors(context).inkSoft.withValues(alpha: 0.4),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          _StoryTimeline(article: article, repository: repository),
+        ],
+      ),
+    ),
+  ),
 );
 
 class _StoryTimeline extends StatefulWidget {
