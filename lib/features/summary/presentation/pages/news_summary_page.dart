@@ -27,7 +27,7 @@ import 'summary_event_page.dart';
 /// Daily or weekly politics, one period to a screen.
 ///
 /// A swipe up or down moves to the period before or after. Within a period, the first screen is its summary and
-/// swiping sideways walks its top events; tap an event, or swipe up on it, for
+/// swiping sideways walks its top events; tap an event for
 /// the whole of it.
 class NewsSummaryPage extends StatefulWidget {
   final SummaryKind initialKind;
@@ -561,8 +561,9 @@ int _isoWeek(DateTime date) {
   return 1 + thursday.difference(DateTime.utc(thursday.year)).inDays ~/ 7;
 }
 
-/// "21 – 27 SEP 2026 • WEEK 39".
-String _coverDate(SummaryPeriod period) {
+/// A week's title line: "This Week · 28 Sep – 4 Oct", "Last Week · 21 – 27
+/// Sep", or "Week 37 · 7 – 13 Sep" for anything older.
+String _weekTitle(SummaryPeriod period) {
   final start = period.start, end = period.end;
   final from = DateFormat(
     start.year != end.year
@@ -571,8 +572,14 @@ String _coverDate(SummaryPeriod period) {
         ? 'd MMM'
         : 'd',
   ).format(start);
-  final range = '$from – ${DateFormat('d MMM y').format(end)}';
-  return '$range • Week ${_isoWeek(start)}'.toUpperCase();
+  final to = DateFormat(
+    start.year != end.year || end.year != DateTime.now().year
+        ? 'd MMM y'
+        : 'd MMM',
+  ).format(end);
+  final name = periodName(period);
+  final label = name == 'The Week' ? 'Week ${_isoWeek(start)}' : name;
+  return '$label · $from – $to';
 }
 
 /// The skyline from the app's artwork, as a band across the summary.
@@ -633,7 +640,7 @@ class _Cover extends StatelessWidget {
     final size = MediaQuery.sizeOf(context);
     final padding = MediaQuery.paddingOf(context);
     final week = period.kind == SummaryKind.week;
-    final name = week ? periodName(period) : dayTitle(period.start);
+    final name = week ? _weekTitle(period) : dayTitle(period.start);
     // A day old enough to go by its date ("25 September") rather than a name.
     final dated = !week && RegExp(r'^\d').hasMatch(name);
     // Modest, so the overview under it has the room.
@@ -650,49 +657,25 @@ class _Cover extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Semantics(
             header: true,
-            child: week
-                ? Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: '$name\n', style: gold),
-                        const TextSpan(text: 'in Indian Politics'),
-                      ],
-                    ),
-                    textAlign: TextAlign.center,
-                    style: title,
-                  )
-                // A day's title on one line, drawn smaller where a long
-                // name ("Last Wednesday") would not otherwise fit.
-                : FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(text: name, style: gold),
-                          const TextSpan(text: ' in Indian Politics'),
-                        ],
-                      ),
-                      maxLines: 1,
-                      softWrap: false,
-                      style: title,
-                    ),
-                  ),
-          ),
-        ),
-        // A week's dates; a day's are in its title.
-        if (week) ...[
-          const SizedBox(height: 10),
-          Text(
-            _coverDate(period),
-            textAlign: TextAlign.center,
-            style: summarySans(
-              12.5,
-              weight: FontWeight.w600,
-              spacing: 1.6,
-              color: SummaryColors.meta,
+            // Two lines, a week's and a day's alike: the name, then
+            // "in Indian Politics".
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Drawn smaller where a long name or date range would not fit.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(name, maxLines: 1, style: gold),
+                ),
+                Text(
+                  'in Indian Politics',
+                  textAlign: TextAlign.center,
+                  style: title,
+                ),
+              ],
             ),
           ),
-        ],
+        ),
         const SizedBox(height: 12),
         // The overview is what the page is for: larger and brighter than the
         // lines around it, on a card of its own so the artwork behind never
@@ -1472,11 +1455,6 @@ class _EventSlideState extends State<_EventSlide> {
       child: AppBackdrop(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          // Up on an event opens the whole of it; the period only changes from
-          // its summary.
-          onVerticalDragEnd: (details) {
-            if ((details.primaryVelocity ?? 0) < -250) onOpen();
-          },
           child: LayoutBuilder(
             builder: (context, box) {
               // The words come first: the summary and "Why it matters"
