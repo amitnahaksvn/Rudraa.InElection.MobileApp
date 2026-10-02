@@ -29,22 +29,34 @@ Future<void> showStoryTimeline(
   elevation: 0,
   builder: (context) => ClipRRect(
     borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-    child: AppBackdrop(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 32,
-            height: 4,
-            margin: const EdgeInsets.symmetric(vertical: 16),
-            decoration: BoxDecoration(
-              color: civicColors(context).inkSoft.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(2),
+    child: Stack(
+      children: [
+        // The backdrop is laid out at the screen's height, from the bottom up,
+        // and the sheet clips it: the skyline then has the size and strength it
+        // has on the feed, not scaled down to the sheet's shorter box.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: MediaQuery.sizeOf(context).height,
+          child: const AppBackdrop(child: SizedBox.expand()),
+        ),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 32,
+              height: 4,
+              margin: const EdgeInsets.symmetric(vertical: 16),
+              decoration: BoxDecoration(
+                color: civicColors(context).inkSoft.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
-          _StoryTimeline(article: article, repository: repository),
-        ],
-      ),
+            _StoryTimeline(article: article, repository: repository),
+          ],
+        ),
+      ],
     ),
   ),
 );
