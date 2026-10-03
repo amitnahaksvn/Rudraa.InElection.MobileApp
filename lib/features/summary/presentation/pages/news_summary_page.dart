@@ -995,6 +995,7 @@ class _Stats extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   label: '$value $label',
+                  container: true,
                   excludeSemantics: true,
                   child: Column(
                     children: [
