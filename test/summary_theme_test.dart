@@ -95,9 +95,11 @@ void main() {
         dark ? AppBackdrop.quietDarkOpacity : AppBackdrop.quietLightOpacity,
       );
       final overview = tester.widget<Text>(find.text('The week in brief.'));
+      // The overview is set in the theme's full ink, not its softer body
+      // colour: it is the page's main text.
       expect(
         overview.style?.color,
-        dark ? const Color(0xFFD6E4EC) : const Color(0xFF22394A),
+        dark ? AppColors.inkDark : AppColors.inkLight,
       );
       expect(tester.takeException(), isNull);
     });

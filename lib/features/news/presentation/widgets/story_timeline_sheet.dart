@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/theme/app_backdrop.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 
 import '../../data/repositories/news_repository.dart';
@@ -10,12 +12,8 @@ import 'source_avatars.dart';
 
 Color _accent(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-    ? const Color(0xFF86E6F2)
+    ? AppColors.accentDark
     : civicColors(context).accent;
-Color _sheetBackground(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? const Color(0xFF101D1E)
-    : civicColors(context).surface;
 
 Future<void> showStoryTimeline(
   BuildContext context,
@@ -25,9 +23,42 @@ Future<void> showStoryTimeline(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: _sheetBackground(context),
-  showDragHandle: true,
-  builder: (_) => _StoryTimeline(article: article, repository: repository),
+  // The sheet paints nothing of its own: the feed's skyline backdrop is drawn
+  // inside it, so the timeline sits on the same ground as the feed.
+  backgroundColor: Colors.transparent,
+  elevation: 0,
+  builder: (context) => ClipRRect(
+    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+    child: Stack(
+      children: [
+        // The backdrop is laid out at the screen's height, from the bottom up,
+        // and the sheet clips it: the skyline then has the size and strength it
+        // has on the feed, not scaled down to the sheet's shorter box.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: MediaQuery.sizeOf(context).height,
+          child: const AppBackdrop(child: SizedBox.expand()),
+        ),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 32,
+              height: 4,
+              margin: const EdgeInsets.symmetric(vertical: 16),
+              decoration: BoxDecoration(
+                color: civicColors(context).inkSoft.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            _StoryTimeline(article: article, repository: repository),
+          ],
+        ),
+      ],
+    ),
+  ),
 );
 
 class _StoryTimeline extends StatefulWidget {

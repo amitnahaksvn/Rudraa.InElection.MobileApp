@@ -170,7 +170,7 @@ class AppShell extends StatelessWidget {
               navigatorKey: navigatorKey,
             ),
           );
-          // The summary button rides on the menu's top edge, half over the
+          // The summary button rides on the menu's top edge, a quarter over the
           // page above it, so it sits over both rather than inside either.
           // Always a Stack, so the navigator inside [column] keeps its place
           // in the tree (and its pages) when the menu comes and goes.
@@ -181,7 +181,10 @@ class AppShell extends StatelessWidget {
                 Positioned(
                   left: 0,
                   right: 0,
-                  bottom: menuHeight - ReelBottomNav.summaryButtonSize / 2,
+                  bottom:
+                      menuHeight -
+                      ReelBottomNav.summaryButtonSize *
+                          (1 - ReelBottomNav.summaryRise),
                   child: Center(child: button),
                 ),
             ],

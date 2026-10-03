@@ -2,12 +2,16 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_backdrop.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../candidates/presentation/pages/person_profile_page.dart';
+import '../../../news/domain/entities/news_article.dart';
+import '../../../news/presentation/article_actions.dart';
 import '../../../news/presentation/pages/article_web_page.dart';
+import '../../../reels/presentation/bloc/reel_bloc.dart';
+import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../domain/news_summary.dart';
 import '../widgets/summary_parts.dart';
 
@@ -25,15 +29,6 @@ class SummaryEventPage extends StatelessWidget {
     required this.period,
     required this.event,
   });
-
-  Future<void> _share() => SharePlus.instance.share(
-    ShareParams(
-      text: event.url.isEmpty
-          ? event.headline
-          : '${event.headline}\n${event.url}',
-      subject: event.headline,
-    ),
-  );
 
   void _openRelated(BuildContext context, SummaryRelated related) {
     if (related.rank != null) {
@@ -83,7 +78,7 @@ class SummaryEventPage extends StatelessWidget {
             bottom: false,
             child: Column(
               children: [
-                _Bar(onShare: _share),
+                _Bar(article: event.toArticle()),
                 Expanded(
                   child: ListView(
                     padding: EdgeInsets.fromLTRB(
@@ -246,9 +241,60 @@ class SummaryEventPage extends StatelessWidget {
   }
 }
 
+/// Back and the page's name, then like, save and share for the event: the
+/// feed's own actions, so a like or a save here is one there too.
 class _Bar extends StatelessWidget {
-  final VoidCallback onShare;
-  const _Bar({required this.onShare});
+  final NewsArticle article;
+  const _Bar({required this.article});
+
+  Widget _action(
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    bool active = false,
+  }) => IconButton(
+    tooltip: label,
+    onPressed: onTap,
+    visualDensity: VisualDensity.compact,
+    icon: Icon(
+      icon,
+      size: 22,
+      color: active ? SummaryColors.accent : SummaryColors.icon,
+    ),
+  );
+
+  /// Like and save, where the event's report is known and the page is inside
+  /// the app, which keeps them.
+  List<Widget> _keep(BuildContext context) {
+    final bloc = context.read<ReelBloc?>();
+    if (bloc == null || article.id.isEmpty) return const [];
+    return [
+      BlocBuilder<ReelBloc, ReelState>(
+        bloc: bloc,
+        builder: (context, state) {
+          final liked = state.isLiked(article.id);
+          final saved = state.isSaved(article.id);
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _action(
+                liked ? Icons.favorite : Icons.favorite_border,
+                liked ? 'Unlike' : 'Like',
+                () => interactWithArticle(context, article, save: false),
+                active: liked,
+              ),
+              _action(
+                saved ? Icons.bookmark : Icons.bookmark_border,
+                saved ? 'Unsave' : 'Save',
+                () => interactWithArticle(context, article, save: true),
+                active: saved,
+              ),
+            ],
+          );
+        },
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -263,15 +309,18 @@ class _Bar extends StatelessWidget {
         Expanded(
           child: Text(
             'Event Details',
-            textAlign: TextAlign.center,
             style: summarySans(17, weight: FontWeight.w600, height: 1.1),
           ),
         ),
-        IconButton(
-          tooltip: 'Share',
-          onPressed: onShare,
-          icon: Icon(Icons.ios_share_rounded, color: SummaryColors.icon),
+        ..._keep(context),
+        Builder(
+          builder: (buttonContext) => _action(
+            Icons.ios_share_rounded,
+            'Share',
+            () => shareArticle(buttonContext, article),
+          ),
         ),
+        const SizedBox(width: 4),
       ],
     ),
   );
