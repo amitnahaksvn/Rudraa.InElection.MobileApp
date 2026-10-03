@@ -10,7 +10,7 @@ owner. Keep this in step with the workflows in `.github/workflows/`.
 | App id | `com.civix.app` (permanent once published) | `com.ampa.civix` |
 | Release build | Signed App Bundle from `android/key.properties` | Signed IPA, manual signing on CI |
 | CI | `android-play.yml`: tag `v*` → AAB → internal track | `ios-testflight.yml`: tag `v*` → TestFlight |
-| Version | `version:` in `pubspec.yaml` (name) + CI run number (code) | same |
+| Version | Release tag `v1.2.3` → `1.2.3` (name) + CI run number (code); shown on the You page | same |
 | Network | `INTERNET` permission in the main manifest | ATS on, HTTPS only |
 | Privacy policy | `$kBaseUrl/legal/privacy` (served by the API) | same |
 | Account deletion | In app: You → Delete account | same |
@@ -18,8 +18,11 @@ owner. Keep this in step with the workflows in `.github/workflows/`.
 | Privacy manifest | n/a | `ios/Runner/PrivacyInfo.xcprivacy` |
 | Encryption export | n/a | `ITSAppUsesNonExemptEncryption = false` |
 
-Pushing a tag such as `v1.0.2` builds and uploads both platforms. Bump
-`version:` in `pubspec.yaml` first; the build number comes from the CI run.
+Pushing a tag such as `v1.0.12` builds and uploads both platforms as
+version `1.0.12`; the tag is the version, and the You page shows it as
+"Version 1.0.12 (build)". The build number comes from the CI run. A manual
+run uses the newest `v*` tag. Tags must be up to three numbers (`v1.2.3`),
+and each App Store release needs a higher version than the last.
 
 ## One-time setup
 

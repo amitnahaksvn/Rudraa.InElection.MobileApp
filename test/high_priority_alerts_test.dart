@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:in_election/core/branding/app_version.dart';
 import 'package:in_election/core/network/api_client.dart';
 import 'package:in_election/core/notifications/push_notifications.dart';
 import 'package:in_election/core/storage/notification_storage.dart';
@@ -157,5 +158,19 @@ void main() {
     ]) {
       expect(SummaryLink.kindOf(Uri.parse(other)), isNull, reason: other);
     }
+  });
+
+  testWidgets('the You page shows the installed version', (tester) async {
+    AppVersion.debugSet('1.0.11', '28');
+    addTearDown(() => AppVersion.debugSet('', ''));
+    await _pumpYou(tester);
+    await tester.scrollUntilVisible(find.byKey(YouPage.versionKey), 200);
+    expect(find.text('Version 1.0.11 (28)'), findsOneWidget);
+  });
+
+  testWidgets('no version line when the platform cannot say', (tester) async {
+    AppVersion.debugSet('', '');
+    await _pumpYou(tester);
+    expect(find.byKey(YouPage.versionKey), findsNothing);
   });
 }
