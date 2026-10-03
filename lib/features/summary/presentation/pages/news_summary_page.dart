@@ -638,20 +638,18 @@ class _Cover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final padding = MediaQuery.paddingOf(context);
     final week = period.kind == SummaryKind.week;
     final name = week ? _weekTitle(period) : dayTitle(period.start);
     // A day old enough to go by its date ("25 September") rather than a name.
     final dated = !week && RegExp(r'^\d').hasMatch(name);
     // Modest, so the overview under it has the room.
-    final titleSize = (size.width * 0.066).clamp(22.0, 27.0);
+    final titleSize = (size.width * 0.05).clamp(17.0, 21.0);
     final events = period.events.length;
     final title = summarySerif(titleSize).copyWith(height: 1.12);
     final gold = title.copyWith(color: SummaryColors.gold);
 
     final top = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -670,7 +668,7 @@ class _Cover extends StatelessWidget {
                 Text(
                   'in Indian Politics',
                   textAlign: TextAlign.center,
-                  style: title,
+                  style: title.copyWith(fontSize: titleSize * 0.7),
                 ),
               ],
             ),
@@ -680,22 +678,35 @@ class _Cover extends StatelessWidget {
         // The overview is what the page is for: larger and brighter than the
         // lines around it, on a card of its own so the artwork behind never
         // shows through the words.
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 18),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          decoration: BoxDecoration(
-            color: SummaryColors.ground(SummaryColors.dark ? 0.82 : 0.9),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: SummaryColors.cardBorder),
-          ),
-          child: _OverviewText(
-            text: period.overview.trim().isNotEmpty
-                ? period.overview
-                : week
-                ? 'A week of major developments across Parliament, states, '
-                      'policy and key political events.'
-                : 'A quick look at the most important political '
-                      'developments from across India.',
+        Expanded(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            decoration: BoxDecoration(
+              color: SummaryColors.ground(SummaryColors.dark ? 0.82 : 0.9),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: SummaryColors.cardBorder),
+            ),
+            // Shrinks the whole overview to the room the card has, so every
+            // headline shows without scrolling.
+            child: LayoutBuilder(
+              builder: (context, box) => FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: box.maxWidth,
+                  child: _OverviewText(
+                    text: period.overview.trim().isNotEmpty
+                        ? period.overview
+                        : week
+                        ? 'A week of major developments across Parliament, '
+                              'states, policy and key political events.'
+                        : 'A quick look at the most important political '
+                              'developments from across India.',
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 14),
@@ -777,70 +788,63 @@ class _Cover extends StatelessWidget {
               child: const _Skyline(),
             ),
             SafeArea(
-              // Fits one screen on a phone; scrolls rather than squeezes on
-              // a small one or at large text sizes.
-              child: SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: math.max(0, box.maxHeight - padding.vertical),
-                  ),
-                  // While the other kind is being fetched the switch has
-                  // already moved: a line runs under it and the page beneath
-                  // dims, so the wait reads as work in hand, and nothing
-                  // changes size when the new page arrives.
-                  child: ValueListenableBuilder<SummaryKind>(
-                    valueListenable: chosen,
-                    builder: (context, chosenKind, _) {
-                      final waiting = chosenKind != period.kind;
-                      Widget settle(Widget child) => IgnorePointer(
-                        ignoring: waiting,
-                        child: AnimatedOpacity(
-                          duration: const Duration(milliseconds: 180),
-                          opacity: waiting ? 0.3 : 1,
-                          child: child,
-                        ),
-                      );
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const SizedBox(height: 8),
-                              _KindToggle(chosen: chosen, onKind: onKind),
-                              SizedBox(
-                                height: 12,
-                                child: waiting
-                                    ? Center(
-                                        child: SizedBox(
-                                          width: 120,
-                                          child: ClipRRect(
-                                            borderRadius: BorderRadius.circular(
-                                              2,
-                                            ),
-                                            child: LinearProgressIndicator(
-                                              minHeight: 2.5,
-                                              color: SummaryColors.accent,
-                                              backgroundColor:
-                                                  SummaryColors.cardBorder,
-                                            ),
+              // Fits the screen with no scrolling: the overview takes whatever
+              // height is left and shrinks its text to fit.
+              child: ValueListenableBuilder<SummaryKind>(
+                // While the other kind is being fetched the switch has
+                // already moved: a line runs under it and the page beneath
+                // dims, so the wait reads as work in hand, and nothing
+                // changes size when the new page arrives.
+                valueListenable: chosen,
+                builder: (context, chosenKind, _) {
+                  final waiting = chosenKind != period.kind;
+                  Widget settle(Widget child) => IgnorePointer(
+                    ignoring: waiting,
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 180),
+                      opacity: waiting ? 0.3 : 1,
+                      child: child,
+                    ),
+                  );
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 8),
+                            _KindToggle(chosen: chosen, onKind: onKind),
+                            SizedBox(
+                              height: 12,
+                              child: waiting
+                                  ? Center(
+                                      child: SizedBox(
+                                        width: 120,
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            2,
+                                          ),
+                                          child: LinearProgressIndicator(
+                                            minHeight: 2.5,
+                                            color: SummaryColors.accent,
+                                            backgroundColor:
+                                                SummaryColors.cardBorder,
                                           ),
                                         ),
-                                      )
-                                    : null,
-                              ),
-                              settle(top),
-                            ],
-                          ),
-                          settle(bottom),
-                        ],
-                      );
-                    },
-                  ),
-                ),
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                            Expanded(child: settle(top)),
+                          ],
+                        ),
+                      ),
+                      settle(bottom),
+                    ],
+                  );
+                },
               ),
             ),
           ],
