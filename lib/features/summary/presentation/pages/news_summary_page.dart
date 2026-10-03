@@ -529,20 +529,14 @@ class _KindToggle extends StatelessWidget {
   }
 }
 
-/// The hour of the morning at which the summary's "today" moves on a day.
-const int dayTurnsAt = 5;
-
 /// What a day is called in its title: "Today", "Yesterday", then "Last
 /// Monday" for the rest of the past seven days, and its date ("1 October")
 /// for anything older.
 ///
-/// The day is taken to run until [dayTurnsAt] in the morning, not midnight:
-/// someone reading at one in the night still thinks of it as the evening
-/// before, and of the day just ended as today.
+/// "Today" is the calendar day on the device's clock, so it turns over at
+/// midnight.
 String dayTitle(DateTime day, {DateTime? now}) {
-  final today = (now ?? DateTime.now()).subtract(
-    const Duration(hours: dayTurnsAt),
-  );
+  final today = now ?? DateTime.now();
   final days = DateTime(
     today.year,
     today.month,
@@ -687,25 +681,16 @@ class _Cover extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: SummaryColors.cardBorder),
             ),
-            // Shrinks the whole overview to the room the card has, so every
-            // headline shows without scrolling.
-            child: LayoutBuilder(
-              builder: (context, box) => FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.topCenter,
-                child: SizedBox(
-                  width: box.maxWidth,
-                  child: _OverviewText(
-                    text: period.overview.trim().isNotEmpty
-                        ? period.overview
-                        : week
-                        ? 'A week of major developments across Parliament, '
-                              'states, policy and key political events.'
-                        : 'A quick look at the most important political '
-                              'developments from across India.',
-                  ),
-                ),
-              ),
+            // Sets the overview's text as large as the card allows, so every
+            // headline shows without scrolling and the lines use the full width.
+            child: _OverviewText(
+              text: period.overview.trim().isNotEmpty
+                  ? period.overview
+                  : week
+                  ? 'A week of major developments across Parliament, '
+                        'states, policy and key political events.'
+                  : 'A quick look at the most important political '
+                        'developments from across India.',
             ),
           ),
         ),
@@ -720,6 +705,7 @@ class _Cover extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18),
           child: _Stats(
+            period: period,
             stats: period.stats,
             categories: period.categoryBreakdown,
           ),
@@ -875,54 +861,104 @@ class _OverviewText extends StatelessWidget {
   final String text;
   const _OverviewText({required this.text});
 
+  // Room the bullet and its gap take before a list's text starts.
+  static const _bulletIndent = 16.0;
+
+  // Sizes at a scale of 1, before the card's room is taken into account.
+  static TextStyle _paragraphStyle(double scale) => summarySans(
+    15.5 * scale,
+    weight: FontWeight.w500,
+    color: SummaryColors.ink,
+    height: 1.4,
+  );
+
+  // A list of headlines is set a little tighter than a paragraph, so more
+  // of it is in view at once.
+  static TextStyle _listStyle(double scale) => summarySans(
+    14.5 * scale,
+    weight: FontWeight.w500,
+    color: SummaryColors.ink,
+    height: 1.32,
+  );
+
   @override
   Widget build(BuildContext context) {
-    final paragraph = summarySans(
-      15.5,
-      weight: FontWeight.w500,
-      color: SummaryColors.ink,
-      height: 1.4,
-    );
-    // A list of headlines is set a little tighter than a paragraph, so more
-    // of it is in view at once.
-    final style = summarySans(
-      14.5,
-      weight: FontWeight.w500,
-      color: SummaryColors.ink,
-      height: 1.32,
-    );
     final points = text
         .split('|')
         .map((p) => p.trim())
         .where((p) => p.isNotEmpty)
         .toList();
-    if (points.length < 2) return Text(text.trim(), style: paragraph);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final (i, point) in points.indexed)
-          Padding(
-            padding: EdgeInsets.only(top: i == 0 ? 0 : 7),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 7),
-                  child: Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: SummaryColors.accent,
-                      shape: BoxShape.circle,
+    final listed = points.length >= 2;
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        // The largest size, stepping down from the full one, at which the
+        // whole overview fits the card. Lines wrap at the card's full width
+        // rather than being shrunk along with it.
+        double heightAt(double scale) {
+          double measure(String s, TextStyle style, double width) {
+            final painter = TextPainter(
+              text: TextSpan(text: s, style: style),
+              textDirection: direction,
+              textScaler: scaler,
+            )..layout(maxWidth: width);
+            final height = painter.height;
+            painter.dispose();
+            return height;
+          }
+
+          if (!listed) {
+            return measure(text.trim(), _paragraphStyle(scale), box.maxWidth);
+          }
+          var total = 0.0;
+          for (final (i, point) in points.indexed) {
+            if (i > 0) total += 7 * scale;
+            total += measure(
+              point,
+              _listStyle(scale),
+              box.maxWidth - _bulletIndent,
+            );
+          }
+          return total;
+        }
+
+        var scale = 1.0;
+        while (scale > 0.5 && heightAt(scale) > box.maxHeight) {
+          scale -= 0.05;
+        }
+
+        if (!listed) {
+          return Text(text.trim(), style: _paragraphStyle(scale));
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, point) in points.indexed)
+              Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : 7 * scale),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(top: 7 * scale),
+                      child: Container(
+                        width: 6 * scale,
+                        height: 6 * scale,
+                        decoration: BoxDecoration(
+                          color: SummaryColors.accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
                     ),
-                  ),
+                    SizedBox(width: 10 * scale),
+                    Expanded(child: Text(point, style: _listStyle(scale))),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                Expanded(child: Text(point, style: style)),
-              ],
-            ),
-          ),
-      ],
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -931,13 +967,21 @@ class _OverviewText extends StatelessWidget {
 /// largest categories, then the rest. Where the API sends no breakdown, the
 /// period's four headline figures stand in.
 class _Stats extends StatelessWidget {
+  final SummaryPeriod period;
   final SummaryStats stats;
   final List<SummaryCategory> categories;
-  const _Stats({required this.stats, required this.categories});
+  const _Stats({
+    required this.period,
+    required this.stats,
+    required this.categories,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final cells = categories.isNotEmpty
+    // Each tile opens the events of its category. The figures stand in for
+    // the categories only when there is no breakdown, so they open nothing.
+    final List<(IconData, Color, int, String, VoidCallback?)> cells =
+        categories.isNotEmpty
         ? [
             for (final c in categories)
               (
@@ -945,6 +989,18 @@ class _Stats extends StatelessWidget {
                 _categoryMark(c.category).$2,
                 c.count,
                 c.category,
+                // "Other" is the rest of the events, not a category to open.
+                c.category == 'Other'
+                    ? null
+                    : () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => CategoryEventsPage(
+                            period: period,
+                            category: c.category,
+                            categories: categories,
+                          ),
+                        ),
+                      ),
               ),
           ]
         : [
@@ -953,24 +1009,28 @@ class _Stats extends StatelessWidget {
               SummaryColors.blue,
               stats.keyEvents,
               'Key events',
+              null,
             ),
             (
               Icons.groups_rounded,
               SummaryColors.coral,
               stats.leaders,
               'Leaders',
+              null,
             ),
             (
               Icons.trending_up_rounded,
               SummaryColors.green,
               stats.developing,
               'Developing',
+              null,
             ),
             (
               Icons.article_rounded,
               const Color(0xFF9B8CF2),
               stats.storiesAnalysed,
               'Stories',
+              null,
             ),
           ];
     return Container(
@@ -984,7 +1044,8 @@ class _Stats extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final (i, (icon, color, value, label)) in cells.indexed) ...[
+            for (final (i, (icon, color, value, label, open))
+                in cells.indexed) ...[
               if (i > 0)
                 VerticalDivider(
                   width: 1,
@@ -993,50 +1054,167 @@ class _Stats extends StatelessWidget {
                   color: SummaryColors.cardBorder,
                 ),
               Expanded(
-                child: Semantics(
-                  label: '$value $label',
-                  container: true,
-                  excludeSemantics: true,
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.22),
-                          shape: BoxShape.circle,
+                child: InkWell(
+                  onTap: open,
+                  child: Semantics(
+                    label: '$value $label',
+                    container: true,
+                    excludeSemantics: true,
+                    button: open != null,
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.22),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(icon, color: color, size: 16),
                         ),
-                        child: Icon(icon, color: color, size: 16),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '$value',
-                        style: summarySans(
-                          16.5,
-                          weight: FontWeight.w700,
-                          height: 1.1,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        const SizedBox(height: 4),
+                        Text(
+                          '$value',
                           style: summarySans(
-                            11.5,
-                            color: SummaryColors.inkSoft,
-                            height: 1.2,
+                            16.5,
+                            weight: FontWeight.w700,
+                            height: 1.1,
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: summarySans(
+                              11.5,
+                              color: SummaryColors.inkSoft,
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One category's events from a period, read the way Explore reads them: a
+/// swipe through the category's events first, then through the period's other
+/// events. Opens on the category's first event.
+class CategoryEventsPage extends StatefulWidget {
+  final SummaryPeriod period;
+  final String category;
+
+  /// Every category the period's breakdown names. "Other" stands for the
+  /// events in none of the named ones, as the API counts it.
+  final List<SummaryCategory> categories;
+
+  const CategoryEventsPage({
+    super.key,
+    required this.period,
+    required this.category,
+    required this.categories,
+  });
+
+  @override
+  State<CategoryEventsPage> createState() => _CategoryEventsPageState();
+}
+
+class _CategoryEventsPageState extends State<CategoryEventsPage> {
+  final _pages = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  String _categoryOf(SummaryEvent e) =>
+      e.category.trim().isEmpty ? 'Other' : e.category;
+
+  bool _inCategory(SummaryEvent e) {
+    if (widget.category != 'Other') {
+      return _categoryOf(e) == widget.category;
+    }
+    final named = widget.categories
+        .map((c) => c.category)
+        .where((c) => c != 'Other')
+        .toSet();
+    return !named.contains(_categoryOf(e));
+  }
+
+  /// The period as this page reads it: the category's events first.
+  SummaryPeriod get _ordered {
+    final period = widget.period;
+    return SummaryPeriod(
+      kind: period.kind,
+      start: period.start,
+      end: period.end,
+      overview: period.overview,
+      stats: period.stats,
+      isComplete: period.isComplete,
+      heroImageUrl: period.heroImageUrl,
+      categoryBreakdown: period.categoryBreakdown,
+      events: [
+        for (final e in period.events)
+          if (_inCategory(e)) e,
+        for (final e in period.events)
+          if (!_inCategory(e)) e,
+      ],
+    );
+  }
+
+  Future<void> _openEvent(SummaryPeriod period, int page) async {
+    final moveTo = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (_) =>
+            SummaryEventPage(period: period, event: period.events[page]),
+      ),
+    );
+    if (moveTo == null || !mounted) return;
+    final index = period.events.indexWhere((e) => e.rank == moveTo);
+    if (index >= 0) {
+      _pages.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 340),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final period = _ordered;
+    // The slides need the material ground that a Scaffold gives, as the
+    // Explore pager has.
+    return Scaffold(
+      backgroundColor: SummaryColors.bg,
+      body: AppBackdrop(
+        quiet: true,
+        child: PageView.builder(
+          controller: _pages,
+          itemCount: period.events.length,
+          onPageChanged: (page) => setState(() => _page = page),
+          itemBuilder: (context, page) => _EventSlide(
+            key: ValueKey(period.events[page].eventId),
+            period: period,
+            rank: page + 1,
+            selected: _page,
+            newsRepository: null,
+            onClose: () => Navigator.of(context).maybePop(),
+            onOpen: () => _openEvent(period, page),
+          ),
         ),
       ),
     );
