@@ -37,11 +37,16 @@ class ReelBottomNav extends StatelessWidget {
   static double heightFor(BuildContext context) =>
       64 + MediaQuery.paddingOf(context).bottom;
 
-  /// The summary button's diameter. It sits centred on the menu's top edge,
-  /// apart from it, in a notch [summaryGap] wider than itself all round.
+  /// The summary button's diameter. It sits apart from the menu, in a notch
+  /// [summaryGap] wider than itself all round, with a quarter of it above the
+  /// menu's top edge and the rest inside the menu.
   static const double summaryButtonSize = 60;
   static const double summaryGap = 7;
+  static const double summaryRise = 0.25;
   static const double _notchRadius = summaryButtonSize / 2 + summaryGap;
+
+  /// How far the notch's (and the button's) centre is below the menu's top edge.
+  static const double _notchCentreY = summaryButtonSize * (0.5 - summaryRise);
 
   /// Opens [tab], as a tab rather than as one more page on the pile.
   ///
@@ -107,6 +112,7 @@ class ReelBottomNav extends StatelessWidget {
             fill: dark ? const Color(0xF2011A29) : colors.surface,
             border: colors.border,
             notchRadius: _notchRadius,
+            notchCentreY: _notchCentreY,
           ),
           child: Container(
             height: heightFor(context),
@@ -187,10 +193,14 @@ class _NotchedBarPainter extends CustomPainter {
   final Color border;
   final double notchRadius;
 
+  /// How far below the bar's top edge the notch's circle is centred.
+  final double notchCentreY;
+
   const _NotchedBarPainter({
     required this.fill,
     required this.border,
     required this.notchRadius,
+    required this.notchCentreY,
   });
 
   /// The notch's rim and the bar's top edge meet in a short curve rather than
@@ -201,7 +211,8 @@ class _NotchedBarPainter extends CustomPainter {
     final cx = size.width / 2;
     final r = notchRadius;
     // Where the notch's circle crosses the line [_shoulder] below the top.
-    final dx = math.sqrt(r * r - _shoulder * _shoulder);
+    final dy = _shoulder - notchCentreY;
+    final dx = math.sqrt(r * r - dy * dy);
     return Path()
       ..moveTo(0, 0)
       ..lineTo(cx - dx - _shoulder, 0)
@@ -209,6 +220,9 @@ class _NotchedBarPainter extends CustomPainter {
       ..arcToPoint(
         Offset(cx + dx, _shoulder),
         radius: Radius.circular(r),
+        // The circle's centre is below the line the arc starts on, so the way
+        // round through its bottom is the long one.
+        largeArc: notchCentreY > _shoulder,
         clockwise: false,
       )
       ..quadraticBezierTo(cx + dx + 1, 0, cx + dx + _shoulder, 0)
@@ -236,7 +250,8 @@ class _NotchedBarPainter extends CustomPainter {
   bool shouldRepaint(_NotchedBarPainter old) =>
       old.fill != fill ||
       old.border != border ||
-      old.notchRadius != notchRadius;
+      old.notchRadius != notchRadius ||
+      old.notchCentreY != notchCentreY;
 }
 
 /// The big round button in the middle of the menu, opening the day's
@@ -374,27 +389,45 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active
-        ? (colors.bg == AppColorScheme.dark.bg
-              ? const Color(0xFF86E6F2)
-              : colors.accent)
-        : colors.ink.withValues(alpha: 0.65);
+    final dark = colors.bg == AppColorScheme.dark.bg;
+    final accent = dark ? AppColors.accentDark : colors.accent;
+    final color = active ? accent : colors.ink.withValues(alpha: 0.65);
     return Expanded(
       child: Tooltip(
         message: tooltip ?? '',
-        child: GestureDetector(
-          onTap: onTap,
-          behavior: HitTestBehavior.opaque,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(active ? iconFilled : icon, color: color, size: 24),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                style: AppTypography.caption(color).copyWith(fontSize: 9.5),
-              ),
-            ],
+        child: Semantics(
+          selected: active,
+          child: GestureDetector(
+            onTap: onTap,
+            behavior: HitTestBehavior.opaque,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // The selected tab's icon sits on a pill, so which one it is
+                // shows at a glance rather than by a shade of colour.
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 52,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: active
+                        ? accent.withValues(alpha: dark ? 0.2 : 0.14)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(active ? iconFilled : icon, color: color, size: 24),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  style: AppTypography.caption(color).copyWith(
+                    fontSize: 9.5,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
