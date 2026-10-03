@@ -12,8 +12,9 @@ import '../storage/notification_storage.dart';
 
 /// Where the reader's high-priority alerts stand on this device.
 enum PushStatus {
-  /// This build has no Firebase project (see lib/firebase_options.dart), or
-  /// Firebase failed to start. The switch is shown disabled.
+  /// Firebase failed to start (offline at launch, or a build without
+  /// lib/firebase_options.dart for this platform). The switch is shown
+  /// disabled.
   unavailable,
 
   /// The reader has not asked for alerts, or turned them off.

@@ -25,16 +25,16 @@ Pushing a tag such as `v1.0.2` builds and uploads both platforms. Bump
 
 ### 1. Firebase (high-priority alerts)
 
-1. Create a Firebase project and add an **Android app** (`com.civix.app`) and
-   an **iOS app** (`com.ampa.civix`).
-2. From the repo root: `dart pub global activate flutterfire_cli`, then
-   `flutterfire configure --project=<project-id> --platforms=android,ios`.
-   This replaces `lib/firebase_options.dart` (and writes
-   `google-services.json` / `GoogleService-Info.plist`, which the app does
-   not need because it initialises from `firebase_options.dart`). Commit
-   `lib/firebase_options.dart`; its keys are identifiers, not secrets.
-   Until this is done the app runs normally and the alerts switch reads
-   "Not available in this version".
+1. Done: Firebase project **Civix** (`civix-45bf2`) has the Android app
+   (`com.civix.app`) and the iOS app (`com.ampa.civix`), and
+   `flutterfire configure --project=civix-45bf2 --platforms=android,ios`
+   has generated `lib/firebase_options.dart`, `google-services.json`,
+   `GoogleService-Info.plist` and `firebase.json`. All are committed; their
+   keys are identifiers, not secrets. Re-run the same command if an app is
+   added or its id changes.
+2. If Firebase fails to start on a device (offline, misconfigured), the app
+   still runs normally and the alerts switch reads "Not available in this
+   version".
 3. iOS: in the Apple Developer portal create an **APNs auth key** (.p8) and
    upload it under Firebase → Project settings → Cloud Messaging → Apple app
    configuration.
