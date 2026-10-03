@@ -23,7 +23,10 @@ Pushing a tag such as `v1.0.2` builds and uploads both platforms. Bump
 
 ## One-time setup
 
-### 1. Firebase (high-priority alerts)
+### 1. Firebase (push notifications)
+
+Full reference: [push-notifications.md](push-notifications.md).
+
 
 1. Done: Firebase project **Civix** (`civix-45bf2`) has the Android app
    (`com.civix.app`) and the iOS app (`com.ampa.civix`), and
