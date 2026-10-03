@@ -65,6 +65,9 @@ class PushNotifications {
       _status[topic]!;
 
   static bool _ready = false;
+
+  /// Whether Firebase started, so alerts can be offered at all.
+  static bool get isReady => _ready;
   static final _local = FlutterLocalNotificationsPlugin();
   static final _taps = StreamController<Uri>.broadcast();
   static Uri? _pendingTap;
@@ -164,6 +167,42 @@ class PushNotifications {
       await _sync(topic).catchError((_) {});
       return PushToggleResult.failed;
     }
+  }
+
+  /// Whether to show the one-time alerts prompt: never shown before, no
+  /// alerts already on, and — on iOS — not already refused in system
+  /// settings, where the system prompt would not appear again.
+  static Future<bool> shouldOffer() async {
+    if (!_ready || await NotificationStorage.offered()) return false;
+    for (final topic in AlertTopic.values) {
+      if (await NotificationStorage.enabled(topic)) {
+        await NotificationStorage.markOffered();
+        return false;
+      }
+    }
+    if (!kIsWeb && Platform.isIOS) {
+      try {
+        final settings = await FirebaseMessaging.instance
+            .getNotificationSettings();
+        if (settings.authorizationStatus == AuthorizationStatus.denied) {
+          return false;
+        }
+      } catch (_) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Turns on every kind of alert, as accepting the one-time prompt does.
+  /// The system permission is asked for once, by the first topic; the rest
+  /// find it already granted.
+  static Future<PushToggleResult> enableAll() async {
+    for (final topic in AlertTopic.values) {
+      final result = await setEnabled(topic, true);
+      if (result != PushToggleResult.done) return result;
+    }
+    return PushToggleResult.done;
   }
 
   static Future<void> _syncAll() async {

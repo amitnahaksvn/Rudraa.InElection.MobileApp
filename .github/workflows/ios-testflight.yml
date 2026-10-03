@@ -54,6 +54,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Full history and tags, so a manual run can find the latest
+          # release tag for its version name.
+          fetch-depth: 0
 
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
@@ -74,12 +78,30 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.run_tests
         run: flutter test
 
-      - name: Compute build number
+      - name: Compute version
         id: version
         run: |
+          # The version name is the release tag: v1.0.11 ships as 1.0.11, and
+          # that is what the store and the app's You page show. A manual run
+          # takes the newest v* tag on its commit's history. The build number
+          # only has to keep rising, so it is the run number.
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+          fi
+          BUILD_NAME="${TAG#v}"
+          if [ -z "$BUILD_NAME" ]; then
+            BUILD_NAME=$(grep '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*([^+]+).*/\1/')
+            echo "::warning::No v* tag found; using $BUILD_NAME from pubspec.yaml"
+          fi
+          # Both stores take at most three dot-separated integers.
+          if ! [[ "$BUILD_NAME" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+            echo "::error::Version '$BUILD_NAME' (from tag '$TAG') must look like 1.2.3"
+            exit 1
+          fi
           OFFSET="${{ vars.IOS_BUILD_NUMBER_OFFSET }}"
           BUILD_NUMBER=$(( ${{ github.run_number }} + ${OFFSET:-0} ))
-          BUILD_NAME=$(grep '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*([^+]+).*/\1/')
           echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
           echo "build_name=$BUILD_NAME" >> "$GITHUB_OUTPUT"
           echo "Building $BUILD_NAME ($BUILD_NUMBER)"

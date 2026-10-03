@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/branding/app_brand.dart';
 import '../../../../core/branding/app_logo.dart';
+import '../../../../core/branding/app_version.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/locale_cubit.dart';
@@ -38,6 +39,7 @@ class YouPage extends StatelessWidget {
   static const _showLanguagePicker = false;
 
   static const Key deleteAccountKey = ValueKey('deleteAccount');
+  static const Key versionKey = ValueKey('appVersion');
 
   @override
   Widget build(BuildContext context) {
@@ -1029,6 +1031,14 @@ class _Footer extends StatelessWidget {
         kAppTagline,
         style: GoogleFonts.publicSans(color: colors.inkSoft, fontSize: 12.5),
       ),
+      if (AppVersion.label.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        Text(
+          'Version ${AppVersion.label}',
+          key: YouPage.versionKey,
+          style: GoogleFonts.publicSans(color: colors.inkFaint, fontSize: 12),
+        ),
+      ],
     ],
   );
 }
