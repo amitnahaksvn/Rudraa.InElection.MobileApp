@@ -14,7 +14,7 @@ owner. Keep this in step with the workflows in `.github/workflows/`.
 | Network | `INTERNET` permission in the main manifest | ATS on, HTTPS only |
 | Privacy policy | `$kBaseUrl/legal/privacy` (served by the API) | same |
 | Account deletion | In app: You → Delete account | same |
-| Push | FCM, `POST_NOTIFICATIONS` asked when alerts are switched on | `aps-environment`, `remote-notification` background mode |
+| Push | FCM topics `high-priority-news` and `news-summaries` (two switches); `POST_NOTIFICATIONS` asked when either is switched on | `aps-environment`, `remote-notification` background mode |
 | Privacy manifest | n/a | `ios/Runner/PrivacyInfo.xcprivacy` |
 | Encryption export | n/a | `ITSAppUsesNonExemptEncryption = false` |
 

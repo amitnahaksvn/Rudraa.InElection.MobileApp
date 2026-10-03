@@ -135,7 +135,8 @@ class YouPage extends StatelessWidget {
                       colors: colors,
                       onTap: () => _pickScreenMode(context, reelState),
                     ),
-                    _AlertsTile(colors: colors),
+                    _AlertsTile(topic: AlertTopic.highPriority, colors: colors),
+                    _AlertsTile(topic: AlertTopic.summaries, colors: colors),
                   ],
                 ),
 
@@ -856,15 +857,19 @@ class _Tile extends StatelessWidget {
   }
 }
 
-/// The high-priority alerts switch.
+/// The switch for one kind of alert: high-priority stories, or the evening
+/// summaries.
 ///
-/// Only critical and high-impact stories are ever sent; the API decides which,
-/// so there is nothing here to tune beyond on and off.
+/// The API decides what is sent (only critical and high-impact stories; one
+/// day summary each evening and one week summary on Sundays), so there is
+/// nothing here to tune beyond on and off.
 class _AlertsTile extends StatefulWidget {
+  final AlertTopic topic;
   final AppColorScheme colors;
-  const _AlertsTile({required this.colors});
+  const _AlertsTile({required this.topic, required this.colors});
 
-  static const Key switchKey = ValueKey('highPriorityAlertsSwitch');
+  static Key switchKey(AlertTopic topic) =>
+      ValueKey('${topic.name}AlertsSwitch');
 
   @override
   State<_AlertsTile> createState() => _AlertsTileState();
@@ -876,7 +881,7 @@ class _AlertsTileState extends State<_AlertsTile> {
   Future<void> _toggle(bool value) async {
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
-    final result = await PushNotifications.setEnabled(value);
+    final result = await PushNotifications.setEnabled(widget.topic, value);
     if (!mounted) return;
     setState(() => _busy = false);
     switch (result) {
@@ -917,14 +922,17 @@ class _AlertsTileState extends State<_AlertsTile> {
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
+    final summaries = widget.topic == AlertTopic.summaries;
     return ValueListenableBuilder<PushStatus>(
-      valueListenable: PushNotifications.status,
+      valueListenable: PushNotifications.statusOf(widget.topic),
       builder: (context, status, _) {
         final subtitle = switch (status) {
           PushStatus.unavailable => 'Not available in this version',
           PushStatus.blocked => 'Blocked in device settings',
-          PushStatus.on ||
-          PushStatus.off => 'Only breaking, high-impact stories',
+          PushStatus.on || PushStatus.off =>
+            summaries
+                ? 'Every evening, and the week on Sundays'
+                : 'Only breaking, high-impact stories',
         };
         final enabled = status != PushStatus.unavailable && !_busy;
         return MergeSemantics(
@@ -946,7 +954,9 @@ class _AlertsTileState extends State<_AlertsTile> {
                       borderRadius: BorderRadius.circular(11),
                     ),
                     child: Icon(
-                      Icons.notifications_active_outlined,
+                      summaries
+                          ? Icons.summarize_outlined
+                          : Icons.notifications_active_outlined,
                       size: 19,
                       color: colors.accent,
                     ),
@@ -957,7 +967,9 @@ class _AlertsTileState extends State<_AlertsTile> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'High-priority alerts',
+                          summaries
+                              ? 'Daily & weekly summary'
+                              : 'High-priority alerts',
                           style: GoogleFonts.publicSans(
                             color: colors.ink,
                             fontSize: 15,
@@ -976,7 +988,7 @@ class _AlertsTileState extends State<_AlertsTile> {
                     ),
                   ),
                   Switch.adaptive(
-                    key: _AlertsTile.switchKey,
+                    key: _AlertsTile.switchKey(widget.topic),
                     value: status == PushStatus.on,
                     onChanged: !enabled
                         ? null

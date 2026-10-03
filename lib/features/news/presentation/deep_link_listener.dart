@@ -4,6 +4,8 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/notifications/push_notifications.dart';
+import '../../summary/domain/summary_link.dart';
+import '../../summary/presentation/pages/news_summary_page.dart';
 import '../domain/article_link.dart';
 import 'pages/article_page.dart';
 
@@ -15,7 +17,9 @@ import 'pages/article_page.dart';
 /// moment while someone is reading, not only at launch.
 ///
 /// A tapped high-priority alert carries the same `civix://article/<id>` link
-/// and comes through here too, so it is checked exactly as strictly.
+/// and comes through here too, so it is checked exactly as strictly. A tapped
+/// summary alert carries `civix://summary/day` or `civix://summary/week` and
+/// opens the summary tab on that kind (see [SummaryLink]).
 class DeepLinkListener extends StatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
   final Widget child;
@@ -63,6 +67,14 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
   }
 
   void _open(Uri uri) {
+    final summaryKind = SummaryLink.kindOf(uri);
+    if (summaryKind != null) {
+      final navigatorContext = widget.navigatorKey.currentContext;
+      if (navigatorContext != null) {
+        NewsSummaryPage.open(navigatorContext, kind: summaryKind);
+      }
+      return;
+    }
     final articleId = ArticleLink.articleIdOf(uri);
     // Anything else is not ours to act on. A link that names no article is
     // dropped rather than guessed at: it arrives from outside the app, so
