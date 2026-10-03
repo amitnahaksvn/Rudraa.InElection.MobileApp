@@ -153,17 +153,16 @@ void main() {
     expect(title(2025, 12, 31), '31 December');
   });
 
-  test('the small hours still belong to the day before', () {
-    // 1:23 on Saturday morning reads as Friday night.
-    final night = DateTime(2026, 10, 3, 1, 23);
-    expect(dayTitle(DateTime(2026, 10, 2), now: night), 'Today');
-    expect(dayTitle(DateTime(2026, 10, 1), now: night), 'Yesterday');
-    expect(dayTitle(DateTime(2026, 9, 30), now: night), 'Last Wednesday');
-    // By five the day has turned.
-    final morning = DateTime(2026, 10, 3, 5);
-    expect(dayTitle(DateTime(2026, 10, 3), now: morning), 'Today');
-    expect(dayTitle(DateTime(2026, 10, 2), now: morning), 'Yesterday');
-    expect(dayTitle(DateTime(2026, 10, 1), now: morning), 'Last Thursday');
+  test('the day turns over at midnight', () {
+    // 3:44 on Sunday morning is already Sunday: Saturday is yesterday.
+    final earlyMorning = DateTime(2026, 10, 4, 3, 44);
+    expect(dayTitle(DateTime(2026, 10, 4), now: earlyMorning), 'Today');
+    expect(dayTitle(DateTime(2026, 10, 3), now: earlyMorning), 'Yesterday');
+    expect(dayTitle(DateTime(2026, 10, 2), now: earlyMorning), 'Last Friday');
+    // One minute before midnight it is still Saturday.
+    final lastMinute = DateTime(2026, 10, 3, 23, 59);
+    expect(dayTitle(DateTime(2026, 10, 3), now: lastMinute), 'Today');
+    expect(dayTitle(DateTime(2026, 10, 2), now: lastMinute), 'Yesterday');
   });
 
   testWidgets('the stories heading and button name the day as the title does', (
