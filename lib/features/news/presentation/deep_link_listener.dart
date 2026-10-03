@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/notifications/push_notifications.dart';
+import '../../summary/domain/summary_link.dart';
+import '../../summary/presentation/pages/news_summary_page.dart';
 import '../domain/article_link.dart';
 import 'pages/article_page.dart';
 
@@ -12,6 +15,11 @@ import 'pages/article_page.dart';
 /// Wraps the app's home rather than living in `main`, because a link has to be
 /// pushed onto a navigator that exists — and because a link can arrive at any
 /// moment while someone is reading, not only at launch.
+///
+/// A tapped high-priority alert carries the same `civix://article/<id>` link
+/// and comes through here too, so it is checked exactly as strictly. A tapped
+/// summary alert carries `civix://summary/day` or `civix://summary/week` and
+/// opens the summary tab on that kind (see [SummaryLink]).
 class DeepLinkListener extends StatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
   final Widget child;
@@ -28,6 +36,7 @@ class DeepLinkListener extends StatefulWidget {
 
 class _DeepLinkListenerState extends State<DeepLinkListener> {
   StreamSubscription<Uri>? _links;
+  StreamSubscription<Uri>? _alerts;
 
   /// The last article opened from a link. iOS hands the launch link to both
   /// `getInitialLink` and the stream, so without this a cold start on a shared
@@ -42,15 +51,30 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
     appLinks.getInitialLink().then((uri) {
       if (uri != null) _open(uri);
     }, onError: (_) {});
+    _alerts = PushNotifications.taps.listen(_open);
+    final launchAlert = PushNotifications.takePendingTap();
+    if (launchAlert != null) {
+      // The navigator is attached once this first frame is built.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _open(launchAlert));
+    }
   }
 
   @override
   void dispose() {
     _links?.cancel();
+    _alerts?.cancel();
     super.dispose();
   }
 
   void _open(Uri uri) {
+    final summaryKind = SummaryLink.kindOf(uri);
+    if (summaryKind != null) {
+      final navigatorContext = widget.navigatorKey.currentContext;
+      if (navigatorContext != null) {
+        NewsSummaryPage.open(navigatorContext, kind: summaryKind);
+      }
+      return;
+    }
     final articleId = ArticleLink.articleIdOf(uri);
     // Anything else is not ours to act on. A link that names no article is
     // dropped rather than guessed at: it arrives from outside the app, so

@@ -44,6 +44,9 @@ dependencies:
   share_plus: ^11.1.0
   # Delivers the shared article links this app registers — see ArticleLink.
   app_links: ^6.4.0
+  firebase_core: ^4.15.0
+  firebase_messaging: ^16.7.0
+  flutter_local_notifications: ^22.3.1
 
 dev_dependencies:
   flutter_test:

@@ -12,7 +12,10 @@
 #   IOS_DIST_CERT_PASSWORD        password used when exporting the .p12
 #   IOS_PROVISIONING_PROFILE_BASE64
 #                                 base64 of the App Store .mobileprovision
-#                                 for com.ampa.civix
+#                                 for com.ampa.civix. The App ID must have
+#                                 Push Notifications enabled and the profile
+#                                 regenerated after, or signing fails on the
+#                                 aps-environment entitlement.
 #   APPSTORE_API_KEY_ID           App Store Connect API key ID
 #   APPSTORE_API_ISSUER_ID        App Store Connect issuer ID
 #   APPSTORE_API_PRIVATE_KEY      contents of AuthKey_<KEY_ID>.p8
