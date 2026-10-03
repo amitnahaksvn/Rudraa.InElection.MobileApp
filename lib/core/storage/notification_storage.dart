@@ -29,6 +29,16 @@ enum AlertTopic {
 /// switch moves, but joining or leaving the topic needs the network. Whatever
 /// did not reach Firebase is retried at the next launch.
 class NotificationStorage {
+  /// Set once the one-time "turn on alerts?" prompt has been shown, whatever
+  /// the answer, so it is never shown again on this install.
+  static const offeredKey = 'alerts_prompt_offered';
+
+  static Future<bool> offered() async =>
+      (await SharedPreferences.getInstance()).getBool(offeredKey) ?? false;
+
+  static Future<void> markOffered() async =>
+      (await SharedPreferences.getInstance()).setBool(offeredKey, true);
+
   static Future<bool> enabled(AlertTopic topic) async =>
       (await SharedPreferences.getInstance()).getBool(topic.enabledKey) ??
       false;

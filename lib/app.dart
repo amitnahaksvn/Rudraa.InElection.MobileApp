@@ -1,3 +1,4 @@
+import 'core/notifications/alerts_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -100,7 +101,10 @@ class _InElectionAppState extends State<InElectionApp> {
                 ],
                 home: DeepLinkListener(
                   navigatorKey: navigatorKey,
-                  child: const _AuthGate(),
+                  child: AlertsPromptHost(
+                    navigatorKey: navigatorKey,
+                    child: const _AuthGate(),
+                  ),
                 ),
               );
             },
