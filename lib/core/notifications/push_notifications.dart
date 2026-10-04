@@ -47,13 +47,23 @@ class PushNotifications {
   /// Matches `default_notification_channel_id` in AndroidManifest.xml, so a
   /// push delivered while the app is closed lands on the same channel the
   /// reader can mute in system settings.
-  static const String androidChannelId = 'high_priority_news';
+  ///
+  /// Alerts are silent: no sound and no vibration. Android fixes a channel's
+  /// sound once it exists, so the silent channels have new ids and the old
+  /// noisy ones are deleted in [_initLocal].
+  static const String androidChannelId = 'high_priority_news_silent';
   static const String androidChannelName = 'High-priority news';
 
   /// The summaries' own channel, named by the API in each summary push, so a
   /// reader can silence the digest without losing breaking news.
-  static const String summaryChannelId = 'news_summaries';
+  static const String summaryChannelId = 'news_summaries_silent';
   static const String summaryChannelName = 'Daily & weekly summary';
+
+  /// Channels created by earlier versions, which played a sound.
+  static const List<String> _oldChannelIds = [
+    'high_priority_news',
+    'news_summaries',
+  ];
 
   static final Map<AlertTopic, ValueNotifier<PushStatus>> _status = {
     for (final topic in AlertTopic.values)
@@ -105,7 +115,7 @@ class PushNotifications {
       // not, so there it is re-posted locally in onMessage below.
       await messaging.setForegroundNotificationPresentationOptions(
         alert: true,
-        sound: true,
+        sound: false,
         badge: false,
       );
       FirebaseMessaging.onMessage.listen(_showInForeground);
@@ -147,7 +157,7 @@ class PushNotifications {
 
       final settings = await messaging.requestPermission(
         alert: true,
-        sound: true,
+        sound: false,
         badge: false,
       );
       if (!_allowed(settings.authorizationStatus)) {
@@ -279,12 +289,17 @@ class PushNotifications {
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
+    for (final id in _oldChannelIds) {
+      await android?.deleteNotificationChannel(channelId: id);
+    }
     await android?.createNotificationChannel(
       const AndroidNotificationChannel(
         androidChannelId,
         androidChannelName,
         description: 'Breaking and high-impact election stories.',
         importance: Importance.high,
+        playSound: false,
+        enableVibration: false,
       ),
     );
     await android?.createNotificationChannel(
@@ -294,6 +309,8 @@ class PushNotifications {
         description:
             "Tonight's top political stories, and the week's on Sundays.",
         importance: Importance.defaultImportance,
+        playSound: false,
+        enableVibration: false,
       ),
     );
   }
@@ -312,6 +329,8 @@ class PushNotifications {
             ? const AndroidNotificationDetails(
                 summaryChannelId,
                 summaryChannelName,
+                playSound: false,
+                enableVibration: false,
                 icon: 'ic_stat_notification',
               )
             : const AndroidNotificationDetails(
@@ -319,6 +338,8 @@ class PushNotifications {
                 androidChannelName,
                 importance: Importance.high,
                 priority: Priority.high,
+                playSound: false,
+                enableVibration: false,
                 icon: 'ic_stat_notification',
               ),
       ),
