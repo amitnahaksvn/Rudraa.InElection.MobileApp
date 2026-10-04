@@ -296,7 +296,7 @@ class PushNotifications {
       const AndroidNotificationChannel(
         androidChannelId,
         androidChannelName,
-        description: 'Breaking and high-impact election stories.',
+        description: 'Critical breaking election stories.',
         importance: Importance.high,
         playSound: false,
         enableVibration: false,
