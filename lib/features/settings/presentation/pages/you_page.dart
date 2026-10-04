@@ -862,7 +862,7 @@ class _Tile extends StatelessWidget {
 /// The switch for one kind of alert: high-priority stories, or the evening
 /// summaries.
 ///
-/// The API decides what is sent (only critical stories, a few an hour at most; one
+/// The API decides what is sent (only critical stories; one
 /// day summary each evening and one week summary on Sundays), so there is
 /// nothing here to tune beyond on and off.
 class _AlertsTile extends StatefulWidget {

@@ -187,7 +187,7 @@ class _AlertsPromptSheetState extends State<AlertsPromptSheet> {
             benefit(
               Icons.notifications_active_outlined,
               'Breaking election news',
-              'Only critical stories, a few an hour at most.',
+              'Only critical breaking stories.',
             ),
             benefit(
               Icons.summarize_outlined,
