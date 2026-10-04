@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// The topic names must match the API's `PushNotifications:Topic` and
 /// `PushNotifications:SummaryTopic`.
 enum AlertTopic {
-  /// Breaking, high-impact stories, one push per story.
+  /// Critical breaking stories, one push per story.
   highPriority(
     'high-priority-news',
     'high_priority_alerts',

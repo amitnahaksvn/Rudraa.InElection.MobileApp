@@ -57,9 +57,9 @@ writes DaySummaries,         (every 3 min)          ├─▶ PushLedger ─▶ 
 | FCM topic | `high-priority-news` | `news-summaries` |
 | Link in the push (`data.link`) | `civix://article/<24-hex id>` | `civix://summary/day`, `civix://summary/week` |
 | `data.kind` | `news` | `summary` |
-| Android channel | `high_priority_news`, high importance | `news_summaries`, default importance |
+| Android channel | `high_priority_news_silent`, high importance, no sound or vibration | `news_summaries_silent`, default importance, no sound or vibration |
 | Android priority / TTL | high / 6 h | normal / 14 h |
-| iOS | `sound: default` | `sound: default` |
+| iOS | no sound | no sound |
 
 The topic names, channel ids and link shapes are a contract between the app
 and the API. Changing one side means changing the other.
@@ -107,8 +107,8 @@ LiveStream does nothing else; it doesn't know push exists.
      "topic": "news-summaries",
      "notification": { "title": "Today in politics · Sat 3 Oct", "body": "…" },
      "data": { "link": "civix://summary/day", "kind": "summary", "eventId": "summary-day-2026-10-03", "articleId": "2026-10-03" },
-     "android": { "priority": "normal", "ttl": "50400s", "notification": { "channel_id": "news_summaries" } },
-     "apns": { "payload": { "aps": { "sound": "default" } } }
+     "android": { "priority": "normal", "ttl": "50400s", "notification": { "channel_id": "news_summaries_silent" } },
+     "apns": { "payload": { "aps": {} } }
    }
    ```
 5. If Firebase rejects the send, the row is deleted and the next round
@@ -236,7 +236,7 @@ How it behaves:
   switch is turned on
 - `firebase_messaging_auto_init_enabled = false`, so a device never
   registers with Firebase until a switch is turned on
-- `default_notification_channel_id = high_priority_news` and
+- `default_notification_channel_id = high_priority_news_silent` and
   `default_notification_icon = @drawable/ic_stat_notification` (a monochrome
   status-bar icon), used for pushes that arrive while the app is closed.
   The API names the channel explicitly in each push.

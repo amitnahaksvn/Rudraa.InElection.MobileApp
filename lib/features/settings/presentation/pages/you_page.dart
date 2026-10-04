@@ -862,7 +862,7 @@ class _Tile extends StatelessWidget {
 /// The switch for one kind of alert: high-priority stories, or the evening
 /// summaries.
 ///
-/// The API decides what is sent (only critical and high-impact stories; one
+/// The API decides what is sent (only critical stories; one
 /// day summary each evening and one week summary on Sundays), so there is
 /// nothing here to tune beyond on and off.
 class _AlertsTile extends StatefulWidget {
@@ -934,7 +934,7 @@ class _AlertsTileState extends State<_AlertsTile> {
           PushStatus.on || PushStatus.off =>
             summaries
                 ? 'Every evening, and the week on Sundays'
-                : 'Only breaking, high-impact stories',
+                : 'Only critical breaking news',
         };
         final enabled = status != PushStatus.unavailable && !_busy;
         return MergeSemantics(
