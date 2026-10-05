@@ -94,19 +94,20 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     ReelInteractionsRequested event,
     Emitter<ReelState> emit,
   ) async {
-    final token = TokenStorage.token;
+    // Compared by account, not token: a renewed token is the same account.
+    final account = TokenStorage.accountId;
     if (!TokenStorage.isAuthenticated) {
       emit(state.copyWith(liked: {}, saved: {}));
       return;
     }
     try {
       final s = await _interactionRepo.getState();
-      if (token != TokenStorage.token) return;
+      if (account != TokenStorage.accountId) return;
       emit(state.copyWith(liked: s.liked, saved: s.saved));
     } catch (_) {
       // Reading stays available when account state cannot be fetched.
     }
-    if (token != TokenStorage.token) return;
+    if (account != TokenStorage.accountId) return;
     final article = event.pendingArticle;
     if (article != null) {
       // A guest's intent is to add, even if this account already saved/liked it.
@@ -367,8 +368,8 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     required Future<void> Function(NewsArticle, bool) persist,
     required String failureMessage,
   }) async {
-    final token = TokenStorage.token;
-    if (token == null) return;
+    final account = TokenStorage.accountId;
+    if (TokenStorage.token == null) return;
     final wasOn = read().contains(article.id);
 
     emit(apply(_withMembership(read(), article.id, !wasOn)));
@@ -387,7 +388,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
         );
         return;
       }
-      if (token != TokenStorage.token) return;
+      if (account != TokenStorage.accountId) return;
       emit(
         apply(
           _withMembership(read(), article.id, wasOn),

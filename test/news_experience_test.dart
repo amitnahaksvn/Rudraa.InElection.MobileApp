@@ -159,8 +159,8 @@ class FakeAuth extends AuthRepository {
   @override
   Future<void> requestOtp(String phoneNumber) async {}
   @override
-  Future<String> verifyOtp(String phoneNumber, String code) async =>
-      'test-token';
+  Future<SignIn> verifyOtp(String phoneNumber, String code) async =>
+      const SignIn(token: 'test-token');
 }
 
 class FakeClient extends ApiClient {

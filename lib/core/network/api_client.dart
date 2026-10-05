@@ -32,36 +32,114 @@ class ApiClient {
   }
 
   Future<dynamic> get(String path) async {
-    final requestToken = TokenStorage.token;
-    var future = (transport?.get ?? http.get)(Uri.parse('$baseUrl$path'), headers: _headers);
-    if (timeout != null) future = future.timeout(timeout!);
-    final res = await future;
-    await _assertOk(res, requestToken);
+    final res = await _send(
+      (headers) => (transport?.get ?? http.get)(
+        Uri.parse('$baseUrl$path'),
+        headers: headers,
+      ),
+    );
     return jsonDecode(res.body);
   }
 
   Future<dynamic> post(String path, Map<String, dynamic> body) async {
-    final requestToken = TokenStorage.token;
-    var future = (transport?.post ?? http.post)(
-      Uri.parse('$baseUrl$path'),
-      headers: _headers,
-      body: jsonEncode(body),
+    final res = await _send(
+      (headers) => (transport?.post ?? http.post)(
+        Uri.parse('$baseUrl$path'),
+        headers: headers,
+        body: jsonEncode(body),
+      ),
     );
-    if (timeout != null) future = future.timeout(timeout!);
-    final res = await future;
-    await _assertOk(res, requestToken);
     if (res.body.isEmpty) return null;
     return jsonDecode(res.body);
   }
 
   Future<dynamic> delete(String path) async {
-    final requestToken = TokenStorage.token;
-    var future = (transport?.delete ?? http.delete)(Uri.parse('$baseUrl$path'), headers: _headers);
-    if (timeout != null) future = future.timeout(timeout!);
-    final res = await future;
-    await _assertOk(res, requestToken);
+    final res = await _send(
+      (headers) => (transport?.delete ?? http.delete)(
+        Uri.parse('$baseUrl$path'),
+        headers: headers,
+      ),
+    );
     if (res.body.isEmpty) return null;
     return jsonDecode(res.body);
+  }
+
+  /// Sends with the current access token, renewing it first when it is about
+  /// to expire, and once more if the API refuses it anyway.
+  Future<http.Response> _send(
+    Future<http.Response> Function(Map<String, String> headers) request,
+  ) async {
+    if (TokenStorage.needsRefresh) await _renew(TokenStorage.token);
+    final requestToken = TokenStorage.token;
+    final requestAccount = TokenStorage.accountId;
+    final res = await _timed(request(_headers));
+    // Only ever retried as the account that made it: after a switch of
+    // account the 401 is stale, and the request isn't the new account's.
+    if (res.statusCode == 401 &&
+        requestToken != null &&
+        requestAccount == TokenStorage.accountId) {
+      final renewal = await _renew(requestToken);
+      if (renewal == _Renewal.renewed) {
+        final retried = await _timed(request(_headers));
+        await _assertOk(retried, TokenStorage.token);
+        return retried;
+      }
+      // Offline, or the API is briefly unwell: the sign-in may well still be
+      // good, so this request fails without signing anyone out.
+      if (renewal == _Renewal.unavailable) throw ApiException(401, res.body);
+    }
+    await _assertOk(res, requestToken);
+    return res;
+  }
+
+  Future<http.Response> _timed(Future<http.Response> future) =>
+      timeout == null ? future : future.timeout(timeout!);
+
+  /// The refresh in flight, shared by every request that needs it: each
+  /// refresh token works once, so two refreshes at once would look like a
+  /// stolen token and end the sign-in.
+  static Future<_Renewal>? _renewing;
+
+  Future<_Renewal> _renew(String? staleToken) {
+    // Another request has renewed since this one was sent.
+    if (staleToken != TokenStorage.token && TokenStorage.isAuthenticated) {
+      return Future.value(_Renewal.renewed);
+    }
+    if (TokenStorage.refreshToken == null) return Future.value(_Renewal.ended);
+    return _renewing ??= _refresh().whenComplete(() => _renewing = null);
+  }
+
+  Future<_Renewal> _refresh() async {
+    final accessToken = TokenStorage.token;
+    final refreshToken = TokenStorage.refreshToken!;
+    final http.Response res;
+    try {
+      res = await _timed(
+        (transport?.post ?? http.post)(
+          Uri.parse('$kBaseUrl/auth/token/refresh'),
+          headers: const {'Content-Type': 'application/json'},
+          body: jsonEncode({'refreshToken': refreshToken}),
+        ),
+      );
+    } catch (_) {
+      return _Renewal.unavailable;
+    }
+    if (res.statusCode == 401) {
+      await TokenStorage.clear(expired: true, expectedToken: accessToken);
+      return _Renewal.ended;
+    }
+    if (res.statusCode != 200) return _Renewal.unavailable;
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    // Signed out, or into another account, while this was in flight.
+    if (TokenStorage.token != accessToken) return _Renewal.unavailable;
+    await TokenStorage.renew(
+      data['token'] as String,
+      refreshToken: data['refreshToken'] as String,
+      refreshExpiresAt: DateTime.tryParse(
+        data['refreshTokenExpiresAt'] as String? ?? '',
+      ),
+    );
+    return _Renewal.renewed;
   }
 
   Future<void> _assertOk(http.Response res, String? requestToken) async {
@@ -72,4 +150,14 @@ class ApiClient {
       throw ApiException(res.statusCode, res.body);
     }
   }
+}
+
+enum _Renewal {
+  renewed,
+
+  /// The sign-in is over; whoever was signed in must sign in again.
+  ended,
+
+  /// Couldn't reach the API to renew.
+  unavailable,
 }

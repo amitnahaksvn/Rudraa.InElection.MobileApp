@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../../../core/network/api_client.dart';
@@ -74,9 +76,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(state.copyWith(status: AuthStatus.verifying));
     try {
-      final token = await _repo.verifyOtp(event.phoneNumber, event.code);
-      await TokenStorage.save(token, phoneNumber: event.phoneNumber);
-      emit(AuthState.authenticated(token, phoneNumber: event.phoneNumber));
+      final signIn = await _repo.verifyOtp(event.phoneNumber, event.code);
+      await TokenStorage.save(
+        signIn.token,
+        phoneNumber: event.phoneNumber,
+        refreshToken: signIn.refreshToken,
+        refreshExpiresAt: signIn.refreshExpiresAt,
+      );
+      emit(
+        AuthState.authenticated(signIn.token, phoneNumber: event.phoneNumber),
+      );
     } catch (e) {
       emit(
         state.copyWith(
@@ -93,8 +102,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthLogoutRequested event,
     Emitter<AuthState> emit,
   ) async {
+    final refreshToken = TokenStorage.refreshToken;
     await TokenStorage.clear();
     emit(AuthState.initial());
+    // Signed out here at once; the API is told so the token can't be reused,
+    // and an offline phone just leaves it to expire.
+    if (refreshToken != null) {
+      unawaited(_repo.logout(refreshToken).catchError((Object _) {}));
+    }
   }
 
   void _sessionChanged() {
