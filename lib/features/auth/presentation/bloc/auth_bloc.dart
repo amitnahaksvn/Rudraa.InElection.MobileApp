@@ -1,8 +1,18 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/token_storage.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
+
+/// The API answers 429 once a number or connection has asked for, or tried,
+/// too many codes. Saying so matters: "Invalid OTP" would have people retry a
+/// correct code, and every retry is refused until the limit passes.
+const _tooManyAttempts =
+    'Too many attempts. Please wait a few minutes and try again.';
+
+bool _isRateLimited(Object error) =>
+    error is ApiException && error.statusCode == 429;
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final AuthRepository _repo;
@@ -50,7 +60,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(
         state.copyWith(
           status: AuthStatus.error,
-          errorMessage: 'Could not send OTP. Check the number and try again.',
+          errorMessage: _isRateLimited(e)
+              ? _tooManyAttempts
+              : 'Could not send OTP. Check the number and try again.',
         ),
       );
     }
@@ -69,7 +81,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(
         state.copyWith(
           status: AuthStatus.error,
-          errorMessage: 'Invalid OTP. Please try again.',
+          errorMessage: _isRateLimited(e)
+              ? _tooManyAttempts
+              : 'Invalid OTP. Please try again.',
         ),
       );
     }
