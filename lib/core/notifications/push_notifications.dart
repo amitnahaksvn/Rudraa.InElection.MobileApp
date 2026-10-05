@@ -357,6 +357,10 @@ class PushNotifications {
   static Uri? linkOf(String? payload) =>
       payload == null || payload.isEmpty ? null : Uri.tryParse(payload);
 
+  /// Delivers [uri] as if its alert had been tapped.
+  @visibleForTesting
+  static void debugTap(Uri uri) => _emit(uri);
+
   static void _emit(Uri? uri) {
     if (uri == null) return;
     if (_taps.hasListener) {

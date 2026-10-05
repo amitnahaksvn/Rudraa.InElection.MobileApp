@@ -30,6 +30,13 @@ class DeepLinkListener extends StatefulWidget {
     required this.child,
   });
 
+  static int _opens = 0;
+
+  /// How many times a link or tapped alert has opened a page. The feed reads
+  /// it across a stay in the background: a tap that brought the app back has
+  /// already opened its page, and the standby reset must not close it.
+  static int get opens => _opens;
+
   @override
   State<DeepLinkListener> createState() => _DeepLinkListenerState();
 }
@@ -40,7 +47,8 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
 
   /// The last article opened from a link. iOS hands the launch link to both
   /// `getInitialLink` and the stream, so without this a cold start on a shared
-  /// link opens the same story twice, one route on top of the other.
+  /// link opens the same story twice, one route on top of the other. Cleared
+  /// once that story is closed, so a later alert for it opens it again.
   String? _opened;
 
   @override
@@ -71,6 +79,7 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
     if (summaryKind != null) {
       final navigatorContext = widget.navigatorKey.currentContext;
       if (navigatorContext != null) {
+        DeepLinkListener._opens++;
         NewsSummaryPage.open(navigatorContext, kind: summaryKind);
       }
       return;
@@ -84,11 +93,16 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
     final navigator = widget.navigatorKey.currentState;
     if (navigator == null) return;
     _opened = articleId;
-    navigator.push(
-      MaterialPageRoute(
-        builder: (_) => ArticlePage.fromLink(articleId: articleId),
-      ),
-    );
+    DeepLinkListener._opens++;
+    navigator
+        .push(
+          MaterialPageRoute(
+            builder: (_) => ArticlePage.fromLink(articleId: articleId),
+          ),
+        )
+        .whenComplete(() {
+          if (_opened == articleId) _opened = null;
+        });
   }
 
   @override
