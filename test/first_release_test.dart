@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:in_election/core/localization/app_localizations.dart';
 import 'package:in_election/core/network/api_client.dart';
+import 'package:in_election/core/notifications/push_notifications.dart';
 import 'package:in_election/core/storage/theme_storage.dart';
 import 'package:in_election/core/storage/token_storage.dart';
 import 'package:in_election/core/theme/app_theme.dart';
@@ -13,6 +15,8 @@ import 'package:in_election/features/news/domain/entities/news_article.dart'
     as model;
 import 'package:in_election/features/news/data/repositories/news_repository.dart';
 import 'package:in_election/features/news/data/repositories/news_interaction_repository.dart';
+import 'package:in_election/features/news/presentation/deep_link_listener.dart';
+import 'package:in_election/features/news/presentation/pages/article_page.dart';
 import 'package:in_election/features/news/presentation/pages/news_feed_page.dart';
 import 'package:in_election/features/news/presentation/pages/saved_articles_page.dart';
 import 'package:in_election/features/news/presentation/pages/story_pager_page.dart';
@@ -103,9 +107,14 @@ class ReleaseInteractions extends NewsInteractionRepository {
   Future<List<model.NewsArticle>> getLiked() => list();
 }
 
-Widget app(ReelBloc bloc, Widget page) => BlocProvider.value(
+Widget app(
+  ReelBloc bloc,
+  Widget page, {
+  GlobalKey<NavigatorState>? navigatorKey,
+}) => BlocProvider.value(
   value: bloc,
   child: MaterialApp(
+    navigatorKey: navigatorKey,
     theme: AppTheme.light(),
     home: page,
     localizationsDelegates: const [
@@ -117,6 +126,22 @@ Widget app(ReelBloc bloc, Widget page) => BlocProvider.value(
     supportedLocales: AppLocalizations.supportedLocales,
   ),
 );
+
+/// Answers the app_links plugin, which has no platform side in a widget test.
+void mockAppLinks(WidgetTester tester) {
+  final messenger = tester.binding.defaultBinaryMessenger;
+  const methods = MethodChannel('com.llfbandit.app_links/messages');
+  const events = EventChannel('com.llfbandit.app_links/events');
+  messenger.setMockMethodCallHandler(methods, (_) async => null);
+  messenger.setMockStreamHandler(
+    events,
+    MockStreamHandler.inline(onListen: (_, _) {}),
+  );
+  addTearDown(() {
+    messenger.setMockMethodCallHandler(methods, null);
+    messenger.setMockStreamHandler(events, null);
+  });
+}
 
 void main() {
   setUp(() async {
@@ -196,6 +221,60 @@ void main() {
       expect(find.text('Other page'), findsNothing);
       expect(repo.calls, 2);
       expect(bloc.state.activeNavTab, 0);
+    },
+  );
+
+  testWidgets(
+    'A tapped alert that ends a long standby stays open over a refreshed feed',
+    (tester) async {
+      mockAppLinks(tester);
+      final repo = ReleaseFeed();
+      final bloc = ReelBloc(repo, ReleaseInteractions());
+      addTearDown(bloc.close);
+      final navigatorKey = GlobalKey<NavigatorState>();
+      var now = DateTime.utc(2026, 9, 25);
+      await tester.pumpWidget(
+        app(
+          bloc,
+          DeepLinkListener(
+            navigatorKey: navigatorKey,
+            child: NewsFeedPage(now: () => now),
+          ),
+          navigatorKey: navigatorKey,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(repo.calls, 1);
+
+      // Android delivers the tap just before it reports the app resumed.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      now = now.add(const Duration(minutes: 31));
+      PushNotifications.debugTap(
+        Uri.parse('civix://article/65f0c0ffee0000000000a1e7'),
+      );
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.byType(ArticlePage), findsOneWidget);
+      expect(repo.calls, 2);
+
+      // Once closed, an alert for the same story opens it again.
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(ArticlePage), findsNothing);
+      PushNotifications.debugTap(
+        Uri.parse('civix://article/65f0c0ffee0000000000a1e7'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ArticlePage), findsOneWidget);
+
+      // A long standby with no tap still returns to the feed.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      now = now.add(const Duration(minutes: 31));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.byType(ArticlePage), findsNothing);
+      expect(repo.calls, 3);
     },
   );
 

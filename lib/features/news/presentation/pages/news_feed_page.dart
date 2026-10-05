@@ -13,6 +13,7 @@ import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../../reels/presentation/widgets/reel_top_bar.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
+import '../deep_link_listener.dart';
 import '../widgets/immersive_article_view.dart';
 import 'news_search_page.dart';
 import '../../../../core/widgets/civic_widgets.dart';
@@ -41,6 +42,9 @@ class _NewsFeedPageState extends State<NewsFeedPage>
     with WidgetsBindingObserver {
   DateTime? _backgroundedAt;
 
+  /// [DeepLinkListener.opens] when the app went to the background.
+  int _opensAtBackground = 0;
+
   @override
   void initState() {
     super.initState();
@@ -58,7 +62,10 @@ class _NewsFeedPageState extends State<NewsFeedPage>
     final now = (widget.now ?? DateTime.now)();
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
-      _backgroundedAt ??= now;
+      if (_backgroundedAt == null) {
+        _backgroundedAt = now;
+        _opensAtBackground = DeepLinkListener.opens;
+      }
     } else if (state == AppLifecycleState.resumed) {
       if (TokenStorage.token != null && !TokenStorage.isAuthenticated) {
         TokenStorage.clear(expired: true);
@@ -67,6 +74,13 @@ class _NewsFeedPageState extends State<NewsFeedPage>
       _backgroundedAt = null;
       if (since == null ||
           now.difference(since) < NewsFeedPage.standbyInterval) {
+        return;
+      }
+      // A tapped alert or link that brought the app back has already opened
+      // its page, just before this resume. Keep that page; only the feed
+      // underneath is brought up to date.
+      if (DeepLinkListener.opens != _opensAtBackground) {
+        context.read<ReelBloc>().add(const ReelNewsRequested());
         return;
       }
       final feedRoute = ModalRoute.of(context);
