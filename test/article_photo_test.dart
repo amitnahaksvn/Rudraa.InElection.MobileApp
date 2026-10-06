@@ -20,8 +20,11 @@ Future<MemoryImage> photo(WidgetTester tester, int width, int height) async {
   return MemoryImage(bytes!);
 }
 
-Future<void> show(WidgetTester tester, ImageProvider image) async {
-  const frame = Size(390, 300);
+Future<void> show(
+  WidgetTester tester,
+  ImageProvider image, {
+  Size frame = const Size(390, 300),
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Center(
@@ -50,6 +53,31 @@ void main() {
 
   testWidgets('A landscape photo still fills the band', (tester) async {
     await show(tester, await photo(tester, 160, 90));
+    expect(find.byKey(articlePhotoWholeKey), findsNothing);
+    expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.cover);
+  });
+
+  testWidgets('A 3:2 photo in a wider band is shown whole, not cropped', (
+    tester,
+  ) async {
+    // A compact phone's band: wider than 3:2, so covering it with a 3:2 press
+    // photo would cut about a tenth off its top and bottom.
+    await show(
+      tester,
+      await photo(tester, 150, 100),
+      frame: const Size(375, 227),
+    );
+    final whole = tester.widget<Image>(find.byKey(articlePhotoWholeKey));
+    expect(whole.fit, BoxFit.contain);
+  });
+
+  testWidgets('A photo the band barely crops still fills it', (tester) async {
+    // 1.5 against a 1.52 band: covering trims about one percent.
+    await show(
+      tester,
+      await photo(tester, 150, 100),
+      frame: const Size(390, 257),
+    );
     expect(find.byKey(articlePhotoWholeKey), findsNothing);
     expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.cover);
   });

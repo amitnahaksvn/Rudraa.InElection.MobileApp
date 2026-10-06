@@ -751,12 +751,15 @@ const Key articlePhotoWholeKey = ValueKey('articlePhotoWhole');
 
 /// The photograph, fitted to the band by its own shape.
 ///
-/// Press photos are mostly landscape, and those fill the band edge to edge as
-/// they always have. A portrait photo cannot: covering a wide band with a tall
-/// picture keeps a strip through its middle and cuts off heads and captions —
-/// a story about one person showed their chest. So a photo much taller than
-/// the band is shown whole, centred over a blurred, darkened fill of itself,
-/// which keeps the band full without cropping the picture.
+/// A photo as wide as the band, or wider, fills it edge to edge as it always
+/// has; trimming its sides costs little. A photo taller than the band cannot:
+/// covering a wide band with it keeps a strip through its middle and cuts off
+/// heads and captions — a story about one person showed their chest. The band
+/// is a share of the screen height, so on a short or wide phone even an
+/// ordinary 3:2 press photo is taller than it. So any photo that covering
+/// would crop by more than a sliver of its height is shown whole, centred over
+/// a blurred, darkened fill of itself, which keeps the band full without
+/// cropping the picture.
 class FramedPhoto extends StatefulWidget {
   final ImageProvider image;
   final Size frame;
@@ -764,9 +767,10 @@ class FramedPhoto extends StatefulWidget {
   const FramedPhoto({super.key, required this.image, required this.frame});
 
   /// How much taller than the band a photo can be before covering it would
-  /// crop too much. At 0.8, a photo losing a fifth of its height or less
-  /// still fills the band.
-  static const double coverTolerance = 0.8;
+  /// crop too much. At 0.95, only a photo losing a twentieth of its height or
+  /// less still fills the band; at the old 0.8, a 3:2 photo on a compact phone
+  /// lost nearly a fifth, top and bottom, and with it the heads in a crowd.
+  static const double coverTolerance = 0.95;
 
   @override
   State<FramedPhoto> createState() => _FramedPhotoState();
