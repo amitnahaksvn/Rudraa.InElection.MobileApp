@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../utils/keyboard.dart';
 
 AppColorScheme civicColors(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
@@ -122,6 +123,7 @@ class CivicSearch extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
     child: TextField(
+      onTapOutside: dismissKeyboard,
       controller: controller,
       onChanged: onChanged,
       onSubmitted: onSubmitted,

@@ -8,6 +8,7 @@ import '../../domain/entities/reel_card.dart';
 import '../bloc/reel_bloc.dart';
 import '../bloc/reel_event.dart';
 import '../bloc/reel_state.dart';
+import '../../../../core/utils/keyboard.dart';
 
 class CreatePostPage extends StatefulWidget {
   const CreatePostPage({super.key});
@@ -143,6 +144,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: TextField(
+                              onTapOutside: dismissKeyboard,
                               controller: _controller,
                               maxLines: null,
                               minLines: 6,

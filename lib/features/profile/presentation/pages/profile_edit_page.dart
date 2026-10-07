@@ -13,6 +13,7 @@ import '../../../parties/domain/entities/party.dart';
 import '../../domain/entities/user_profile.dart';
 import '../cubit/profile_cubit.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/utils/keyboard.dart';
 
 class ProfileEditPage extends StatefulWidget {
   const ProfileEditPage({super.key});
@@ -375,6 +376,7 @@ class _Field extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         TextField(
+          onTapOutside: dismissKeyboard,
           controller: controller,
           readOnly: readOnly,
           keyboardType: keyboardType,
@@ -599,6 +601,7 @@ class _PartyPickerSheetState extends State<_PartyPickerSheet> {
                 ),
               ),
               TextField(
+                onTapOutside: dismissKeyboard,
                 controller: _search,
                 style: AppTypography.body(colors.ink, size: 15),
                 cursorColor: colors.accent,

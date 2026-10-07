@@ -8,6 +8,7 @@ import '../../../../core/theme/login_style.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
+import '../../../../core/utils/keyboard.dart';
 
 class OtpPage extends StatefulWidget {
   final String phoneNumber;
@@ -266,6 +267,7 @@ class _OtpBoxes extends StatelessWidget {
               child: Opacity(
                 opacity: 0.01,
                 child: TextField(
+                  onTapOutside: dismissKeyboard,
                   controller: controller,
                   autofocus: true,
                   keyboardType: TextInputType.number,

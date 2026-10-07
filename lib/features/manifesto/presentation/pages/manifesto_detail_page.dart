@@ -10,6 +10,7 @@ import '../widgets/promise_status_style.dart';
 import '../widgets/promise_distribution.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../../../core/widgets/source_link.dart';
+import '../../../../core/utils/keyboard.dart';
 
 class ManifestoDetailPage extends StatefulWidget {
   final Manifesto manifesto;
@@ -540,6 +541,7 @@ class _AskQuestionSheetState extends State<_AskQuestionSheet> {
           ),
           const SizedBox(height: 12),
           TextField(
+            onTapOutside: dismissKeyboard,
             controller: _controller,
             autofocus: true,
             maxLines: 3,

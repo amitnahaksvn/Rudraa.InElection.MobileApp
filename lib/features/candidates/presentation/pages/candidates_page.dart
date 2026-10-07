@@ -492,18 +492,37 @@ class _CandidatePersonTileState extends State<CandidatePersonTile> {
             p.partyColors,
             fallback: partyFallbackColor(p.partyCode ?? 'IND'),
           );
+    // One group per election: someone who stood from two seats in one
+    // election is one year with two seats under it, not two years.
+    final elections = _byElection(p.contests);
+    final shown = _expanded || elections.length <= _collapsedRows
+        ? elections
+        : elections.take(_collapsedRows).toList();
+    final latestSeats = elections.isEmpty ? 1 : elections.first.length;
+    // The seat the header names; null when their latest election had several.
+    final headerSeat = latestSeats > 1 ? null : p.constituencyName;
     final where = [
-      p.constituencyName,
+      headerSeat ?? '$latestSeats seats',
       if (p.stateName != null) p.stateName!,
     ].join(' · ');
-    final contests = _expanded || p.contests.length <= _collapsedRows
-        ? p.contests
-        : p.contests.take(_collapsedRows).toList();
+    final anyMultiSeat = elections.any((e) => e.length > 1);
     // When someone fought more than one kind of election (assembly and Lok
     // Sabha, say) the year alone doesn't say which one a row is.
     final mixedTypes = p.contests.map((c) => c.electionType).toSet().length > 1;
     final anyMissing = p.contests.any(
       (c) => c.totalAssets == null || c.criminalCaseCount == null,
+    );
+
+    void openContest(CandidatePersonContest c) => Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CandidateDetailPage(
+          candidateId: c.id,
+          previewName: p.personName,
+          previewPhotoUrl: p.photoImageUrl,
+          previewPartyColors: p.partyColors,
+          previewPartyCode: c.partyCode,
+        ),
+      ),
     );
 
     void openProfile() => Navigator.of(context).push(
@@ -664,7 +683,7 @@ class _CandidatePersonTileState extends State<CandidatePersonTile> {
                   _HistoryRow(
                     colors: colors,
                     year: Text(
-                      'Year',
+                      anyMultiSeat ? 'Election / seat' : 'Year',
                       style: AppTypography.caption(colors.inkSoft),
                     ),
                     result: Text(
@@ -680,34 +699,33 @@ class _CandidatePersonTileState extends State<CandidatePersonTile> {
                       style: AppTypography.caption(colors.inkSoft),
                     ),
                   ),
-                  for (final c in contests) ...[
+                  for (final election in shown) ...[
                     Divider(height: 1, color: colors.border),
-                    _ContestRow(
-                      contest: c,
-                      colors: colors,
-                      showType: mixedTypes,
-                      showSeat: c.constituencyName != p.constituencyName,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => CandidateDetailPage(
-                            candidateId: c.id,
-                            previewName: p.personName,
-                            previewPhotoUrl: p.photoImageUrl,
-                            previewPartyColors: p.partyColors,
-                            previewPartyCode: c.partyCode,
-                          ),
-                        ),
+                    if (election.length == 1)
+                      _ContestRow(
+                        contest: election.single,
+                        colors: colors,
+                        showType: mixedTypes,
+                        showSeat:
+                            election.single.constituencyName != headerSeat,
+                        onTap: () => openContest(election.single),
+                      )
+                    else
+                      _ElectionGroup(
+                        contests: election,
+                        colors: colors,
+                        showType: mixedTypes,
+                        onTap: openContest,
                       ),
-                    ),
                   ],
-                  if (p.contests.length > _collapsedRows) ...[
+                  if (elections.length > _collapsedRows) ...[
                     Divider(height: 1, color: colors.border),
                     TextButton(
                       onPressed: () => setState(() => _expanded = !_expanded),
                       child: Text(
                         _expanded
                             ? 'Show fewer'
-                            : 'Show all ${p.contests.length} contests',
+                            : 'Show all ${elections.length} elections',
                       ),
                     ),
                   ],
@@ -790,8 +808,6 @@ class _ContestRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = contest;
-    final cases = c.criminalCaseCount;
-    final resultColor = _resultColor(c.result, colors);
     final note = [
       if (showType) _electionTypeShort(c.electionType),
       if (showSeat) c.constituencyName,
@@ -816,30 +832,9 @@ class _ContestRow extends StatelessWidget {
               ),
           ],
         ),
-        result: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: resultColor.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            _resultShortLabel(c.result),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.bodyMed(resultColor, size: 12.5),
-          ),
-        ),
-        assets: Text(
-          c.totalAssets == null ? '—' : inrCompact(c.totalAssets),
-          style: AppTypography.headline(colors.ink, size: 14),
-        ),
-        cases: Text(
-          cases == null ? '—' : '$cases',
-          style: AppTypography.headline(
-            cases != null && cases > 0 ? colors.disputed : colors.ink,
-            size: 14,
-          ),
-        ),
+        result: _ResultPill(result: c.result, colors: colors),
+        assets: _AssetsCell(value: c.totalAssets, colors: colors),
+        cases: _CasesCell(value: c.criminalCaseCount, colors: colors),
         trailing: _CircleChevron(color: colors.inkSoft, size: 24),
       ),
     );
@@ -887,5 +882,163 @@ String _electionTypeShort(String type) {
       return 'By-election';
     default:
       return type;
+  }
+}
+
+/// Contests grouped by election, keeping the API's newest-first order.
+List<List<CandidatePersonContest>> _byElection(
+  List<CandidatePersonContest> contests,
+) {
+  final groups = <int, List<CandidatePersonContest>>{};
+  for (final c in contests) {
+    groups.putIfAbsent(c.electionId, () => []).add(c);
+  }
+  return groups.values.toList();
+}
+
+/// One election someone fought from several seats: the year on its own line,
+/// then a row per seat with that seat's result. A candidate files an
+/// affidavit per seat, and these almost always declare the same assets and
+/// cases — then the figures are shown once, on the year's line; when they
+/// differ, each seat shows its own.
+class _ElectionGroup extends StatelessWidget {
+  final List<CandidatePersonContest> contests;
+  final AppColorScheme colors;
+  final bool showType;
+  final ValueChanged<CandidatePersonContest> onTap;
+  const _ElectionGroup({
+    required this.contests,
+    required this.colors,
+    required this.showType,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final first = contests.first;
+    final shared = contests.every(
+      (c) =>
+          c.totalAssets == first.totalAssets &&
+          c.criminalCaseCount == first.criminalCaseCount,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _HistoryRow(
+          colors: colors,
+          year: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${first.electionYear}',
+                style: AppTypography.headline(colors.ink, size: 16),
+              ),
+              if (showType)
+                Text(
+                  _electionTypeShort(first.electionType),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.caption(colors.inkSoft),
+                ),
+            ],
+          ),
+          result: Text(
+            '${contests.length} seats',
+            style: AppTypography.caption(colors.inkSoft),
+          ),
+          assets: shared
+              ? _AssetsCell(value: first.totalAssets, colors: colors)
+              : const SizedBox.shrink(),
+          cases: shared
+              ? _CasesCell(value: first.criminalCaseCount, colors: colors)
+              : const SizedBox.shrink(),
+        ),
+        for (final c in contests)
+          InkWell(
+            onTap: () => onTap(c),
+            child: Container(
+              margin: const EdgeInsets.only(left: 2),
+              padding: const EdgeInsets.only(left: 10),
+              decoration: BoxDecoration(
+                border: Border(
+                  left: BorderSide(color: colors.border, width: 2),
+                ),
+              ),
+              child: _HistoryRow(
+                colors: colors,
+                year: Text(
+                  c.constituencyName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodyMed(colors.ink, size: 13),
+                ),
+                result: _ResultPill(result: c.result, colors: colors),
+                assets: shared
+                    ? const SizedBox.shrink()
+                    : _AssetsCell(value: c.totalAssets, colors: colors),
+                cases: shared
+                    ? const SizedBox.shrink()
+                    : _CasesCell(value: c.criminalCaseCount, colors: colors),
+                trailing: _CircleChevron(color: colors.inkSoft, size: 24),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ResultPill extends StatelessWidget {
+  final String result;
+  final AppColorScheme colors;
+  const _ResultPill({required this.result, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _resultColor(result, colors);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        _resultShortLabel(result),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTypography.bodyMed(color, size: 12.5),
+      ),
+    );
+  }
+}
+
+class _AssetsCell extends StatelessWidget {
+  final double? value;
+  final AppColorScheme colors;
+  const _AssetsCell({required this.value, required this.colors});
+
+  @override
+  Widget build(BuildContext context) => Text(
+    value == null ? '—' : inrCompact(value),
+    style: AppTypography.headline(colors.ink, size: 14),
+  );
+}
+
+/// Declared cases; any at all stand out, none do not.
+class _CasesCell extends StatelessWidget {
+  final int? value;
+  final AppColorScheme colors;
+  const _CasesCell({required this.value, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final cases = value;
+    return Text(
+      cases == null ? '—' : '$cases',
+      style: AppTypography.headline(
+        cases != null && cases > 0 ? colors.disputed : colors.ink,
+        size: 14,
+      ),
+    );
   }
 }
