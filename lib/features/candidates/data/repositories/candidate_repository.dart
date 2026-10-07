@@ -1,5 +1,6 @@
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/candidate_detail.dart';
+import '../../domain/entities/candidate_person.dart';
 import '../../domain/entities/candidate_summary.dart';
 import '../../domain/entities/person_profile.dart';
 
@@ -34,6 +35,30 @@ class CandidateRepository {
     final data = await _client.get('/api/Candidates$query') as List<dynamic>;
     return data
         .map((j) => CandidateSummary.fromJson(j as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Search candidates across every election, one result per person, each
+  /// carrying their full election history.
+  Future<List<CandidatePerson>> getCandidatePeople({
+    String? search,
+    int? limit,
+    int offset = 0,
+    bool? winnersOnly,
+  }) async {
+    final params = <String, String>{
+      if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+      if (limit != null) 'limit': '$limit',
+      'offset': '$offset',
+      if (winnersOnly != null) 'winnersOnly': '$winnersOnly',
+    };
+    final query = params.entries
+        .map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}')
+        .join('&');
+    final data =
+        await _client.get('/api/Candidates/people?$query') as List<dynamic>;
+    return data
+        .map((j) => CandidatePerson.fromJson(j as Map<String, dynamic>))
         .toList();
   }
 
