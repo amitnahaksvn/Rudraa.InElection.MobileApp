@@ -6,6 +6,7 @@ import '../../../../core/theme/party_colors.dart';
 import '../../../../core/utils/inr_format.dart';
 import '../../../../core/widgets/detail_widgets.dart';
 import '../../data/repositories/candidate_repository.dart';
+import '../../domain/entities/candidate_person.dart';
 import '../../domain/entities/candidate_summary.dart';
 import 'candidate_detail_page.dart';
 import 'person_profile_page.dart';
@@ -24,55 +25,81 @@ class CandidatesPage extends StatefulWidget {
 class _CandidatesPageState extends State<CandidatesPage> {
   bool _allElections = false;
   int? get _electionId => _allElections ? null : widget.electionId;
-  @override
-  Widget build(BuildContext context) => CivicDirectory<CandidateSummary>(
-    requestKey: _electionId,
-    searchScope: widget.electionId == null
-        ? null
-        : Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-            child: Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
+  Widget? get _searchScope => widget.electionId == null
+      ? null
+      : Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+          child: Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                _allElections ? 'Across all elections' : 'Within this election',
+                style: AppTypography.caption(civicColors(context).inkSoft),
+              ),
+              TextButton(
+                onPressed: () => setState(() => _allElections = !_allElections),
+                child: Text(
                   _allElections
-                      ? 'Across all elections'
-                      : 'Within this election',
-                  style: AppTypography.caption(civicColors(context).inkSoft),
+                      ? 'Back to this election'
+                      : 'Search all elections',
                 ),
-                TextButton(
-                  onPressed: () =>
-                      setState(() => _allElections = !_allElections),
-                  child: Text(
-                    _allElections
-                        ? 'Back to this election'
-                        : 'Search all elections',
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-    title: 'Candidates',
-    subtitle:
-        (_electionId == null ? null : widget.electionName) ??
-        'Know the person, the contest and the declared record.',
-    searchHint: 'Search a name or constituency',
-    emptyMessage: _electionId == null
-        ? 'Try another name, constituency or result filter.'
-        : 'No matches in this election. Try another name or search all elections.',
-    filters: const {'all': 'All candidates', 'winners': 'Elected'},
-    load: (query, filter, offset, limit) =>
-        CandidateRepository(ApiClient()).getCandidates(
-          search: query,
-          electionId: _electionId,
-          winnersOnly: filter == 'winners' ? true : null,
-          offset: offset,
-          limit: limit,
-        ),
-    itemBuilder: (context, candidate, index) =>
-        CandidateListTile(candidate: candidate, colors: civicColors(context)),
-  );
+        );
+
+  static const _title = 'Candidates';
+  static const _searchHint = 'Search a name or constituency';
+  static const _filters = {'all': 'All candidates', 'winners': 'Elected'};
+
+  @override
+  Widget build(BuildContext context) {
+    final electionId = _electionId;
+    // Across all elections a person is one card carrying every contest they
+    // fought; one card per contest would repeat the same face for each year.
+    if (electionId == null) {
+      return CivicDirectory<CandidatePerson>(
+        searchScope: _searchScope,
+        title: _title,
+        subtitle: 'Know the person, the contest and the declared record.',
+        searchHint: _searchHint,
+        emptyMessage: 'Try another name, constituency or result filter.',
+        filters: _filters,
+        load: (query, filter, offset, limit) =>
+            CandidateRepository(ApiClient()).getCandidatePeople(
+              search: query,
+              winnersOnly: filter == 'winners' ? true : null,
+              offset: offset,
+              limit: limit,
+            ),
+        itemBuilder: (context, person, index) =>
+            CandidatePersonTile(person: person, colors: civicColors(context)),
+      );
+    }
+    return CivicDirectory<CandidateSummary>(
+      requestKey: electionId,
+      searchScope: _searchScope,
+      title: _title,
+      subtitle:
+          widget.electionName ??
+          'Know the person, the contest and the declared record.',
+      searchHint: _searchHint,
+      emptyMessage:
+          'No matches in this election. Try another name or search all elections.',
+      filters: _filters,
+      load: (query, filter, offset, limit) =>
+          CandidateRepository(ApiClient()).getCandidates(
+            search: query,
+            electionId: electionId,
+            winnersOnly: filter == 'winners' ? true : null,
+            offset: offset,
+            limit: limit,
+          ),
+      itemBuilder: (context, candidate, index) =>
+          CandidateListTile(candidate: candidate, colors: civicColors(context)),
+    );
+  }
 }
 
 /// A tappable candidate row for global browse/search lists — person-first, with
@@ -429,5 +456,436 @@ Color _resultColor(String result, AppColorScheme colors) {
       return colors.disputed;
     default:
       return colors.inkSoft;
+  }
+}
+
+/// A person in the all-elections list: who they are and where they stood
+/// last, then their election history as a small table — one row per contest
+/// with the result and what they declared, each row opening that contest.
+class CandidatePersonTile extends StatefulWidget {
+  final CandidatePerson person;
+  final AppColorScheme colors;
+  const CandidatePersonTile({
+    super.key,
+    required this.person,
+    required this.colors,
+  });
+
+  @override
+  State<CandidatePersonTile> createState() => _CandidatePersonTileState();
+}
+
+class _CandidatePersonTileState extends State<CandidatePersonTile> {
+  /// Contests shown before "Show all" — keeps a veteran's card from running
+  /// the length of the screen.
+  static const _collapsedRows = 4;
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.person;
+    final colors = widget.colors;
+    final independent = p.contestingAsIndependent || p.partyName == null;
+    final accent = independent
+        ? const Color(0xFF9AA0A6)
+        : partyBrandColor(
+            p.partyColors,
+            fallback: partyFallbackColor(p.partyCode ?? 'IND'),
+          );
+    final where = [
+      p.constituencyName,
+      if (p.stateName != null) p.stateName!,
+    ].join(' · ');
+    final contests = _expanded || p.contests.length <= _collapsedRows
+        ? p.contests
+        : p.contests.take(_collapsedRows).toList();
+    // When someone fought more than one kind of election (assembly and Lok
+    // Sabha, say) the year alone doesn't say which one a row is.
+    final mixedTypes = p.contests.map((c) => c.electionType).toSet().length > 1;
+    final anyMissing = p.contests.any(
+      (c) => c.totalAssets == null || c.criminalCaseCount == null,
+    );
+
+    void openProfile() => Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PersonProfilePage(
+          personId: p.personId,
+          previewName: p.personName,
+          previewPhotoUrl: p.photoImageUrl,
+          accent: accent,
+        ),
+      ),
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            accent.withValues(alpha: 0.85),
+            colors.border,
+            colors.border,
+          ],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.12),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(1.3),
+      child: Material(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18.7),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Who: tapping anywhere here opens the person's public profile.
+            InkWell(
+              onTap: openProfile,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(2.5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: accent, width: 2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: accent.withValues(alpha: 0.35),
+                            blurRadius: 10,
+                          ),
+                        ],
+                      ),
+                      child: Avatar(
+                        photoUrl: p.photoImageUrl,
+                        name: p.personName,
+                        accent: accent,
+                        size: 54,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            p.personName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.headline(colors.ink, size: 17),
+                          ),
+                          const SizedBox(height: 5),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Container(
+                                  width: 9,
+                                  height: 9,
+                                  decoration: BoxDecoration(
+                                    color: accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 7),
+                              Expanded(
+                                child: Text(
+                                  p.partyLabel,
+                                  style: AppTypography.bodyMed(
+                                    colors.inkSoft,
+                                    size: 13,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 5),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.location_on_rounded,
+                                size: 14,
+                                color: colors.accent,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  where,
+                                  style: AppTypography.caption(colors.inkSoft),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _CircleChevron(color: colors.accent, size: 28),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Divider(height: 1, color: colors.border),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Election history',
+                          style: AppTypography.headline(colors.ink, size: 15),
+                        ),
+                      ),
+                      Text(
+                        p.contests.length == 1
+                            ? '1 contest'
+                            : '${p.contests.length} contests',
+                        style: AppTypography.caption(colors.inkSoft),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _HistoryRow(
+                    colors: colors,
+                    year: Text(
+                      'Year',
+                      style: AppTypography.caption(colors.inkSoft),
+                    ),
+                    result: Text(
+                      'Result',
+                      style: AppTypography.caption(colors.inkSoft),
+                    ),
+                    assets: Text(
+                      'Assets',
+                      style: AppTypography.caption(colors.inkSoft),
+                    ),
+                    cases: Text(
+                      'Cases',
+                      style: AppTypography.caption(colors.inkSoft),
+                    ),
+                  ),
+                  for (final c in contests) ...[
+                    Divider(height: 1, color: colors.border),
+                    _ContestRow(
+                      contest: c,
+                      colors: colors,
+                      showType: mixedTypes,
+                      showSeat: c.constituencyName != p.constituencyName,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => CandidateDetailPage(
+                            candidateId: c.id,
+                            previewName: p.personName,
+                            previewPhotoUrl: p.photoImageUrl,
+                            previewPartyColors: p.partyColors,
+                            previewPartyCode: c.partyCode,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (p.contests.length > _collapsedRows) ...[
+                    Divider(height: 1, color: colors.border),
+                    TextButton(
+                      onPressed: () => setState(() => _expanded = !_expanded),
+                      child: Text(
+                        _expanded
+                            ? 'Show fewer'
+                            : 'Show all ${p.contests.length} contests',
+                      ),
+                    ),
+                  ],
+                  Divider(height: 1, color: colors.border),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Assets & cases as declared',
+                          style: AppTypography.caption(colors.inkFaint),
+                        ),
+                      ),
+                      if (anyMissing)
+                        Text(
+                          '— Not in source',
+                          style: AppTypography.caption(colors.inkFaint),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The four columns of the history table, plus room for the row's chevron.
+class _HistoryRow extends StatelessWidget {
+  final AppColorScheme colors;
+  final Widget year, result, assets, cases;
+  final Widget? trailing;
+  const _HistoryRow({
+    required this.colors,
+    required this.year,
+    required this.result,
+    required this.assets,
+    required this.cases,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(
+      children: [
+        Expanded(flex: 5, child: year),
+        Expanded(
+          flex: 7,
+          child: Align(alignment: Alignment.centerLeft, child: result),
+        ),
+        Expanded(flex: 6, child: assets),
+        Expanded(flex: 4, child: cases),
+        SizedBox(
+          width: 30,
+          child: Align(alignment: Alignment.centerRight, child: trailing),
+        ),
+      ],
+    ),
+  );
+}
+
+/// One contest in the history table; tapping it opens that candidature.
+class _ContestRow extends StatelessWidget {
+  final CandidatePersonContest contest;
+  final AppColorScheme colors;
+  final bool showType, showSeat;
+  final VoidCallback onTap;
+  const _ContestRow({
+    required this.contest,
+    required this.colors,
+    required this.showType,
+    required this.showSeat,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = contest;
+    final cases = c.criminalCaseCount;
+    final resultColor = _resultColor(c.result, colors);
+    final note = [
+      if (showType) _electionTypeShort(c.electionType),
+      if (showSeat) c.constituencyName,
+    ].join(' · ');
+    return InkWell(
+      onTap: onTap,
+      child: _HistoryRow(
+        colors: colors,
+        year: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${c.electionYear}',
+              style: AppTypography.headline(colors.ink, size: 16),
+            ),
+            if (note.isNotEmpty)
+              Text(
+                note,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption(colors.inkSoft),
+              ),
+          ],
+        ),
+        result: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: resultColor.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            _resultShortLabel(c.result),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.bodyMed(resultColor, size: 12.5),
+          ),
+        ),
+        assets: Text(
+          c.totalAssets == null ? '—' : inrCompact(c.totalAssets),
+          style: AppTypography.headline(colors.ink, size: 14),
+        ),
+        cases: Text(
+          cases == null ? '—' : '$cases',
+          style: AppTypography.headline(
+            cases != null && cases > 0 ? colors.disputed : colors.ink,
+            size: 14,
+          ),
+        ),
+        trailing: _CircleChevron(color: colors.inkSoft, size: 24),
+      ),
+    );
+  }
+}
+
+class _CircleChevron extends StatelessWidget {
+  final Color color;
+  final double size;
+  const _CircleChevron({required this.color, required this.size});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: color, width: 1.4),
+    ),
+    child: Icon(Icons.chevron_right_rounded, size: size * 0.6, color: color),
+  );
+}
+
+/// A result short enough for the history table's result column.
+String _resultShortLabel(String result) {
+  switch (result.toLowerCase()) {
+    case 'runnerup':
+      return 'Runner-up';
+    case 'forfeiteddeposit':
+      return 'Lost deposit';
+    case 'pending':
+      return 'Not recorded';
+    default:
+      return result;
+  }
+}
+
+String _electionTypeShort(String type) {
+  switch (type.toLowerCase()) {
+    case 'loksabha':
+      return 'Lok Sabha';
+    case 'rajyasabha':
+      return 'Rajya Sabha';
+    case 'byelection':
+      return 'By-election';
+    default:
+      return type;
   }
 }
