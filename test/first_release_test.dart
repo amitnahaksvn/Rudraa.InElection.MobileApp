@@ -278,6 +278,49 @@ void main() {
     },
   );
 
+  testWidgets('alerts tapped one after another leave one story over Home', (
+    tester,
+  ) async {
+    mockAppLinks(tester);
+    final bloc = ReelBloc(ReleaseFeed(), ReleaseInteractions());
+    addTearDown(bloc.close);
+    final navigatorKey = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      app(
+        bloc,
+        DeepLinkListener(
+          navigatorKey: navigatorKey,
+          child: NewsFeedPage(now: () => DateTime.utc(2026, 9, 25)),
+        ),
+        navigatorKey: navigatorKey,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final id in [
+      '65f0c0ffee0000000000a1e7',
+      '65f0c0ffee0000000000a1e8',
+      '65f0c0ffee0000000000a1e9',
+    ]) {
+      PushNotifications.debugTap(Uri.parse('civix://article/$id'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.byType(ArticlePage), findsOneWidget);
+
+    // One back press is home.
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(ArticlePage), findsNothing);
+    expect(navigatorKey.currentState!.canPop(), isFalse);
+
+    // The first story, replaced rather than closed, still opens again.
+    PushNotifications.debugTap(
+      Uri.parse('civix://article/65f0c0ffee0000000000a1e7'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ArticlePage), findsOneWidget);
+  });
+
   for (final kind in ArticleListKind.values) {
     testWidgets(
       '${kind.name} list recovers from 401 by signing in and reloads the original list',

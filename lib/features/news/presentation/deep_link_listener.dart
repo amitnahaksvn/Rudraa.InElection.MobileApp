@@ -94,11 +94,16 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
     if (navigator == null) return;
     _opened = articleId;
     DeepLinkListener._opens++;
+    // The story opens straight over Home, replacing whatever was open — as a
+    // summary link does. Pushed on top instead, tapping several alerts in a
+    // row stacked one page per alert, and getting back Home took a back press
+    // for each.
     navigator
-        .push(
+        .pushAndRemoveUntil(
           MaterialPageRoute(
             builder: (_) => ArticlePage.fromLink(articleId: articleId),
           ),
+          (route) => route.isFirst,
         )
         .whenComplete(() {
           if (_opened == articleId) _opened = null;
