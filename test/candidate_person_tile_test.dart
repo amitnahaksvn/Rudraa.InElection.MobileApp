@@ -10,13 +10,14 @@ CandidatePersonContest contest(
   int id,
   int year,
   String result, {
+  int? electionId,
   String type = 'Assembly',
   String seat = 'Kolathur',
   double? assets,
   int? cases,
 }) => CandidatePersonContest(
   id: id,
-  electionId: id,
+  electionId: electionId ?? id,
   electionName: 'Tamil Nadu $year',
   electionYear: year,
   electionType: type,
@@ -108,7 +109,7 @@ void main() {
     );
 
     expect(find.text('2001'), findsNothing);
-    await tester.tap(find.text('Show all 6 contests'));
+    await tester.tap(find.text('Show all 6 elections'));
     await tester.pump();
     expect(find.text('2001'), findsOneWidget);
     expect(find.text('Show fewer'), findsOneWidget);
@@ -128,5 +129,60 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Lok Sabha · Chennai Central'), findsOneWidget);
     expect(find.text('Assembly'), findsOneWidget);
+  });
+
+  testWidgets('two seats in one election are one year with a row per seat', (
+    tester,
+  ) async {
+    await pumpTile(
+      tester,
+      person([
+        contest(
+          2,
+          2026,
+          'Won',
+          electionId: 9,
+          seat: 'Perambur',
+          assets: 6488600000,
+          cases: 2,
+        ),
+        contest(
+          1,
+          2026,
+          'Won',
+          electionId: 9,
+          seat: 'Tiruchirappalli East',
+          assets: 6488600000,
+          cases: 2,
+        ),
+      ]),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('2026'), findsOneWidget);
+    expect(find.text('2 seats'), findsOneWidget);
+    expect(find.text('2 seats · Tamil Nadu'), findsOneWidget);
+    expect(find.text('Election / seat'), findsOneWidget);
+    expect(find.text('Perambur'), findsOneWidget);
+    expect(find.text('Tiruchirappalli East'), findsOneWidget);
+    expect(find.text('Won'), findsNWidgets(2));
+    // The same declaration filed for both seats is shown once.
+    expect(find.text('2'), findsOneWidget);
+  });
+
+  testWidgets('seats that declared differently each show their own figures', (
+    tester,
+  ) async {
+    await pumpTile(
+      tester,
+      person([
+        contest(2, 2019, 'Won', electionId: 9, seat: 'Wayanad', cases: 3),
+        contest(1, 2019, 'Lost', electionId: 9, seat: 'Amethi', cases: 5),
+      ]),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
   });
 }
