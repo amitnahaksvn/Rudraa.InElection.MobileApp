@@ -14,6 +14,7 @@ import '../bloc/party_event.dart';
 import '../bloc/party_state.dart';
 import 'party_detail_page.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/utils/keyboard.dart';
 
 class PartyListPage extends StatelessWidget {
   const PartyListPage({super.key});
@@ -386,6 +387,7 @@ class _SearchBar extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: TextField(
+                onTapOutside: dismissKeyboard,
                 controller: controller,
                 onChanged: onChanged,
                 textInputAction: TextInputAction.search,

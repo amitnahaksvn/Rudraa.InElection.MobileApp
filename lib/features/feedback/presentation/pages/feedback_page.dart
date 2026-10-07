@@ -7,6 +7,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../data/feedback_repository.dart';
+import '../../../../core/utils/keyboard.dart';
 
 /// Where a reader tells the people behind the app what they think, reports a
 /// problem, or finds how to write to them directly.
@@ -311,6 +312,7 @@ class _Field extends StatelessWidget {
       borderSide: BorderSide(color: color),
     );
     return TextField(
+      onTapOutside: dismissKeyboard,
       controller: controller,
       minLines: minLines,
       maxLines: maxLines,

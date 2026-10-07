@@ -6,6 +6,7 @@ import '../../../../core/widgets/civic_widgets.dart';
 import '../../data/scheme_repository.dart';
 import '../../domain/entities/scheme.dart';
 import 'scheme_detail_page.dart';
+import '../../../../core/utils/keyboard.dart';
 
 class EligibilityCheckPage extends StatefulWidget {
   const EligibilityCheckPage({super.key});
@@ -199,6 +200,7 @@ class _EligibilityCheckPageState extends State<EligibilityCheckPage> {
                 const SizedBox(height: 24),
                 if (_step == 0) ...[
                   TextFormField(
+                    onTapOutside: dismissKeyboard,
                     key: const ValueKey('age'),
                     controller: _age,
                     keyboardType: TextInputType.number,
@@ -262,6 +264,7 @@ class _EligibilityCheckPageState extends State<EligibilityCheckPage> {
                 ],
                 if (_step == 1) ...[
                   TextFormField(
+                    onTapOutside: dismissKeyboard,
                     key: const ValueKey('income'),
                     controller: _income,
                     keyboardType: TextInputType.number,

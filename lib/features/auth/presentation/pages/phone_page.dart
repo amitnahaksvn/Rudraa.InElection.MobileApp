@@ -14,6 +14,7 @@ import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import 'otp_page.dart';
+import '../../../../core/utils/keyboard.dart';
 
 class PhonePage extends StatefulWidget {
   const PhonePage({super.key});
@@ -390,6 +391,7 @@ class _PhoneField extends StatelessWidget {
             Container(width: 1, height: 26, color: kLoginBorder),
             Expanded(
               child: TextField(
+                onTapOutside: dismissKeyboard,
                 controller: controller,
                 focusNode: focus,
                 keyboardType: TextInputType.phone,

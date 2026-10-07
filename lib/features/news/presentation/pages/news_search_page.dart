@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/news_article.dart';
 import 'article_page.dart';
+import '../../../../core/utils/keyboard.dart';
 
 /// Search across the stories currently loaded in the feed, matching on headline
 /// and summary.
@@ -67,6 +68,7 @@ class _NewsSearchPageState extends State<NewsSearchPage> {
         ),
         titleSpacing: 0,
         title: TextField(
+          onTapOutside: dismissKeyboard,
           controller: _controller,
           autofocus: true,
           textInputAction: TextInputAction.search,
