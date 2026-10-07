@@ -51,6 +51,9 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
   /// once that story is closed, so a later alert for it opens it again.
   String? _opened;
 
+  /// The page the last article link opened, while it is open.
+  Route<void>? _linkRoute;
+
   @override
   void initState() {
     super.initState();
@@ -94,20 +97,26 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
     if (navigator == null) return;
     _opened = articleId;
     DeepLinkListener._opens++;
-    // The story opens straight over Home, replacing whatever was open — as a
-    // summary link does. Pushed on top instead, tapping several alerts in a
-    // row stacked one page per alert, and getting back Home took a back press
-    // for each.
-    navigator
-        .pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => ArticlePage.fromLink(articleId: articleId),
-          ),
-          (route) => route.isFirst,
-        )
-        .whenComplete(() {
-          if (_opened == articleId) _opened = null;
-        });
+    final route = MaterialPageRoute<void>(
+      builder: (_) => ArticlePage.fromLink(articleId: articleId),
+    );
+    // A story opened by an earlier link that is still open is replaced, not
+    // stacked on: tapping several alerts in a row leaves one story, and one
+    // back press returns to wherever the reader was before the first alert.
+    // Pages opened from within that story go with it.
+    final previous = _linkRoute;
+    _linkRoute = route;
+    final Future<void> closed;
+    if (previous != null && previous.isActive) {
+      navigator.popUntil((r) => r == previous);
+      closed = navigator.pushReplacement(route);
+    } else {
+      closed = navigator.push(route);
+    }
+    closed.whenComplete(() {
+      if (_opened == articleId) _opened = null;
+      if (_linkRoute == route) _linkRoute = null;
+    });
   }
 
   @override
