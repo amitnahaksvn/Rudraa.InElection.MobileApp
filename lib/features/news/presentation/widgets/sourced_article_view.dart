@@ -54,7 +54,15 @@ class _SourcedArticleViewState extends State<SourcedArticleView> {
 
   late NewsArticle _shown;
   String? _selectedId;
+
+  /// Which source's mark shows a spinner. Never set for a quiet prefetch —
+  /// only [_inFlightId] tracks that — so a quiet fetch can't surface a
+  /// spinner it was never meant to show on some later, unrelated rebuild.
   String? _loadingId;
+
+  /// Which source's report is currently being fetched, quiet or not: the
+  /// race guard a later tap or a stale fetch's callback checks itself against.
+  String? _inFlightId;
 
   List<NewsArticleSource> get _sources => widget.event.sources;
 
@@ -94,22 +102,22 @@ class _SourcedArticleViewState extends State<SourcedArticleView> {
       });
       return;
     }
-    if (_loadingId == source.id) return;
+    if (_inFlightId == source.id) return;
+    _inFlightId = source.id;
     if (!quiet) setState(() => _loadingId = source.id);
-    _loadingId = source.id;
     try {
       final report = await _repository.getArticle(source.id);
       _reports[source.id] = report;
       // A later tap wins: a slow fetch for an outlet the reader has since
       // moved on from must not pull the story back to it.
-      if (!mounted || _loadingId != source.id) return;
+      if (!mounted || _inFlightId != source.id) return;
       setState(() {
         _loadingId = null;
         _selectedId = source.id;
         _shown = report;
       });
     } catch (_) {
-      if (!mounted || _loadingId != source.id) return;
+      if (!mounted || _inFlightId != source.id) return;
       setState(() => _loadingId = null);
       if (quiet) return;
       final name = source.name.isEmpty ? 'This source' : source.name;

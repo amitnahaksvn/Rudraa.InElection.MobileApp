@@ -179,13 +179,37 @@ class _Favicon extends StatelessWidget {
         'https://$host/favicon.ico',
       );
       final decoded = img.decodeImage(await file.readAsBytes());
-      if (decoded != null && _hasVisibleContent(decoded)) {
-        return img.encodePng(decoded);
+      if (decoded == null) return null;
+      // An .ico embedding several sizes decodes as an "animation" — one frame
+      // per size, each a different width and height. Encoding that whole
+      // animated, inconsistently-sized object as a PNG produced a file
+      // Flutter's codec couldn't play back cleanly: it rendered as flickering
+      // noise instead of a still icon. The largest size is what a favicon is
+      // for, so only that frame is kept.
+      final frame = decoded.hasAnimation
+          ? img.Image.from(
+              decoded.frames.reduce(
+                (a, b) => a.width * a.height >= b.width * b.height ? a : b,
+              ),
+              noAnimation: true,
+            )
+          : decoded;
+      if (_looksLikeAnIcon(frame) && _hasVisibleContent(frame)) {
+        return img.encodePng(frame);
       }
     } catch (_) {
       // Falls through to the initial-letter mark below.
     }
     return null;
+  }
+
+  /// False for dimensions no real favicon has — the shape a truncated or
+  /// otherwise corrupt download decodes into, since a partial file can still
+  /// parse as a tiny or wildly non-square "image" instead of failing outright.
+  static bool _looksLikeAnIcon(img.Image decoded) {
+    final w = decoded.width, h = decoded.height;
+    if (w < 8 || h < 8 || w > 1024 || h > 1024) return false;
+    return w <= h * 2 && h <= w * 2;
   }
 
   /// False for an icon that decodes but is itself essentially blank — a
