@@ -46,6 +46,11 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   /// its result if that's no longer current.
   int _generation = 0;
 
+  /// Whether the API has been seen publishing dislike totals. Decides whether
+  /// an article with no totals yet starts its dislike count at zero or keeps
+  /// it hidden when the reader reacts to it.
+  bool _dislikesPublished = false;
+
   List<ReelCard> _cardsFromStories() => _clusterer.stories
       .map((s) => NewsCard(s.primary, related: s.related))
       .toList(growable: false);
@@ -60,6 +65,8 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     on<ReelThemeToggled>(_onThemeToggled);
     on<ReelThemeModeChanged>((event, emit) => _setTheme(event.mode, emit));
     on<ReelLikeToggled>(_onLikeToggled);
+    on<ReelDislikeToggled>(_onDislikeToggled);
+    on<ReelCountsRequested>(_onCountsRequested);
     on<ReelSaveToggled>(_onSaveToggled);
     on<ReelPollVoted>(_onPollVoted);
     on<ReelRevealToggled>(_onRevealToggled);
@@ -87,9 +94,10 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     return super.close();
   }
 
-  /// Pulls the user's existing likes/bookmarks so the feed's icons are correct
-  /// from the first frame. Failure is silent and non-blocking: an unauthenticated
-  /// or offline user still gets the feed, just with everything drawn un-liked.
+  /// Pulls the user's existing likes/dislikes/bookmarks so the feed's icons are
+  /// correct from the first frame. Failure is silent and non-blocking: an
+  /// unauthenticated or offline user still gets the feed, just with everything
+  /// drawn un-liked.
   Future<void> _onInteractionsRequested(
     ReelInteractionsRequested event,
     Emitter<ReelState> emit,
@@ -97,13 +105,15 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     // Compared by account, not token: a renewed token is the same account.
     final account = TokenStorage.accountId;
     if (!TokenStorage.isAuthenticated) {
-      emit(state.copyWith(liked: {}, saved: {}));
+      emit(state.copyWith(liked: {}, disliked: {}, saved: {}));
       return;
     }
     try {
       final s = await _interactionRepo.getState();
       if (account != TokenStorage.accountId) return;
-      emit(state.copyWith(liked: s.liked, saved: s.saved));
+      emit(
+        state.copyWith(liked: s.liked, disliked: s.disliked, saved: s.saved),
+      );
     } catch (_) {
       // Reading stays available when account state cannot be fetched.
     }
@@ -111,9 +121,15 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     final article = event.pendingArticle;
     if (article != null) {
       // A guest's intent is to add, even if this account already saved/liked it.
-      if (event.save && !state.isSaved(article.id)) {
-        await _onSaveToggled(ReelSaveToggled(article), emit);
-      } else if (!event.save && !state.isLiked(article.id)) {
+      if (event.save) {
+        if (!state.isSaved(article.id)) {
+          await _onSaveToggled(ReelSaveToggled(article), emit);
+        }
+      } else if (event.dislike) {
+        if (!state.isDisliked(article.id)) {
+          await _onDislikeToggled(ReelDislikeToggled(article), emit);
+        }
+      } else if (!state.isLiked(article.id)) {
         await _onLikeToggled(ReelLikeToggled(article), emit);
       }
     }
@@ -208,6 +224,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
           loadingMore: false,
         ),
       );
+      _requestCounts(state.cards);
       // Eagerly pull a second page so there's a buffer of stories ready before
       // the user reaches the end of the first one.
       add(const ReelNewsLoadMore());
@@ -269,6 +286,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
         );
         if (_clusterer.storyCount > before) break;
       }
+      final known = state.cards.map((c) => c.id).toSet();
       emit(
         state.copyWith(
           cards: _cardsFromStories(),
@@ -276,6 +294,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
           loadingMore: false,
         ),
       );
+      _requestCounts(state.cards.where((c) => !known.contains(c.id)));
     } catch (_) {
       if (generation == _generation) {
         emit(
@@ -321,17 +340,117 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     }
   }
 
-  Future<void> _onLikeToggled(
-    ReelLikeToggled event,
+  Future<void> _onLikeToggled(ReelLikeToggled event, Emitter<ReelState> emit) =>
+      _toggleReaction(emit, event.article, like: true);
+
+  Future<void> _onDislikeToggled(
+    ReelDislikeToggled event,
+    Emitter<ReelState> emit,
+  ) => _toggleReaction(emit, event.article, like: false);
+
+  /// Asks for the totals of whichever of [cards] are news stories. Its own
+  /// event, so a slow counts call never holds up the next page of the feed.
+  void _requestCounts(Iterable<ReelCard> cards) {
+    final ids = cards.whereType<NewsCard>().map((c) => c.id).toList();
+    if (ids.isNotEmpty) add(ReelCountsRequested(ids));
+  }
+
+  /// Totals are decoration: when they can't be had, the buttons simply show
+  /// no numbers, and the next page or reload asks again.
+  Future<void> _onCountsRequested(
+    ReelCountsRequested event,
     Emitter<ReelState> emit,
   ) async {
-    await _toggleInteraction(
-      emit,
-      article: event.article,
-      read: () => state.liked,
-      apply: (set) => state.copyWith(liked: set),
-      persist: _interactionRepo.setLiked,
-      failureMessage: "Couldn't save your like. Check your connection.",
+    try {
+      final fetched = await _interactionRepo.getCounts(event.articleIds);
+      if (fetched.values.any((c) => c.dislikes != null)) {
+        _dislikesPublished = true;
+      }
+      final next = Map<String, ReactionCounts>.from(state.counts);
+      for (final id in event.articleIds) {
+        // An id the API left out has no reactions; one already shown with a
+        // number would otherwise keep a stale one.
+        next[id] =
+            fetched[id] ??
+            ReactionCounts(dislikes: _dislikesPublished ? 0 : null);
+      }
+      emit(state.copyWith(counts: next));
+    } catch (_) {}
+  }
+
+  /// Flips a like or dislike optimistically, then persists it.
+  ///
+  /// The two are exclusive, so turning one on turns the other off — the API
+  /// does the same on its side — and the totals move with the icons. On
+  /// failure both are put back as they were, relative to whatever the state
+  /// holds by then, so a toggle landing meanwhile on another story survives.
+  Future<void> _toggleReaction(
+    Emitter<ReelState> emit,
+    NewsArticle article, {
+    required bool like,
+  }) async {
+    final account = TokenStorage.accountId;
+    if (TokenStorage.token == null) return;
+    final id = article.id;
+    final wasLiked = state.isLiked(id);
+    final wasDisliked = state.isDisliked(id);
+    final on = like ? !wasLiked : !wasDisliked;
+
+    emit(
+      _withReaction(
+        id,
+        liked: like ? on : wasLiked && !on,
+        disliked: like ? wasDisliked && !on : on,
+      ),
+    );
+
+    try {
+      if (like) {
+        await _interactionRepo.setLiked(article, on);
+      } else {
+        await _interactionRepo.setDisliked(article, on);
+      }
+    } catch (error) {
+      if (error is ApiException && error.statusCode == 401) {
+        emit(
+          state.copyWith(
+            liked: {},
+            disliked: {},
+            saved: {},
+            interactionError:
+                'Your session has expired. Sign in again to save or like articles.',
+          ),
+        );
+        return;
+      }
+      if (account != TokenStorage.accountId) return;
+      emit(
+        _withReaction(id, liked: wasLiked, disliked: wasDisliked).copyWith(
+          interactionError: like
+              ? "Couldn't save your like. Check your connection."
+              : "Couldn't save your dislike. Check your connection.",
+        ),
+      );
+    }
+  }
+
+  /// The state with [id] liked/disliked as given, its totals moved by the
+  /// difference from what the state holds now.
+  ReelState _withReaction(
+    String id, {
+    required bool liked,
+    required bool disliked,
+  }) {
+    final likeDelta = (liked ? 1 : 0) - (state.isLiked(id) ? 1 : 0);
+    final dislikeDelta = (disliked ? 1 : 0) - (state.isDisliked(id) ? 1 : 0);
+    final counts = Map<String, ReactionCounts>.from(state.counts);
+    counts[id] =
+        (counts[id] ?? ReactionCounts(dislikes: _dislikesPublished ? 0 : null))
+            .adjust(likes: likeDelta, dislikes: dislikeDelta);
+    return state.copyWith(
+      liked: _withMembership(state.liked, id, liked),
+      disliked: _withMembership(state.disliked, id, disliked),
+      counts: counts,
     );
   }
 
@@ -381,6 +500,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
         emit(
           state.copyWith(
             liked: {},
+            disliked: {},
             saved: {},
             interactionError:
                 'Your session has expired. Sign in again to save or like articles.',

@@ -128,7 +128,12 @@ class _SourcedArticleViewState extends State<SourcedArticleView> {
         colors: widget.colors,
         isLiked: state.isLiked(article.id),
         isSaved: state.isSaved(article.id),
+        isDisliked: state.isDisliked(article.id),
+        likeCount: state.likeCount(article.id),
+        dislikeCount: state.dislikeCount(article.id),
         onLike: () => interactWithArticle(context, article, save: false),
+        onDislike: () =>
+            interactWithArticle(context, article, save: false, dislike: true),
         onSave: () => interactWithArticle(context, article, save: true),
         // One story, not a place in the feed: nothing to page up to and no
         // feed progress to report.

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
+import '../../../news/data/repositories/news_interaction_repository.dart';
 import '../../domain/entities/reel_card.dart';
 
 class ReelState extends Equatable {
@@ -8,7 +9,12 @@ class ReelState extends Equatable {
   final bool isDark;
   final ThemeMode themeMode;
   final Set<String> liked;
+  final Set<String> disliked;
   final Set<String> saved;
+
+  /// Public like/dislike totals by article id, as last fetched and then moved
+  /// by the reader's own taps. An article missing here has none yet.
+  final Map<String, ReactionCounts> counts;
   final Map<String, String> pollVotes;
   final Set<String> revealed;
   final Map<String, int> sentimentReacts;
@@ -36,7 +42,7 @@ class ReelState extends Equatable {
   /// Distinct from [loading], which means there is nothing to show at all.
   final bool refreshing;
 
-  /// Set when a like/save couldn't be persisted, so the feed can say so. The
+  /// Set when a like/dislike/save couldn't be persisted, so the feed can say so. The
   /// icon has already been reverted by the time this appears.
   final String? interactionError;
 
@@ -46,7 +52,9 @@ class ReelState extends Equatable {
     required this.isDark,
     this.themeMode = ThemeMode.system,
     required this.liked,
+    this.disliked = const {},
     required this.saved,
+    this.counts = const {},
     required this.pollVotes,
     required this.revealed,
     required this.sentimentReacts,
@@ -75,6 +83,7 @@ class ReelState extends Equatable {
   );
 
   bool isLiked(String id) => liked.contains(id);
+  bool isDisliked(String id) => disliked.contains(id);
   bool isSaved(String id) => saved.contains(id);
   String? voteFor(String id) => pollVotes[id];
   bool isRevealed(String id) => revealed.contains(id);
@@ -84,11 +93,19 @@ class ReelState extends Equatable {
   /// during rapid feed growth can never throw a range error.
   ReelCard get activeCard => cards[activeIndex.clamp(0, cards.length - 1)];
 
+  /// How many readers like [id], the reader included. Never less than the
+  /// reader's own like, which may be newer than the fetched total.
   int likeCount(String id) {
-    for (final c in cards) {
-      if (c.id == id) return c.likes + (isLiked(id) ? 1 : 0);
-    }
-    return isLiked(id) ? 1 : 0;
+    final n = counts[id]?.likes ?? 0;
+    return isLiked(id) && n < 1 ? 1 : n;
+  }
+
+  /// How many readers dislike [id], or null while the API keeps that total to
+  /// itself.
+  int? dislikeCount(String id) {
+    final n = counts[id]?.dislikes;
+    if (n == null) return null;
+    return isDisliked(id) && n < 1 ? 1 : n;
   }
 
   ReelState copyWith({
@@ -97,7 +114,9 @@ class ReelState extends Equatable {
     bool? isDark,
     ThemeMode? themeMode,
     Set<String>? liked,
+    Set<String>? disliked,
     Set<String>? saved,
+    Map<String, ReactionCounts>? counts,
     Map<String, String>? pollVotes,
     Set<String>? revealed,
     Map<String, int>? sentimentReacts,
@@ -121,7 +140,9 @@ class ReelState extends Equatable {
               ? this.themeMode
               : (isDark ? ThemeMode.dark : ThemeMode.light)),
       liked: liked ?? this.liked,
+      disliked: disliked ?? this.disliked,
       saved: saved ?? this.saved,
+      counts: counts ?? this.counts,
       pollVotes: pollVotes ?? this.pollVotes,
       revealed: revealed ?? this.revealed,
       sentimentReacts: sentimentReacts ?? this.sentimentReacts,
@@ -147,7 +168,9 @@ class ReelState extends Equatable {
     isDark,
     themeMode,
     liked,
+    disliked,
     saved,
+    counts,
     pollVotes,
     revealed,
     sentimentReacts,

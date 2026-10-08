@@ -40,6 +40,16 @@ class ReelLikeToggled extends ReelEvent {
   List<Object?> get props => [article.id];
 }
 
+/// Toggle the dislike on an article. A dislike replaces a like, and a like a
+/// dislike.
+class ReelDislikeToggled extends ReelEvent {
+  final NewsArticle article;
+  const ReelDislikeToggled(this.article);
+
+  @override
+  List<Object?> get props => [article.id];
+}
+
 /// Toggle the bookmark on an article. Carries the whole article for the same
 /// reason as [ReelLikeToggled].
 class ReelSaveToggled extends ReelEvent {
@@ -102,14 +112,31 @@ class ReelNewsLoadMore extends ReelEvent {
   const ReelNewsLoadMore();
 }
 
-/// Load which articles the signed-in user has already liked and saved, so the
-/// feed draws the right icons on first paint.
+/// Load which articles the signed-in user has already liked, disliked and
+/// saved, so the feed draws the right icons on first paint.
+///
+/// [pendingArticle] is what a guest tapped before signing in: saved when
+/// [save], disliked when [dislike], liked otherwise.
 class ReelInteractionsRequested extends ReelEvent {
   final NewsArticle? pendingArticle;
   final bool save;
-  const ReelInteractionsRequested({this.pendingArticle, this.save = false});
+  final bool dislike;
+  const ReelInteractionsRequested({
+    this.pendingArticle,
+    this.save = false,
+    this.dislike = false,
+  });
   @override
-  List<Object?> get props => [pendingArticle?.id, save];
+  List<Object?> get props => [pendingArticle?.id, save, dislike];
+}
+
+/// Fetch the public like/dislike totals for these articles — the stories a
+/// feed page just added.
+class ReelCountsRequested extends ReelEvent {
+  final List<String> articleIds;
+  const ReelCountsRequested(this.articleIds);
+  @override
+  List<Object?> get props => [articleIds];
 }
 
 /// The Home tab was tapped. Reloads the feed from the top rather than restoring

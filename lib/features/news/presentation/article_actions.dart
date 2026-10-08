@@ -11,11 +11,14 @@ import '../domain/article_link.dart';
 import '../domain/entities/news_article.dart';
 import 'share_card.dart';
 
-/// Keeps the reading route (and its current page) alive while signing in.
+/// Likes, dislikes ([dislike]) or saves ([save]) [article], asking a guest to
+/// sign in first. Keeps the reading route (and its current page) alive while
+/// signing in.
 Future<void> interactWithArticle(
   BuildContext context,
   NewsArticle article, {
   required bool save,
+  bool dislike = false,
 }) async {
   final bloc = context.read<ReelBloc>();
   if (!TokenStorage.isAuthenticated) {
@@ -29,12 +32,20 @@ Future<void> interactWithArticle(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                save ? Icons.bookmark_border : Icons.favorite_border,
+                save
+                    ? Icons.bookmark_border
+                    : dislike
+                    ? Icons.thumb_down_outlined
+                    : Icons.thumb_up_outlined,
                 size: 32,
               ),
               const SizedBox(height: 16),
               Text(
-                save ? 'Keep this story for later' : 'Like this story',
+                save
+                    ? 'Keep this story for later'
+                    : dislike
+                    ? 'Dislike this story'
+                    : 'Like this story',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
@@ -62,11 +73,23 @@ Future<void> interactWithArticle(
     ).push<bool>(MaterialPageRoute(builder: (_) => const PhonePage()));
     if (signedIn != true || !context.mounted) return;
     // The bloc loads existing interactions before applying this pending intent.
-    bloc.add(ReelInteractionsRequested(pendingArticle: article, save: save));
+    bloc.add(
+      ReelInteractionsRequested(
+        pendingArticle: article,
+        save: save,
+        dislike: dislike,
+      ),
+    );
     return;
   }
   if (!bloc.isClosed) {
-    bloc.add(save ? ReelSaveToggled(article) : ReelLikeToggled(article));
+    bloc.add(
+      save
+          ? ReelSaveToggled(article)
+          : dislike
+          ? ReelDislikeToggled(article)
+          : ReelLikeToggled(article),
+    );
   }
 }
 
