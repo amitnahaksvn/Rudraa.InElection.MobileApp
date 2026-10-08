@@ -164,10 +164,10 @@ class ArticleActionRow extends StatelessWidget {
     return Wrap(
       children: [
         _ActionButton(
-          icon: isLiked ? Icons.favorite : Icons.favorite_border,
+          icon: isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
           label: 'Like',
           active: isLiked,
-          activeColor: colors.falseColor,
+          activeColor: colors.accent,
           colors: colors,
           onTap: onLike,
         ),

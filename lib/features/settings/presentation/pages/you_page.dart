@@ -99,7 +99,7 @@ class YouPage extends StatelessWidget {
                     Expanded(
                       child: _CountCard(
                         colors: colors,
-                        icon: Icons.favorite_rounded,
+                        icon: Icons.thumb_up_rounded,
                         count: reelState.liked.length,
                         label: l.t('you.likedArticles'),
                         onTap: () => openList(ArticleListKind.liked),

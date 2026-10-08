@@ -36,7 +36,7 @@ Future<void> interactWithArticle(
                     ? Icons.bookmark_border
                     : dislike
                     ? Icons.thumb_down_outlined
-                    : Icons.favorite_border,
+                    : Icons.thumb_up_outlined,
                 size: 32,
               ),
               const SizedBox(height: 16),

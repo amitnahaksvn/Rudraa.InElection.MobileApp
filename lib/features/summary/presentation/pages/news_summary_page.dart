@@ -2078,7 +2078,7 @@ class _EventActions extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _button(
-                      liked ? Icons.favorite : Icons.favorite_border,
+                      liked ? Icons.thumb_up : Icons.thumb_up_outlined,
                       liked ? 'Unlike' : 'Like',
                       () => interactWithArticle(context, article, save: false),
                       active: liked,

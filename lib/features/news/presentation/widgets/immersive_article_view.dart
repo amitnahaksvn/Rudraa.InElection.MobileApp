@@ -175,7 +175,7 @@ class ImmersiveArticleView extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _Action(
-                      icon: isLiked ? Icons.favorite : Icons.favorite_border,
+                      icon: isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
                       label: isLiked ? 'Unlike' : 'Like',
                       active: isLiked,
                       count: likeCount,

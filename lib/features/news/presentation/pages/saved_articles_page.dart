@@ -165,11 +165,11 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                       colors: colors,
                       icon: saved
                           ? Icons.bookmark_border_rounded
-                          : Icons.favorite_border_rounded,
+                          : Icons.thumb_up_off_alt_rounded,
                       title: saved ? 'Nothing saved yet' : 'Nothing liked yet',
                       body: saved
                           ? 'Tap the bookmark on any story and it will wait for you here.'
-                          : 'Tap the heart on any story and it will show up here.',
+                          : 'Tap the thumbs-up on any story and it will show up here.',
                       actionLabel: 'Browse stories',
                       onAction: () => Navigator.of(context).maybePop(),
                     ),
@@ -225,7 +225,7 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                           heading: _heading,
                           icon: saved
                               ? Icons.bookmark_rounded
-                              : Icons.favorite_rounded,
+                              : Icons.thumb_up_rounded,
                           count: showList ? items.length : null,
                         ),
                       ),
@@ -507,8 +507,8 @@ class _StoryTile extends StatelessWidget {
                             ? Icons.bookmark_rounded
                             : Icons.bookmark_border_rounded)
                       : (active
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded),
+                            ? Icons.thumb_up_rounded
+                            : Icons.thumb_up_off_alt_rounded),
                   color: active ? colors.accent : colors.inkFaint,
                   size: 22,
                 ),
