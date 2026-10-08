@@ -1,4 +1,4 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' show FontFeature, ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +26,14 @@ class ImmersiveArticleView extends StatelessWidget {
   final bool isSaved;
   final VoidCallback onLike;
   final VoidCallback onSave;
+
+  /// The dislike button is drawn only where there is somewhere to send it.
+  final bool isDisliked;
+  final VoidCallback? onDislike;
+
+  /// Public totals beside the buttons; null or zero shows the bare icon.
+  final int? likeCount;
+  final int? dislikeCount;
   final VoidCallback? onNext;
   final bool loadingMore;
   final bool hasNext;
@@ -79,6 +87,10 @@ class ImmersiveArticleView extends StatelessWidget {
     required this.isSaved,
     required this.onLike,
     required this.onSave,
+    this.isDisliked = false,
+    this.onDislike,
+    this.likeCount,
+    this.dislikeCount,
     this.onNext,
     this.loadingMore = false,
     this.hasNext = true,
@@ -166,8 +178,19 @@ class ImmersiveArticleView extends StatelessWidget {
                       icon: isLiked ? Icons.favorite : Icons.favorite_border,
                       label: isLiked ? 'Unlike' : 'Like',
                       active: isLiked,
+                      count: likeCount,
                       onTap: onLike,
                     ),
+                    if (onDislike != null)
+                      _Action(
+                        icon: isDisliked
+                            ? Icons.thumb_down
+                            : Icons.thumb_down_outlined,
+                        label: isDisliked ? 'Remove dislike' : 'Dislike',
+                        active: isDisliked,
+                        count: dislikeCount,
+                        onTap: onDislike!,
+                      ),
                     _Action(
                       icon: isSaved ? Icons.bookmark : Icons.bookmark_border,
                       label: isSaved ? 'Unsave' : 'Save',
@@ -601,24 +624,58 @@ class _Action extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool active;
+  final int? count;
   final VoidCallback onTap;
   const _Action({
     required this.icon,
     required this.label,
     required this.onTap,
     this.active = false,
+    this.count,
   });
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: label,
-    onPressed: onTap,
-    style: IconButton.styleFrom(
-      foregroundColor: active ? ImmersiveArticleView.accent : Colors.white,
-      minimumSize: const Size(42, 44),
-      padding: const EdgeInsets.all(7),
-    ),
-    icon: Icon(icon, size: 21),
-  );
+  Widget build(BuildContext context) {
+    final n = count ?? 0;
+    return IconButton(
+      tooltip: n > 0 ? '$label ($n)' : label,
+      onPressed: onTap,
+      style: IconButton.styleFrom(
+        foregroundColor: active ? ImmersiveArticleView.accent : Colors.white,
+        minimumSize: const Size(42, 44),
+        padding: const EdgeInsets.all(7),
+      ),
+      icon: n > 0
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 21),
+                const SizedBox(width: 4),
+                Text(
+                  compactCount(n),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            )
+          : Icon(icon, size: 21),
+    );
+  }
+}
+
+/// A total short enough for a button: 999, 1.2K, 12K, 1.2M.
+String compactCount(int n) {
+  String scaled(double v, String unit) {
+    final text = v < 10 ? v.toStringAsFixed(1) : v.floor().toString();
+    return '${text.endsWith('.0') ? text.substring(0, text.length - 2) : text}$unit';
+  }
+
+  if (n < 1000) return '$n';
+  // Rounded down, so a total never reads higher than it is.
+  if (n < 1000000) return scaled((n ~/ 100) / 10, 'K');
+  return scaled((n ~/ 100000) / 10, 'M');
 }
 
 /// Marks the transform that drifts the photo, so a test can watch the motion

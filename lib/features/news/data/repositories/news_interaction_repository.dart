@@ -1,16 +1,22 @@
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/news_article.dart';
 
-/// The article ids the signed-in user has liked and saved.
+/// The article ids the signed-in user has liked, disliked and saved.
 class InteractionState {
   final Set<String> liked;
+  final Set<String> disliked;
   final Set<String> saved;
 
-  const InteractionState({this.liked = const {}, this.saved = const {}});
+  const InteractionState({
+    this.liked = const {},
+    this.disliked = const {},
+    this.saved = const {},
+  });
 
   factory InteractionState.fromJson(Map<String, dynamic> json) =>
       InteractionState(
         liked: _ids(json['likedArticleIds']),
+        disliked: _ids(json['dislikedArticleIds']),
         saved: _ids(json['savedArticleIds']),
       );
 
@@ -18,7 +24,41 @@ class InteractionState {
       (v as List<dynamic>?)?.map((e) => e.toString()).toSet() ?? const {};
 }
 
-/// Likes and bookmarks on news articles, stored on the election WebAPI against
+/// How many readers have liked and disliked one article.
+///
+/// [dislikes] is null while the API isn't publishing dislike totals — the
+/// reader's own dislike is still recorded and shown, just not the tally.
+class ReactionCounts {
+  final int likes;
+  final int? dislikes;
+
+  const ReactionCounts({this.likes = 0, this.dislikes});
+
+  factory ReactionCounts.fromJson(Map<String, dynamic> json) => ReactionCounts(
+    likes: (json['likes'] as num?)?.toInt() ?? 0,
+    dislikes: (json['dislikes'] as num?)?.toInt(),
+  );
+
+  /// These counts moved by the reader's own change of heart. Never below zero:
+  /// the totals may predate the reaction being taken back.
+  ReactionCounts adjust({int likes = 0, int dislikes = 0}) => ReactionCounts(
+    likes: (this.likes + likes).clamp(0, 1 << 31),
+    dislikes: this.dislikes == null
+        ? null
+        : (this.dislikes! + dislikes).clamp(0, 1 << 31),
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReactionCounts &&
+      other.likes == likes &&
+      other.dislikes == dislikes;
+
+  @override
+  int get hashCode => Object.hash(likes, dislikes);
+}
+
+/// Likes, dislikes and bookmarks on news articles, stored on the election WebAPI against
 /// the signed-in user (`/api/NewsInteractions`).
 ///
 /// The articles themselves come from a different service ([kNewsBaseUrl]) and
@@ -42,6 +82,39 @@ class NewsInteractionRepository {
 
   Future<void> setSaved(NewsArticle article, bool saved) =>
       _write('saved', article, saved);
+
+  /// Unlike the other two, a dislike stores no snapshot — nothing lists them
+  /// back — so only the id goes up. The API clears a like on the same article.
+  Future<void> setDisliked(NewsArticle article, bool disliked) async {
+    final path = '$_base/disliked/${Uri.encodeComponent(article.id)}';
+    if (disliked) {
+      final ok = await _client.post(path, const {});
+      if (ok == false) {
+        throw const ApiException(422, 'The dislike was not saved.');
+      }
+    } else {
+      await _client.delete(path);
+    }
+  }
+
+  /// Public like (and, when published, dislike) totals for [ids], keyed by
+  /// article id. Articles nobody has reacted to are absent. Open to guests.
+  static const maxCountIds = 50;
+
+  Future<Map<String, ReactionCounts>> getCounts(Iterable<String> ids) async {
+    final list = ids.where((id) => id.isNotEmpty).toSet().toList();
+    final counts = <String, ReactionCounts>{};
+    for (var i = 0; i < list.length; i += maxCountIds) {
+      final batch = list.skip(i).take(maxCountIds).map(Uri.encodeComponent);
+      final data =
+          await _client.get('$_base/counts?ids=${batch.join(',')}')
+              as Map<String, dynamic>;
+      data.forEach((id, value) {
+        counts[id] = ReactionCounts.fromJson(value as Map<String, dynamic>);
+      });
+    }
+    return counts;
+  }
 
   Future<void> _write(String list, NewsArticle article, bool on) async {
     if (on) {

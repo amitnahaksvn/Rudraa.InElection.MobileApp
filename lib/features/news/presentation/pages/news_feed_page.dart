@@ -300,7 +300,12 @@ class _FeedPagerState extends State<_FeedPager> {
         colors: widget.colors,
         isLiked: state.isLiked(article.id),
         isSaved: state.isSaved(article.id),
+        isDisliked: state.isDisliked(article.id),
+        likeCount: state.likeCount(article.id),
+        dislikeCount: state.dislikeCount(article.id),
         onLike: () => interactWithArticle(context, article, save: false),
+        onDislike: () =>
+            interactWithArticle(context, article, save: false, dislike: true),
         onSave: () => interactWithArticle(context, article, save: true),
         onPhotoUnavailable: (a) =>
             context.read<ReelBloc>().add(ReelArticleDropped(a.id)),
