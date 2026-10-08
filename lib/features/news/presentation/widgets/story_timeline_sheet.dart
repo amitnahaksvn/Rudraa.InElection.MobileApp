@@ -53,7 +53,9 @@ Future<void> showStoryTimeline(
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            _StoryTimeline(article: article, repository: repository),
+            Expanded(
+              child: _StoryTimeline(article: article, repository: repository),
+            ),
           ],
         ),
       ],
@@ -227,86 +229,82 @@ class _StoryTimelineState extends State<_StoryTimeline> {
   );
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: MediaQuery.sizeOf(context).height * 0.78,
-    child: SafeArea(
-      top: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        children: [
-          // The incident's own name is the heading. A "Story so far" title
-          // above it said in three words what the reader had just tapped, and
-          // cost a line of the chronology it was introducing.
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  widget.article.incidentName ??
-                      'The story behind this article',
-                  style: GoogleFonts.lora(
-                    color: civicColors(context).ink,
-                    fontSize: 19,
-                    height: 1.25,
-                    fontWeight: FontWeight.w600,
-                  ),
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: ListView(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      children: [
+        // The incident's own name is the heading. A "Story so far" title
+        // above it said in three words what the reader had just tapped, and
+        // cost a line of the chronology it was introducing.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                widget.article.incidentName ?? 'The story behind this article',
+                style: GoogleFonts.lora(
+                  color: civicColors(context).ink,
+                  fontSize: 19,
+                  height: 1.25,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              IconButton(
-                tooltip: 'Close timeline',
-                visualDensity: VisualDensity.compact,
-                onPressed: () => Navigator.pop(context),
-                icon: Icon(
-                  Icons.close,
-                  color: civicColors(context).inkSoft,
-                  size: 20,
-                ),
-              ),
-            ],
-          ),
-          if (_description.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              _description,
-              style: TextStyle(
+            ),
+            IconButton(
+              tooltip: 'Close timeline',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => Navigator.pop(context),
+              icon: Icon(
+                Icons.close,
                 color: civicColors(context).inkSoft,
-                height: 1.45,
-                fontSize: 13,
+                size: 20,
               ),
             ),
           ],
-          const SizedBox(height: 12),
-          if (_items.isNotEmpty) ...[
-            const _PriorityLegend(),
-            const SizedBox(height: 16),
-          ] else
-            const SizedBox(height: 6),
-          ..._rows(),
-          if (_loading)
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Center(
-                child: CircularProgressIndicator(color: _accent(context)),
-              ),
+        ),
+        if (_description.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            _description,
+            style: TextStyle(
+              color: civicColors(context).inkSoft,
+              height: 1.45,
+              fontSize: 13,
             ),
-          if (_failed) ...[
-            Text(
-              'The timeline couldn’t load. Please try again.',
-              style: TextStyle(color: civicColors(context).inkSoft),
-            ),
-            TextButton(onPressed: _load, child: const Text('Retry')),
-          ] else if (!_loading && _cursor != null)
-            OutlinedButton(
-              onPressed: _load,
-              child: const Text('Earlier developments'),
-            ),
-          if (_loaded && _items.isEmpty)
-            Text(
-              'No linked reports are available yet.',
-              style: TextStyle(color: civicColors(context).inkSoft),
-            ),
+          ),
         ],
-      ),
+        const SizedBox(height: 12),
+        if (_items.isNotEmpty) ...[
+          const _PriorityLegend(),
+          const SizedBox(height: 16),
+        ] else
+          const SizedBox(height: 6),
+        ..._rows(),
+        if (_loading)
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Center(
+              child: CircularProgressIndicator(color: _accent(context)),
+            ),
+          ),
+        if (_failed) ...[
+          Text(
+            'The timeline couldn’t load. Please try again.',
+            style: TextStyle(color: civicColors(context).inkSoft),
+          ),
+          TextButton(onPressed: _load, child: const Text('Retry')),
+        ] else if (!_loading && _cursor != null)
+          OutlinedButton(
+            onPressed: _load,
+            child: const Text('Earlier developments'),
+          ),
+        if (_loaded && _items.isEmpty)
+          Text(
+            'No linked reports are available yet.',
+            style: TextStyle(color: civicColors(context).inkSoft),
+          ),
+      ],
     ),
   );
 }

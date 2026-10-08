@@ -1,6 +1,9 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image/image.dart' as img;
 
 import '../../domain/entities/news_article.dart';
 
@@ -126,12 +129,7 @@ class _Avatar extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: host == null
           ? _Initial(name: source.name, size: size)
-          : CachedNetworkImage(
-              imageUrl: 'https://$host/favicon.ico',
-              fit: BoxFit.cover,
-              placeholder: (_, _) => _Initial(name: source.name, size: size),
-              errorWidget: (_, _, _) => _Initial(name: source.name, size: size),
-            ),
+          : _Favicon(host: host, name: source.name, size: size),
     );
   }
 }
@@ -147,6 +145,73 @@ class SourceMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       _Avatar(source: source, size: size, square: true);
+}
+
+/// A publisher's mark, decoded from its favicon before falling back to its
+/// initial.
+///
+/// `/favicon.ico` is usually a genuine Windows icon container, a format
+/// `dart:ui`'s image codec can't decode — it renders blank instead of
+/// raising a catchable error. [img.decodeImage] reads the container
+/// ourselves; the PNG it's re-encoded to is then something Flutter can
+/// display. A few publishers' favicons decode fine but are themselves
+/// empty (fully transparent), so those are treated the same as a decode
+/// failure rather than shown as a blank square.
+class _Favicon extends StatelessWidget {
+  final String host;
+  final String name;
+  final double size;
+
+  const _Favicon({required this.host, required this.name, required this.size});
+
+  // Keyed by host and reused across rebuilds: FutureBuilder resets to its
+  // waiting state — the initial-letter fallback — whenever it's handed a new
+  // Future instance, so a fresh Future on every build made the mark flicker
+  // between letter and image each time the surrounding list rebuilt.
+  static final _cache = <String, Future<Uint8List?>>{};
+
+  static Future<Uint8List?> _load(String host) =>
+      _cache.putIfAbsent(host, () => _fetch(host));
+
+  static Future<Uint8List?> _fetch(String host) async {
+    try {
+      final file = await DefaultCacheManager().getSingleFile(
+        'https://$host/favicon.ico',
+      );
+      final decoded = img.decodeImage(await file.readAsBytes());
+      if (decoded != null && _hasVisibleContent(decoded)) {
+        return img.encodePng(decoded);
+      }
+    } catch (_) {
+      // Falls through to the initial-letter mark below.
+    }
+    return null;
+  }
+
+  /// False for an icon that decodes but is itself essentially blank — a
+  /// placeholder some publishers serve rather than an omitted favicon.
+  static bool _hasVisibleContent(img.Image decoded) {
+    var opaque = 0;
+    final threshold = decoded.width * decoded.height * 0.02;
+    for (final pixel in decoded) {
+      if (pixel.a > 10 && ++opaque > threshold) return true;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
+    future: _load(host),
+    builder: (context, snapshot) {
+      final bytes = snapshot.data;
+      if (bytes == null) return _Initial(name: name, size: size);
+      return Image.memory(
+        bytes,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _Initial(name: name, size: size),
+      );
+    },
+  );
 }
 
 class _Initial extends StatelessWidget {
