@@ -923,9 +923,25 @@ class _OverviewText extends StatelessWidget {
           return total;
         }
 
+        // Searches both ways from 1x: a long overview (many headlines, or a
+        // narrow card) shrinks down so every point still shows without
+        // scrolling; a short one (fewer headlines than the card has room
+        // for) grows instead, so the card's own space is what the text is
+        // sized to fit - not left empty under a handful of normal-sized
+        // lines. A fine 0.01 step (rather than a coarser one) matters here:
+        // changing the font size can move a word across a wrap point and
+        // jump the measured height by a whole line, so a coarse step can
+        // land well short of the tightest size that still fits.
+        const step = 0.01;
         var scale = 1.0;
-        while (scale > 0.5 && heightAt(scale) > box.maxHeight) {
-          scale -= 0.05;
+        if (heightAt(scale) > box.maxHeight) {
+          while (scale > 0.5 && heightAt(scale) > box.maxHeight) {
+            scale -= step;
+          }
+        } else {
+          while (scale < 1.6 && heightAt(scale + step) <= box.maxHeight) {
+            scale += step;
+          }
         }
 
         if (!listed) {
