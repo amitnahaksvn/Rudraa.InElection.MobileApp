@@ -18,10 +18,10 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../data/repositories/news_repository.dart';
 import 'saved_story_pager_page.dart';
 
-/// Which of the user's two lists to show.
-enum ArticleListKind { saved, liked }
+/// Which of the user's three lists to show.
+enum ArticleListKind { saved, liked, disliked }
 
-/// The user's saved or liked articles, reached from the You tab.
+/// The user's saved, liked or disliked articles, reached from the You tab.
 ///
 /// Reads the lists from the API rather than from feed state, so they include
 /// items saved on another device or in an earlier session — and items whose
@@ -63,9 +63,11 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
 
   Future<List<NewsArticle>> _load() => !TokenStorage.isAuthenticated
       ? Future.value([])
-      : widget.kind == ArticleListKind.saved
-      ? _repo.getSaved()
-      : _repo.getLiked();
+      : switch (widget.kind) {
+          ArticleListKind.saved => _repo.getSaved(),
+          ArticleListKind.liked => _repo.getLiked(),
+          ArticleListKind.disliked => _repo.getDisliked(),
+        };
 
   Future<void> _refresh() async {
     setState(() {
@@ -89,19 +91,24 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
     await _refresh();
   }
 
-  String get _title => widget.kind == ArticleListKind.saved
-      ? 'Saved articles'
-      : 'Liked articles';
+  String get _title => switch (widget.kind) {
+    ArticleListKind.saved => 'Saved articles',
+    ArticleListKind.liked => 'Liked articles',
+    ArticleListKind.disliked => 'Disliked articles',
+  };
 
-  String get _heading =>
-      widget.kind == ArticleListKind.saved ? 'Saved' : 'Liked';
+  String get _heading => switch (widget.kind) {
+    ArticleListKind.saved => 'Saved',
+    ArticleListKind.liked => 'Liked',
+    ArticleListKind.disliked => 'Disliked',
+  };
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ReelBloc, ReelState>(
       builder: (context, state) {
         final colors = civicColors(context);
-        final saved = widget.kind == ArticleListKind.saved;
+        final kind = widget.kind;
 
         return Scaffold(
           backgroundColor: colors.page,
@@ -134,8 +141,8 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                           ? 'Session expired'
                           : 'Sign in to see your list',
                       body: TokenStorage.sessionExpired
-                          ? 'Sign in again to access your saved and liked articles.'
-                          : 'Your saved and liked articles stay with your account, on every device.',
+                          ? 'Sign in again to access your saved, liked and disliked articles.'
+                          : 'Your saved, liked and disliked articles stay with your account, on every device.',
                       actionLabel: 'Sign in',
                       onAction: _signIn,
                     ),
@@ -163,13 +170,20 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                   body = _messageSliver(
                     _Message(
                       colors: colors,
-                      icon: saved
-                          ? Icons.bookmark_border_rounded
-                          : Icons.thumb_up_off_alt_rounded,
-                      title: saved ? 'Nothing saved yet' : 'Nothing liked yet',
-                      body: saved
-                          ? 'Tap the bookmark on any story and it will wait for you here.'
-                          : 'Tap the thumbs-up on any story and it will show up here.',
+                      icon: _outlineIcon(kind),
+                      title: switch (kind) {
+                        ArticleListKind.saved => 'Nothing saved yet',
+                        ArticleListKind.liked => 'Nothing liked yet',
+                        ArticleListKind.disliked => 'Nothing disliked yet',
+                      },
+                      body: switch (kind) {
+                        ArticleListKind.saved =>
+                          'Tap the bookmark on any story and it will wait for you here.',
+                        ArticleListKind.liked =>
+                          'Tap the thumbs-up on any story and it will show up here.',
+                        ArticleListKind.disliked =>
+                          'Tap the thumbs-down on any story and it will show up here.',
+                      },
                       actionLabel: 'Browse stories',
                       onAction: () => Navigator.of(context).maybePop(),
                     ),
@@ -189,12 +203,20 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                           _StoryTile(
                             article: a,
                             colors: colors,
-                            saved: saved,
-                            active: saved
-                                ? state.isSaved(a.id)
-                                : state.isLiked(a.id),
-                            onToggle: () =>
-                                interactWithArticle(context, a, save: saved),
+                            kind: kind,
+                            active: switch (kind) {
+                              ArticleListKind.saved => state.isSaved(a.id),
+                              ArticleListKind.liked => state.isLiked(a.id),
+                              ArticleListKind.disliked => state.isDisliked(
+                                a.id,
+                              ),
+                            },
+                            onToggle: () => interactWithArticle(
+                              context,
+                              a,
+                              save: kind == ArticleListKind.saved,
+                              dislike: kind == ArticleListKind.disliked,
+                            ),
                             onOpen: () => Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) => SavedStoryPagerPage(
@@ -223,9 +245,7 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                         child: _Header(
                           colors: colors,
                           heading: _heading,
-                          icon: saved
-                              ? Icons.bookmark_rounded
-                              : Icons.thumb_up_rounded,
+                          icon: _filledIcon(kind),
                           count: showList ? items.length : null,
                         ),
                       ),
@@ -272,6 +292,20 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
     ];
   }
 }
+
+/// The list's icon while the story is on it.
+IconData _filledIcon(ArticleListKind kind) => switch (kind) {
+  ArticleListKind.saved => Icons.bookmark_rounded,
+  ArticleListKind.liked => Icons.thumb_up_rounded,
+  ArticleListKind.disliked => Icons.thumb_down_rounded,
+};
+
+/// The list's icon once the story has been taken off it.
+IconData _outlineIcon(ArticleListKind kind) => switch (kind) {
+  ArticleListKind.saved => Icons.bookmark_border_rounded,
+  ArticleListKind.liked => Icons.thumb_up_off_alt_rounded,
+  ArticleListKind.disliked => Icons.thumb_down_off_alt_rounded,
+};
 
 /// The page's own title: a large serif heading with a count beneath.
 class _Header extends StatelessWidget {
@@ -377,11 +411,11 @@ class _SectionLabel extends StatelessWidget {
 }
 
 /// One kept story: photo, publisher and time, headline, and the bookmark or
-/// heart that puts it back.
+/// thumb that takes it off the list or puts it back.
 class _StoryTile extends StatelessWidget {
   final NewsArticle article;
   final AppColorScheme colors;
-  final bool saved;
+  final ArticleListKind kind;
   final bool active;
   final VoidCallback onToggle;
 
@@ -391,7 +425,7 @@ class _StoryTile extends StatelessWidget {
   const _StoryTile({
     required this.article,
     required this.colors,
-    required this.saved,
+    required this.kind,
     required this.active,
     required this.onToggle,
     required this.onOpen,
@@ -496,19 +530,17 @@ class _StoryTile extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: saved
-                    ? (active ? 'Remove from saved' : 'Save again')
-                    : (active ? 'Unlike' : 'Like again'),
+                tooltip: switch (kind) {
+                  ArticleListKind.saved =>
+                    active ? 'Remove from saved' : 'Save again',
+                  ArticleListKind.liked => active ? 'Unlike' : 'Like again',
+                  ArticleListKind.disliked =>
+                    active ? 'Remove dislike' : 'Dislike again',
+                },
                 visualDensity: VisualDensity.compact,
                 onPressed: onToggle,
                 icon: Icon(
-                  saved
-                      ? (active
-                            ? Icons.bookmark_rounded
-                            : Icons.bookmark_border_rounded)
-                      : (active
-                            ? Icons.thumb_up_rounded
-                            : Icons.thumb_up_off_alt_rounded),
+                  active ? _filledIcon(kind) : _outlineIcon(kind),
                   color: active ? colors.accent : colors.inkFaint,
                   size: 22,
                 ),

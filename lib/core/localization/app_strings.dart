@@ -50,6 +50,7 @@ const Map<String, String> _en = {
   'you.activity': 'Your activity',
   'you.savedArticles': 'Saved articles',
   'you.likedArticles': 'Liked articles',
+  'you.dislikedArticles': 'Disliked articles',
   'settings.about': 'About',
   'settings.terms': 'Terms & data sources',
 
@@ -184,6 +185,7 @@ const Map<String, String> _hi = {
   'you.activity': 'आपकी गतिविधि',
   'you.savedArticles': 'सहेजे गए लेख',
   'you.likedArticles': 'पसंद किए गए लेख',
+  'you.dislikedArticles': 'नापसंद किए गए लेख',
   'settings.about': 'ऐप के बारे में',
   'settings.terms': 'शर्तें और डेटा स्रोत',
 

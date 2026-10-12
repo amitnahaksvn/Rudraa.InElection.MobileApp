@@ -105,6 +105,8 @@ class ReleaseInteractions extends NewsInteractionRepository {
   Future<List<model.NewsArticle>> getSaved() => list();
   @override
   Future<List<model.NewsArticle>> getLiked() => list();
+  @override
+  Future<List<model.NewsArticle>> getDisliked() => list();
 }
 
 Widget app(

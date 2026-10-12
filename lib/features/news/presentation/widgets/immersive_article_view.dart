@@ -106,6 +106,9 @@ class ImmersiveArticleView extends StatelessWidget {
   /// the screen it and the photograph above it are each given.
   static const Key storyPanelKey = ValueKey('articleStoryPanel');
 
+  /// Marks the trending icon, shown on a story the pipeline lists as trending.
+  static const Key trendingBadgeKey = ValueKey('articleTrendingBadge');
+
   @override
   Widget build(BuildContext context) {
     final a = article;
@@ -157,6 +160,17 @@ class ImmersiveArticleView extends StatelessWidget {
                     )
                   : _NoPhoto(light: !dark),
             ),
+            // Trending, in the corner opposite the actions and level with
+            // them, so it reads as a label on the photograph rather than one
+            // more button.
+            if (a.isTrending)
+              Positioned(
+                top: photoHeight - 45,
+                left: 12,
+                child: const _TrendingBadge(
+                  key: ImmersiveArticleView.trendingBadgeKey,
+                ),
+              ),
             // Like, save and share, on the photograph rather than in the
             // panel. They used to take a third of the panel's first row, which
             // is the row the tags need; over the picture they cost the story
@@ -661,6 +675,47 @@ class _Action extends StatelessWidget {
               ],
             )
           : Icon(icon, size: 21),
+    );
+  }
+}
+
+/// The trending icon and its word, on the same dark glass as the actions.
+class _TrendingBadge extends StatelessWidget {
+  const _TrendingBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Trending',
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0x59000000),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 5, 11, 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.trending_up_rounded,
+                size: 18,
+                color: ImmersiveArticleView.accent,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                'Trending',
+                style: GoogleFonts.inter(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

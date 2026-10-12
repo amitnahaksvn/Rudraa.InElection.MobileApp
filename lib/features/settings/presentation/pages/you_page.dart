@@ -30,8 +30,9 @@ import '../../../news/presentation/pages/saved_articles_page.dart';
 
 /// The "You" hub: who you are, what you've kept, and how the app behaves.
 ///
-/// A profile card (or a sign-in invitation), the saved and liked lists as two
-/// counts, then settings and about as grouped lists, and sign out.
+/// A profile card (or a sign-in invitation), the saved, liked and disliked
+/// lists as three counts, then settings and about as grouped lists, and sign
+/// out.
 class YouPage extends StatelessWidget {
   const YouPage({super.key});
 
@@ -82,30 +83,44 @@ class YouPage extends StatelessWidget {
                   _GuestHeader(colors: colors),
                 const SizedBox(height: 14),
 
-                // The user's own reading lists, populated by the Like and Save
-                // buttons in the feed.
-                Row(
-                  children: [
-                    Expanded(
-                      child: _CountCard(
-                        colors: colors,
-                        icon: Icons.bookmark_rounded,
-                        count: reelState.saved.length,
-                        label: l.t('you.savedArticles'),
-                        onTap: () => openList(ArticleListKind.saved),
+                // The user's own reading lists, populated by the Save, Like
+                // and Dislike buttons in the feed. Equal heights, so a label
+                // that wraps in one card doesn't leave the others short.
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _CountCard(
+                          colors: colors,
+                          icon: Icons.bookmark_rounded,
+                          count: reelState.saved.length,
+                          label: l.t('you.savedArticles'),
+                          onTap: () => openList(ArticleListKind.saved),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _CountCard(
-                        colors: colors,
-                        icon: Icons.thumb_up_rounded,
-                        count: reelState.liked.length,
-                        label: l.t('you.likedArticles'),
-                        onTap: () => openList(ArticleListKind.liked),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _CountCard(
+                          colors: colors,
+                          icon: Icons.thumb_up_rounded,
+                          count: reelState.liked.length,
+                          label: l.t('you.likedArticles'),
+                          onTap: () => openList(ArticleListKind.liked),
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _CountCard(
+                          colors: colors,
+                          icon: Icons.thumb_down_rounded,
+                          count: reelState.disliked.length,
+                          label: l.t('you.dislikedArticles'),
+                          onTap: () => openList(ArticleListKind.disliked),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
 
                 _SectionLabel(l.t('settings.title'), colors),
@@ -676,7 +691,8 @@ class _Eyebrow extends StatelessWidget {
   );
 }
 
-/// Saved or liked, as a number you can tap into.
+/// Saved, liked or disliked, as a number you can tap into. Three share a row,
+/// so the card carries no chevron: the whole card is the tap target.
 class _CountCard extends StatelessWidget {
   final AppColorScheme colors;
   final IconData icon;
@@ -706,24 +722,18 @@ class _CountCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: c.border),
           ),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: c.accentSoft,
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: Icon(icon, color: c.accent, size: 19),
-                  ),
-                  const Spacer(),
-                  Icon(Icons.chevron_right_rounded, color: c.inkFaint),
-                ],
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: c.accentSoft,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(icon, color: c.accent, size: 19),
               ),
               const SizedBox(height: 14),
               Text(
