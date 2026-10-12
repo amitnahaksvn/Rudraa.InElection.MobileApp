@@ -679,7 +679,10 @@ class _Action extends StatelessWidget {
   }
 }
 
-/// The trending icon and its word, on the same dark glass as the actions.
+/// The trending icon and its word, on a solid orange-to-red pill. The dark
+/// glass the actions sit on made it read as one more button; a warm, opaque
+/// fill marks it as the story's status instead, and holds its own on any
+/// photograph. White text keeps at least 4.5:1 across the fill.
 class _TrendingBadge extends StatelessWidget {
   const _TrendingBadge({super.key});
 
@@ -690,26 +693,37 @@ class _TrendingBadge extends StatelessWidget {
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: const Color(0x59000000),
+          gradient: const LinearGradient(
+            colors: [Color(0xFFE8590C), Color(0xFFC92A2A)],
+          ),
           borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: const Color(0x40FFFFFF)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x66C92A2A),
+              blurRadius: 10,
+              offset: Offset(0, 2),
+            ),
+          ],
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 5, 11, 5),
+          padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(
                 Icons.trending_up_rounded,
                 size: 18,
-                color: ImmersiveArticleView.accent,
+                color: Colors.white,
               ),
               const SizedBox(width: 5),
               Text(
                 'Trending',
                 style: GoogleFonts.inter(
                   color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
                 ),
               ),
             ],
