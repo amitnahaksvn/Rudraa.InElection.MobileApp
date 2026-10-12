@@ -122,6 +122,10 @@ class NewsArticle {
   final DateTime? publishedAt;
   final DateTime? crawledAt;
 
+  /// Whether the pipeline currently lists this story as trending. The feed
+  /// marks it with a trending icon; false wherever the API doesn't say.
+  final bool isTrending;
+
   /// Every outlet that reported this article's event. Populated by the story
   /// timeline; empty everywhere else, because the feed query never looked.
   final List<NewsArticleSource> sources;
@@ -150,6 +154,7 @@ class NewsArticle {
     this.isAiProcessed = false,
     this.publishedAt,
     this.crawledAt,
+    this.isTrending = false,
     this.sources = const [],
   });
 
@@ -216,6 +221,7 @@ class NewsArticle {
     isAiProcessed: json['isAiProcessed'] as bool? ?? false,
     publishedAt: _parseDate(json['publishedAt']),
     crawledAt: _parseDate(json['crawledAt']),
+    isTrending: json['isTrending'] == true,
     sources:
         (json['sources'] as List<dynamic>?)
             ?.map((e) => NewsArticleSource.fromJson(e as Map<String, dynamic>))

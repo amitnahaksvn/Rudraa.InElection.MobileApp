@@ -64,7 +64,8 @@ class ReactionCounts {
 /// The articles themselves come from a different service ([kNewsBaseUrl]) and
 /// that feed is a rolling window, so the API stores a *snapshot* of each article
 /// rather than a reference — every write sends the fields to keep. That's why
-/// [setLiked] and [setSaved] take a whole [NewsArticle] instead of just an id.
+/// [setLiked], [setDisliked] and [setSaved] take a whole [NewsArticle] instead
+/// of just an id.
 class NewsInteractionRepository {
   final ApiClient _client;
 
@@ -83,19 +84,10 @@ class NewsInteractionRepository {
   Future<void> setSaved(NewsArticle article, bool saved) =>
       _write('saved', article, saved);
 
-  /// Unlike the other two, a dislike stores no snapshot — nothing lists them
-  /// back — so only the id goes up. The API clears a like on the same article.
-  Future<void> setDisliked(NewsArticle article, bool disliked) async {
-    final path = '$_base/disliked/${Uri.encodeComponent(article.id)}';
-    if (disliked) {
-      final ok = await _client.post(path, const {});
-      if (ok == false) {
-        throw const ApiException(422, 'The dislike was not saved.');
-      }
-    } else {
-      await _client.delete(path);
-    }
-  }
+  /// A dislike sends the same snapshot as a like, for the profile's disliked
+  /// list. The API clears a like on the same article.
+  Future<void> setDisliked(NewsArticle article, bool disliked) =>
+      _write('disliked', article, disliked);
 
   /// Public like (and, when published, dislike) totals for [ids], keyed by
   /// article id. Articles nobody has reacted to are absent. Open to guests.
@@ -127,12 +119,14 @@ class NewsInteractionRepository {
     }
   }
 
-  /// Reads back a saved/liked list as [NewsArticle]s so the same feed card
-  /// widget renders them. The API returns the snapshot it stored, whose field
-  /// names line up with the feed payload apart from the id.
+  /// Reads back a saved/liked/disliked list as [NewsArticle]s so the same feed
+  /// card widget renders them. The API returns the snapshot it stored, whose
+  /// field names line up with the feed payload apart from the id.
   Future<List<NewsArticle>> getSaved() => _list('saved');
 
   Future<List<NewsArticle>> getLiked() => _list('liked');
+
+  Future<List<NewsArticle>> getDisliked() => _list('disliked');
 
   Future<List<NewsArticle>> _list(String list) async {
     final data = await _client.get('$_base/$list') as List<dynamic>;
