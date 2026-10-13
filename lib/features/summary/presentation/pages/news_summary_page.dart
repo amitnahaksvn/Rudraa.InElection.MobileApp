@@ -638,7 +638,6 @@ class _Cover extends StatelessWidget {
     final dated = !week && RegExp(r'^\d').hasMatch(name);
     // Modest, so the overview under it has the room.
     final titleSize = (size.width * 0.05).clamp(17.0, 21.0);
-    final events = period.events.length;
     final title = summarySerif(titleSize).copyWith(height: 1.12);
     final gold = title.copyWith(color: SummaryColors.gold);
 
@@ -649,22 +648,19 @@ class _Cover extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Semantics(
             header: true,
-            // Two lines, a week's and a day's alike: the name, then
-            // "in Indian Politics".
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Drawn smaller where a long name or date range would not fit.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(name, maxLines: 1, style: gold),
+            // One line, a week's and a day's alike: "$name Highlights".
+            // Drawn smaller where a long name or date range would not fit.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: name, style: gold),
+                    TextSpan(text: ' Highlights', style: title),
+                  ],
                 ),
-                Text(
-                  'in Indian Politics',
-                  textAlign: TextAlign.center,
-                  style: title.copyWith(fontSize: titleSize * 0.7),
-                ),
-              ],
+                maxLines: 1,
+              ),
             ),
           ),
         ),
@@ -725,39 +721,6 @@ class _Cover extends StatelessWidget {
           ),
           const SizedBox(height: 12),
         ],
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: FilledButton(
-            onPressed: () => onOpenEvent(1),
-            style: FilledButton.styleFrom(
-              backgroundColor: SummaryColors.accent,
-              foregroundColor: SummaryColors.onAccent,
-              minimumSize: const Size.fromHeight(50),
-              shape: const StadiumBorder(),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Flexible(
-                  child: Text(
-                    week
-                        ? 'Explore $events major event${events == 1 ? '' : 's'}'
-                        : 'Explore ${dated ? name : name.toLowerCase()}’s '
-                              '$events highlight${events == 1 ? '' : 's'}',
-                    style: summarySans(
-                      16,
-                      weight: FontWeight.w700,
-                      color: SummaryColors.onAccent,
-                      height: 1.2,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                const Icon(Icons.arrow_forward_rounded, size: 20),
-              ],
-            ),
-          ),
-        ),
         const SizedBox(height: _footRoom),
       ],
     );
@@ -1293,15 +1256,24 @@ class _HighlightsState extends State<_Highlights> {
                         widget.title,
                         style: summarySans(
                           17,
-                          weight: FontWeight.w600,
+                          weight: FontWeight.w700,
+                          color: SummaryColors.accent,
                           height: 1.2,
                         ),
                       ),
                     ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: SummaryColors.icon,
-                      size: 24,
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: SummaryColors.accent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.chevron_right_rounded,
+                        color: SummaryColors.onAccent,
+                        size: 20,
+                      ),
                     ),
                   ],
                 ),
