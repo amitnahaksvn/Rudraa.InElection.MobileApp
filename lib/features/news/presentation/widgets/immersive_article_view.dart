@@ -106,7 +106,7 @@ class ImmersiveArticleView extends StatelessWidget {
   /// the screen it and the photograph above it are each given.
   static const Key storyPanelKey = ValueKey('articleStoryPanel');
 
-  /// Marks the trending icon, shown on a story the pipeline lists as trending.
+  /// Marks the trending mark, shown on a story the pipeline lists as trending.
   static const Key trendingBadgeKey = ValueKey('articleTrendingBadge');
 
   @override
@@ -160,17 +160,6 @@ class ImmersiveArticleView extends StatelessWidget {
                     )
                   : _NoPhoto(light: !dark),
             ),
-            // Trending, in the corner opposite the actions and level with
-            // them, so it reads as a label on the photograph rather than one
-            // more button.
-            if (a.isTrending)
-              Positioned(
-                top: photoHeight - 45,
-                left: 12,
-                child: const _TrendingBadge(
-                  key: ImmersiveArticleView.trendingBadgeKey,
-                ),
-              ),
             // Like, save and share, on the photograph rather than in the
             // panel. They used to take a third of the panel's first row, which
             // is the row the tags need; over the picture they cost the story
@@ -330,13 +319,14 @@ class ImmersiveArticleView extends StatelessWidget {
                         height: 1,
                       ),
                       footer!,
-                    ] else if (a.hasTimeline) ...[
+                    ] else if (a.hasTimeline || a.isTrending) ...[
                       Divider(
                         color: dark ? Colors.white24 : colors.border,
                         height: 1,
                       ),
-                      _TimelineLink(
+                      _StoryStatusRow(
                         article: a,
+                        dark: dark,
                         accent: dark
                             ? ImmersiveArticleView.accent
                             : colors.accent,
@@ -392,46 +382,284 @@ class ImmersiveArticleView extends StatelessWidget {
   }
 }
 
-/// The way into the incident's chronology.
+/// The story's status line: trending, the way into its chronology, or both.
 ///
-/// Only shown for a story with more than two linked events: with one or two,
-/// the "chronology" is the article already on screen, told again.
+/// Trending used to be a pill on the photograph, level with the like, save
+/// and share buttons, where it read as one more of them. Here it sits with
+/// "Story so far", the other thing that says the story is still moving.
+///
+/// The chronology is only offered for a story with more than two linked
+/// events: with one or two, the "chronology" is the article already on screen,
+/// told again. Without one the row is a label, not a link — no chevron and
+/// nothing to tap — since there is nowhere for it to go.
 ///
 /// One line, and a plain row rather than a [ListTile]. This has to stay on
 /// screen whenever it is present, so it cannot afford a minimum height it does
 /// not control or a second line for the incident's name — which is the heading
 /// of the sheet this opens anyway, a tap away.
-class _TimelineLink extends StatelessWidget {
+class _StoryStatusRow extends StatelessWidget {
   final NewsArticle article;
+  final bool dark;
   final Color accent;
-  const _TimelineLink({required this.article, required this.accent});
+  const _StoryStatusRow({
+    required this.article,
+    required this.dark,
+    required this.accent,
+  });
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: () => showStoryTimeline(context, article),
-    child: Padding(
+  Widget build(BuildContext context) {
+    final timeline = article.hasTimeline;
+    final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         children: [
-          Icon(Icons.timeline, color: accent, size: 19),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Story so far · ${article.eventCount} developments',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: accent,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+          if (article.isTrending) ...[
+            // Never shortened: when the line runs out of room, the chronology
+            // gives way, not the word.
+            _TrendingMark(
+              key: ImmersiveArticleView.trendingBadgeKey,
+              dark: dark,
+            ),
+            if (timeline)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  '·',
+                  style: TextStyle(
+                    color: dark ? Colors.white54 : Colors.black38,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+          ],
+          if (timeline) ...[
+            if (!article.isTrending) ...[
+              Icon(Icons.timeline, color: accent, size: 19),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: Text(
+                'Story so far · ${article.eventCount} developments',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right, color: accent, size: 18),
+          ],
+        ],
+      ),
+    );
+    return timeline
+        ? InkWell(onTap: () => showStoryTimeline(context, article), child: row)
+        : row;
+  }
+}
+
+/// The trending line and its word, in the orange-to-red the trending pill
+/// used.
+///
+/// The line traces itself upward when the story comes on screen — twice, then
+/// it rests drawn. Looping for as long as the story is open would turn a label
+/// into a distraction, and cost battery for every trending story in the feed.
+/// With animations turned off it is simply drawn.
+///
+/// The text takes the deep red on the light panel, where the orange falls
+/// short of 4.5:1 against white, and a lighter orange on the dark panel, where
+/// the red does.
+class _TrendingMark extends StatefulWidget {
+  final bool dark;
+  const _TrendingMark({super.key, required this.dark});
+
+  static const orange = Color(0xFFE8590C);
+  static const red = Color(0xFFC92A2A);
+  static const lightOrange = Color(0xFFFF922B);
+  static const lightRed = Color(0xFFFF6B6B);
+
+  /// One trace; it is played [passes] times.
+  static const trace = Duration(milliseconds: 1300);
+  static const passes = 2;
+
+  @override
+  State<_TrendingMark> createState() => _TrendingMarkState();
+}
+
+class _TrendingMarkState extends State<_TrendingMark>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _TrendingMark.trace,
+  );
+  int _played = 0;
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addStatusListener((status) {
+      if (status != AnimationStatus.completed) return;
+      _played++;
+      if (_played < _TrendingMark.passes) _controller.forward(from: 0);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = widget.dark;
+    final colors = dark
+        ? const [_TrendingMark.lightOrange, _TrendingMark.lightRed]
+        : const [_TrendingMark.orange, _TrendingMark.red];
+    return Semantics(
+      label: 'Trending',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RepaintBoundary(
+            child: CustomPaint(
+              size: const Size.square(20),
+              painter: _TrendLinePainter(
+                progress: CurvedAnimation(
+                  parent: _controller,
+                  // Draw for most of the pass, then hold the finished line a
+                  // beat before the next one starts.
+                  curve: const Interval(0, 0.75, curve: Curves.easeInOut),
+                ),
+                colors: colors,
               ),
             ),
           ),
-          Icon(Icons.chevron_right, color: accent, size: 18),
+          const SizedBox(width: 6),
+          Text(
+            'Trending',
+            style: GoogleFonts.inter(
+              color: dark ? _TrendingMark.lightOrange : _TrendingMark.red,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
+            ),
+          ),
         ],
       ),
-    ),
-  );
+    );
+  }
+}
+
+/// The trending-up line, drawn as far as [progress] has got, with a glowing
+/// point leading it and the arrowhead arriving at the end.
+///
+/// Drawn rather than taken from [Icons.trending_up_rounded]: a glyph from the
+/// icon font can only appear whole, not trace itself. A faint copy of the full
+/// line sits underneath so the mark reads as itself at any point in the trace.
+class _TrendLinePainter extends CustomPainter {
+  final Animation<double> progress;
+  final List<Color> colors;
+  _TrendLinePainter({required this.progress, required this.colors})
+    : super(repaint: progress);
+
+  // The Material trending-up line, on its 24-unit grid.
+  static const _points = [
+    Offset(3, 17),
+    Offset(9, 11),
+    Offset(13, 15),
+    Offset(21, 7),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+    final line = Path()..moveTo(_points.first.dx, _points.first.dy);
+    for (final p in _points.skip(1)) {
+      line.lineTo(p.dx, p.dy);
+    }
+    final arrow = Path()
+      ..moveTo(15, 7)
+      ..lineTo(21, 7)
+      ..lineTo(21, 13);
+    final shader = LinearGradient(
+      begin: Alignment.bottomLeft,
+      end: Alignment.topRight,
+      colors: colors,
+    ).createShader(const Rect.fromLTWH(0, 0, 24, 24));
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..shader = shader;
+
+    // The faint whole, so the mark is legible mid-trace.
+    final ghost = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = colors.first.withValues(alpha: 0.22);
+    canvas
+      ..drawPath(line, ghost)
+      ..drawPath(arrow, ghost);
+
+    final t = progress.value.clamp(0.0, 1.0);
+    final metric = line.computeMetrics().first;
+    final head = metric.length * t;
+    canvas.drawPath(metric.extractPath(0, head), stroke);
+
+    if (t >= 1) {
+      canvas.drawPath(arrow, stroke);
+      return;
+    }
+    // The point travelling along the trend, and the arrowhead growing in as it
+    // nears the top.
+    final tip = metric.getTangentForOffset(head)?.position;
+    if (tip != null && t > 0) {
+      canvas
+        ..drawCircle(
+          tip,
+          3.2,
+          Paint()
+            ..color = colors.first.withValues(alpha: 0.35)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+        )
+        ..drawCircle(tip, 1.7, Paint()..color = colors.last);
+    }
+    final arrowIn = ((t - 0.8) / 0.2).clamp(0.0, 1.0);
+    if (arrowIn > 0) {
+      final a = arrow.computeMetrics().first;
+      final half = a.length / 2;
+      canvas.drawPath(
+        a.extractPath(half - half * arrowIn, half + half * arrowIn),
+        stroke,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TrendLinePainter old) =>
+      old.progress != progress || old.colors != colors;
 }
 
 /// Text at the largest size that still fits, instead of one fixed size that
@@ -675,61 +903,6 @@ class _Action extends StatelessWidget {
               ],
             )
           : Icon(icon, size: 21),
-    );
-  }
-}
-
-/// The trending icon and its word, on a solid orange-to-red pill. The dark
-/// glass the actions sit on made it read as one more button; a warm, opaque
-/// fill marks it as the story's status instead, and holds its own on any
-/// photograph. White text keeps at least 4.5:1 across the fill.
-class _TrendingBadge extends StatelessWidget {
-  const _TrendingBadge({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Trending',
-      excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFE8590C), Color(0xFFC92A2A)],
-          ),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: const Color(0x40FFFFFF)),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x66C92A2A),
-              blurRadius: 10,
-              offset: Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(9, 5, 12, 5),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.trending_up_rounded,
-                size: 18,
-                color: Colors.white,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                'Trending',
-                style: GoogleFonts.inter(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.2,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
