@@ -95,7 +95,7 @@ void main() {
     );
     expect(
       periodRange(period('week', '2026-09-28', '2026-10-04', complete: false)),
-      '28 SEP – 4 OCT 2026 · SO FAR',
+      '28 SEP – TODAY',
     );
   });
 }

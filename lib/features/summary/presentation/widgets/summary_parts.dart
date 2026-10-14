@@ -133,16 +133,17 @@ String periodName(SummaryPeriod period, {DateTime? now}) {
   return 'The Day';
 }
 
-/// "22 SEP – 28 SEP 2026", or "WEDNESDAY, 30 SEP 2026" for a day.
+/// "22 SEP – 28 SEP 2026", or "12 OCT – TODAY" while the week is still in
+/// progress; "WEDNESDAY, 30 SEP 2026" for a day.
 String periodRange(SummaryPeriod period) {
   if (period.kind == SummaryKind.day) {
     return DateFormat('EEEE, d MMM y').format(period.start).toUpperCase();
   }
   final sameYear = period.start.year == period.end.year;
   final from = DateFormat(sameYear ? 'd MMM' : 'd MMM y').format(period.start);
+  if (!period.isComplete) return '$from – TODAY'.toUpperCase();
   final to = DateFormat('d MMM y').format(period.end);
-  final range = '$from – $to'.toUpperCase();
-  return period.isComplete ? range : '$range · SO FAR';
+  return '$from – $to'.toUpperCase();
 }
 
 String eventDate(DateTime date) => DateFormat('d MMM y').format(date);

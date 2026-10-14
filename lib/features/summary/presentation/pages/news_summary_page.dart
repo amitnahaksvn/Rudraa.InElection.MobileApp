@@ -556,9 +556,21 @@ int _isoWeek(DateTime date) {
 }
 
 /// A week's title line: "This Week · 28 Sep – 4 Oct", "Last Week · 21 – 27
-/// Sep", or "Week 37 · 7 – 13 Sep" for anything older.
+/// Sep", "Week 37 · 7 – 13 Sep" for anything older, or "This Week · 12 Oct –
+/// Today" while the week is still in progress.
 String _weekTitle(SummaryPeriod period) {
-  final start = period.start, end = period.end;
+  final start = period.start;
+  final name = periodName(period);
+  final label = name == 'The Week' ? 'Week ${_isoWeek(start)}' : name;
+
+  if (!period.isComplete) {
+    final from = DateFormat(
+      start.year != DateTime.now().year ? 'd MMM y' : 'd MMM',
+    ).format(start);
+    return '$label · $from – Today';
+  }
+
+  final end = period.end;
   final from = DateFormat(
     start.year != end.year
         ? 'd MMM y'
@@ -571,8 +583,6 @@ String _weekTitle(SummaryPeriod period) {
         ? 'd MMM y'
         : 'd MMM',
   ).format(end);
-  final name = periodName(period);
-  final label = name == 'The Week' ? 'Week ${_isoWeek(start)}' : name;
   return '$label · $from – $to';
 }
 
@@ -844,12 +854,24 @@ class _OverviewText extends StatelessWidget {
     height: 1.32,
   );
 
+  // A headline from the API rarely carries its own trailing punctuation, so
+  // each bullet reads like a dangling fragment without one; add a full stop
+  // only when the point doesn't already end in one (it may, if the source
+  // text already closed with ".", "!", "?", or "…").
+  static const _terminalPunctuation = {'.', '!', '?', '…'};
+
+  static String _withFullStop(String point) =>
+      point.isEmpty || _terminalPunctuation.contains(point[point.length - 1])
+      ? point
+      : '$point.';
+
   @override
   Widget build(BuildContext context) {
     final points = text
         .split('|')
         .map((p) => p.trim())
         .where((p) => p.isNotEmpty)
+        .map(_withFullStop)
         .toList();
     final listed = points.length >= 2;
     final scaler = MediaQuery.textScalerOf(context);
