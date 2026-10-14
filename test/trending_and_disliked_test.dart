@@ -79,6 +79,8 @@ Widget _view(NewsArticle article) => MaterialApp(
   ),
 );
 
+void _noop() {}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() async {
@@ -123,8 +125,84 @@ void main() {
     );
     await tester.pump();
     expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsOneWidget);
-    expect(find.byIcon(Icons.trending_up_rounded), findsOneWidget);
     expect(find.bySemanticsLabel('Trending'), findsOneWidget);
+    // In the story panel, not over the photograph.
+    expect(
+      find.descendant(
+        of: find.byKey(ImmersiveArticleView.storyPanelKey),
+        matching: find.byKey(ImmersiveArticleView.trendingBadgeKey),
+      ),
+      findsOneWidget,
+    );
+    // With no chronology there is nothing to open: a label, not a link.
+    expect(find.textContaining('Story so far'), findsNothing);
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
+  });
+
+  testWidgets('Trending leads the line into the chronology when there is one', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _view(
+        const NewsArticle(
+          id: 'hot-incident',
+          title: 'A trending story with a chronology',
+          summary: '',
+          source: 'Example source',
+          url: 'https://example.com/hot-incident',
+          imageUrl: 'https://example.com/hot-incident.jpg',
+          category: 'News',
+          isTrending: true,
+          incidentId: 'incident-1',
+          eventCount: 4,
+        ),
+      ),
+    );
+    await tester.pump();
+    final trending = find.byKey(ImmersiveArticleView.trendingBadgeKey);
+    final chronology = find.text('Story so far · 4 developments');
+    expect(trending, findsOneWidget);
+    expect(chronology, findsOneWidget);
+    expect(
+      tester.getRect(trending).right,
+      lessThan(tester.getRect(chronology).left),
+    );
+    expect(
+      tester.getCenter(trending).dy,
+      moreOrLessEquals(tester.getCenter(chronology).dy, epsilon: 2),
+    );
+  });
+
+  testWidgets('The trending line traces itself, then comes to rest', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: ImmersiveArticleView(
+            article: NewsArticle(
+              id: 'hot',
+              title: 'A trending story',
+              summary: '',
+              source: 'Example source',
+              url: 'https://example.com/hot',
+              category: 'News',
+              isTrending: true,
+            ),
+            colors: AppColorScheme.light,
+            isLiked: false,
+            isSaved: false,
+            onLike: _noop,
+            onSave: _noop,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.hasRunningAnimations, isTrue);
+    // A couple of passes, not a loop for as long as the story is open.
+    await tester.pumpAndSettle();
+    expect(tester.hasRunningAnimations, isFalse);
   });
 
   test('A dislike sends the story, so the profile can list it', () async {
