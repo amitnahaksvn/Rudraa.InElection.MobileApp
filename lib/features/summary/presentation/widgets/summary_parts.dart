@@ -120,10 +120,16 @@ String periodName(SummaryPeriod period, {DateTime? now}) {
   final today = _day(now ?? DateTime.now());
   final start = _day(period.start);
   if (period.kind == SummaryKind.week) {
-    final end = _day(period.end);
-    if (!today.isBefore(start) && !today.isAfter(end)) return 'This Week';
-    final lastWeekEnd = today.subtract(Duration(days: today.weekday));
-    if (_day(lastWeekEnd) == end) return 'Last Week';
+    // A week is identified by its Monday alone - matching on start, not on
+    // whether today falls in [start, end]. end used to always be the week's
+    // full calendar Sunday, but now reports only the last day actually
+    // updated through (see the API's own fix for a now-incomplete week
+    // reporting a future date) - that can be before today even for the
+    // current week, so a range check against end would wrongly stop calling
+    // it "This Week" the moment a day passes without a fresh update.
+    final thisWeekStart = today.subtract(Duration(days: today.weekday - 1));
+    if (start == thisWeekStart) return 'This Week';
+    if (start == thisWeekStart.subtract(const Duration(days: 7))) return 'Last Week';
     return 'The Week';
   }
   final days = today.difference(start).inDays;

@@ -73,6 +73,17 @@ void main() {
       periodName(period('week', '2026-09-28', '2026-10-04'), now: now),
       'This Week',
     );
+    // An in-progress "This Week" period's end is only the last day actually
+    // updated through, which can trail behind today (e.g. no fresh data has
+    // landed yet today) - it must still read as "This Week", not fall out
+    // of the [start, end] range just because end hasn't caught up to today.
+    expect(
+      periodName(
+        period('week', '2026-09-28', '2026-09-29', complete: false),
+        now: now,
+      ),
+      'This Week',
+    );
     expect(
       periodName(period('week', '2026-09-21', '2026-09-27'), now: now),
       'Last Week',
