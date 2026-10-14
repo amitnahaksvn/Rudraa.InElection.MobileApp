@@ -93,9 +93,30 @@ void main() {
       periodName(period('day', '2026-09-29', '2026-09-29'), now: now),
       'Tuesday',
     );
+    // An in-progress week's end is whatever day the API last updated
+    // through - "Today" only when that really is today, "Yesterday" when
+    // the data lags a day behind, and the actual date otherwise (never
+    // assumed from isComplete alone).
     expect(
-      periodRange(period('week', '2026-09-28', '2026-10-04', complete: false)),
+      periodRange(
+        period('week', '2026-09-28', '2026-10-01', complete: false),
+        now: now,
+      ),
       '28 SEP – TODAY',
+    );
+    expect(
+      periodRange(
+        period('week', '2026-09-28', '2026-09-30', complete: false),
+        now: now,
+      ),
+      '28 SEP – YESTERDAY',
+    );
+    expect(
+      periodRange(
+        period('week', '2026-09-28', '2026-09-29', complete: false),
+        now: now,
+      ),
+      '28 SEP – 29 SEP',
     );
   });
 }

@@ -557,7 +557,8 @@ int _isoWeek(DateTime date) {
 
 /// A week's title line: "This Week · 28 Sep – 4 Oct", "Last Week · 21 – 27
 /// Sep", "Week 37 · 7 – 13 Sep" for anything older, or "This Week · 12 Oct –
-/// Today" while the week is still in progress.
+/// Today" (or "– Yesterday", matching whichever day it actually last
+/// updated through) while the week is still in progress.
 String _weekTitle(SummaryPeriod period) {
   final start = period.start;
   final name = periodName(period);
@@ -567,7 +568,12 @@ String _weekTitle(SummaryPeriod period) {
     final from = DateFormat(
       start.year != DateTime.now().year ? 'd MMM y' : 'd MMM',
     ).format(start);
-    return '$label · $from – Today';
+    final endLabel =
+        relativeDayLabel(period.end) ??
+        DateFormat(
+          period.end.year != DateTime.now().year ? 'd MMM y' : 'd MMM',
+        ).format(period.end);
+    return '$label · $from – $endLabel';
   }
 
   final end = period.end;
@@ -1211,7 +1217,15 @@ class _CategoryEventsPageState extends State<CategoryEventsPage> {
             key: ValueKey(period.events[page].eventId),
             period: period,
             rank: page + 1,
-            selected: _page,
+            // _EventSlide/_Progress treat "selected" as the 1-based rank of
+            // the page on screen (true in _PeriodPager, which has an extra
+            // cover page at index 0 that shifts its own 0-based _page into
+            // that alignment already). This pager has no cover page, so
+            // its own 0-based _page needs the same +1 to match - without
+            // it, no dot ever lit on the first event, and the wrong
+            // (previous) dot stayed lit on every page after, worst at the
+            // last one.
+            selected: _page + 1,
             newsRepository: null,
             onClose: () => Navigator.of(context).maybePop(),
             onOpen: () => _openEvent(period, page),

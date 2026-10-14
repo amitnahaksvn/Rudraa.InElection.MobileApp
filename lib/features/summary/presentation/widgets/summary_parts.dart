@@ -133,16 +133,32 @@ String periodName(SummaryPeriod period, {DateTime? now}) {
   return 'The Day';
 }
 
-/// "22 SEP – 28 SEP 2026", or "12 OCT – TODAY" while the week is still in
-/// progress; "WEDNESDAY, 30 SEP 2026" for a day.
-String periodRange(SummaryPeriod period) {
+/// "Today" or "Yesterday" where [date] actually is one, else null. An
+/// in-progress week's latest day (`period.end`) is whatever day the API last
+/// finished updating through - that can lag a calendar day behind "now" if
+/// the backend job hasn't run yet, so callers must not just assume it's
+/// always today; they fall back to formatting [date] themselves on null.
+String? relativeDayLabel(DateTime date, {DateTime? now}) {
+  final today = _day(now ?? DateTime.now());
+  final d = _day(date);
+  if (d == today) return 'Today';
+  if (d == today.subtract(const Duration(days: 1))) return 'Yesterday';
+  return null;
+}
+
+/// "22 SEP – 28 SEP 2026", or "12 OCT – TODAY" / "12 OCT – YESTERDAY" while
+/// the week is still in progress, matching whichever day it actually last
+/// updated through; "WEDNESDAY, 30 SEP 2026" for a day.
+String periodRange(SummaryPeriod period, {DateTime? now}) {
   if (period.kind == SummaryKind.day) {
     return DateFormat('EEEE, d MMM y').format(period.start).toUpperCase();
   }
   final sameYear = period.start.year == period.end.year;
   final from = DateFormat(sameYear ? 'd MMM' : 'd MMM y').format(period.start);
-  if (!period.isComplete) return '$from – TODAY'.toUpperCase();
-  final to = DateFormat('d MMM y').format(period.end);
+  final to = !period.isComplete
+      ? (relativeDayLabel(period.end, now: now) ??
+            DateFormat(sameYear ? 'd MMM' : 'd MMM y').format(period.end))
+      : DateFormat('d MMM y').format(period.end);
   return '$from – $to'.toUpperCase();
 }
 
