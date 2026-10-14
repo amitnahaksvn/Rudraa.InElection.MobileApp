@@ -73,6 +73,17 @@ void main() {
       periodName(period('week', '2026-09-28', '2026-10-04'), now: now),
       'This Week',
     );
+    // An in-progress "This Week" period's end is only the last day actually
+    // updated through, which can trail behind today (e.g. no fresh data has
+    // landed yet today) - it must still read as "This Week", not fall out
+    // of the [start, end] range just because end hasn't caught up to today.
+    expect(
+      periodName(
+        period('week', '2026-09-28', '2026-09-29', complete: false),
+        now: now,
+      ),
+      'This Week',
+    );
     expect(
       periodName(period('week', '2026-09-21', '2026-09-27'), now: now),
       'Last Week',
@@ -93,9 +104,32 @@ void main() {
       periodName(period('day', '2026-09-29', '2026-09-29'), now: now),
       'Tuesday',
     );
+    // An in-progress week's end is whatever day the API last updated
+    // through - "Today" only when that really is today; any other day
+    // (including yesterday) shows as its own date, not a relative word, so
+    // a reader always knows exactly which day the data is current through
+    // (and never sees a future date, which is what the API used to send
+    // for an in-progress week regardless of how much of it was filled in).
     expect(
-      periodRange(period('week', '2026-09-28', '2026-10-04', complete: false)),
-      '28 SEP – 4 OCT 2026 · SO FAR',
+      periodRange(
+        period('week', '2026-09-28', '2026-10-01', complete: false),
+        now: now,
+      ),
+      '28 SEP – TODAY',
+    );
+    expect(
+      periodRange(
+        period('week', '2026-09-28', '2026-09-30', complete: false),
+        now: now,
+      ),
+      '28 SEP – 30 SEP',
+    );
+    expect(
+      periodRange(
+        period('week', '2026-09-28', '2026-09-29', complete: false),
+        now: now,
+      ),
+      '28 SEP – 29 SEP',
     );
   });
 }

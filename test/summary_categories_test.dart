@@ -206,9 +206,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     for (final point in [
-      'RSS intensifies outreach',
-      'Shivakumar protests over voter deletions',
-      'Court questions omission',
+      'RSS intensifies outreach.',
+      'Shivakumar protests over voter deletions.',
+      'Court questions omission.',
     ]) {
       expect(find.text(point), findsOneWidget);
     }

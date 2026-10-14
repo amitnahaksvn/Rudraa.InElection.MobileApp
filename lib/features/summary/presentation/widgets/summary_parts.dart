@@ -120,10 +120,16 @@ String periodName(SummaryPeriod period, {DateTime? now}) {
   final today = _day(now ?? DateTime.now());
   final start = _day(period.start);
   if (period.kind == SummaryKind.week) {
-    final end = _day(period.end);
-    if (!today.isBefore(start) && !today.isAfter(end)) return 'This Week';
-    final lastWeekEnd = today.subtract(Duration(days: today.weekday));
-    if (_day(lastWeekEnd) == end) return 'Last Week';
+    // A week is identified by its Monday alone - matching on start, not on
+    // whether today falls in [start, end]. end used to always be the week's
+    // full calendar Sunday, but now reports only the last day actually
+    // updated through (see the API's own fix for a now-incomplete week
+    // reporting a future date) - that can be before today even for the
+    // current week, so a range check against end would wrongly stop calling
+    // it "This Week" the moment a day passes without a fresh update.
+    final thisWeekStart = today.subtract(Duration(days: today.weekday - 1));
+    if (start == thisWeekStart) return 'This Week';
+    if (start == thisWeekStart.subtract(const Duration(days: 7))) return 'Last Week';
     return 'The Week';
   }
   final days = today.difference(start).inDays;
@@ -133,16 +139,33 @@ String periodName(SummaryPeriod period, {DateTime? now}) {
   return 'The Day';
 }
 
-/// "22 SEP – 28 SEP 2026", or "WEDNESDAY, 30 SEP 2026" for a day.
-String periodRange(SummaryPeriod period) {
+/// "Today" where [date] actually is today, else null. An in-progress week's
+/// latest day (`period.end`) is whatever day the API last finished updating
+/// through - that can lag behind "now" if the backend job hasn't run yet, so
+/// callers must not just assume it's always today. Any other day (yesterday
+/// included) is shown as its own date rather than a relative word, so a
+/// reader always knows exactly which day the data is current through; they
+/// fall back to formatting [date] themselves on null.
+String? relativeDayLabel(DateTime date, {DateTime? now}) {
+  final today = _day(now ?? DateTime.now());
+  return _day(date) == today ? 'Today' : null;
+}
+
+/// "22 SEP – 28 SEP 2026", or "12 OCT – TODAY" / "12 OCT – 14 OCT" while the
+/// week is still in progress, matching whichever day it actually last
+/// updated through (never a future date); "WEDNESDAY, 30 SEP 2026" for a
+/// day.
+String periodRange(SummaryPeriod period, {DateTime? now}) {
   if (period.kind == SummaryKind.day) {
     return DateFormat('EEEE, d MMM y').format(period.start).toUpperCase();
   }
   final sameYear = period.start.year == period.end.year;
   final from = DateFormat(sameYear ? 'd MMM' : 'd MMM y').format(period.start);
-  final to = DateFormat('d MMM y').format(period.end);
-  final range = '$from – $to'.toUpperCase();
-  return period.isComplete ? range : '$range · SO FAR';
+  final to = !period.isComplete
+      ? (relativeDayLabel(period.end, now: now) ??
+            DateFormat(sameYear ? 'd MMM' : 'd MMM y').format(period.end))
+      : DateFormat('d MMM y').format(period.end);
+  return '$from – $to'.toUpperCase();
 }
 
 String eventDate(DateTime date) => DateFormat('d MMM y').format(date);

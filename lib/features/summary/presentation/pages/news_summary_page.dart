@@ -556,9 +556,27 @@ int _isoWeek(DateTime date) {
 }
 
 /// A week's title line: "This Week · 28 Sep – 4 Oct", "Last Week · 21 – 27
-/// Sep", or "Week 37 · 7 – 13 Sep" for anything older.
+/// Sep", "Week 37 · 7 – 13 Sep" for anything older, or "This Week · 12 Oct –
+/// Today" (or "– 14 Oct", matching whichever day it actually last updated
+/// through, never a future date) while the week is still in progress.
 String _weekTitle(SummaryPeriod period) {
-  final start = period.start, end = period.end;
+  final start = period.start;
+  final name = periodName(period);
+  final label = name == 'The Week' ? 'Week ${_isoWeek(start)}' : name;
+
+  if (!period.isComplete) {
+    final from = DateFormat(
+      start.year != DateTime.now().year ? 'd MMM y' : 'd MMM',
+    ).format(start);
+    final endLabel =
+        relativeDayLabel(period.end) ??
+        DateFormat(
+          period.end.year != DateTime.now().year ? 'd MMM y' : 'd MMM',
+        ).format(period.end);
+    return '$label · $from – $endLabel';
+  }
+
+  final end = period.end;
   final from = DateFormat(
     start.year != end.year
         ? 'd MMM y'
@@ -571,8 +589,6 @@ String _weekTitle(SummaryPeriod period) {
         ? 'd MMM y'
         : 'd MMM',
   ).format(end);
-  final name = periodName(period);
-  final label = name == 'The Week' ? 'Week ${_isoWeek(start)}' : name;
   return '$label · $from – $to';
 }
 
@@ -844,12 +860,24 @@ class _OverviewText extends StatelessWidget {
     height: 1.32,
   );
 
+  // A headline from the API rarely carries its own trailing punctuation, so
+  // each bullet reads like a dangling fragment without one; add a full stop
+  // only when the point doesn't already end in one (it may, if the source
+  // text already closed with ".", "!", "?", or "…").
+  static const _terminalPunctuation = {'.', '!', '?', '…'};
+
+  static String _withFullStop(String point) =>
+      point.isEmpty || _terminalPunctuation.contains(point[point.length - 1])
+      ? point
+      : '$point.';
+
   @override
   Widget build(BuildContext context) {
     final points = text
         .split('|')
         .map((p) => p.trim())
         .where((p) => p.isNotEmpty)
+        .map(_withFullStop)
         .toList();
     final listed = points.length >= 2;
     final scaler = MediaQuery.textScalerOf(context);
@@ -1189,7 +1217,15 @@ class _CategoryEventsPageState extends State<CategoryEventsPage> {
             key: ValueKey(period.events[page].eventId),
             period: period,
             rank: page + 1,
-            selected: _page,
+            // _EventSlide/_Progress treat "selected" as the 1-based rank of
+            // the page on screen (true in _PeriodPager, which has an extra
+            // cover page at index 0 that shifts its own 0-based _page into
+            // that alignment already). This pager has no cover page, so
+            // its own 0-based _page needs the same +1 to match - without
+            // it, no dot ever lit on the first event, and the wrong
+            // (previous) dot stayed lit on every page after, worst at the
+            // last one.
+            selected: _page + 1,
             newsRepository: null,
             onClose: () => Navigator.of(context).maybePop(),
             onOpen: () => _openEvent(period, page),
@@ -1257,7 +1293,7 @@ class _HighlightsState extends State<_Highlights> {
                         style: summarySans(
                           17,
                           weight: FontWeight.w700,
-                          color: SummaryColors.accent,
+                          color: SummaryColors.gold,
                           height: 1.2,
                         ),
                       ),
