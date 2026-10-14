@@ -94,9 +94,11 @@ void main() {
       'Tuesday',
     );
     // An in-progress week's end is whatever day the API last updated
-    // through - "Today" only when that really is today, "Yesterday" when
-    // the data lags a day behind, and the actual date otherwise (never
-    // assumed from isComplete alone).
+    // through - "Today" only when that really is today; any other day
+    // (including yesterday) shows as its own date, not a relative word, so
+    // a reader always knows exactly which day the data is current through
+    // (and never sees a future date, which is what the API used to send
+    // for an in-progress week regardless of how much of it was filled in).
     expect(
       periodRange(
         period('week', '2026-09-28', '2026-10-01', complete: false),
@@ -109,7 +111,7 @@ void main() {
         period('week', '2026-09-28', '2026-09-30', complete: false),
         now: now,
       ),
-      '28 SEP – YESTERDAY',
+      '28 SEP – 30 SEP',
     );
     expect(
       periodRange(

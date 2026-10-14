@@ -557,8 +557,8 @@ int _isoWeek(DateTime date) {
 
 /// A week's title line: "This Week · 28 Sep – 4 Oct", "Last Week · 21 – 27
 /// Sep", "Week 37 · 7 – 13 Sep" for anything older, or "This Week · 12 Oct –
-/// Today" (or "– Yesterday", matching whichever day it actually last
-/// updated through) while the week is still in progress.
+/// Today" (or "– 14 Oct", matching whichever day it actually last updated
+/// through, never a future date) while the week is still in progress.
 String _weekTitle(SummaryPeriod period) {
   final start = period.start;
   final name = periodName(period);
@@ -1293,7 +1293,7 @@ class _HighlightsState extends State<_Highlights> {
                         style: summarySans(
                           17,
                           weight: FontWeight.w700,
-                          color: SummaryColors.accent,
+                          color: SummaryColors.gold,
                           height: 1.2,
                         ),
                       ),

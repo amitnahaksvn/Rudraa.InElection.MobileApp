@@ -133,22 +133,22 @@ String periodName(SummaryPeriod period, {DateTime? now}) {
   return 'The Day';
 }
 
-/// "Today" or "Yesterday" where [date] actually is one, else null. An
-/// in-progress week's latest day (`period.end`) is whatever day the API last
-/// finished updating through - that can lag a calendar day behind "now" if
-/// the backend job hasn't run yet, so callers must not just assume it's
-/// always today; they fall back to formatting [date] themselves on null.
+/// "Today" where [date] actually is today, else null. An in-progress week's
+/// latest day (`period.end`) is whatever day the API last finished updating
+/// through - that can lag behind "now" if the backend job hasn't run yet, so
+/// callers must not just assume it's always today. Any other day (yesterday
+/// included) is shown as its own date rather than a relative word, so a
+/// reader always knows exactly which day the data is current through; they
+/// fall back to formatting [date] themselves on null.
 String? relativeDayLabel(DateTime date, {DateTime? now}) {
   final today = _day(now ?? DateTime.now());
-  final d = _day(date);
-  if (d == today) return 'Today';
-  if (d == today.subtract(const Duration(days: 1))) return 'Yesterday';
-  return null;
+  return _day(date) == today ? 'Today' : null;
 }
 
-/// "22 SEP – 28 SEP 2026", or "12 OCT – TODAY" / "12 OCT – YESTERDAY" while
-/// the week is still in progress, matching whichever day it actually last
-/// updated through; "WEDNESDAY, 30 SEP 2026" for a day.
+/// "22 SEP – 28 SEP 2026", or "12 OCT – TODAY" / "12 OCT – 14 OCT" while the
+/// week is still in progress, matching whichever day it actually last
+/// updated through (never a future date); "WEDNESDAY, 30 SEP 2026" for a
+/// day.
 String periodRange(SummaryPeriod period, {DateTime? now}) {
   if (period.kind == SummaryKind.day) {
     return DateFormat('EEEE, d MMM y').format(period.start).toUpperCase();
