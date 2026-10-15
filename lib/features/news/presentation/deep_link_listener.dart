@@ -83,7 +83,7 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
       final navigatorContext = widget.navigatorKey.currentContext;
       if (navigatorContext != null) {
         DeepLinkListener._opens++;
-        NewsSummaryPage.open(navigatorContext, kind: summaryKind);
+        NewsSummaryPage.open(navigatorContext, kind: summaryKind, reopen: true);
       }
       return;
     }

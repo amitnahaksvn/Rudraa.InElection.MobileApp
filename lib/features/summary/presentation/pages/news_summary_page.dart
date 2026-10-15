@@ -50,10 +50,16 @@ class NewsSummaryPage extends StatefulWidget {
 
   /// Opens the summary as a tab of its own, straight over Home, with the
   /// bottom menu still showing: like the menu's other pages, and without a
-  /// slide. Does nothing when the summary is already the page on screen.
+  /// slide. Does nothing when the summary is already the page on screen,
+  /// unless [reopen] is set.
+  ///
+  /// A tapped summary alert sets [reopen]: it announces the newest period of
+  /// its [kind], and the summary already on screen may be on another kind or
+  /// scrolled back to an older period, so it is replaced by a fresh one.
   static Future<void> open(
     BuildContext context, {
     SummaryKind kind = SummaryKind.day,
+    bool reopen = false,
   }) async {
     final navigator = Navigator.of(context);
     final name = AppTabObserver.routeName(tab);
@@ -63,7 +69,7 @@ class NewsSummaryPage extends StatefulWidget {
       top = route;
       return true;
     });
-    if (top?.settings.name == name) return;
+    if (!reopen && top?.settings.name == name) return;
     await navigator.pushAndRemoveUntil(
       PageRouteBuilder<void>(
         settings: RouteSettings(name: name),
