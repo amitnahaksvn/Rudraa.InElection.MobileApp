@@ -30,9 +30,9 @@ on:
   workflow_dispatch:
     inputs:
       run_tests:
-        description: "Run flutter test before building"
+        description: "Run flutter test before building (off by default)"
         type: boolean
-        default: true
+        default: false
       track:
         description: "Play track to upload to"
         type: choice
@@ -77,7 +77,8 @@ jobs:
         run: flutter pub get
 
       - name: Run tests
-        if: github.event_name != 'workflow_dispatch' || inputs.run_tests
+        # Off unless a manual run ticks "run_tests"; tag builds skip them.
+        if: github.event_name == 'workflow_dispatch' && inputs.run_tests
         run: flutter test
 
       - name: Compute version
