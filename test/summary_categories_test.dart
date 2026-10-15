@@ -96,8 +96,8 @@ void main() {
     expect(find.text('Key events'), findsNothing);
     expect(find.text('791'), findsNothing);
 
-    // An event leads with its category...
-    await tester.tap(find.textContaining('’s 2 highlights'));
+    // An event leads with its category (the stories heading opens the first)...
+    await tester.tap(find.textContaining('Top stories'));
     await tester.pumpAndSettle();
     expect(find.text('1 / 2'), findsOneWidget);
     expect(find.text('JUDICIARY'), findsOneWidget);
@@ -116,8 +116,9 @@ void main() {
     tester,
   ) async {
     await open(tester, breakdown: true);
-    // Both titles break after the name; only a week's name carries its dates.
-    final dayTitleLine = find.textContaining('in Indian Politics');
+    // Both titles are "<name> Highlights"; only a week's name carries its
+    // dates.
+    final dayTitleLine = find.textContaining(' Highlights');
     final weekTitle = find.textContaining(' · ');
     expect(dayTitleLine, findsOneWidget);
     expect(weekTitle, findsNothing);
@@ -130,12 +131,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(weekTitle, findsOneWidget);
     expect(dayTitleLine, findsOneWidget);
-    expect(find.text('Explore 2 major events'), findsOneWidget);
+    expect(find.text('Top highlights of the week'), findsOneWidget);
 
     // And back again.
     await tester.tap(find.text('Daily'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('’s 2 highlights'), findsOneWidget);
+    expect(find.textContaining('Top stories'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -165,7 +166,7 @@ void main() {
     expect(dayTitle(DateTime(2026, 10, 2), now: lastMinute), 'Yesterday');
   });
 
-  testWidgets('the stories heading and button name the day as the title does', (
+  testWidgets('the title and the stories heading name the day alike', (
     tester,
   ) async {
     await open(tester, breakdown: true);
@@ -178,10 +179,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      find.text('Explore ${dated ? name : name.toLowerCase()}’s 2 highlights'),
-      findsOneWidget,
-    );
+    expect(find.text('$name Highlights'), findsOneWidget);
   });
 
   testWidgets('an overview listing stories shows each as a point, in full', (
