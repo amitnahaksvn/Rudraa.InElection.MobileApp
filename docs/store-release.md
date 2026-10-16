@@ -3,11 +3,14 @@
 What the repo already handles, and the one-time steps that need an account
 owner. Keep this in step with the workflows in `.github/workflows/`.
 
+For the full iOS path, from the bundle ID to submitting for review, see
+[ios-app-store-release.md](ios-app-store-release.md).
+
 ## What is in place
 
 | | Android (Play) | iOS (App Store) |
 |---|---|---|
-| App id | `com.civix.app` (permanent once published) | `com.ampa.civix` |
+| App id | `in.civix.app` (permanent once published; `com.civix.app` was taken on Play) | `com.ampa.civix` |
 | Release build | Signed App Bundle from `android/key.properties` | Signed IPA, manual signing on CI |
 | CI | `android-play.yml`: tag `v*` → AAB → internal track | `ios-testflight.yml`: tag `v*` → TestFlight |
 | Version | Release tag `v1.2.3` → `1.2.3` (name) + CI run number (code); shown on the You page | same |
@@ -32,7 +35,7 @@ Full reference: [push-notifications.md](push-notifications.md).
 
 
 1. Done: Firebase project **Civix** (`civix-45bf2`) has the Android app
-   (`com.civix.app`) and the iOS app (`com.ampa.civix`), and
+   (`in.civix.app`; the earlier `com.civix.app` registration is unused) and the iOS app (`com.ampa.civix`), and
    `flutterfire configure --project=civix-45bf2 --platforms=android,ios`
    has generated `lib/firebase_options.dart`, `google-services.json`,
    `GoogleService-Info.plist` and `firebase.json`. All are committed; their

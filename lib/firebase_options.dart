@@ -51,7 +51,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAQ_kXTHwJifaqPRvZa6AEp37n_Jj0-Cgw',
-    appId: '1:122269484141:android:6ada0c168485cfec55ab64',
+    appId: '1:122269484141:android:725faf8053bd714655ab64',
     messagingSenderId: '122269484141',
     projectId: 'civix-45bf2',
     storageBucket: 'civix-45bf2.firebasestorage.app',

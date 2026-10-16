@@ -45,7 +45,7 @@ concurrency:
 
 env:
   FLUTTER_VERSION: "3.38.8"
-  PACKAGE_NAME: com.civix.app
+  PACKAGE_NAME: in.civix.app
 
 jobs:
   build-and-upload:
