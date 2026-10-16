@@ -45,7 +45,9 @@ android {
 
     defaultConfig {
         // Permanent once the app is on Play: the store listing is tied to it.
-        applicationId = "com.civix.app"
+        // com.civix.app was taken on Play. The Kotlin namespace above stays
+        // com.civix.app, since `in` is a Kotlin keyword and cannot lead a package.
+        applicationId = "in.civix.app"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
