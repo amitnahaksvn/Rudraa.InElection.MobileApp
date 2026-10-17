@@ -939,7 +939,7 @@ class _AlertsTileState extends State<_AlertsTile> {
       valueListenable: PushNotifications.statusOf(widget.topic),
       builder: (context, status, _) {
         final subtitle = switch (status) {
-          PushStatus.unavailable => 'Not available in this version',
+          PushStatus.unavailable => 'Not available right now',
           PushStatus.blocked => 'Blocked in device settings',
           PushStatus.on || PushStatus.off =>
             summaries

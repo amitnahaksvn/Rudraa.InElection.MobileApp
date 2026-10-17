@@ -78,7 +78,7 @@ void main() {
     await _pumpYou(tester);
     expect(find.text('High-priority alerts'), findsOneWidget);
     // Both switches: breaking news and the summaries.
-    expect(find.text('Not available in this version'), findsNWidgets(2));
+    expect(find.text('Not available right now'), findsNWidgets(2));
     final toggle = tester.widget<Switch>(find.byKey(_switch));
     expect(toggle.value, isFalse);
     expect(toggle.onChanged, isNull);
