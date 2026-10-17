@@ -97,7 +97,7 @@ Full reference: [push-notifications.md](push-notifications.md).
 
 ### Play Console → App content
 
-- **Privacy policy:** `https://rudraa-webapi-f2adaudhg3cxcbad.southindia-01.azurewebsites.net/legal/privacy`
+- **Privacy policy:** `https://www.civixapp.in/privacy.html`
 - **App access:** everything works without signing in. Sign-in uses an SMS
   code to an Indian number. Give reviewers a test number and code in
   Twilio Verify, or note that all features are reachable as a guest.

@@ -23,8 +23,7 @@ const String kBaseUrl =
 /// The live news-feed service is a separate deployment (the ingestion pipeline
 /// that crawls RSS/API sources). It exposes the public /api/news-feed endpoints
 /// and is unrelated to the election WebAPI above, so it gets its own base URL.
-const String kNewsBaseUrl =
-    'https://rudraa-livestream-c6efdfe9ahbubde0.southindia-01.azurewebsites.net';
+const String kNewsBaseUrl = 'https://stream.civixapp.in';
 
 /// Host that serves shared article links (`/a/{articleId}`) and the platform
 /// association files that let a tapped link open the app instead of a browser.
@@ -34,6 +33,9 @@ const String kNewsBaseUrl =
 /// chat apps and read by people, and must stay reachable from outside.
 const String kShareBaseUrl = kBaseUrl;
 
-/// The public privacy policy, served by the API. Also the URL given to App
-/// Store Connect.
-const String kPrivacyPolicyUrl = '$kBaseUrl/legal/privacy';
+/// The public website, on the app's own domain.
+const String kWebsiteUrl = 'https://www.civixapp.in';
+
+/// The public privacy policy, on the website. Also the URL given to App Store
+/// Connect, so the two cannot drift apart.
+const String kPrivacyPolicyUrl = '$kWebsiteUrl/privacy.html';

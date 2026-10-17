@@ -433,7 +433,9 @@ class _PeriodPagerState extends State<_PeriodPager> {
               rank: page,
               selected: _page,
               newsRepository: widget.newsRepository,
-              onClose: () => _go(0),
+              // Jumps rather than animates: from a late event, sliding back
+              // would scroll every story in between past the reader.
+              onClose: () => _pages.jumpToPage(0),
               onOpen: () => _openEvent(page),
             ),
     );
