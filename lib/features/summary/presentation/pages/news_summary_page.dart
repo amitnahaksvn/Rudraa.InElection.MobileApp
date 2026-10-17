@@ -916,7 +916,7 @@ class _OverviewText extends StatelessWidget {
             total += measure(
               point,
               _listStyle(scale),
-              box.maxWidth - _bulletIndent,
+              box.maxWidth - _bulletIndent * scale,
             );
           }
           return total;
