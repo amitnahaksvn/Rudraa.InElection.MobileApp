@@ -74,6 +74,10 @@ class PushNotifications {
   static ValueNotifier<PushStatus> statusOf(AlertTopic topic) =>
       _status[topic]!;
 
+  /// How long a topic call may take. Without a limit a subscribe that never
+  /// completes (no APNs token yet, no network) holds up everything after it.
+  static const Duration _topicCallTimeout = Duration(seconds: 20);
+
   static bool _ready = false;
 
   /// Whether Firebase started, so alerts can be offered at all.
@@ -150,8 +154,7 @@ class PushNotifications {
       if (!value) {
         await NotificationStorage.setEnabled(topic, false);
         status.value = PushStatus.off;
-        await messaging.unsubscribeFromTopic(topic.topic);
-        await NotificationStorage.setJoined(topic, false);
+        await _leave(messaging, topic);
         return PushToggleResult.done;
       }
 
@@ -174,7 +177,7 @@ class PushNotifications {
     } catch (error) {
       debugPrint('Could not change ${topic.topic} alerts: $error');
       // Show what is actually saved; the next launch retries the topic call.
-      await _sync(topic).catchError((_) {});
+      await _settle(topic).catchError((_) {});
       return PushToggleResult.failed;
     }
   }
@@ -215,38 +218,50 @@ class PushNotifications {
     return PushToggleResult.done;
   }
 
+  /// Settles every switch first, then joins or leaves the topics. A topic
+  /// call needs the network and can stall, so it must not keep a later switch
+  /// showing as unavailable.
   static Future<void> _syncAll() async {
     for (final topic in AlertTopic.values) {
       try {
-        await _sync(topic);
+        await _settle(topic);
       } catch (error) {
         // Leave the last known status; the next launch or resume retries.
         debugPrint('Could not settle ${topic.topic} alerts: $error');
       }
     }
+    await Future.wait([
+      for (final topic in AlertTopic.values)
+        _matchTopic(topic).catchError((Object error) {
+          debugPrint('Could not update the ${topic.topic} topic: $error');
+        }),
+    ]);
   }
 
-  static Future<void> _sync(AlertTopic topic) async {
-    final messaging = FirebaseMessaging.instance;
+  /// Shows on [topic]'s switch what the reader chose and the system allows.
+  static Future<void> _settle(AlertTopic topic) async {
     final status = statusOf(topic);
-    final wanted = await NotificationStorage.enabled(topic);
-    if (!wanted) {
+    if (!await NotificationStorage.enabled(topic)) {
       status.value = PushStatus.off;
-      if (await NotificationStorage.joined(topic)) {
-        await messaging.unsubscribeFromTopic(topic.topic);
-        await NotificationStorage.setJoined(topic, false);
-      }
       return;
     }
-    final settings = await messaging.getNotificationSettings();
-    if (!_allowed(settings.authorizationStatus)) {
-      status.value = PushStatus.blocked;
-      return;
+    final settings = await FirebaseMessaging.instance.getNotificationSettings();
+    status.value = _allowed(settings.authorizationStatus)
+        ? PushStatus.on
+        : PushStatus.blocked;
+  }
+
+  /// Brings this device's place on [topic] in line with its switch.
+  static Future<void> _matchTopic(AlertTopic topic) async {
+    final messaging = FirebaseMessaging.instance;
+    if (statusOf(topic).value == PushStatus.on) {
+      // Joined again every launch: harmless when already on the topic, and
+      // it repairs a reinstall or a token Firebase has rotated.
+      await _join(messaging, topic);
+    } else if (!await NotificationStorage.enabled(topic) &&
+        await NotificationStorage.joined(topic)) {
+      await _leave(messaging, topic);
     }
-    status.value = PushStatus.on;
-    // Joined again every launch: harmless when already on the topic, and
-    // it repairs a reinstall or a token Firebase has rotated.
-    await _join(messaging, topic);
   }
 
   static Future<void> _join(
@@ -254,8 +269,18 @@ class PushNotifications {
     AlertTopic topic,
   ) async {
     if (!kIsWeb && Platform.isIOS) await _awaitApnsToken(messaging);
-    await messaging.subscribeToTopic(topic.topic);
+    await messaging.subscribeToTopic(topic.topic).timeout(_topicCallTimeout);
     await NotificationStorage.setJoined(topic, true);
+  }
+
+  static Future<void> _leave(
+    FirebaseMessaging messaging,
+    AlertTopic topic,
+  ) async {
+    await messaging
+        .unsubscribeFromTopic(topic.topic)
+        .timeout(_topicCallTimeout);
+    await NotificationStorage.setJoined(topic, false);
   }
 
   /// On iOS a topic subscription fails until APNs has issued the device
@@ -356,6 +381,10 @@ class PushNotifications {
   @visibleForTesting
   static Uri? linkOf(String? payload) =>
       payload == null || payload.isEmpty ? null : Uri.tryParse(payload);
+
+  /// Runs the launch-time sync of every switch and topic.
+  @visibleForTesting
+  static Future<void> debugSyncAll() => _syncAll();
 
   /// Delivers [uri] as if its alert had been tapped.
   @visibleForTesting
