@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Written by flutter_launcher_icons from adaptive_icon_background. -->
-    <color name="ic_launcher_background">#00182A</color>
+    <color name="ic_launcher_background">#000000</color>
     <!-- The app's dark navy ground, the colour of its background artwork. -->
     <color name="launch_background">#002336</color>
 </resources>

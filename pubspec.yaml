@@ -68,9 +68,9 @@ flutter_launcher_icons:
   image_path: "assets/branding/app_icon.png"
   android: true
   # Android 8+ masks icons to each launcher's shape: the foreground is the
-  # globe alone on transparent, and the background is the tile's dark navy
+  # globe alone on transparent, and the background is the tile's black
   # edge, so every mask shape reads as the same tile.
-  adaptive_icon_background: "#00182A"
+  adaptive_icon_background: "#000000"
   adaptive_icon_foreground: "assets/branding/app_icon_foreground.png"
   ios: true
   remove_alpha_ios: true
