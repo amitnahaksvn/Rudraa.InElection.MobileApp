@@ -107,9 +107,7 @@ void main() {
     expect(find.textContaining('Kolkata Police'), findsOneWidget);
   });
 
-  testWidgets('A single point reads as a sentence, without a bullet', (
-    tester,
-  ) async {
+  testWidgets('Every point carries a bullet, a single one too', (tester) async {
     await _show(
       tester,
       _article(why: const ['Keep crowds safe and rescue routes clear.']),
@@ -118,7 +116,7 @@ void main() {
       find.text('Keep crowds safe and rescue routes clear.'),
       findsOneWidget,
     );
-    expect(find.text('•'), findsNothing);
+    expect(find.text('•'), findsOneWidget);
   });
 
   for (final light in [false, true]) {
@@ -173,30 +171,39 @@ void main() {
       )
       .opacity;
 
-  testWidgets('The points rise in once as the story arrives, then rest', (
+  double bulbScale(WidgetTester tester) => tester
+      .widget<Transform>(
+        find
+            .ancestor(
+              of: find.byIcon(Icons.lightbulb),
+              matching: find.byType(Transform),
+            )
+            .first,
+      )
+      .transform
+      .getMaxScaleOnAxis();
+
+  testWidgets('The points rise in once; the bulb keeps breathing', (
     tester,
   ) async {
     await _show(tester, _article(), animate: true);
     expect(pointOpacity(tester), lessThan(0.05));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(pointOpacity(tester), greaterThan(0.3));
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 1));
     expect(pointOpacity(tester), 1);
-    // Once, not looping: the bulb is back at rest and stays there.
-    double bulbScale() => tester
-        .widget<Transform>(
-          find
-              .ancestor(
-                of: find.byIcon(Icons.lightbulb),
-                matching: find.byType(Transform),
-              )
-              .first,
-        )
-        .transform
-        .getMaxScaleOnAxis();
-    expect(bulbScale(), 1);
-    await tester.pump(const Duration(seconds: 3));
-    expect(bulbScale(), 1);
+
+    // Up and down, over and over, while the story is on screen.
+    final seen = <double>{};
+    for (var i = 0; i < 16; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+      seen.add((bulbScale(tester) * 1000).round() / 1000);
+    }
+    expect(seen.length, greaterThan(4));
+    expect(seen.reduce((a, b) => a > b ? a : b), greaterThan(1.05));
+    expect(seen.reduce((a, b) => a < b ? a : b), lessThan(1.02));
+    await tester.pump(const Duration(seconds: 10));
+    final later = bulbScale(tester);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(bulbScale(tester), isNot(later));
     expect(pointOpacity(tester), 1);
   });
 
@@ -206,5 +213,8 @@ void main() {
     await _show(tester, _article());
     expect(pointOpacity(tester), 1);
     expect(find.byIcon(Icons.lightbulb), findsOneWidget);
+    expect(bulbScale(tester), 1);
+    await tester.pump(const Duration(seconds: 2));
+    expect(bulbScale(tester), 1);
   });
 }

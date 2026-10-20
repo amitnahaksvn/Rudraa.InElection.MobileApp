@@ -509,10 +509,10 @@ class _TrendingBadge extends StatelessWidget {
 /// The trending line and its word, in the orange-to-red the trending pill
 /// used.
 ///
-/// The line traces itself upward when the story comes on screen — twice, then
-/// it rests drawn. Looping for as long as the story is open would turn a label
-/// into a distraction, and cost battery for every trending story in the feed.
-/// With animations turned off it is simply drawn.
+/// The line traces itself upward, holds drawn for a beat, and traces again for
+/// as long as the story is on screen; only that story animates, since the feed
+/// builds a page as it comes into view. With animations turned off it is
+/// simply drawn.
 ///
 /// The text takes the deep red on the light panel, where the orange falls
 /// short of 4.5:1 against white, and a lighter orange on the dark panel, where
@@ -526,9 +526,8 @@ class _TrendingMark extends StatefulWidget {
   static const lightOrange = Color(0xFFFF922B);
   static const lightRed = Color(0xFFFF6B6B);
 
-  /// One trace; it is played [passes] times.
-  static const trace = Duration(milliseconds: 1300);
-  static const passes = 2;
+  /// One trace and the hold after it, repeated.
+  static const trace = Duration(milliseconds: 2200);
 
   @override
   State<_TrendingMark> createState() => _TrendingMarkState();
@@ -540,28 +539,16 @@ class _TrendingMarkState extends State<_TrendingMark>
     vsync: this,
     duration: _TrendingMark.trace,
   );
-  int _played = 0;
-  bool _started = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addStatusListener((status) {
-      if (status != AnimationStatus.completed) return;
-      _played++;
-      if (_played < _TrendingMark.passes) _controller.forward(from: 0);
-    });
-  }
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
+    // Followed whenever the setting changes, not just on the first build.
     if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.value = 1;
-    } else {
-      _controller.forward();
+      _controller
+        ..stop()
+        ..value = 1;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
     }
   }
 
@@ -591,7 +578,7 @@ class _TrendingMarkState extends State<_TrendingMark>
                   parent: _controller,
                   // Draw for most of the pass, then hold the finished line a
                   // beat before the next one starts.
-                  curve: const Interval(0, 0.75, curve: Curves.easeInOut),
+                  curve: const Interval(0, 0.6, curve: Curves.easeInOut),
                 ),
                 colors: colors,
               ),
@@ -932,16 +919,17 @@ class _SummaryAndWhy extends StatelessWidget {
   }
 }
 
-/// What the story changes or decides, set as an editorial callout: an amber
-/// bulb atop a thin amber rule, and the points beside it in the headline's
-/// serif.
+/// What the story changes or decides, set as a callout: an amber bulb atop a
+/// thin amber rule, and the points beside it, each with an amber bullet, in
+/// the summary's sans.
 ///
 /// No heading: the bulb and the rule say what it is. The words "Why it
-/// matters" are kept for screen readers, which see neither. One point reads as
-/// a sentence, two as two short lines.
+/// matters" are kept for screen readers, which see neither.
 ///
-/// When the story comes on screen the bulb glows once and the points rise in
-/// — once, never looping, and not at all with animations turned off.
+/// When the story comes on screen the points rise in, once; the bulb breathes
+/// — glowing up and dimming again — for as long as the story is on screen.
+/// With animations turned off the points are simply there and the bulb is
+/// still.
 class _WhyItMatters extends StatefulWidget {
   final List<String> points;
   final bool dark;
@@ -958,6 +946,7 @@ class _WhyItMatters extends StatefulWidget {
 
   static const double _rail = 20;
   static const double _railGap = 12;
+  static const double _bullet = 14;
   static const double _bulb = 18;
   static const double _padV = 2;
   static const double _pointGap = 6;
@@ -966,12 +955,8 @@ class _WhyItMatters extends StatefulWidget {
   /// The rail's shortest: the bulb and a stub of rule under it.
   static const double _minHeight = _bulb + 14;
 
-  static TextStyle _pointStyle() => GoogleFonts.lora(
-    fontSize: 14.5,
-    fontStyle: FontStyle.italic,
-    fontWeight: FontWeight.w500,
-    height: 1.4,
-  );
+  static TextStyle _pointStyle() =>
+      GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, height: 1.4);
 
   /// The callout's height with [points] at [width], laid out as [build] does.
   static double heightFor(
@@ -979,7 +964,7 @@ class _WhyItMatters extends StatefulWidget {
     double width,
     TextScaler scaler,
   ) {
-    final textWidth = width - _rail - _railGap;
+    final textWidth = width - _rail - _railGap - _bullet;
     if (textWidth <= 0) return double.infinity;
     var h = 2 * _padV + _pointGap * (points.length - 1);
     for (final point in points) {
@@ -1001,38 +986,51 @@ class _WhyItMatters extends StatefulWidget {
 }
 
 class _WhyItMattersState extends State<_WhyItMatters>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  /// The points rising in, once.
   late final AnimationController _intro = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1400),
+    duration: const Duration(milliseconds: 700),
+  );
+
+  /// The bulb's breath: up to full glow and back down, over and over.
+  late final AnimationController _breath = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
   );
   bool _started = false;
 
-  // The bulb swells and glows, then settles; the points rise in meanwhile.
-  late final Animation<double> _glow = TweenSequence<double>([
-    TweenSequenceItem(tween: Tween(begin: 0, end: 1), weight: 35),
-    TweenSequenceItem(tween: Tween(begin: 1, end: 0), weight: 65),
-  ]).animate(CurvedAnimation(parent: _intro, curve: Curves.easeInOut));
+  late final Animation<double> _glow = CurvedAnimation(
+    parent: _breath,
+    curve: Curves.easeInOut,
+  );
   late final Animation<double> _reveal = CurvedAnimation(
     parent: _intro,
-    curve: const Interval(0.15, 0.6, curve: Curves.easeOutCubic),
+    curve: Curves.easeOutCubic,
   );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
+    // Followed whenever the setting changes, not just on the first build.
     if (MediaQuery.disableAnimationsOf(context)) {
       _intro.value = 1;
-    } else {
+      _breath
+        ..stop()
+        ..value = 0;
+      return;
+    }
+    if (!_started) {
+      _started = true;
       _intro.forward();
     }
+    if (!_breath.isAnimating) _breath.repeat(reverse: true);
   }
 
   @override
   void dispose() {
     _intro.dispose();
+    _breath.dispose();
     super.dispose();
   }
 
@@ -1066,14 +1064,16 @@ class _WhyItMattersState extends State<_WhyItMatters>
                       AnimatedBuilder(
                         animation: _glow,
                         builder: (context, child) => Transform.scale(
-                          scale: 1 + 0.18 * _glow.value,
+                          // Gentle, since it never stops: a slight swell and
+                          // a halo that never quite goes out.
+                          scale: 1 + 0.1 * _glow.value,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
                                   color: top.withValues(
-                                    alpha: 0.55 * _glow.value,
+                                    alpha: 0.12 + 0.48 * _glow.value,
                                   ),
                                   blurRadius: 14,
                                   spreadRadius: 1,
@@ -1124,11 +1124,28 @@ class _WhyItMattersState extends State<_WhyItMatters>
                         for (final (i, p) in points.indexed) ...[
                           if (i > 0)
                             const SizedBox(height: _WhyItMatters._pointGap),
-                          Text(
-                            p,
-                            maxLines: _WhyItMatters._pointLines,
-                            overflow: TextOverflow.ellipsis,
-                            style: style,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: _WhyItMatters._bullet,
+                                child: Text(
+                                  '•',
+                                  style: style.copyWith(
+                                    color: top,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  p,
+                                  maxLines: _WhyItMatters._pointLines,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: style,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ],
