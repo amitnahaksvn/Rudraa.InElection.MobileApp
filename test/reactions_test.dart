@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:in_election/core/network/api_client.dart';
 import 'package:in_election/core/storage/token_storage.dart';
 import 'package:in_election/core/theme/app_colors.dart';
+import 'package:in_election/core/theme/app_theme.dart';
 import 'package:in_election/features/news/data/repositories/news_interaction_repository.dart';
 import 'package:in_election/features/news/data/repositories/news_repository.dart';
 import 'package:in_election/features/news/domain/entities/news_article.dart';
@@ -204,4 +206,63 @@ void main() {
     await tester.tap(find.byTooltip('Dislike'));
     expect(disliked, 1);
   });
+
+  // The totals sit on the dark pill over the photograph whatever the theme,
+  // so they must be drawn in the icons' colour, never the theme's text colour
+  // (near-black in light mode).
+  for (final light in [true, false]) {
+    for (final reacted in [true, false]) {
+      final mode = light ? 'light' : 'dark';
+      final state = reacted ? 'reacted' : 'not reacted';
+      testWidgets('Totals read on the photo in $mode mode, $state', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: light ? AppTheme.light() : AppTheme.dark(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: ImmersiveArticleView(
+                article: _one,
+                colors: light ? AppColorScheme.light : AppColorScheme.dark,
+                isLiked: reacted,
+                isDisliked: false,
+                isSaved: false,
+                likeCount: 7,
+                dislikeCount: 3,
+                onLike: () {},
+                onSave: () {},
+                onDislike: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        Color? textColor(String text) => tester
+            .renderObject<RenderParagraph>(find.text(text))
+            .text
+            .style
+            ?.color;
+        Color? iconColor(IconData icon) => tester
+            .renderObject<RenderParagraph>(
+              find.descendant(
+                of: find.byIcon(icon),
+                matching: find.byType(RichText),
+              ),
+            )
+            .text
+            .style
+            ?.color;
+
+        final likeIcon = reacted ? Icons.thumb_up : Icons.thumb_up_outlined;
+        expect(textColor('7'), iconColor(likeIcon));
+        expect(textColor('3'), iconColor(Icons.thumb_down_outlined));
+        expect(textColor('3'), Colors.white);
+      });
+    }
+  }
 }

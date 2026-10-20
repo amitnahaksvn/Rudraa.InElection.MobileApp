@@ -878,11 +878,12 @@ class _Action extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = count ?? 0;
+    final color = active ? ImmersiveArticleView.accent : Colors.white;
     return IconButton(
       tooltip: n > 0 ? '$label ($n)' : label,
       onPressed: onTap,
       style: IconButton.styleFrom(
-        foregroundColor: active ? ImmersiveArticleView.accent : Colors.white,
+        foregroundColor: color,
         minimumSize: const Size(42, 44),
         padding: const EdgeInsets.all(7),
       ),
@@ -892,9 +893,13 @@ class _Action extends StatelessWidget {
               children: [
                 Icon(icon, size: 21),
                 const SizedBox(width: 4),
+                // Coloured here: the button's foreground colour reaches only
+                // the icon, and the theme's text colour is near-black in light
+                // mode, unreadable on the dark pill over the photograph.
                 Text(
                   compactCount(n),
-                  style: const TextStyle(
+                  style: TextStyle(
+                    color: color,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     fontFeatures: [FontFeature.tabularFigures()],

@@ -101,6 +101,11 @@ void main() {
   testWidgets(
     'Settings changes the app, feed and navigation and survives restart',
     (tester) async {
+      // A phone: the default 800x600 test window counts as a tablet.
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(const InElectionApp());
       await tester.pumpAndSettle();
       expect(

@@ -24,6 +24,7 @@ import 'features/news/presentation/pages/news_feed_page.dart';
 import 'features/reels/presentation/bloc/reel_bloc.dart';
 import 'features/reels/presentation/bloc/reel_state.dart';
 import 'core/branding/app_brand.dart';
+import 'core/widgets/tablet_frame.dart';
 
 class InElectionApp extends StatefulWidget {
   const InElectionApp({super.key});
@@ -78,10 +79,13 @@ class _InElectionAppState extends State<InElectionApp> {
                                   context,
                                 ).bg,
                               ),
-                      child: AppShell(
-                        navigatorKey: navigatorKey,
-                        observer: tabObserver,
-                        child: child!,
+                      child: TabletFrame(
+                        background: civicColors(context).bg,
+                        child: AppShell(
+                          navigatorKey: navigatorKey,
+                          observer: tabObserver,
+                          child: child!,
+                        ),
                       ),
                     ),
                 title: kAppName,
