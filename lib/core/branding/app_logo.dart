@@ -11,7 +11,7 @@ class AppLogo extends StatelessWidget {
   final double radius;
 
   const AppLogo({super.key, this.size = 44, double? radius})
-      : radius = radius ?? size * 0.24;
+    : radius = radius ?? size * 0.24;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +52,7 @@ class AppWordmark extends StatelessWidget {
           style: GoogleFonts.inter(
             fontSize: logoSize * 0.6,
             fontWeight: FontWeight.w700,
-            color: textColor ?? kLoginText,
+            color: textColor ?? LoginColors.of(context).text,
             letterSpacing: -0.02 * (logoSize * 0.6),
           ),
         ),

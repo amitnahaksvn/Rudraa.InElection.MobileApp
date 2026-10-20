@@ -41,6 +41,16 @@ Color _partyColor(String? colors, String key) {
 /// `/api/Elections`; state colours come from `/api/StateGovernments`, which
 /// only has some years — for the rest the map says so rather than guessing.
 class PoliticalMapPage extends StatefulWidget {
+  /// Below this height (an iPhone SE, the 375×667 window an iPad gives this
+  /// iPhone app, a 360pt-wide Android phone) the cards under the map are set
+  /// closer, to leave the map more of the screen. The same short screens the
+  /// feed and Explore set closer.
+  static const double compactBelow = 700;
+
+  /// The least room, under the status bar, the page needs to fit on one
+  /// screen with a map worth reading; below it the page scrolls.
+  static const double _oneScreenMinHeight = 460;
+
   /// The election to open on; the latest when null or not on the timeline.
   final int? initialYear;
   final MapRepository? repository;
@@ -393,6 +403,8 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
   @override
   Widget build(BuildContext context) {
     final colors = civicColors(context);
+    // Read here, above the SafeArea, which takes it off for the page inside.
+    final statusBar = MediaQuery.paddingOf(context).top;
     return Scaffold(
       backgroundColor: colors.page,
       body: SafeArea(
@@ -494,25 +506,32 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
                 );
               },
             );
-            final cards = _BottomCards(
-              colors: colors,
-              year: year,
-              election: _election,
-              ordinal: _election == null
-                  ? null
-                  : _elections.indexOf(_election!) + 1,
-              primeMinisters: _election == null
-                  ? const []
-                  : _pmsFor(_election!),
-              logos: _logos,
-            );
-
-            // One screen, no scrolling, wherever it fits; on a small phone or
-            // at large text sizes the page scrolls instead of squeezing.
+            // One screen, no scrolling, on every phone: the map takes what the
+            // header, the timeline and the cards leave it, and a short screen
+            // sets the cards closer to leave it more. An iPhone SE, the
+            // window an iPad gives this iPhone app and a 360pt Android used
+            // to get a page twice their height, the results below the fold.
+            // Only at large text sizes, or on a screen too short for a map
+            // at all, does the page scroll instead of squeezing.
             return LayoutBuilder(
               builder: (context, constraints) {
+                final page = constraints.maxHeight + statusBar;
+                final cards = _BottomCards(
+                  colors: colors,
+                  year: year,
+                  election: _election,
+                  ordinal: _election == null
+                      ? null
+                      : _elections.indexOf(_election!) + 1,
+                  primeMinisters: _election == null
+                      ? const []
+                      : _pmsFor(_election!),
+                  logos: _logos,
+                  compact: page < PoliticalMapPage.compactBelow,
+                );
                 final roomy =
-                    constraints.maxHeight >= 700 &&
+                    constraints.maxHeight >=
+                        PoliticalMapPage._oneScreenMinHeight &&
                     MediaQuery.textScalerOf(context).scale(1) <= 1.15;
                 if (roomy) {
                   return Column(
@@ -1346,6 +1365,9 @@ class _BottomCards extends StatelessWidget {
   final List<PrimeMinisterTerm> primeMinisters;
   final Map<String, String> logos;
 
+  /// Set closer, for a short screen.
+  final bool compact;
+
   const _BottomCards({
     required this.colors,
     required this.year,
@@ -1353,6 +1375,7 @@ class _BottomCards extends StatelessWidget {
     required this.ordinal,
     required this.primeMinisters,
     required this.logos,
+    this.compact = false,
   });
 
   @override
@@ -1362,6 +1385,7 @@ class _BottomCards extends StatelessWidget {
       year: year,
       election: election,
       logos: logos,
+      compact: compact,
       // The results on their own; the Prime Ministers are on the other card.
       onOpen: _detailsOpener(
         context,
@@ -1372,24 +1396,33 @@ class _BottomCards extends StatelessWidget {
         logos,
       ),
     );
-    final yearCard = _YearCard(
+    _YearCard yearCard({required bool narrow}) => _YearCard(
       colors: colors,
       year: year,
       election: election,
       ordinal: ordinal,
       primeMinisters: primeMinisters,
       logos: logos,
+      compact: compact,
+      narrow: narrow,
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth < 360 ||
+          // Side by side on every phone, a 360pt Android and an iPhone SE
+          // as much as an iPhone 17; stacked only at large text sizes.
+          if (constraints.maxWidth < 300 ||
               MediaQuery.textScalerOf(context).scale(1) > 1.15) {
             return Column(
-              children: [results, const SizedBox(height: 10), yearCard],
+              children: [
+                results,
+                const SizedBox(height: 10),
+                yearCard(narrow: false),
+              ],
             );
           }
+          final yearCardNarrow = constraints.maxWidth < 360;
           // Side by side at the same width and height.
           return IntrinsicHeight(
             child: Row(
@@ -1397,7 +1430,7 @@ class _BottomCards extends StatelessWidget {
               children: [
                 Expanded(child: results),
                 const SizedBox(width: 10),
-                Expanded(child: yearCard),
+                Expanded(child: yearCard(narrow: yearCardNarrow)),
               ],
             ),
           );
@@ -1410,11 +1443,16 @@ class _BottomCards extends StatelessWidget {
 class _Card extends StatelessWidget {
   final AppColorScheme colors;
   final Widget child;
-  const _Card({required this.colors, required this.child});
+  final bool compact;
+  const _Card({
+    required this.colors,
+    required this.child,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+    padding: EdgeInsets.fromLTRB(12, compact ? 7 : 9, 12, compact ? 7 : 9),
     decoration: BoxDecoration(
       color: colors.surface,
       borderRadius: BorderRadius.circular(18),
@@ -1432,12 +1470,16 @@ class _Results extends StatelessWidget {
   /// Opens the election's details from anywhere on the card.
   final VoidCallback? onOpen;
   final Map<String, String> logos;
+
+  /// Set closer, for a short screen.
+  final bool compact;
   const _Results({
     required this.colors,
     required this.year,
     required this.election,
     required this.onOpen,
     required this.logos,
+    this.compact = false,
   });
 
   @override
@@ -1453,6 +1495,7 @@ class _Results extends StatelessWidget {
 
     final card = _Card(
       colors: c,
+      compact: compact,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -1487,7 +1530,7 @@ class _Results extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: compact ? 6 : 10),
           if (all.isEmpty)
             Text(
               'No national result recorded for $year.',
@@ -1502,6 +1545,7 @@ class _Results extends StatelessWidget {
                 logo: logos[_logoKey(r.partyCode)],
                 seats: r.seatsWon,
                 total: total,
+                compact: compact,
               ),
             if (restCount > 0)
               _ResultLine(
@@ -1510,6 +1554,7 @@ class _Results extends StatelessWidget {
                 color: _kNeutral,
                 seats: rest,
                 total: total,
+                compact: compact,
               ),
           ],
         ],
@@ -1531,6 +1576,7 @@ class _ResultLine extends StatelessWidget {
   final String? logo;
   final int seats;
   final int total;
+  final bool compact;
 
   const _ResultLine({
     required this.colors,
@@ -1539,6 +1585,7 @@ class _ResultLine extends StatelessWidget {
     this.logo,
     required this.seats,
     required this.total,
+    this.compact = false,
   });
 
   @override
@@ -1548,7 +1595,7 @@ class _ResultLine extends StatelessWidget {
     // The name has the full width of its own line; the numbers sit at the
     // end of the bar beneath it.
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: EdgeInsets.only(bottom: compact ? 3 : 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1616,12 +1663,23 @@ class _YearCard extends StatelessWidget {
   /// Tall enough that this card matches the results card beside it.
   static const _photoHeight = 143.0;
 
+  /// On a short screen, as tall as the results card beside it, set closer
+  /// there too, so the map keeps the rest and neither card has a gap.
+  static const _compactPhotoHeight = 120.0;
+
   final AppColorScheme colors;
   final int year;
   final ElectionRecord? election;
   final int? ordinal;
   final List<PrimeMinisterTerm> primeMinisters;
   final Map<String, String> logos;
+
+  /// Set closer, for a short screen.
+  final bool compact;
+
+  /// Half of a phone under 380pt wide: a narrower photo, so a long name
+  /// such as "Jawaharlal" keeps its line rather than breaking mid-word.
+  final bool narrow;
 
   const _YearCard({
     required this.colors,
@@ -1630,6 +1688,8 @@ class _YearCard extends StatelessWidget {
     required this.ordinal,
     required this.primeMinisters,
     required this.logos,
+    this.compact = false,
+    this.narrow = false,
   });
 
   static String date(DateTime d) =>
@@ -1667,6 +1727,7 @@ class _YearCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = colors;
+    final photoHeight = compact ? _compactPhotoHeight : _photoHeight;
     // The Prime Minister the election returned; for an election newer than
     // the list, the first to hold office in its term.
     var lead = leadPrimeMinister(year);
@@ -1688,6 +1749,7 @@ class _YearCard extends StatelessWidget {
     );
     final card = _Card(
       colors: c,
+      compact: compact,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -1717,8 +1779,13 @@ class _YearCard extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
+                  // One line, as the FittedBox draws it: left to wrap, the
+                  // line measured two on a narrow phone, and the cards side
+                  // by side were made that much taller than either needed.
                   child: Text(
                     '${_ordinal(ordinal!)} Lok Sabha Election',
+                    maxLines: 1,
+                    softWrap: false,
                     style: GoogleFonts.publicSans(
                       color: c.ink,
                       fontSize: 12.5,
@@ -1740,8 +1807,8 @@ class _YearCard extends StatelessWidget {
                         colorFilter: _Banner.grey,
                         child: Image.asset(
                           portraitFor(lead, year),
-                          width: 72,
-                          height: _photoHeight,
+                          width: narrow ? 56 : 72,
+                          height: photoHeight,
                           fit: BoxFit.cover,
                           alignment: const Alignment(0, -0.6),
                         ),
@@ -1752,7 +1819,7 @@ class _YearCard extends StatelessWidget {
                     // bottom right.
                     Expanded(
                       child: SizedBox(
-                        height: _photoHeight,
+                        height: photoHeight,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [

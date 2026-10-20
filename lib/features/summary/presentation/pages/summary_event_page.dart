@@ -263,8 +263,8 @@ class _Bar extends StatelessWidget {
     ),
   );
 
-  /// Like and save, where the event's report is known and the page is inside
-  /// the app, which keeps them.
+  /// Like, dislike and save, where the event's report is known and the page
+  /// is inside the app, which keeps them.
   List<Widget> _keep(BuildContext context) {
     final bloc = context.read<ReelBloc?>();
     if (bloc == null || article.id.isEmpty) return const [];
@@ -273,6 +273,7 @@ class _Bar extends StatelessWidget {
         bloc: bloc,
         builder: (context, state) {
           final liked = state.isLiked(article.id);
+          final disliked = state.isDisliked(article.id);
           final saved = state.isSaved(article.id);
           return Row(
             mainAxisSize: MainAxisSize.min,
@@ -282,6 +283,17 @@ class _Bar extends StatelessWidget {
                 liked ? 'Unlike' : 'Like',
                 () => interactWithArticle(context, article, save: false),
                 active: liked,
+              ),
+              _action(
+                disliked ? Icons.thumb_down : Icons.thumb_down_outlined,
+                disliked ? 'Remove dislike' : 'Dislike',
+                () => interactWithArticle(
+                  context,
+                  article,
+                  save: false,
+                  dislike: true,
+                ),
+                active: disliked,
               ),
               _action(
                 saved ? Icons.bookmark : Icons.bookmark_border,

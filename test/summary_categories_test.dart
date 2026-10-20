@@ -96,8 +96,8 @@ void main() {
     expect(find.text('Key events'), findsNothing);
     expect(find.text('791'), findsNothing);
 
-    // An event leads with its category (the stories heading opens the first)...
-    await tester.tap(find.textContaining('Top stories'));
+    // An event leads with its category ("View all" opens the first)...
+    await tester.tap(find.textContaining('View all'));
     await tester.pumpAndSettle();
     expect(find.text('1 / 2'), findsOneWidget);
     expect(find.text('JUDICIARY'), findsOneWidget);

@@ -14,7 +14,7 @@ import 'story_timeline_sheet.dart';
 /// One photo-led, vertically paged article — the whole of it.
 ///
 /// The story arrives already sized for this screen: ingestion holds headlines
-/// to about twelve words and summaries to about seventy-five, so everything the
+/// to about twelve words and summaries to seventy, so everything the
 /// app has to say about an article fits under its photograph. There is no
 /// expanded reading route, and the text is not a teaser for one — tapping it
 /// goes where a reader who has finished the summary wants to go, which is the
@@ -58,13 +58,31 @@ class ImmersiveArticleView extends StatelessWidget {
   /// Share of the screen the photograph takes, leaving the rest to the story.
   static const double photoHeightFraction = 0.40;
 
-  /// Ingestion caps summaries near seventy-five words, so this is a guard
-  /// against an outlier rather than a trim applied to ordinary articles.
-  static const int summaryWordLimit = 90;
+  /// Ingestion caps summaries at seventy words, and the panel is sized for
+  /// that, so this holds an outlier to it rather than trimming ordinary
+  /// articles.
+  static const int summaryWordLimit = 70;
 
   /// Headlines run to about twelve words, which fits two lines at this size on
   /// a phone. [_FittedText] steps down from here for the ones that don't.
   static const double headlineMaxSize = 18;
+
+  /// Below this height (an iPhone SE, the 375×667 window an iPad gives this
+  /// iPhone app, a 360pt-wide Android phone) the story is set closer: tighter
+  /// spacing and [compactHeadlineMaxSize], so a 70-word summary and its
+  /// points fit under a photograph that keeps its share.
+  static const double compactBelow = 700;
+
+  /// The headline's largest size on a screen shorter than [compactBelow].
+  static const double compactHeadlineMaxSize = 16;
+
+  /// Below this height the story is set closer still: the shortest phones,
+  /// a 360pt Android with a row of buttons under it among them, where a
+  /// 70-word summary otherwise kept only one of its points.
+  static const double tightBelow = 640;
+
+  /// The headline's largest size on a screen shorter than [tightBelow].
+  static const double tightHeadlineMaxSize = 15;
 
   /// How many tags to name. Enough to place a story; past three they stop
   /// being a label and start being a wall of chips over the photograph.
@@ -120,6 +138,13 @@ class ImmersiveArticleView extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final photoHeight = constraints.maxHeight * photoHeightFraction;
+        // A short screen sets the story closer, so the room the spacing
+        // takes goes to the summary and its points instead.
+        final compact = constraints.maxHeight < compactBelow;
+        final tight = constraints.maxHeight < tightBelow;
+        // A space as set on a regular, a compact and a tight screen.
+        double space(double regular, double closer, double closest) =>
+            tight ? closest : (compact ? closer : regular);
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -234,7 +259,12 @@ class ImmersiveArticleView extends StatelessWidget {
               right: 0,
               bottom: 0,
               child: Container(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  space(16, 10, 6),
+                  20,
+                  space(10, 6, 4),
+                ),
                 decoration: BoxDecoration(
                   // See-through, so the skyline shows under the story; light
                   // enough in either theme to keep the faintest text at AA.
@@ -273,12 +303,13 @@ class ImmersiveArticleView extends StatelessWidget {
                     // buttons left barely enough for two.
                     _TagStrip(
                       tags: tags,
+                      dense: tight,
                       colors: colors,
                       // So `bsp` can render as `BSP` where the story itself
                       // writes it that way.
                       prose: '${a.title} ${a.summary}',
                     ),
-                    const SizedBox(height: 10),
+                    SizedBox(height: space(10, 6, 4)),
                     // The headline, the attribution and the summary are one
                     // tap target: all three go to the publisher, so a gap
                     // between them that swallowed taps would be a bug.
@@ -290,7 +321,11 @@ class ImmersiveArticleView extends StatelessWidget {
                           children: [
                             _FittedText(
                               a.title,
-                              maxSize: headlineMaxSize,
+                              maxSize: tight
+                                  ? tightHeadlineMaxSize
+                                  : compact
+                                  ? compactHeadlineMaxSize
+                                  : headlineMaxSize,
                               minSize: 13,
                               // Two lines, never three: a headline is the one
                               // thing on the page that has to be taken in at a
@@ -300,7 +335,7 @@ class ImmersiveArticleView extends StatelessWidget {
                                 color: dark ? Colors.white : colors.ink,
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            SizedBox(height: space(8, 4, 2)),
                             Text(
                               [
                                 a.source,
@@ -315,11 +350,12 @@ class ImmersiveArticleView extends StatelessWidget {
                             ),
                             if (summary.isNotEmpty ||
                                 a.whyItMatters.isNotEmpty) ...[
-                              const SizedBox(height: 10),
+                              SizedBox(height: space(10, 6, 4)),
                               Expanded(
                                 child: _SummaryAndWhy(
                                   summary: summary,
                                   points: a.whyItMatters,
+                                  gap: space(14, 8, 4),
                                   dark: dark,
                                   colors: colors,
                                 ),
@@ -343,6 +379,7 @@ class ImmersiveArticleView extends StatelessWidget {
                       ),
                       _StoryStatusRow(
                         article: a,
+                        verticalPadding: space(9, 6, 4),
                         dark: dark,
                         accent: dark
                             ? ImmersiveArticleView.accent
@@ -387,7 +424,11 @@ class ImmersiveArticleView extends StatelessWidget {
                     // this view, and has already taken that inset where it
                     // shows; inside a story's card the enclosing route has
                     // taken it off, and the card's own margin stands in for it.
-                    SizedBox(height: MediaQuery.paddingOf(context).bottom + 10),
+                    SizedBox(
+                      height:
+                          MediaQuery.paddingOf(context).bottom +
+                          space(10, 6, 4),
+                    ),
                   ],
                 ),
               ),
@@ -410,19 +451,21 @@ class ImmersiveArticleView extends StatelessWidget {
 /// of the sheet this opens anyway, a tap away.
 class _StoryStatusRow extends StatelessWidget {
   final NewsArticle article;
+  final double verticalPadding;
   final bool dark;
   final Color accent;
   const _StoryStatusRow({
     required this.article,
     required this.dark,
     required this.accent,
+    this.verticalPadding = 9,
   });
 
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: () => showStoryTimeline(context, article),
     child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
+      padding: EdgeInsets.symmetric(vertical: verticalPadding),
       child: Row(
         children: [
           Icon(Icons.timeline, color: accent, size: 19),
@@ -780,7 +823,16 @@ class _TagStrip extends StatelessWidget {
   final String prose;
 
   final AppColorScheme colors;
-  const _TagStrip({required this.tags, required this.colors, this.prose = ''});
+
+  /// Shorter chips, for the shortest screens.
+  final bool dense;
+
+  const _TagStrip({
+    required this.tags,
+    required this.colors,
+    this.prose = '',
+    this.dense = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -810,7 +862,7 @@ class _TagStrip extends StatelessWidget {
           child: Row(
             children: [
               for (final tag in tags) ...[
-                _Tag(tag, prose: prose, colors: colors),
+                _Tag(tag, prose: prose, colors: colors, dense: dense),
                 if (tag != tags.last) const SizedBox(width: 6),
               ],
             ],
@@ -826,10 +878,16 @@ class _Tag extends StatelessWidget {
   final String text;
   final String prose;
   final AppColorScheme colors;
-  const _Tag(this.text, {required this.colors, this.prose = ''});
+  final bool dense;
+  const _Tag(
+    this.text, {
+    required this.colors,
+    this.prose = '',
+    this.dense = false,
+  });
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    padding: EdgeInsets.symmetric(horizontal: 8, vertical: dense ? 2 : 4),
     decoration: BoxDecoration(
       color: colors.accentSoft,
       borderRadius: BorderRadius.circular(6),
@@ -853,13 +911,23 @@ class _Tag extends StatelessWidget {
 
 /// The summary, then "Why it matters", sharing the room left in the panel.
 ///
-/// The panel never scrolls, so the box takes only as many of its points as fit
-/// while the summary keeps at least [_minSummaryLines] lines; the summary then
-/// fills what is left. A box that would not fit even one point is left out
-/// rather than squeezing the summary away on a small phone.
+/// The panel never scrolls and the photograph keeps its share, so the text is
+/// sized to the room this device leaves: the summary whole, and the box under
+/// it. Giving the box first claim instead, down to a three-line floor for the
+/// summary, cut the summary of nearly every story that had points.
+///
+/// Both start at the reading size and step down together, half a point at a
+/// time, to the largest size at which the whole summary keeps at least one
+/// point beneath it — so a story that fits at the reading size keeps it, and
+/// a long one on a smaller phone is set smaller rather than cut. Past
+/// [_keepBoxMinSize] the box gives way, and the summary steps on down alone to
+/// [_FittedSummary.minFontSize]. Only past that does it end in an ellipsis.
 class _SummaryAndWhy extends StatelessWidget {
   final String summary;
   final List<String> points;
+
+  /// Between the summary and the box.
+  final double gap;
   final bool dark;
   final AppColorScheme colors;
 
@@ -868,35 +936,66 @@ class _SummaryAndWhy extends StatelessWidget {
     required this.points,
     required this.dark,
     required this.colors,
+    this.gap = 14,
   });
 
-  static const int _minSummaryLines = 3;
   static const int _maxPoints = 2;
-  static const double _gap = 14;
+
+  /// As far as the summary steps down to keep the box beside it.
+  static const double _keepBoxMinSize = 11;
 
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    // What the text inherits, measured with it: the theme's body style adds
+    // letter spacing, and leaving it out wrapped the real text onto a line
+    // more than the count it was given.
+    final base = DefaultTextStyle.of(context).style;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final summaryFloor = summary.isEmpty
-            ? 0.0
-            : scaler.scale(
-                    _FittedSummary._fontSize *
-                        (_summaryStyle(_FittedSummary._fontSize).height ?? 1),
-                  ) *
-                  _minSummaryLines;
-        var shown = points.take(_maxPoints).toList();
-        while (shown.isNotEmpty &&
-            (summary.isEmpty ? 0 : _gap) +
-                    _WhyItMatters.heightFor(
-                      shown,
-                      constraints.maxWidth,
-                      scaler,
-                    ) +
-                    summaryFloor >
-                constraints.maxHeight) {
-          shown = shown.sublist(0, shown.length - 1);
+        final width = constraints.maxWidth;
+        final room = constraints.maxHeight;
+        double summaryHeight(double size) => _FittedSummary.heightFor(
+          summary,
+          size,
+          width,
+          base,
+          scaler,
+          direction,
+        );
+        // Whether the whole summary and [box] fit, both set at [size].
+        bool fits(double size, List<String> box) =>
+            (summary.isEmpty ? 0.0 : summaryHeight(size) + gap) +
+                _WhyItMatters.heightFor(
+                  box,
+                  _WhyItMatters.sizeBeside(size),
+                  width,
+                  base,
+                  scaler,
+                ) <=
+            room;
+
+        // Every point if any size down to [_keepBoxMinSize] holds them all
+        // under the whole summary; failing that, one fewer.
+        var size = _FittedSummary.readingSize;
+        var shown = const <String>[];
+        final wanted = points.take(_maxPoints).toList();
+        for (var keep = wanted.length; keep > 0 && shown.isEmpty; keep--) {
+          final box = wanted.sublist(0, keep);
+          for (var step = size; step >= _keepBoxMinSize; step -= 0.5) {
+            if (fits(step, box)) {
+              size = step;
+              shown = box;
+              break;
+            }
+          }
+        }
+        if (shown.isEmpty) {
+          while (size > _FittedSummary.minFontSize &&
+              summaryHeight(size) > room) {
+            size -= 0.5;
+          }
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -905,12 +1004,18 @@ class _SummaryAndWhy extends StatelessWidget {
               Expanded(
                 child: _FittedSummary(
                   text: summary,
+                  fontSize: size,
                   color: dark ? const Color(0xFFE0EBF0) : colors.inkSoft,
                 ),
               ),
             if (shown.isNotEmpty) ...[
-              if (summary.isNotEmpty) const SizedBox(height: _gap),
-              _WhyItMatters(points: shown, dark: dark, colors: colors),
+              if (summary.isNotEmpty) SizedBox(height: gap),
+              _WhyItMatters(
+                points: shown,
+                fontSize: _WhyItMatters.sizeBeside(size),
+                dark: dark,
+                colors: colors,
+              ),
             ],
           ],
         );
@@ -932,6 +1037,7 @@ class _SummaryAndWhy extends StatelessWidget {
 /// still.
 class _WhyItMatters extends StatefulWidget {
   final List<String> points;
+  final double fontSize;
   final bool dark;
   final AppColorScheme colors;
 
@@ -939,7 +1045,12 @@ class _WhyItMatters extends StatefulWidget {
     required this.points,
     required this.dark,
     required this.colors,
+    this.fontSize = 14,
   });
+
+  /// The points' size beside a summary set at [summarySize]: a point below
+  /// it, as at the reading size.
+  static double sizeBeside(double summarySize) => summarySize - 1;
 
   /// Read out ahead of the points; never drawn.
   static const String title = 'Why it matters';
@@ -955,13 +1066,19 @@ class _WhyItMatters extends StatefulWidget {
   /// The rail's shortest: the bulb and a stub of rule under it.
   static const double _minHeight = _bulb + 14;
 
-  static TextStyle _pointStyle() =>
-      GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, height: 1.4);
+  static TextStyle _pointStyle(double size) => GoogleFonts.inter(
+    fontSize: size,
+    fontWeight: FontWeight.w500,
+    height: 1.4,
+  );
 
-  /// The callout's height with [points] at [width], laid out as [build] does.
+  /// The callout's height with [points] set at [size] and [width], laid out
+  /// as [build] does on top of the inherited [base] style.
   static double heightFor(
     List<String> points,
+    double size,
     double width,
+    TextStyle base,
     TextScaler scaler,
   ) {
     final textWidth = width - _rail - _railGap - _bullet;
@@ -969,7 +1086,7 @@ class _WhyItMatters extends StatefulWidget {
     var h = 2 * _padV + _pointGap * (points.length - 1);
     for (final point in points) {
       final painter = TextPainter(
-        text: TextSpan(text: point, style: _pointStyle()),
+        text: TextSpan(text: point, style: base.merge(_pointStyle(size))),
         textDirection: TextDirection.ltr,
         textScaler: scaler,
         maxLines: _pointLines,
@@ -1041,7 +1158,9 @@ class _WhyItMattersState extends State<_WhyItMatters>
     final top = dark ? const Color(0xFFFFD43B) : const Color(0xFFE6A700);
     final bottom = dark ? const Color(0xFFFF922B) : const Color(0xFFE8590C);
     final ink = dark ? const Color(0xFFF1F3F5) : widget.colors.ink;
-    final style = _WhyItMatters._pointStyle().copyWith(color: ink);
+    final style = _WhyItMatters._pointStyle(
+      widget.fontSize,
+    ).copyWith(color: ink);
     return Semantics(
       key: ImmersiveArticleView.whyItMattersKey,
       container: true,
@@ -1170,23 +1289,57 @@ class _WhyItMattersState extends State<_WhyItMatters>
 /// through the middle of a glyph — and means nothing has to scroll.
 class _FittedSummary extends StatelessWidget {
   final String text;
+  final double fontSize;
 
   final Color color;
-  const _FittedSummary({required this.text, required this.color});
+  const _FittedSummary({
+    required this.text,
+    required this.color,
+    this.fontSize = readingSize,
+  });
 
   // The summary is the only long-form prose on the screen and the thing a
   // reader actually stays with, so it is set a shade larger than the compact
   // Saved-list card rather than a shade smaller.
-  static const double _fontSize = 15;
+  static const double readingSize = 15;
+
+  /// As small as the summary goes to fit whole: what a 70-word summary needs
+  /// on a 667pt-tall screen (an iPhone SE, and the window an iPad gives this
+  /// iPhone app) under a photograph that keeps its share.
+  static const double minFontSize = 11;
+
+  static double _lineHeight(double size, TextScaler scaler) =>
+      scaler.scale(size * (_summaryStyle(size).height ?? 1));
+
+  /// The room [text] takes whole at [size] and [width], in the same whole
+  /// lines [build] counts, so a summary measured to fit is not then cut.
+  static double heightFor(
+    String text,
+    double size,
+    double width,
+    TextStyle base,
+    TextScaler scaler,
+    TextDirection direction,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: base.merge(_summaryStyle(size))),
+      textDirection: direction,
+      textScaler: scaler,
+    )..layout(maxWidth: width);
+    final lines = painter.computeLineMetrics().length;
+    painter.dispose();
+    return lines * _lineHeight(size, scaler);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final style = _summaryStyle(_fontSize).copyWith(color: color);
+    final style = _summaryStyle(fontSize).copyWith(color: color);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final lineHeight = MediaQuery.textScalerOf(
-          context,
-        ).scale(_fontSize * (style.height ?? 1));
+        final lineHeight = _lineHeight(
+          fontSize,
+          MediaQuery.textScalerOf(context),
+        );
         final fits = constraints.maxHeight.isFinite
             ? (constraints.maxHeight / lineHeight).floor()
             : 8;

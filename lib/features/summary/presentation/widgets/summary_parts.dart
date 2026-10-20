@@ -129,7 +129,9 @@ String periodName(SummaryPeriod period, {DateTime? now}) {
     // it "This Week" the moment a day passes without a fresh update.
     final thisWeekStart = today.subtract(Duration(days: today.weekday - 1));
     if (start == thisWeekStart) return 'This Week';
-    if (start == thisWeekStart.subtract(const Duration(days: 7))) return 'Last Week';
+    if (start == thisWeekStart.subtract(const Duration(days: 7))) {
+      return 'Last Week';
+    }
     return 'The Week';
   }
   final days = today.difference(start).inDays;
@@ -151,21 +153,50 @@ String? relativeDayLabel(DateTime date, {DateTime? now}) {
   return _day(date) == today ? 'Today' : null;
 }
 
-/// "22 SEP – 28 SEP 2026", or "12 OCT – TODAY" / "12 OCT – 14 OCT" while the
-/// week is still in progress, matching whichever day it actually last
-/// updated through (never a future date); "WEDNESDAY, 30 SEP 2026" for a
-/// day.
+/// A run of days, as short as still reads clearly: one date where it is a
+/// single day ("19 Oct"), the month once where both ends share it
+/// ("21 – 27 Sep"), both months where they differ ("28 Sep – 4 Oct"), and
+/// both years where those differ ("28 Dec 2025 – 3 Jan 2026"). [withYear]
+/// adds the year to the end. [endLabel] stands in for the end's date, as
+/// "Today" does for a week still in progress ("12 Oct – Today").
+String dayRange(
+  DateTime start,
+  DateTime end, {
+  bool withYear = false,
+  String? endLabel,
+}) {
+  final sameYear = start.year == end.year;
+  final sameMonth = sameYear && start.month == end.month;
+  if (sameMonth && start.day == end.day) {
+    return DateFormat(withYear ? 'd MMM y' : 'd MMM').format(start);
+  }
+  final from = DateFormat(
+    !sameYear
+        ? 'd MMM y'
+        : sameMonth && endLabel == null
+        ? 'd'
+        : 'd MMM',
+  ).format(start);
+  final to =
+      endLabel ??
+      DateFormat(withYear || !sameYear ? 'd MMM y' : 'd MMM').format(end);
+  return '$from – $to';
+}
+
+/// "22 – 28 SEP 2026", or "12 OCT – TODAY" / "12 – 14 OCT" while the week is
+/// still in progress, matching whichever day it actually last updated
+/// through (never a future date), and "19 OCT" on its first day;
+/// "WEDNESDAY, 30 SEP 2026" for a day.
 String periodRange(SummaryPeriod period, {DateTime? now}) {
   if (period.kind == SummaryKind.day) {
     return DateFormat('EEEE, d MMM y').format(period.start).toUpperCase();
   }
-  final sameYear = period.start.year == period.end.year;
-  final from = DateFormat(sameYear ? 'd MMM' : 'd MMM y').format(period.start);
-  final to = !period.isComplete
-      ? (relativeDayLabel(period.end, now: now) ??
-            DateFormat(sameYear ? 'd MMM' : 'd MMM y').format(period.end))
-      : DateFormat('d MMM y').format(period.end);
-  return '$from – $to'.toUpperCase();
+  return dayRange(
+    period.start,
+    period.end,
+    withYear: period.isComplete,
+    endLabel: period.isComplete ? null : relativeDayLabel(period.end, now: now),
+  ).toUpperCase();
 }
 
 String eventDate(DateTime date) => DateFormat('d MMM y').format(date);

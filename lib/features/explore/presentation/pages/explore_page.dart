@@ -32,155 +32,177 @@ class ExplorePage extends StatelessWidget {
   // The Weekly Politics card is hidden for now; flip to bring it back.
   static const _showWeeklyPolitics = false;
 
+  /// Below this height (an iPhone SE, the 375×667 window an iPad gives this
+  /// iPhone app, a 360pt-wide Android phone) the page is set closer, so every
+  /// destination is on screen without a scroll, as on a taller phone. The
+  /// same short screens the feed sets closer.
+  static const double compactBelow = 700;
+
   @override
   Widget build(BuildContext context) {
     final c = civicColors(context);
     return Scaffold(
       backgroundColor: c.page,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 840),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-              children: [
-                const SizedBox(height: 8),
-                Text(
-                  'Explore',
-                  style: GoogleFonts.lora(
-                    color: c.ink,
-                    fontSize: 32,
-                    fontWeight: FontWeight.w600,
-                    height: 1.1,
+      body: LayoutBuilder(
+        builder: (context, page) {
+          final compact = page.maxHeight < compactBelow;
+          return SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 840),
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    compact ? 4 : 12,
+                    20,
+                    compact ? 16 : 32,
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Know who represents you. Understand what your vote decides.',
-                  style: GoogleFonts.publicSans(
-                    color: c.inkSoft,
-                    fontSize: 15,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 22),
-                if (_showWeeklyPolitics) ...[
-                  _FeatureCard(
-                    colors: c,
-                    tint: _weekly,
-                    eyebrow: 'Weekly Politics',
-                    title: 'This week in Indian politics',
-                    subtitle:
-                        'The top ten events, the leaders and what it means',
-                    action: 'Open the summary',
-                    icon: Icons.newspaper_rounded,
-                    onTap: () => NewsSummaryPage.open(context),
-                  ),
-                  const SizedBox(height: 14),
-                ],
-                _FeatureCard(
-                  colors: c,
-                  tint: _elections,
-                  eyebrow: 'Lok Sabha',
-                  title: 'India General Elections',
-                  subtitle: 'Explore the vote that shapes the Lok Sabha',
-                  action: 'Explore results',
-                  icon: Icons.how_to_vote_rounded,
-                  // The house itself, faintly, in place of the icon.
-                  art: const _HouseArt(),
-                  onTap: () => _open(context, const ElectionsPage()),
-                ),
-                _Section(
-                  title: 'Know your representatives',
-                  colors: c,
-                  tint: _parties,
-                ),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final tiles = [
-                      _Tile(
+                  children: [
+                    SizedBox(height: compact ? 4 : 8),
+                    Text(
+                      'Explore',
+                      style: GoogleFonts.lora(
+                        color: c.ink,
+                        fontSize: compact ? 27 : 32,
+                        fontWeight: FontWeight.w600,
+                        height: 1.1,
+                      ),
+                    ),
+                    SizedBox(height: compact ? 4 : 8),
+                    Text(
+                      'Know who represents you. Understand what your vote decides.',
+                      style: GoogleFonts.publicSans(
+                        color: c.inkSoft,
+                        fontSize: compact ? 14 : 15,
+                        height: compact ? 1.4 : 1.45,
+                      ),
+                    ),
+                    SizedBox(height: compact ? 12 : 22),
+                    if (_showWeeklyPolitics) ...[
+                      _FeatureCard(
                         colors: c,
-                        tint: _parties,
-                        icon: Icons.flag_rounded,
-                        title: 'Political Parties',
+                        tint: _weekly,
+                        eyebrow: 'Weekly Politics',
+                        title: 'This week in Indian politics',
                         subtitle:
-                            'The ideas, symbols and people behind each party',
-                        onTap: () => _open(context, const PartyListPage()),
+                            'The top ten events, the leaders and what it means',
+                        action: 'Open the summary',
+                        icon: Icons.newspaper_rounded,
+                        onTap: () => NewsSummaryPage.open(context),
                       ),
-                      _Tile(
+                      const SizedBox(height: 14),
+                    ],
+                    _FeatureCard(
+                      compact: compact,
+                      colors: c,
+                      tint: _elections,
+                      eyebrow: 'Lok Sabha',
+                      title: 'India General Elections',
+                      subtitle: 'Explore the vote that shapes the Lok Sabha',
+                      action: 'Explore results',
+                      icon: Icons.how_to_vote_rounded,
+                      // The house itself, faintly, in place of the icon.
+                      art: const _HouseArt(),
+                      onTap: () => _open(context, const ElectionsPage()),
+                    ),
+                    _Section(
+                      title: 'Know your representatives',
+                      compact: compact,
+                      colors: c,
+                      tint: _parties,
+                    ),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final tiles = [
+                          _Tile(
+                            compact: compact,
+                            colors: c,
+                            tint: _parties,
+                            icon: Icons.flag_rounded,
+                            title: 'Political Parties',
+                            subtitle:
+                                'The ideas, symbols and people behind each party',
+                            onTap: () => _open(context, const PartyListPage()),
+                          ),
+                          _Tile(
+                            compact: compact,
+                            colors: c,
+                            tint: _candidates,
+                            icon: Icons.co_present_rounded,
+                            title: 'Candidates',
+                            subtitle: 'Meet the people seeking your vote',
+                            onTap: () => _open(context, const CandidatesPage()),
+                          ),
+                        ];
+                        // Side by side on every phone, a 360pt Android and an
+                        // iPhone SE as much as an iPhone 17, so the page looks
+                        // the same on each and both are on screen; stacked only
+                        // at large text sizes.
+                        if (constraints.maxWidth < 280 ||
+                            MediaQuery.textScalerOf(context).scale(1) > 1.2) {
+                          return Column(
+                            children: [
+                              tiles[0],
+                              const SizedBox(height: 12),
+                              tiles[1],
+                            ],
+                          );
+                        }
+                        return IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: tiles[0]),
+                              const SizedBox(width: 12),
+                              Expanded(child: tiles[1]),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                    if (_showHiddenFeatures) ...[
+                      _Section(
+                        title: 'From promises to everyday life',
                         colors: c,
-                        tint: _candidates,
-                        icon: Icons.co_present_rounded,
-                        title: 'Candidates',
-                        subtitle: 'Meet the people seeking your vote',
-                        onTap: () => _open(context, const CandidatesPage()),
+                        tint: _manifesto,
                       ),
-                    ];
-                    // Side by side where they fit; stacked on narrow phones
-                    // and at large text sizes.
-                    if (constraints.maxWidth < 340 ||
-                        MediaQuery.textScalerOf(context).scale(1) > 1.2) {
-                      return Column(
-                        children: [
-                          tiles[0],
-                          const SizedBox(height: 12),
-                          tiles[1],
-                        ],
-                      );
-                    }
-                    return IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(child: tiles[0]),
-                          const SizedBox(width: 12),
-                          Expanded(child: tiles[1]),
-                        ],
+                      _Row(
+                        colors: c,
+                        tint: _manifesto,
+                        icon: Icons.fact_check_rounded,
+                        title: 'Manifesto tracker',
+                        subtitle: 'Follow promises and recorded progress',
+                        onTap: () => _open(context, const ManifestoPage()),
                       ),
-                    );
-                  },
+                      const SizedBox(height: 10),
+                      _Row(
+                        colors: c,
+                        tint: _schemes,
+                        icon: Icons.volunteer_activism_rounded,
+                        title: 'Government schemes',
+                        subtitle: 'Find benefits and how to apply',
+                        onTap: () => _open(context, const SchemesPage()),
+                      ),
+                      _Section(
+                        title: 'Follow the money',
+                        colors: c,
+                        tint: _funding,
+                      ),
+                      _Row(
+                        colors: c,
+                        tint: _funding,
+                        icon: Icons.currency_rupee_rounded,
+                        title: 'Political funding',
+                        subtitle: 'Trace contributions to political parties',
+                        onTap: () => _open(context, const DonorsPage()),
+                      ),
+                    ],
+                  ],
                 ),
-                if (_showHiddenFeatures) ...[
-                  _Section(
-                    title: 'From promises to everyday life',
-                    colors: c,
-                    tint: _manifesto,
-                  ),
-                  _Row(
-                    colors: c,
-                    tint: _manifesto,
-                    icon: Icons.fact_check_rounded,
-                    title: 'Manifesto tracker',
-                    subtitle: 'Follow promises and recorded progress',
-                    onTap: () => _open(context, const ManifestoPage()),
-                  ),
-                  const SizedBox(height: 10),
-                  _Row(
-                    colors: c,
-                    tint: _schemes,
-                    icon: Icons.volunteer_activism_rounded,
-                    title: 'Government schemes',
-                    subtitle: 'Find benefits and how to apply',
-                    onTap: () => _open(context, const SchemesPage()),
-                  ),
-                  _Section(
-                    title: 'Follow the money',
-                    colors: c,
-                    tint: _funding,
-                  ),
-                  _Row(
-                    colors: c,
-                    tint: _funding,
-                    icon: Icons.currency_rupee_rounded,
-                    title: 'Political funding',
-                    subtitle: 'Trace contributions to political parties',
-                    onTap: () => _open(context, const DonorsPage()),
-                  ),
-                ],
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -283,15 +305,18 @@ class _Watermark extends StatelessWidget {
 }
 
 /// The Lok Sabha as it sits, in rows of dots: the elections card's artwork.
+///
+/// Kept to the corner under the subtitle and beside the button: drawn larger,
+/// its top rows ran under the subtitle's last words on every phone.
 class _HouseArt extends StatelessWidget {
   const _HouseArt();
 
   @override
   Widget build(BuildContext context) => Positioned(
-    right: -34,
-    bottom: -8,
-    width: 190,
-    height: 95,
+    right: -26,
+    bottom: -6,
+    width: 150,
+    height: 75,
     child: IgnorePointer(
       child: ExcludeSemantics(child: CustomPaint(painter: _HousePainter())),
     ),
@@ -340,17 +365,19 @@ class _HousePainter extends CustomPainter {
 
 class _Section extends StatelessWidget {
   final String title;
+  final bool compact;
   final AppColorScheme colors;
   final List<Color> tint;
   const _Section({
     required this.title,
     required this.colors,
     required this.tint,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(2, 28, 2, 12),
+    padding: EdgeInsets.fromLTRB(2, compact ? 16 : 28, 2, compact ? 8 : 12),
     child: Row(
       children: [
         Container(
@@ -393,7 +420,11 @@ class _FeatureCard extends StatelessWidget {
   final Widget? art;
   final VoidCallback onTap;
 
+  /// Set closer, for a short screen.
+  final bool compact;
+
   const _FeatureCard({
+    this.compact = false,
     required this.colors,
     required this.tint,
     required this.eyebrow,
@@ -436,13 +467,17 @@ class _FeatureCard extends StatelessWidget {
               _Glow(tint.last),
               art ?? _Watermark(icon: icon, color: tint.last, size: 150),
               Padding(
-                padding: const EdgeInsets.all(20),
+                padding: EdgeInsets.all(compact ? 16 : 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        _IconBadge(icon: icon, tint: tint, size: 54),
+                        _IconBadge(
+                          icon: icon,
+                          tint: tint,
+                          size: compact ? 42 : 54,
+                        ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Text(
@@ -457,29 +492,31 @@ class _FeatureCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: compact ? 10 : 16),
                     Text(
                       title,
                       style: GoogleFonts.lora(
                         color: c.ink,
-                        fontSize: 24,
+                        fontSize: compact ? 21 : 24,
                         fontWeight: FontWeight.w600,
                         height: 1.2,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: compact ? 4 : 6),
                     Text(
                       subtitle,
                       style: GoogleFonts.publicSans(
                         color: c.inkSoft,
-                        fontSize: 14.5,
+                        fontSize: compact ? 13.5 : 14.5,
                         height: 1.4,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: compact ? 12 : 16),
                     // The way in, as a pill in the card's colours.
                     Container(
-                      padding: const EdgeInsets.fromLTRB(15, 9, 11, 9),
+                      padding: compact
+                          ? const EdgeInsets.fromLTRB(14, 7, 10, 7)
+                          : const EdgeInsets.fromLTRB(15, 9, 11, 9),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(999),
                         gradient: LinearGradient(colors: tint),
@@ -526,7 +563,11 @@ class _Tile extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
 
+  /// Set closer, for a short screen.
+  final bool compact;
+
   const _Tile({
+    this.compact = false,
     required this.colors,
     required this.tint,
     required this.icon,
@@ -563,7 +604,7 @@ class _Tile extends StatelessWidget {
               _Glow(tint.last),
               _Watermark(icon: icon, color: tint.last, size: 96),
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.all(compact ? 12 : 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -572,8 +613,12 @@ class _Tile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _IconBadge(icon: icon, tint: tint, size: 48),
-                        const SizedBox(height: 16),
+                        _IconBadge(
+                          icon: icon,
+                          tint: tint,
+                          size: compact ? 38 : 48,
+                        ),
+                        SizedBox(height: compact ? 10 : 16),
                         Text(
                           title,
                           style: GoogleFonts.publicSans(
@@ -582,21 +627,21 @@ class _Tile extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        SizedBox(height: compact ? 4 : 6),
                         Text(
                           subtitle,
                           style: GoogleFonts.publicSans(
                             color: c.inkSoft,
-                            fontSize: 13,
+                            fontSize: compact ? 12.5 : 13,
                             height: 1.4,
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        SizedBox(height: compact ? 8 : 14),
                       ],
                     ),
                     Container(
-                      width: 30,
-                      height: 30,
+                      width: compact ? 26 : 30,
+                      height: compact ? 26 : 30,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(color: c.accent, width: 1.4),

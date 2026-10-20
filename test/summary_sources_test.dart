@@ -118,8 +118,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // The stories heading opens the day's first event.
-    await tester.tap(find.textContaining('Top stories'));
+    // "View all" beside the stories heading opens the day's first event.
+    await tester.tap(find.textContaining('View all'));
     await tester.pumpAndSettle();
 
     expect(find.text('1 / 2'), findsOneWidget);
@@ -196,10 +196,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // The stories heading opens the day's first event.
-    await tester.tap(find.textContaining('Top stories'));
+    // "View all" beside the stories heading opens the day's first event.
+    await tester.tap(find.textContaining('View all'));
     await tester.pumpAndSettle();
-    for (final label in ['Like', 'Save', 'Share']) {
+    for (final label in ['Like', 'Dislike', 'Save', 'Share']) {
       expect(find.byTooltip(label), findsOneWidget);
     }
     expect(tester.takeException(), isNull);
@@ -222,8 +222,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // The stories heading opens the day's first event.
-    await tester.tap(find.textContaining('Top stories'));
+    // "View all" beside the stories heading opens the day's first event.
+    await tester.tap(find.textContaining('View all'));
     await tester.pumpAndSettle();
     await tester.drag(
       find.text('Court issues directions'),

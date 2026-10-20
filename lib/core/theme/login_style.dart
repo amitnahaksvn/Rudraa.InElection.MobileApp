@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../branding/app_brand.dart';
 import 'app_backdrop.dart';
+import 'app_colors.dart';
 
 /// Shared visual language for the pre-auth flow (onboarding + login).
 ///
@@ -36,6 +37,101 @@ const loginGlow = RadialGradient(
   colors: [Color(0xFF0B5A78), Color(0x000B5A78)],
 );
 
+/// The pre-auth flow's colours in the reader's screen mode (You › Settings ›
+/// Screen mode, or the phone's own when that is System).
+///
+/// The flow used to be dark whatever the setting, so signing in from a light
+/// app dropped the reader onto a navy page. Dark mode keeps that ground and
+/// its light text; light mode takes the light theme's own ink and teal on
+/// its pale ground, so the sign-in pages read as the same app either way.
+class LoginColors {
+  final Color text;
+  final Color textSoft;
+  final Color textFaint;
+  final Color border;
+  final Color inputBg;
+  final Color surface2;
+  final Color accentBg;
+  final Color accent;
+  final Color onAccent;
+  final Color bg;
+
+  /// A dialog's own ground over the flow.
+  final Color dialog;
+  final Gradient glow;
+
+  /// The status bar's and, on Android, the navigation bar's icons and
+  /// colour, on iOS and Android alike.
+  final SystemUiOverlayStyle overlay;
+
+  const LoginColors._({
+    required this.text,
+    required this.textSoft,
+    required this.textFaint,
+    required this.border,
+    required this.inputBg,
+    required this.surface2,
+    required this.accentBg,
+    required this.accent,
+    required this.onAccent,
+    required this.bg,
+    required this.dialog,
+    required this.glow,
+    required this.overlay,
+  });
+
+  static const dark = LoginColors._(
+    text: kLoginText,
+    textSoft: kLoginTextSoft,
+    textFaint: kLoginTextFaint,
+    border: kLoginBorder,
+    inputBg: kLoginInputBg,
+    surface2: kLoginSurface2,
+    accentBg: kLoginAccentBg,
+    accent: kAccent,
+    onAccent: kOnAccent,
+    bg: kLoginBg,
+    dialog: Color(0xFF101D1E),
+    glow: loginGlow,
+    overlay: SystemUiOverlayStyle(
+      statusBarColor: Color(0x00000000),
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+      systemNavigationBarColor: kLoginBg,
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+  );
+
+  static const light = LoginColors._(
+    text: AppColors.inkLight,
+    textSoft: AppColors.inkSoftLight,
+    textFaint: AppColors.inkFaintLight,
+    border: AppColors.borderLight,
+    inputBg: AppColors.surfaceLight,
+    surface2: AppColors.surface2Light,
+    accentBg: AppColors.accentSoftLight,
+    accent: AppColors.accentLight,
+    onAccent: AppColors.onAccentLight,
+    bg: AppColors.bgLight,
+    dialog: AppColors.surfaceLight,
+    glow: RadialGradient(
+      center: Alignment(0, -1.05),
+      radius: 1.15,
+      colors: [Color(0xFFCDEFF6), Color(0x00CDEFF6)],
+    ),
+    overlay: SystemUiOverlayStyle(
+      statusBarColor: Color(0x00000000),
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
+      systemNavigationBarColor: AppColors.bgLight,
+      systemNavigationBarIconBrightness: Brightness.dark,
+    ),
+  );
+
+  static LoginColors of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? dark : light;
+}
+
 /// Full-bleed gradient shell + safe area. Every pre-auth page wraps its content
 /// in this so the gradient, padding, and safe insets are consistent.
 class LoginBackground extends StatelessWidget {
@@ -50,16 +146,15 @@ class LoginBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = LoginColors.of(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: c.overlay,
       child: Scaffold(
-        backgroundColor: kLoginBg,
-        // The app's background artwork, whatever the theme: these pages are
-        // always on the dark ground.
+        backgroundColor: c.bg,
+        // The app's background artwork, in the reader's screen mode.
         body: AppBackdrop(
-          always: true,
           child: DecoratedBox(
-            decoration: const BoxDecoration(gradient: loginGlow),
+            decoration: BoxDecoration(gradient: c.glow),
             child: SafeArea(
               child: Padding(padding: padding, child: child),
             ),
@@ -123,7 +218,7 @@ class BrandLogo extends StatelessWidget {
           style: GoogleFonts.inter(
             fontSize: size * 0.625,
             fontWeight: FontWeight.w700,
-            color: kLoginText,
+            color: LoginColors.of(context).text,
             letterSpacing: -0.02 * (size * 0.625),
           ),
         ),
@@ -150,6 +245,7 @@ class LoginPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = LoginColors.of(context);
     final active = enabled && !loading;
     return GestureDetector(
       onTap: active ? onTap : null,
@@ -158,17 +254,17 @@ class LoginPrimaryButton extends StatelessWidget {
         width: double.infinity,
         height: 54,
         decoration: BoxDecoration(
-          color: active ? kAccent : kLoginSurface2,
+          color: active ? c.accent : c.surface2,
           borderRadius: BorderRadius.circular(16),
         ),
         alignment: Alignment.center,
         child: loading
-            ? const SizedBox(
+            ? SizedBox(
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  color: kOnAccent,
+                  color: c.onAccent,
                 ),
               )
             : Text(
@@ -176,8 +272,9 @@ class LoginPrimaryButton extends StatelessWidget {
                 style: GoogleFonts.publicSans(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  // Dark on teal: white on this teal is under 3:1.
-                  color: active ? kOnAccent : kLoginTextFaint,
+                  // Dark on the dark mode's bright teal, where white is under
+                  // 3:1; white on the light mode's deep teal.
+                  color: active ? c.onAccent : c.textFaint,
                 ),
               ),
       ),
