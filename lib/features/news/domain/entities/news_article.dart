@@ -126,6 +126,10 @@ class NewsArticle {
   /// marks it with a trending icon; false wherever the API doesn't say.
   final bool isTrending;
 
+  /// What the story changes or decides, as the pipeline put it: usually two or
+  /// three short points, and empty for most stories.
+  final List<String> whyItMatters;
+
   /// Every outlet that reported this article's event. Populated by the story
   /// timeline; empty everywhere else, because the feed query never looked.
   final List<NewsArticleSource> sources;
@@ -155,6 +159,7 @@ class NewsArticle {
     this.publishedAt,
     this.crawledAt,
     this.isTrending = false,
+    this.whyItMatters = const [],
     this.sources = const [],
   });
 
@@ -222,6 +227,11 @@ class NewsArticle {
     publishedAt: _parseDate(json['publishedAt']),
     crawledAt: _parseDate(json['crawledAt']),
     isTrending: json['isTrending'] == true,
+    whyItMatters:
+        (json['whyItMatters'] as List<dynamic>? ?? const [])
+            .map((e) => e?.toString().trim() ?? '')
+            .where((e) => e.isNotEmpty)
+            .toList(),
     sources:
         (json['sources'] as List<dynamic>?)
             ?.map((e) => NewsArticleSource.fromJson(e as Map<String, dynamic>))

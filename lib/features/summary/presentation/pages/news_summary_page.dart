@@ -392,11 +392,10 @@ class _PeriodPagerState extends State<_PeriodPager> {
     super.dispose();
   }
 
-  void _go(int page) => _pages.animateToPage(
-    page.clamp(0, widget.period.events.length),
-    duration: const Duration(milliseconds: 340),
-    curve: Curves.easeOutCubic,
-  );
+  /// Jumps rather than animates. From the cover, or from one event to a far
+  /// one, sliding would scroll every story in between past the reader.
+  void _go(int page) =>
+      _pages.jumpToPage(page.clamp(0, widget.period.events.length));
 
   Future<void> _openEvent(int rank) async {
     final period = widget.period;
@@ -413,31 +412,38 @@ class _PeriodPagerState extends State<_PeriodPager> {
   @override
   Widget build(BuildContext context) {
     final period = widget.period;
-    return PageView.builder(
-      controller: _pages,
-      itemCount: period.events.length + 1,
-      onPageChanged: (page) {
-        setState(() => _page = page);
-        widget.onCoverChanged(page == 0);
+    // Back on an event — the Android back button or gesture — returns to the
+    // cover the way the slide's own back arrow does, instead of leaving the
+    // summary from the middle of it. On the cover, back leaves as usual.
+    return PopScope(
+      canPop: _page == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _page != 0) _go(0);
       },
-      itemBuilder: (context, page) => page == 0
-          ? _Cover(
-              period: period,
-              chosen: widget.chosen,
-              onKind: widget.onKind,
-              onOpenEvent: _go,
-            )
-          : _EventSlide(
-              key: ValueKey(period.events[page - 1].eventId),
-              period: period,
-              rank: page,
-              selected: _page,
-              newsRepository: widget.newsRepository,
-              // Jumps rather than animates: from a late event, sliding back
-              // would scroll every story in between past the reader.
-              onClose: () => _pages.jumpToPage(0),
-              onOpen: () => _openEvent(page),
-            ),
+      child: PageView.builder(
+        controller: _pages,
+        itemCount: period.events.length + 1,
+        onPageChanged: (page) {
+          setState(() => _page = page);
+          widget.onCoverChanged(page == 0);
+        },
+        itemBuilder: (context, page) => page == 0
+            ? _Cover(
+                period: period,
+                chosen: widget.chosen,
+                onKind: widget.onKind,
+                onOpenEvent: _go,
+              )
+            : _EventSlide(
+                key: ValueKey(period.events[page - 1].eventId),
+                period: period,
+                rank: page,
+                selected: _page,
+                newsRepository: widget.newsRepository,
+                onClose: () => _go(0),
+                onOpen: () => _openEvent(page),
+              ),
+      ),
     );
   }
 }
@@ -1199,13 +1205,9 @@ class _CategoryEventsPageState extends State<CategoryEventsPage> {
     );
     if (moveTo == null || !mounted) return;
     final index = period.events.indexWhere((e) => e.rank == moveTo);
-    if (index >= 0) {
-      _pages.animateToPage(
-        index,
-        duration: const Duration(milliseconds: 340),
-        curve: Curves.easeOutCubic,
-      );
-    }
+    // Jumps, as the summary's own pager does: the story asked for can be
+    // many slides away.
+    if (index >= 0) _pages.jumpToPage(index);
   }
 
   @override

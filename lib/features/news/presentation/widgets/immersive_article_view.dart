@@ -99,6 +99,9 @@ class ImmersiveArticleView extends StatelessWidget {
   /// Marks the trending mark, shown on a story the pipeline lists as trending.
   static const Key trendingBadgeKey = ValueKey('articleTrendingBadge');
 
+  /// Marks the "Why it matters" box, shown after the summary.
+  static const Key whyItMattersKey = ValueKey('articleWhyItMatters');
+
   @override
   Widget build(BuildContext context) {
     final a = article;
@@ -151,51 +154,77 @@ class ImmersiveArticleView extends StatelessWidget {
             // panel. They used to take a third of the panel's first row, which
             // is the row the tags need; over the picture they cost the story
             // nothing, and they land under the reader's thumb either way.
+            //
+            // Trending sits on the photograph's lower left, level with them:
+            // the first thing that says the story is moving, before the reader
+            // has read a word of it. When the actions leave it no room beside
+            // them (big totals on a narrow phone), it steps up above them.
             Positioned(
-              top: photoHeight - 52,
+              top: photoHeight - 52 - _PhotoControls.liftedRoom,
+              left: 12,
               right: 10,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  // A photograph can be any colour, so the icons bring their
-                  // own contrast rather than trusting the one underneath.
-                  color: const Color(0x59000000),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _Action(
-                      icon: isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
-                      label: isLiked ? 'Unlike' : 'Like',
-                      active: isLiked,
-                      count: likeCount,
-                      onTap: onLike,
-                    ),
-                    if (onDislike != null)
-                      _Action(
-                        icon: isDisliked
-                            ? Icons.thumb_down
-                            : Icons.thumb_down_outlined,
-                        label: isDisliked ? 'Remove dislike' : 'Dislike',
-                        active: isDisliked,
-                        count: dislikeCount,
-                        onTap: onDislike!,
+              height: 44 + _PhotoControls.liftedRoom,
+              child: CustomMultiChildLayout(
+                delegate: _PhotoControls(),
+                children: [
+                  LayoutId(
+                    id: _PhotoControls.actions,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        // A photograph can be any colour, so the icons bring their
+                        // own contrast rather than trusting the one underneath.
+                        color: const Color(0x59000000),
+                        borderRadius: BorderRadius.circular(999),
                       ),
-                    _Action(
-                      icon: isSaved ? Icons.bookmark : Icons.bookmark_border,
-                      label: isSaved ? 'Unsave' : 'Save',
-                      active: isSaved,
-                      onTap: onSave,
-                    ),
-                    Builder(
-                      builder: (buttonContext) => _Action(
-                        icon: Icons.ios_share,
-                        label: 'Share',
-                        onTap: () => shareArticle(buttonContext, a),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _Action(
+                            icon: isLiked
+                                ? Icons.thumb_up
+                                : Icons.thumb_up_outlined,
+                            label: isLiked ? 'Unlike' : 'Like',
+                            active: isLiked,
+                            count: likeCount,
+                            onTap: onLike,
+                          ),
+                          if (onDislike != null)
+                            _Action(
+                              icon: isDisliked
+                                  ? Icons.thumb_down
+                                  : Icons.thumb_down_outlined,
+                              label: isDisliked ? 'Remove dislike' : 'Dislike',
+                              active: isDisliked,
+                              count: dislikeCount,
+                              onTap: onDislike!,
+                            ),
+                          _Action(
+                            icon: isSaved
+                                ? Icons.bookmark
+                                : Icons.bookmark_border,
+                            label: isSaved ? 'Unsave' : 'Save',
+                            active: isSaved,
+                            onTap: onSave,
+                          ),
+                          Builder(
+                            builder: (buttonContext) => _Action(
+                              icon: Icons.ios_share,
+                              label: 'Share',
+                              onTap: () => shareArticle(buttonContext, a),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  if (a.isTrending)
+                    LayoutId(
+                      id: _PhotoControls.trending,
+                      child: const _TrendingBadge(
+                        key: ImmersiveArticleView.trendingBadgeKey,
+                      ),
+                    ),
+                ],
               ),
             ),
             Positioned(
@@ -284,14 +313,15 @@ class ImmersiveArticleView extends StatelessWidget {
                                 fontSize: 11.5,
                               ),
                             ),
-                            if (summary.isNotEmpty) ...[
+                            if (summary.isNotEmpty ||
+                                a.whyItMatters.isNotEmpty) ...[
                               const SizedBox(height: 10),
                               Expanded(
-                                child: _FittedSummary(
-                                  text: summary,
-                                  color: dark
-                                      ? const Color(0xFFE0EBF0)
-                                      : colors.inkSoft,
+                                child: _SummaryAndWhy(
+                                  summary: summary,
+                                  points: a.whyItMatters,
+                                  dark: dark,
+                                  colors: colors,
                                 ),
                               ),
                             ],
@@ -306,7 +336,7 @@ class ImmersiveArticleView extends StatelessWidget {
                         height: 1,
                       ),
                       footer!,
-                    ] else if (a.hasTimeline || a.isTrending) ...[
+                    ] else if (a.hasTimeline) ...[
                       Divider(
                         color: dark ? Colors.white24 : colors.border,
                         height: 1,
@@ -369,16 +399,10 @@ class ImmersiveArticleView extends StatelessWidget {
   }
 }
 
-/// The story's status line: trending, the way into its chronology, or both.
+/// The way into the story's chronology.
 ///
-/// Trending used to be a pill on the photograph, level with the like, save
-/// and share buttons, where it read as one more of them. Here it sits with
-/// "Story so far", the other thing that says the story is still moving.
-///
-/// The chronology is only offered for a story with more than two linked
-/// events: with one or two, the "chronology" is the article already on screen,
-/// told again. Without one the row is a label, not a link — no chevron and
-/// nothing to tap — since there is nowhere for it to go.
+/// Only offered for a story with more than two linked events: with one or two,
+/// the "chronology" is the article already on screen, told again.
 ///
 /// One line, and a plain row rather than a [ListTile]. This has to stay on
 /// screen whenever it is present, so it cannot afford a minimum height it does
@@ -395,58 +419,91 @@ class _StoryStatusRow extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final timeline = article.hasTimeline;
-    final row = Padding(
+  Widget build(BuildContext context) => InkWell(
+    onTap: () => showStoryTimeline(context, article),
+    child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         children: [
-          if (article.isTrending) ...[
-            // Never shortened: when the line runs out of room, the chronology
-            // gives way, not the word.
-            _TrendingMark(
-              key: ImmersiveArticleView.trendingBadgeKey,
-              dark: dark,
-            ),
-            if (timeline)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(
-                  '·',
-                  style: TextStyle(
-                    color: dark ? Colors.white54 : Colors.black38,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-          ],
-          if (timeline) ...[
-            if (!article.isTrending) ...[
-              Icon(Icons.timeline, color: accent, size: 19),
-              const SizedBox(width: 10),
-            ],
-            Expanded(
-              child: Text(
-                'Story so far · ${article.eventCount} developments',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                ),
+          Icon(Icons.timeline, color: accent, size: 19),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Story so far · ${article.eventCount} developments',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: accent,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            Icon(Icons.chevron_right, color: accent, size: 18),
-          ],
+          ),
+          Icon(Icons.chevron_right, color: accent, size: 18),
         ],
       ),
+    ),
+  );
+}
+
+/// Lays out the photograph's controls: the action pill at the bottom right
+/// and, for a trending story, the trending badge at the left — level with the
+/// pill when there is room beside it, otherwise just above it.
+///
+/// The area is only as tall as both stacked; taps on its empty parts fall
+/// through to the photograph, which opens full screen.
+class _PhotoControls extends MultiChildLayoutDelegate {
+  _PhotoControls();
+
+  static const String actions = 'actions';
+  static const String trending = 'trending';
+
+  /// Room above the actions for the badge when it has to step up.
+  static const double liftedRoom = 44;
+  static const double _gap = 8;
+
+  @override
+  void performLayout(Size size) {
+    final pill = layoutChild(actions, BoxConstraints.loose(size));
+    final pillTop = size.height - pill.height;
+    positionChild(actions, Offset(size.width - pill.width, pillTop));
+    if (!hasChild(trending)) return;
+    final badge = layoutChild(trending, BoxConstraints.loose(size));
+    final besideRoom = size.width - pill.width - _gap;
+    positionChild(
+      trending,
+      badge.width <= besideRoom
+          ? Offset(0, pillTop + (pill.height - badge.height) / 2)
+          : Offset(0, pillTop - _gap - badge.height),
     );
-    return timeline
-        ? InkWell(onTap: () => showStoryTimeline(context, article), child: row)
-        : row;
   }
+
+  @override
+  bool shouldRelayout(_PhotoControls oldDelegate) => false;
+}
+
+/// The trending mark on the photograph, in a dark pill of its own: a
+/// photograph can be any colour, so it brings its own contrast, as the action
+/// buttons beside it do.
+class _TrendingBadge extends StatelessWidget {
+  const _TrendingBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: const Color(0x8C000000),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(
+        color: _TrendingMark.lightOrange.withValues(alpha: 0.55),
+      ),
+    ),
+    child: const Padding(
+      padding: EdgeInsets.fromLTRB(10, 6, 12, 6),
+      // The pill is dark in either theme, so the mark takes its colours for a
+      // dark ground.
+      child: _TrendingMark(dark: true),
+    ),
+  );
 }
 
 /// The trending line and its word, in the orange-to-red the trending pill
@@ -462,7 +519,7 @@ class _StoryStatusRow extends StatelessWidget {
 /// the red does.
 class _TrendingMark extends StatefulWidget {
   final bool dark;
-  const _TrendingMark({super.key, required this.dark});
+  const _TrendingMark({required this.dark});
 
   static const orange = Color(0xFFE8590C);
   static const red = Color(0xFFC92A2A);
@@ -805,6 +862,201 @@ class _Tag extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The summary, then "Why it matters", sharing the room left in the panel.
+///
+/// The panel never scrolls, so the box takes only as many of its points as fit
+/// while the summary keeps at least [_minSummaryLines] lines; the summary then
+/// fills what is left. A box that would not fit even one point is left out
+/// rather than squeezing the summary away on a small phone.
+class _SummaryAndWhy extends StatelessWidget {
+  final String summary;
+  final List<String> points;
+  final bool dark;
+  final AppColorScheme colors;
+
+  const _SummaryAndWhy({
+    required this.summary,
+    required this.points,
+    required this.dark,
+    required this.colors,
+  });
+
+  static const int _minSummaryLines = 3;
+  static const int _maxPoints = 2;
+  static const double _gap = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final summaryFloor = summary.isEmpty
+            ? 0.0
+            : scaler.scale(
+                    _FittedSummary._fontSize *
+                        (_summaryStyle(_FittedSummary._fontSize).height ?? 1),
+                  ) *
+                  _minSummaryLines;
+        var shown = points.take(_maxPoints).toList();
+        while (shown.isNotEmpty &&
+            (summary.isEmpty ? 0 : _gap) +
+                    _WhyItMatters.heightFor(
+                      shown,
+                      constraints.maxWidth,
+                      scaler,
+                    ) +
+                    summaryFloor >
+                constraints.maxHeight) {
+          shown = shown.sublist(0, shown.length - 1);
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (summary.isNotEmpty)
+              Expanded(
+                child: _FittedSummary(
+                  text: summary,
+                  color: dark ? const Color(0xFFE0EBF0) : colors.inkSoft,
+                ),
+              ),
+            if (shown.isNotEmpty) ...[
+              if (summary.isNotEmpty) const SizedBox(height: _gap),
+              _WhyItMatters(points: shown, dark: dark, colors: colors),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// What the story changes or decides, set apart in an amber box with a bulb.
+///
+/// The bulb and the amber say what the box is, so it carries no heading; the
+/// words "Why it matters" are kept for screen readers, which see neither.
+/// One point reads as a sentence; two as a short list.
+class _WhyItMatters extends StatelessWidget {
+  final List<String> points;
+  final bool dark;
+  final AppColorScheme colors;
+
+  const _WhyItMatters({
+    required this.points,
+    required this.dark,
+    required this.colors,
+  });
+
+  /// Read out ahead of the points; never drawn.
+  static const String title = 'Why it matters';
+  static const double _padH = 12;
+  static const double _padV = 10;
+  static const double _icon = 20;
+  static const double _iconGap = 10;
+  static const double _bullet = 12;
+  static const double _pointGap = 3;
+  static const int _pointLines = 2;
+
+  static TextStyle _pointStyle() =>
+      GoogleFonts.inter(fontSize: 13, height: 1.35);
+
+  /// The box's height with [points] at [width], laid out as [build] does.
+  static double heightFor(
+    List<String> points,
+    double width,
+    TextScaler scaler,
+  ) {
+    final textWidth =
+        width -
+        2 * _padH -
+        2 -
+        _icon -
+        _iconGap -
+        (points.length > 1 ? _bullet : 0);
+    if (textWidth <= 0) return double.infinity;
+    double measure(String text, TextStyle style, int? lines) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: lines,
+        ellipsis: lines == null ? null : '…',
+      )..layout(maxWidth: textWidth);
+      final h = painter.height;
+      painter.dispose();
+      return h;
+    }
+
+    var h = 2 * _padV + 2 + _pointGap * (points.length - 1);
+    for (final point in points) {
+      h += measure(point, _pointStyle(), _pointLines);
+    }
+    return h;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = dark ? const Color(0xFFF1F3F5) : colors.ink;
+    final pointStyle = _pointStyle().copyWith(color: ink);
+    Widget point(String text) => Text(
+      text,
+      maxLines: _pointLines,
+      overflow: TextOverflow.ellipsis,
+      style: pointStyle,
+    );
+    return Semantics(
+      key: ImmersiveArticleView.whyItMattersKey,
+      container: true,
+      label: '$title: ${points.join('. ')}',
+      excludeSemantics: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: _padH, vertical: _padV),
+        decoration: BoxDecoration(
+          color: dark ? const Color(0x33FFC53D) : const Color(0xFFFFF4CC),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: dark ? const Color(0x80FFC53D) : const Color(0xFFFFD866),
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.lightbulb,
+              size: _icon,
+              color: dark ? const Color(0xFFFFD43B) : const Color(0xFFE6A700),
+            ),
+            const SizedBox(width: _iconGap),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (i, p) in points.indexed) ...[
+                    if (i > 0) const SizedBox(height: _pointGap),
+                    if (points.length == 1)
+                      point(p)
+                    else
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: _bullet,
+                            child: Text('•', style: pointStyle),
+                          ),
+                          Expanded(child: point(p)),
+                        ],
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// The summary, held to the whole lines that fit the space left for it.
