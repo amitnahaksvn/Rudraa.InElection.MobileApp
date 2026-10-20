@@ -48,10 +48,13 @@ class _Reactions extends NewsInteractionRepository {
   final writes = <String>[];
   final counted = <List<String>>[];
 
+  /// What this account has reacted to, as the API would report it.
+  InteractionState account = const InteractionState();
+
   _Reactions(this.totals) : super(const ApiClient());
 
   @override
-  Future<InteractionState> getState() async => const InteractionState();
+  Future<InteractionState> getState() async => account;
 
   @override
   Future<Map<String, ReactionCounts>> getCounts(Iterable<String> ids) async {
@@ -86,10 +89,11 @@ void main() {
   });
 
   Future<(ReelBloc, _Reactions)> feed(
-    Map<String, ReactionCounts> totals,
-  ) async {
+    Map<String, ReactionCounts> totals, {
+    DateTime Function()? now,
+  }) async {
     final reactions = _Reactions(totals);
-    final bloc = ReelBloc(_Feed(), reactions);
+    final bloc = ReelBloc(_Feed(), reactions, now: now);
     addTearDown(bloc.close);
     await bloc.stream.firstWhere((s) => s.counts.containsKey('one'));
     return (bloc, reactions);
@@ -161,6 +165,70 @@ void main() {
     expect(s.likeCount('one'), 8);
     expect(s.interactionError, contains('dislike'));
   });
+
+  test('Coming back to the app picks up likes made elsewhere', () async {
+    final (bloc, reactions) = await feed({
+      'one': const ReactionCounts(likes: 1),
+    });
+    expect(bloc.state.isLiked('one'), isFalse);
+
+    // Meanwhile this account liked the story on another phone, and another
+    // reader liked it too.
+    reactions.account = const InteractionState(liked: {'one'});
+    reactions.totals['one'] = const ReactionCounts(likes: 3);
+
+    bloc.add(const ReelResumed());
+    final s = await bloc.stream.firstWhere(
+      (s) => s.isLiked('one') && s.likeCount('one') == 3,
+    );
+    expect(s.likeCount('one'), 3);
+  });
+
+  test('Swiping to a story reads its total again once it is stale', () async {
+    var now = DateTime(2026, 10, 20, 12);
+    final (bloc, reactions) = await feed({
+      'one': const ReactionCounts(likes: 1),
+    }, now: () => now);
+    final asked = reactions.counted.length;
+
+    // Just loaded: swiping does not ask for the same totals again.
+    bloc.add(const ReelPageChanged(1));
+    await settle(bloc);
+    expect(reactions.counted.length, asked);
+
+    // Another reader likes the story; a while later the reader swipes back.
+    reactions.totals['one'] = const ReactionCounts(likes: 2);
+    now = now.add(const Duration(minutes: 1));
+    bloc.add(const ReelPageChanged(0));
+    final s = await bloc.stream.firstWhere((s) => s.likeCount('one') == 2);
+    expect(s.likeCount('one'), 2);
+  });
+
+  test(
+    'A total read just after the reader’s own like does not undo it',
+    () async {
+      var now = DateTime(2026, 10, 20, 12);
+      final (bloc, reactions) = await feed({
+        'one': const ReactionCounts(likes: 1),
+      }, now: () => now);
+
+      bloc.add(const ReelLikeToggled(_one));
+      var s = await settle(bloc);
+      expect(s.likeCount('one'), 2);
+      reactions.account = const InteractionState(liked: {'one'});
+
+      // Back in the app seconds later, the API's shared total still predates
+      // the like.
+      now = now.add(const Duration(seconds: 5));
+      final asked = reactions.counted.length;
+      bloc.add(const ReelResumed());
+      await settle(bloc);
+      s = await settle(bloc);
+      expect(reactions.counted.length, greaterThan(asked));
+      expect(s.isLiked('one'), isTrue);
+      expect(s.likeCount('one'), 2);
+    },
+  );
 
   test('Totals read as short numbers that never round up', () {
     expect(compactCount(0), '0');
