@@ -72,6 +72,7 @@ class _NewsFeedPageState extends State<NewsFeedPage>
       }
       final since = _backgroundedAt;
       _backgroundedAt = null;
+      context.read<ReelBloc>().add(const ReelResumed());
       if (since == null ||
           now.difference(since) < NewsFeedPage.standbyInterval) {
         return;
@@ -307,8 +308,6 @@ class _FeedPagerState extends State<_FeedPager> {
         onDislike: () =>
             interactWithArticle(context, article, save: false, dislike: true),
         onSave: () => interactWithArticle(context, article, save: true),
-        onPhotoUnavailable: (a) =>
-            context.read<ReelBloc>().add(ReelArticleDropped(a.id)),
         onNext: hasNext
             ? () => _pager.nextPage(
                 duration: const Duration(milliseconds: 280),

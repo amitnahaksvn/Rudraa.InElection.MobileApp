@@ -46,6 +46,26 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   /// its result if that's no longer current.
   int _generation = 0;
 
+  /// How long a story's like total is trusted before swiping to it asks again.
+  /// Totals only ever reflected the moment its page loaded, so another
+  /// reader's like never showed up until the whole feed was reloaded.
+  static const Duration _countsFreshFor = Duration(seconds: 30);
+
+  /// How long after the reader's own like or dislike a fetched total is not
+  /// allowed to replace the one on screen. The API shares totals for up to
+  /// 15 seconds, so a total read just after a reaction can predate it and
+  /// would take the reader's own like back off the count.
+  static const Duration _ownReactionSettles = Duration(seconds: 20);
+
+  /// When each story's totals were last asked for.
+  final Map<String, DateTime> _countsAskedAt = {};
+
+  /// When the reader last liked or disliked each story.
+  final Map<String, DateTime> _reactedAt = {};
+
+  /// The clock, swappable in tests.
+  final DateTime Function() _now;
+
   /// Whether the API has been seen publishing dislike totals. Decides whether
   /// an article with no totals yet starts its dislike count at zero or keeps
   /// it hidden when the reader reacts to it.
@@ -55,8 +75,9 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       .map((s) => NewsCard(s.primary, related: s.related))
       .toList(growable: false);
 
-  ReelBloc(this._newsRepo, this._interactionRepo)
-    : super(
+  ReelBloc(this._newsRepo, this._interactionRepo, {DateTime Function()? now})
+    : _now = now ?? DateTime.now,
+      super(
         ReelState.initial(
           const [],
         ).copyWith(isDark: ThemeStorage.isDark, themeMode: ThemeStorage.mode),
@@ -77,7 +98,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     on<ReelNewsLoadMore>(_onNewsLoadMore);
     on<ReelInteractionsRequested>(_onInteractionsRequested);
     on<ReelHomeReselected>(_onHomeReselected);
-    on<ReelArticleDropped>(_onArticleDropped);
+    on<ReelResumed>(_onResumed);
     on<ReelInteractionErrorCleared>(_onInteractionErrorCleared);
     TokenStorage.changes.addListener(_accountChanged);
     add(const ReelNewsRequested());
@@ -145,17 +166,26 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   void _onHomeReselected(ReelHomeReselected event, Emitter<ReelState> emit) {
     emit(state.copyWith(activeNavTab: 0, refreshing: true));
     add(const ReelNewsRequested());
+    // A reload is the reader asking for the latest, which includes what they
+    // liked on another device since this one last looked.
+    add(const ReelInteractionsRequested());
   }
 
-  /// Takes a story out of the feed without disturbing the reader's place in it.
-  ///
-  /// No new feed token: this is a removal, not a reload, so the pager keeps its
-  /// controller and the reader stays on the page they are looking at — which,
-  /// the dropped story having been that page, is now the next story.
-  void _onArticleDropped(ReelArticleDropped event, Emitter<ReelState> emit) {
-    if (!state.cards.any((card) => card.id == event.articleId)) return;
-    _clusterer.remove(event.articleId);
-    emit(state.copyWith(cards: _cardsFromStories()));
+  /// Back in the foreground: this account's likes may have been changed on
+  /// another device, and other readers may have liked the stories in view.
+  void _onResumed(ReelResumed event, Emitter<ReelState> emit) {
+    add(const ReelInteractionsRequested());
+    _requestCounts(_aroundActive(), force: true);
+  }
+
+  /// The story on screen and its neighbours either side — the ones whose
+  /// totals the reader can see now or after one swipe.
+  Iterable<ReelCard> _aroundActive() {
+    final cards = state.cards;
+    if (cards.isEmpty) return const [];
+    final from = (state.activeIndex - 1).clamp(0, cards.length - 1);
+    final to = (state.activeIndex + 1).clamp(0, cards.length - 1);
+    return cards.sublist(from, to + 1);
   }
 
   void _onInteractionErrorCleared(
@@ -315,6 +345,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     if (event.index >= state.cards.length - _prefetchThreshold) {
       add(const ReelNewsLoadMore());
     }
+    _requestCounts(_aroundActive());
   }
 
   Future<void> _onThemeToggled(
@@ -350,9 +381,22 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
 
   /// Asks for the totals of whichever of [cards] are news stories. Its own
   /// event, so a slow counts call never holds up the next page of the feed.
-  void _requestCounts(Iterable<ReelCard> cards) {
-    final ids = cards.whereType<NewsCard>().map((c) => c.id).toList();
-    if (ids.isNotEmpty) add(ReelCountsRequested(ids));
+  ///
+  /// Totals asked for within [_countsFreshFor] are skipped unless [force]d,
+  /// so swiping back and forth does not ask for the same totals over and over.
+  void _requestCounts(Iterable<ReelCard> cards, {bool force = false}) {
+    final now = _now();
+    final ids = cards.whereType<NewsCard>().map((c) => c.id).where((id) {
+      final askedAt = _countsAskedAt[id];
+      return force ||
+          askedAt == null ||
+          now.difference(askedAt) >= _countsFreshFor;
+    }).toList();
+    if (ids.isEmpty) return;
+    for (final id in ids) {
+      _countsAskedAt[id] = now;
+    }
+    add(ReelCountsRequested(ids));
   }
 
   /// Totals are decoration: when they can't be had, the buttons simply show
@@ -367,7 +411,15 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
         _dislikesPublished = true;
       }
       final next = Map<String, ReactionCounts>.from(state.counts);
+      final now = _now();
       for (final id in event.articleIds) {
+        // The reader's own reaction is already counted on screen, and a total
+        // read this soon after it may not include it yet.
+        final reactedAt = _reactedAt[id];
+        if (reactedAt != null &&
+            now.difference(reactedAt) < _ownReactionSettles) {
+          continue;
+        }
         // An id the API left out has no reactions; one already shown with a
         // number would otherwise keep a stale one.
         next[id] =
@@ -395,6 +447,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     final wasLiked = state.isLiked(id);
     final wasDisliked = state.isDisliked(id);
     final on = like ? !wasLiked : !wasDisliked;
+    _reactedAt[id] = _now();
 
     emit(
       _withReaction(

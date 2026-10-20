@@ -38,15 +38,6 @@ class ImmersiveArticleView extends StatelessWidget {
   final bool loadingMore;
   final bool hasNext;
 
-  /// Called when the photograph turns out not to be loadable.
-  ///
-  /// The feed only carries articles that came with an image URL, but a URL is
-  /// not a photograph: publishers expire their CDN links, hotlink-protect them,
-  /// and return HTML error pages with image content types. Nothing about the
-  /// article can be checked until it is fetched, so the feed drops the story at
-  /// that point rather than leaving a blank frame where the photo should be.
-  final ValueChanged<NewsArticle>? onPhotoUnavailable;
-
   /// Whether this view is a page of the feed, and so should report the feed's
   /// progress at the bottom. False for a single story opened from a search
   /// result or a shared link, where "you're up to date" would be nonsense.
@@ -94,7 +85,6 @@ class ImmersiveArticleView extends StatelessWidget {
     this.onNext,
     this.loadingMore = false,
     this.hasNext = true,
-    this.onPhotoUnavailable,
     this.inFeed = true,
     this.footer,
     this.sourcesBar,
@@ -154,9 +144,6 @@ class ImmersiveArticleView extends StatelessWidget {
                         a.imageUrl!,
                         caption: a.title,
                       ),
-                      onUnavailable: onPhotoUnavailable == null
-                          ? null
-                          : () => onPhotoUnavailable!(a),
                     )
                   : _NoPhoto(light: !dark),
             ),
@@ -924,6 +911,9 @@ String compactCount(int n) {
 /// rather than trust that it was wired up.
 const Key articlePhotoDriftKey = ValueKey('articlePhotoDrift');
 
+/// Marks the stand-in shown when a story's photo could not be fetched.
+const Key articlePhotoMissingKey = ValueKey('articlePhotoMissing');
+
 /// The article's photo, filling the band above the story and kept gently in
 /// motion.
 ///
@@ -941,15 +931,7 @@ class _ArticlePhoto extends StatefulWidget {
 
   final VoidCallback? onTap;
 
-  /// The photo could not be fetched, so there is no story to show.
-  final VoidCallback? onUnavailable;
-
-  const _ArticlePhoto({
-    required this.url,
-    required this.topInset,
-    this.onTap,
-    this.onUnavailable,
-  });
+  const _ArticlePhoto({required this.url, required this.topInset, this.onTap});
 
   @override
   State<_ArticlePhoto> createState() => _ArticlePhotoState();
@@ -1018,8 +1000,7 @@ class _ArticlePhotoState extends State<_ArticlePhoto>
                     imageBuilder: (_, image) =>
                         FramedPhoto(image: image, frame: constraints.biggest),
                     placeholder: (_, _) => const SizedBox.shrink(),
-                    errorWidget: (_, _, _) =>
-                        _PhotoUnavailable(onUnavailable: widget.onUnavailable),
+                    errorWidget: (_, _, _) => const _PhotoMissing(),
                   ),
                 ),
               ),
@@ -1141,32 +1122,27 @@ class _FramedPhotoState extends State<FramedPhoto> {
   }
 }
 
-/// Reports an unloadable photo once, after the frame that discovered it.
+/// Stands in for a photograph that could not be fetched.
 ///
-/// A widget rather than a callback straight out of `errorWidget`: the error
-/// arrives during build, and asking the feed to drop a story mid-build would
-/// mutate the list being built.
-class _PhotoUnavailable extends StatefulWidget {
-  final VoidCallback? onUnavailable;
-  const _PhotoUnavailable({this.onUnavailable});
+/// The feed only carries articles that came with an image URL, but a URL is
+/// not a photograph: publishers expire their CDN links, hotlink-protect them,
+/// and return error pages. The story is still worth reading, so it stays in
+/// the feed with this mark over the backdrop where the photo would have been.
+class _PhotoMissing extends StatelessWidget {
+  const _PhotoMissing();
 
   @override
-  State<_PhotoUnavailable> createState() => _PhotoUnavailableState();
-}
-
-class _PhotoUnavailableState extends State<_PhotoUnavailable> {
-  @override
-  void initState() {
-    super.initState();
-    final report = widget.onUnavailable;
-    if (report == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) report();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => const _NoPhoto();
+  Widget build(BuildContext context) => Semantics(
+    key: articlePhotoMissingKey,
+    label: 'Photo unavailable',
+    child: const Center(
+      child: Icon(
+        Icons.image_not_supported_outlined,
+        size: 40,
+        color: Colors.white24,
+      ),
+    ),
+  );
 }
 
 class _NoPhoto extends StatelessWidget {

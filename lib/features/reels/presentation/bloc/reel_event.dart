@@ -145,14 +145,11 @@ class ReelHomeReselected extends ReelEvent {
   const ReelHomeReselected();
 }
 
-/// An article can't be shown after all — its photograph turned out not to be
-/// fetchable — so take it out of the feed.
-class ReelArticleDropped extends ReelEvent {
-  final String articleId;
-  const ReelArticleDropped(this.articleId);
-
-  @override
-  List<Object?> get props => [articleId];
+/// The app came back to the foreground. What this account has liked, and how
+/// many readers have liked the stories in view, may have changed meanwhile —
+/// on another device, or by other readers — so both are read again.
+class ReelResumed extends ReelEvent {
+  const ReelResumed();
 }
 
 /// Clear the transient "couldn't save that" banner after it has been shown.

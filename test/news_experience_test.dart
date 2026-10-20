@@ -246,8 +246,6 @@ void main() {
         articleId,
         'different',
       ]);
-      clusterer.remove(articleId);
-      expect(clusterer.stories.map((s) => s.primary.id), ['different']);
     },
   );
 
@@ -368,19 +366,6 @@ void main() {
       expect(replaced.cards.map((c) => c.id), ['photo']);
       expect(replaced.activeIndex, 0);
       expect(replaced.refreshing, isFalse);
-    });
-
-    test('dropping an unshowable story leaves the reader in place', () async {
-      final bloc = await feed(FakeFeed());
-      final token = bloc.state.feedToken;
-      bloc.add(const ReelArticleDropped(articleId));
-      final dropped = await bloc.stream.firstWhere(
-        (s) => s.cards.length == 1,
-      );
-      expect(dropped.cards.single.id, nextArticleId);
-      // A removal is not a reload: a new token would rebuild the pager and
-      // throw away the page the reader is on.
-      expect(dropped.feedToken, token);
     });
   });
 
