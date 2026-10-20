@@ -230,7 +230,7 @@ void main() {
     expect(find.byTooltip('Like (12500)').hitTestable(), findsOneWidget);
   });
 
-  testWidgets('The trending line traces itself, then comes to rest', (
+  testWidgets('The trending line keeps tracing while the story is open', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -257,8 +257,29 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.hasRunningAnimations, isTrue);
-    // A couple of passes, not a loop for as long as the story is open.
-    await tester.pumpAndSettle();
+    // Not a couple of passes: still tracing well after it began.
+    await tester.pump(const Duration(seconds: 10));
+    expect(tester.hasRunningAnimations, isTrue);
+  });
+
+  testWidgets('With animations off the trending line is simply drawn', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _view(
+        const NewsArticle(
+          id: 'hot',
+          title: 'A trending story',
+          summary: '',
+          source: 'Example source',
+          url: 'https://example.com/hot',
+          category: 'News',
+          isTrending: true,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
   });
 
