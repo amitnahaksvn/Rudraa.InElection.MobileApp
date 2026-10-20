@@ -271,6 +271,40 @@ class SummaryPeriod {
     this.categoryBreakdown = const [],
   });
 
+  /// The event, by its index in [events], that a line of the [overview]
+  /// names; null where none does.
+  ///
+  /// The overview lists the period's stories by headline, "|" between them,
+  /// not in [events]' order, and a long headline arrives cut short and closed
+  /// with a full stop. A line can also name one of an event's other reports
+  /// rather than its own headline, so those are searched after the events'.
+  int? eventForOverviewLine(String line) {
+    final key = _headlineKey(line);
+    // Too little left to tell one story from another.
+    if (key.length < 12) return null;
+    bool names(String headline) {
+      final other = _headlineKey(headline);
+      return other.length >= 12 &&
+          (other.startsWith(key) || key.startsWith(other));
+    }
+
+    for (final (i, event) in events.indexed) {
+      if (names(event.headline)) return i;
+    }
+    for (final (i, event) in events.indexed) {
+      if (event.related.any((r) => names(r.headline)) ||
+          event.sources.any((s) => names(s.title))) {
+        return i;
+      }
+    }
+    return null;
+  }
+
+  /// A headline reduced to its words, so a cut-short line still matches the
+  /// headline it was cut from whatever its punctuation.
+  static String _headlineKey(String headline) =>
+      headline.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+
   factory SummaryPeriod.fromJson(Map<String, dynamic> json) => SummaryPeriod(
     kind: json['kind'] == 'day' ? SummaryKind.day : SummaryKind.week,
     start: _date(json['start']),

@@ -570,41 +570,26 @@ int _isoWeek(DateTime date) {
 }
 
 /// A week's title line: "This Week · 28 Sep – 4 Oct", "Last Week · 21 – 27
-/// Sep", "Week 37 · 7 – 13 Sep" for anything older, or "This Week · 12 Oct –
-/// Today" (or "– 14 Oct", matching whichever day it actually last updated
-/// through, never a future date) while the week is still in progress.
-String _weekTitle(SummaryPeriod period) {
-  final start = period.start;
-  final name = periodName(period);
-  final label = name == 'The Week' ? 'Week ${_isoWeek(start)}' : name;
-
-  if (!period.isComplete) {
-    final from = DateFormat(
-      start.year != DateTime.now().year ? 'd MMM y' : 'd MMM',
-    ).format(start);
-    final endLabel =
-        relativeDayLabel(period.end) ??
-        DateFormat(
-          period.end.year != DateTime.now().year ? 'd MMM y' : 'd MMM',
-        ).format(period.end);
-    return '$label · $from – $endLabel';
-  }
-
-  final end = period.end;
-  final from = DateFormat(
-    start.year != end.year
-        ? 'd MMM y'
-        : start.month != end.month
-        ? 'd MMM'
-        : 'd',
-  ).format(start);
-  final to = DateFormat(
-    start.year != end.year || end.year != DateTime.now().year
-        ? 'd MMM y'
-        : 'd MMM',
-  ).format(end);
-  return '$label · $from – $to';
+/// Sep", "Week 37 · 7 – 13 Sep" for anything older. While the week is still
+/// in progress it runs to whichever day it actually last updated through,
+/// never a future date: "This Week · 12 Oct – Today", "This Week · 12 – 14
+/// Oct", or just "This Week · 12 Oct" on its first day.
+String _weekTitle(SummaryPeriod period, {DateTime? now}) {
+  final name = periodName(period, now: now);
+  final label = name == 'The Week' ? 'Week ${_isoWeek(period.start)}' : name;
+  final range = dayRange(
+    period.start,
+    period.end,
+    withYear: period.end.year != (now ?? DateTime.now()).year,
+    endLabel: period.isComplete ? null : relativeDayLabel(period.end, now: now),
+  );
+  return '$label · $range';
 }
+
+/// [_weekTitle], for tests.
+@visibleForTesting
+String weekTitle(SummaryPeriod period, {DateTime? now}) =>
+    _weekTitle(period, now: now);
 
 /// The skyline from the app's artwork, as a band across the summary.
 class _Skyline extends StatelessWidget {
@@ -717,6 +702,9 @@ class _Cover extends StatelessWidget {
                         'states, policy and key political events.'
                   : 'A quick look at the most important political '
                         'developments from across India.',
+              storyFor: period.eventForOverviewLine,
+              // The cover is page 0 of the stories that follow it.
+              onOpenStory: (event) => onOpenEvent(event + 1),
             ),
           ),
         ),
@@ -850,9 +838,17 @@ class _Cover extends StatelessWidget {
 
 /// The overview, shown whole. Where it lists the period's stories with "|"
 /// between them, each is a point of its own; otherwise it is a paragraph.
+///
+/// A point that names one of the period's stories is a link to it: the
+/// overview is the page's list of what happened, and each line goes to the
+/// story it names.
 class _OverviewText extends StatelessWidget {
   final String text;
-  const _OverviewText({required this.text});
+
+  /// The story a point names, by its index in the period's events.
+  final int? Function(String point)? storyFor;
+  final ValueChanged<int>? onOpenStory;
+  const _OverviewText({required this.text, this.storyFor, this.onOpenStory});
 
   // Room the bullet and its gap take before a list's text starts.
   static const _bulletIndent = 16.0;
@@ -894,6 +890,10 @@ class _OverviewText extends StatelessWidget {
         .map(_withFullStop)
         .toList();
     final listed = points.length >= 2;
+    final stories = [
+      for (final point in points)
+        listed && onOpenStory != null ? storyFor?.call(point) : null,
+    ];
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
     return LayoutBuilder(
@@ -917,10 +917,10 @@ class _OverviewText extends StatelessWidget {
             return measure(text.trim(), _paragraphStyle(scale), box.maxWidth);
           }
           var total = 0.0;
-          for (final (i, point) in points.indexed) {
+          for (var i = 0; i < points.length; i++) {
             if (i > 0) total += 7 * scale;
             total += measure(
-              point,
+              points[i],
               _listStyle(scale),
               box.maxWidth - _bulletIndent * scale,
             );
@@ -952,30 +952,50 @@ class _OverviewText extends StatelessWidget {
         if (!listed) {
           return Text(text.trim(), style: _paragraphStyle(scale));
         }
+        Widget line(int i) {
+          final row = Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(top: 7 * scale),
+                child: Container(
+                  width: 6 * scale,
+                  height: 6 * scale,
+                  decoration: BoxDecoration(
+                    color: SummaryColors.accent,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              SizedBox(width: 10 * scale),
+              Expanded(child: Text(points[i], style: _listStyle(scale))),
+            ],
+          );
+          final story = stories[i];
+          if (story == null) return row;
+          // Over the card's own colour, so the press shows.
+          return Semantics(
+            button: true,
+            label: 'Open story: ${points[i]}',
+            excludeSemantics: true,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: () => onOpenStory!(story),
+                child: row,
+              ),
+            ),
+          );
+        }
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final (i, point) in points.indexed)
+            for (var i = 0; i < points.length; i++)
               Padding(
                 padding: EdgeInsets.only(top: i == 0 ? 0 : 7 * scale),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.only(top: 7 * scale),
-                      child: Container(
-                        width: 6 * scale,
-                        height: 6 * scale,
-                        decoration: BoxDecoration(
-                          color: SummaryColors.accent,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 10 * scale),
-                    Expanded(child: Text(point, style: _listStyle(scale))),
-                  ],
-                ),
+                child: line(i),
               ),
           ],
         );
@@ -1291,15 +1311,20 @@ class _HighlightsState extends State<_Highlights> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            InkWell(
-              onTap: () => widget.onOpenEvent(1),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(_side + 2, 4, 12, 8),
-                child: Row(
-                  children: [
-                    Expanded(
+            // The heading, and beside it the way to read every story in
+            // turn. A bare arrow here read as "more of this list" and opened
+            // the first story; it now says what it does, and how many.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(_side + 2, 4, _side, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
                       child: Text(
                         widget.title,
+                        maxLines: 1,
                         style: summarySans(
                           17,
                           weight: FontWeight.w700,
@@ -1308,21 +1333,13 @@ class _HighlightsState extends State<_Highlights> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: SummaryColors.accent,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.chevron_right_rounded,
-                        color: SummaryColors.onAccent,
-                        size: 20,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 10),
+                  _ViewAll(
+                    count: events.length,
+                    onTap: () => widget.onOpenEvent(1),
+                  ),
+                ],
               ),
             ),
             SizedBox(
@@ -1384,6 +1401,51 @@ class _HighlightsState extends State<_Highlights> {
       },
     );
   }
+}
+
+/// "View all 15 →": opens the period's stories at the first, to read in turn.
+class _ViewAll extends StatelessWidget {
+  final int count;
+  final VoidCallback onTap;
+  const _ViewAll({required this.count, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'View all $count stories',
+    excludeSemantics: true,
+    child: Material(
+      color: SummaryColors.accent,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 9, 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'View all $count',
+                style: summarySans(
+                  13,
+                  weight: FontWeight.w700,
+                  color: SummaryColors.onAccent,
+                  height: 1.1,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.arrow_forward_rounded,
+                size: 16,
+                color: SummaryColors.onAccent,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _HighlightCard extends StatelessWidget {
@@ -2060,8 +2122,8 @@ class _WhyItMatters extends StatelessWidget {
   );
 }
 
-/// Like, save and share for the story on screen, in a dark pill that reads on
-/// any photograph: the feed's own buttons, doing what they do there.
+/// Like, dislike, save and share for the story on screen, in a dark pill that
+/// reads on any photograph: the feed's own buttons, doing what they do there.
 class _EventActions extends StatelessWidget {
   final NewsArticle article;
   final ReelBloc? bloc;
@@ -2107,6 +2169,7 @@ class _EventActions extends StatelessWidget {
               bloc: bloc,
               builder: (context, state) {
                 final liked = state.isLiked(article.id);
+                final disliked = state.isDisliked(article.id);
                 final saved = state.isSaved(article.id);
                 return Row(
                   mainAxisSize: MainAxisSize.min,
@@ -2116,6 +2179,17 @@ class _EventActions extends StatelessWidget {
                       liked ? 'Unlike' : 'Like',
                       () => interactWithArticle(context, article, save: false),
                       active: liked,
+                    ),
+                    _button(
+                      disliked ? Icons.thumb_down : Icons.thumb_down_outlined,
+                      disliked ? 'Remove dislike' : 'Dislike',
+                      () => interactWithArticle(
+                        context,
+                        article,
+                        save: false,
+                        dislike: true,
+                      ),
+                      active: disliked,
                     ),
                     _button(
                       saved ? Icons.bookmark : Icons.bookmark_border,

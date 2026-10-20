@@ -62,6 +62,7 @@ class _OtpPageState extends State<OtpPage> {
 
   @override
   Widget build(BuildContext context) {
+    final lc = LoginColors.of(context);
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
         if (state.status == AuthStatus.authenticated) {
@@ -86,14 +87,14 @@ class _OtpPageState extends State<OtpPage> {
                   child: Container(
                     width: 34,
                     height: 34,
-                    decoration: const BoxDecoration(
-                      color: kLoginSurface2,
+                    decoration: BoxDecoration(
+                      color: lc.surface2,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.arrow_back_ios_new,
                       size: 14,
-                      color: kLoginTextSoft,
+                      color: lc.textSoft,
                     ),
                   ),
                 ),
@@ -107,13 +108,13 @@ class _OtpPageState extends State<OtpPage> {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: kLoginAccentBg,
+                color: lc.accentBg,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.smartphone_outlined,
                 size: 26,
-                color: kAccent,
+                color: lc.accent,
               ),
             ),
             const SizedBox(height: 16),
@@ -122,7 +123,7 @@ class _OtpPageState extends State<OtpPage> {
               style: GoogleFonts.inter(
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
-                color: kLoginText,
+                color: lc.text,
                 letterSpacing: -0.02 * 26,
                 height: 1.23,
               ),
@@ -132,7 +133,7 @@ class _OtpPageState extends State<OtpPage> {
               text: TextSpan(
                 style: GoogleFonts.inter(
                   fontSize: 14,
-                  color: kLoginTextSoft,
+                  color: lc.textSoft,
                   height: 1.5,
                 ),
                 children: [
@@ -142,7 +143,7 @@ class _OtpPageState extends State<OtpPage> {
                     style: GoogleFonts.inter(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: kLoginText,
+                      color: lc.text,
                     ),
                   ),
                   WidgetSpan(
@@ -155,7 +156,7 @@ class _OtpPageState extends State<OtpPage> {
                           style: GoogleFonts.inter(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: kAccent,
+                            color: lc.accent,
                           ),
                         ),
                       ),
@@ -174,7 +175,7 @@ class _OtpPageState extends State<OtpPage> {
                       text: TextSpan(
                         style: GoogleFonts.inter(
                           fontSize: 13,
-                          color: kLoginTextFaint,
+                          color: lc.textFaint,
                         ),
                         children: [
                           const TextSpan(text: 'Resend OTP in '),
@@ -184,7 +185,7 @@ class _OtpPageState extends State<OtpPage> {
                             style: GoogleFonts.robotoMono(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: kLoginTextSoft,
+                              color: lc.textSoft,
                             ),
                           ),
                         ],
@@ -197,7 +198,7 @@ class _OtpPageState extends State<OtpPage> {
                         style: GoogleFonts.inter(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: kAccent,
+                          color: lc.accent,
                         ),
                       ),
                     ),
@@ -221,6 +222,7 @@ class _OtpBoxes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lc = LoginColors.of(context);
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: controller,
       builder: (context, value, _) {
@@ -236,14 +238,14 @@ class _OtpBoxes extends StatelessWidget {
                   width: 44,
                   height: 54,
                   decoration: BoxDecoration(
-                    color: kLoginInputBg,
+                    color: lc.inputBg,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: isActive
-                          ? kAccent
+                          ? lc.accent
                           : filled
-                          ? kAccent.withValues(alpha: 0.5)
-                          : kLoginBorder,
+                          ? lc.accent.withValues(alpha: 0.5)
+                          : lc.border,
                       width: 2,
                     ),
                   ),
@@ -254,7 +256,7 @@ class _OtpBoxes extends StatelessWidget {
                           style: GoogleFonts.inter(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
-                            color: kLoginText,
+                            color: lc.text,
                           ),
                         )
                       : isActive
@@ -313,13 +315,14 @@ class _BlinkingCursorState extends State<_BlinkingCursor>
 
   @override
   Widget build(BuildContext context) {
+    final lc = LoginColors.of(context);
     return FadeTransition(
       opacity: _anim,
       child: Container(
         width: 2,
         height: 24,
         decoration: BoxDecoration(
-          color: kAccent,
+          color: lc.accent,
           borderRadius: BorderRadius.circular(2),
         ),
       ),

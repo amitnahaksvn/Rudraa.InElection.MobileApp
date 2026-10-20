@@ -28,13 +28,14 @@ class _LanguagePageState extends State<LanguagePage> {
   }
 
   void _continue() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const WelcomePage()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const WelcomePage()));
   }
 
   @override
   Widget build(BuildContext context) {
+    final lc = LoginColors.of(context);
     return LoginBackground(
       padding: EdgeInsets.zero,
       child: Stack(
@@ -57,7 +58,7 @@ class _LanguagePageState extends State<LanguagePage> {
                       style: GoogleFonts.inter(
                         fontSize: 26,
                         fontWeight: FontWeight.w700,
-                        color: kLoginText,
+                        color: lc.text,
                         letterSpacing: -0.02 * 26,
                         height: 1.23,
                       ),
@@ -67,7 +68,7 @@ class _LanguagePageState extends State<LanguagePage> {
                       'Pick the language you read most comfortably. You can change it later in Settings.',
                       style: GoogleFonts.inter(
                         fontSize: 14,
-                        color: kLoginTextSoft,
+                        color: lc.textSoft,
                         height: 1.5,
                       ),
                     ),
@@ -102,11 +103,11 @@ class _LanguagePageState extends State<LanguagePage> {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: kAccent,
+                  color: lc.accent,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: kAccent.withValues(alpha: 0.35),
+                      color: lc.accent.withValues(alpha: 0.35),
                       blurRadius: 18,
                       offset: const Offset(0, 6),
                     ),
@@ -135,6 +136,7 @@ class _LanguageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lc = LoginColors.of(context);
     // English's native and English names are identical — avoid showing it twice.
     final showSubtitle = language.nativeName != language.englishName;
     return GestureDetector(
@@ -143,10 +145,10 @@ class _LanguageTile extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: selected ? kLoginAccentBg : kLoginInputBg,
+          color: selected ? lc.accentBg : lc.inputBg,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? kAccent : kLoginBorder,
+            color: selected ? lc.accent : lc.border,
             width: selected ? 2 : 1.5,
           ),
         ),
@@ -161,7 +163,7 @@ class _LanguageTile extends StatelessWidget {
                     style: GoogleFonts.inter(
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
-                      color: kLoginText,
+                      color: lc.text,
                     ),
                   ),
                   if (showSubtitle) ...[
@@ -170,7 +172,7 @@ class _LanguageTile extends StatelessWidget {
                       language.englishName,
                       style: GoogleFonts.inter(
                         fontSize: 12.5,
-                        color: kLoginTextFaint,
+                        color: lc.textFaint,
                       ),
                     ),
                   ],
@@ -191,13 +193,14 @@ class _Radio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lc = LoginColors.of(context);
     return Container(
       width: 22,
       height: 22,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: selected ? kAccent : kLoginTextFaint,
+          color: selected ? lc.accent : lc.textFaint,
           width: 2,
         ),
       ),
@@ -206,8 +209,8 @@ class _Radio extends StatelessWidget {
           ? Container(
               width: 11,
               height: 11,
-              decoration: const BoxDecoration(
-                color: kAccent,
+              decoration: BoxDecoration(
+                color: lc.accent,
                 shape: BoxShape.circle,
               ),
             )

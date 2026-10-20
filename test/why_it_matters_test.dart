@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:in_election/core/theme/app_colors.dart';
@@ -41,6 +42,7 @@ Future<void> _show(
   Size size = const Size(390, 844),
   bool light = false,
   bool animate = false,
+  bool midFeed = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -61,6 +63,9 @@ Future<void> _show(
           isSaved: false,
           onLike: () {},
           onSave: () {},
+          // A story with another after it, as most of the feed is: no
+          // "up to date" row under it.
+          onNext: midFeed ? () {} : null,
         ),
       ),
     ),
@@ -155,6 +160,172 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byKey(ImmersiveArticleView.whyItMattersKey), findsNothing);
     expect(find.textContaining('Kolkata Police'), findsOneWidget);
+  });
+
+  group('Every device shows the whole summary and both points', () {
+    // A story from the feed whose summary was cut on every phone: its two
+    // points took the room first, leaving it nine lines of eleven on an
+    // iPhone 17 and four on an iPad, which gives this iPhone app a 375×667
+    // window.
+    const ccpaSummary =
+        'The Central Consumer Protection Authority has taken regulatory action '
+        'against seven online marketplaces for unauthorized listings and sales '
+        'facilitation of hazardous explosive substances like ammonium nitrate '
+        'and PETN. Authorities delisted nearly four thousand sellers across '
+        'platforms including IndiaMART and ExportersIndia, while imposing '
+        'financial penalties totaling thirty lakh rupees on Dial4Trade and '
+        'ExportersIndia for violating consumer protection and explosives '
+        'regulations.';
+    final ccpa = NewsArticle(
+      id: 'ccpa',
+      title:
+          'CCPA Cracks Down on Seven E-Commerce Platforms for Explosive '
+          'Listings',
+      summary: ccpaSummary,
+      source: 'Mint',
+      url: 'https://example.com/ccpa',
+      imageUrl: 'https://example.com/ccpa.jpg',
+      category: 'News',
+      tags: const ['ccpa', 'indiamart', 'exportersindia'],
+      whyItMatters: const [
+        'Authorities delisted nearly four thousand unauthorized.',
+        'Major e-commerce platforms faced heavy statutory.',
+      ],
+    );
+
+    // The longest a summary runs: ingestion caps them at seventy words. Under
+    // a two-line headline, with the chronology link and two of the feed's
+    // longest points.
+    const longestSummary =
+        '$ccpaSummary Officials said audits of listings on other marketplaces '
+        'would follow soon.';
+    final longest = NewsArticle(
+      id: 'longest',
+      title:
+          'Union Minister Ravneet Singh Bittu Confronts Chitta Ravana Burning '
+          'In Punjab',
+      summary: longestSummary,
+      source: 'TimesOfIndia',
+      url: 'https://example.com/longest',
+      imageUrl: 'https://example.com/longest.jpg',
+      category: 'News',
+      tags: const ['punjab', 'ravneetbittu', 'chitta'],
+      incidentId: 'incident-2',
+      eventCount: 16,
+      whyItMatters: const [
+        'Authorities delisted nearly four thousand unauthorized.',
+        'Highlights corporate accountability in workplace safety',
+      ],
+    );
+
+    // Measured in the app's own fonts, which the cut depends on.
+    Future<void> showInAppFonts(
+      WidgetTester tester,
+      NewsArticle article,
+      Size size,
+    ) async {
+      await _show(tester, article, size: size, light: true, midFeed: true);
+      await tester.runAsync(GoogleFonts.pendingFonts);
+      await tester.pump();
+    }
+
+    Text summaryText(WidgetTester tester, NewsArticle article) =>
+        tester.widget<Text>(find.text(article.summary));
+
+    void expectAllShown(WidgetTester tester, NewsArticle article, Size size) {
+      expect(tester.takeException(), isNull);
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find
+            .descendant(
+              of: find.text(article.summary),
+              matching: find.byType(RichText),
+            )
+            .first,
+      );
+      expect(paragraph.didExceedMaxLines, isFalse, reason: 'summary cut');
+      for (final point in article.whyItMatters) {
+        expect(find.text(point), findsOneWidget, reason: 'point hidden');
+      }
+      expect(
+        tester.getRect(find.byKey(ImmersiveArticleView.whyItMattersKey)).top,
+        greaterThan(tester.getRect(find.text(article.summary)).bottom),
+      );
+      // The photograph is never made smaller to fit the story.
+      expect(
+        tester.getRect(find.byKey(ImmersiveArticleView.storyPanelKey)).top,
+        moreOrLessEquals(size.height * ImmersiveArticleView.photoHeightFraction),
+      );
+    }
+
+    test('The longest summary is the seventy words ingestion allows', () {
+      expect(longestSummary.split(' ').length, 70);
+    });
+
+    // The feed's height on each: the screen, or the tablet's 600pt column,
+    // less the menu and the bottom inset.
+    const sizes = {
+      'an iPad (the iPhone window)': Size(375, 580),
+      'an iPhone SE': Size(375, 603),
+      'an iPhone 13 mini': Size(375, 714),
+      'an iPhone 16e': Size(390, 746),
+      'an iPhone 17 / 17 Pro / 18 Pro': Size(402, 776),
+      'an iPhone 14 Plus': Size(428, 828),
+      'an iPhone 17 Pro Max': Size(440, 858),
+      'a 360x760 Android phone': Size(360, 672),
+      'a 360x800 Android phone': Size(360, 688),
+      'a Pixel 7': Size(393, 785),
+      'a Galaxy S Ultra': Size(412, 827),
+      'an Android tablet in landscape': Size(600, 688),
+      'an Android tablet in portrait': Size(600, 1168),
+    };
+    for (final MapEntry(key: device, value: size) in sizes.entries) {
+      testWidgets('on $device', (tester) async {
+        await showInAppFonts(tester, ccpa, size);
+        expectAllShown(tester, ccpa, size);
+      });
+      // The iPad's iPhone window is the one place two points do not always
+      // fit under seventy words; the summary still does, below.
+      if (size != const Size(375, 580)) {
+        testWidgets('on $device, at seventy words', (tester) async {
+          await showInAppFonts(tester, longest, size);
+          expectAllShown(tester, longest, size);
+        });
+      }
+    }
+
+    testWidgets('A story that fits keeps the reading size', (tester) async {
+      await showInAppFonts(tester, ccpa, const Size(428, 828));
+      expect(summaryText(tester, ccpa).style!.fontSize, 15);
+    });
+
+    testWidgets('Where it does not, the text is set smaller rather than cut', (
+      tester,
+    ) async {
+      await showInAppFonts(tester, longest, const Size(402, 776));
+      final size = summaryText(tester, longest).style!.fontSize!;
+      expect(size, lessThan(15));
+      expect(size, greaterThanOrEqualTo(11));
+    });
+
+    testWidgets('At seventy words in the iPad window the summary stays whole', (
+      tester,
+    ) async {
+      await showInAppFonts(tester, longest, const Size(375, 580));
+      expect(tester.takeException(), isNull);
+      expect(
+        tester
+            .renderObject<RenderParagraph>(
+              find
+                  .descendant(
+                    of: find.text(longestSummary),
+                    matching: find.byType(RichText),
+                  )
+                  .first,
+            )
+            .didExceedMaxLines,
+        isFalse,
+      );
+    });
   });
 
   testWidgets('Without a summary the box still shows', (tester) async {

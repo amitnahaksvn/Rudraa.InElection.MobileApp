@@ -79,6 +79,7 @@ class _PhonePageState extends State<PhonePage> {
 
   @override
   Widget build(BuildContext context) {
+    final lc = LoginColors.of(context);
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
         if (state.status == AuthStatus.authenticated && !_otpOpen) {
@@ -121,7 +122,7 @@ class _PhonePageState extends State<PhonePage> {
                       child: IconButton(
                         tooltip: 'Back to reading',
                         onPressed: () => Navigator.of(context).pop(false),
-                        icon: const Icon(Icons.close, color: kLoginText),
+                        icon: Icon(Icons.close, color: lc.text),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -133,7 +134,7 @@ class _PhonePageState extends State<PhonePage> {
                       style: GoogleFonts.lora(
                         fontSize: 28,
                         fontWeight: FontWeight.w600,
-                        color: kLoginText,
+                        color: lc.text,
                         height: 1.2,
                       ),
                     ),
@@ -168,7 +169,7 @@ class _PhonePageState extends State<PhonePage> {
                       style: GoogleFonts.publicSans(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: kLoginTextSoft,
+                        color: lc.textSoft,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -180,10 +181,10 @@ class _PhonePageState extends State<PhonePage> {
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.lock_outline_rounded,
                           size: 14,
-                          color: kLoginTextFaint,
+                          color: lc.textFaint,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
@@ -191,7 +192,7 @@ class _PhonePageState extends State<PhonePage> {
                             "We'll text you a 6-digit code to confirm it's you.",
                             style: GoogleFonts.publicSans(
                               fontSize: 12.5,
-                              color: kLoginTextFaint,
+                              color: lc.textFaint,
                             ),
                           ),
                         ),
@@ -208,7 +209,7 @@ class _PhonePageState extends State<PhonePage> {
                       TextSpan(
                         style: GoogleFonts.publicSans(
                           fontSize: 11.5,
-                          color: kLoginTextFaint,
+                          color: lc.textFaint,
                           height: 1.5,
                         ),
                         children: [
@@ -220,9 +221,9 @@ class _PhonePageState extends State<PhonePage> {
                             recognizer: _openTerms,
                             style: GoogleFonts.publicSans(
                               fontWeight: FontWeight.w600,
-                              color: kLoginTextSoft,
+                              color: lc.textSoft,
                               decoration: TextDecoration.underline,
-                              decorationColor: kLoginTextSoft,
+                              decorationColor: lc.textSoft,
                             ),
                           ),
                           const TextSpan(text: ' and '),
@@ -231,9 +232,9 @@ class _PhonePageState extends State<PhonePage> {
                             recognizer: _openPrivacy,
                             style: GoogleFonts.publicSans(
                               fontWeight: FontWeight.w600,
-                              color: kLoginTextSoft,
+                              color: lc.textSoft,
                               decoration: TextDecoration.underline,
-                              decorationColor: kLoginTextSoft,
+                              decorationColor: lc.textSoft,
                             ),
                           ),
                           const TextSpan(
@@ -253,7 +254,7 @@ class _PhonePageState extends State<PhonePage> {
                             style: GoogleFonts.publicSans(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: kLoginTextFaint,
+                              color: lc.textFaint,
                             ),
                           ),
                         ),
@@ -277,6 +278,7 @@ class _BrandHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lc = LoginColors.of(context);
     return Column(
       children: [
         DecoratedBox(
@@ -284,7 +286,7 @@ class _BrandHero extends StatelessWidget {
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: kAccent.withValues(alpha: 0.28),
+                color: lc.accent.withValues(alpha: 0.28),
                 blurRadius: 40,
                 spreadRadius: 2,
               ),
@@ -298,7 +300,7 @@ class _BrandHero extends StatelessWidget {
           style: GoogleFonts.publicSans(
             fontSize: 13,
             fontWeight: FontWeight.w500,
-            color: kAccent,
+            color: lc.accent,
             letterSpacing: 0.2,
           ),
         ),
@@ -315,24 +317,25 @@ class _Benefit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lc = LoginColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: kLoginInputBg,
+        color: lc.inputBg,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: kLoginBorder),
+        border: Border.all(color: lc.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: kAccent),
+          Icon(icon, size: 15, color: lc.accent),
           const SizedBox(width: 6),
           Text(
             label,
             style: GoogleFonts.publicSans(
               fontSize: 12.5,
               fontWeight: FontWeight.w500,
-              color: kLoginTextSoft,
+              color: lc.textSoft,
             ),
           ),
         ],
@@ -354,6 +357,7 @@ class _PhoneField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lc = LoginColors.of(context);
     // The border lights up in the accent while the field has focus.
     return ListenableBuilder(
       listenable: focus,
@@ -361,10 +365,10 @@ class _PhoneField extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         height: 58,
         decoration: BoxDecoration(
-          color: kLoginInputBg,
+          color: lc.inputBg,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: focus.hasFocus ? kAccent : kLoginBorder,
+            color: focus.hasFocus ? lc.accent : lc.border,
             width: 1.5,
           ),
         ),
@@ -382,13 +386,13 @@ class _PhoneField extends StatelessWidget {
                     style: GoogleFonts.publicSans(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: kLoginText,
+                      color: lc.text,
                     ),
                   ),
                 ],
               ),
             ),
-            Container(width: 1, height: 26, color: kLoginBorder),
+            Container(width: 1, height: 26, color: lc.border),
             Expanded(
               child: TextField(
                 onTapOutside: dismissKeyboard,
@@ -400,15 +404,15 @@ class _PhoneField extends StatelessWidget {
                 style: GoogleFonts.publicSans(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: kLoginText,
+                  color: lc.text,
                   letterSpacing: 0.06 * 18,
                 ),
-                cursorColor: kAccent,
+                cursorColor: lc.accent,
                 decoration: InputDecoration(
                   hintText: '98765 43210',
                   hintStyle: GoogleFonts.publicSans(
                     fontSize: 18,
-                    color: kLoginTextFaint,
+                    color: lc.textFaint,
                     letterSpacing: 0.06 * 18,
                   ),
                   border: InputBorder.none,
@@ -455,11 +459,12 @@ class _ConfirmNumberDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lc = LoginColors.of(context);
     return Dialog(
-      backgroundColor: const Color(0xFF101D1E),
+      backgroundColor: lc.dialog,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: kLoginBorder, width: 1.5),
+        side: BorderSide(color: lc.border, width: 1.5),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 40),
       child: Padding(
@@ -472,7 +477,7 @@ class _ConfirmNumberDialog extends StatelessWidget {
               'You entered the phone number:',
               style: GoogleFonts.publicSans(
                 fontSize: 14,
-                color: kLoginTextSoft,
+                color: lc.textSoft,
                 height: 1.4,
               ),
             ),
@@ -482,7 +487,7 @@ class _ConfirmNumberDialog extends StatelessWidget {
               style: GoogleFonts.publicSans(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: kLoginText,
+                color: lc.text,
                 letterSpacing: 0.02 * 20,
               ),
             ),
@@ -491,7 +496,7 @@ class _ConfirmNumberDialog extends StatelessWidget {
               'Is this OK, or would you like to edit the number?',
               style: GoogleFonts.publicSans(
                 fontSize: 13.5,
-                color: kLoginTextSoft,
+                color: lc.textSoft,
                 height: 1.45,
               ),
             ),
@@ -501,13 +506,13 @@ class _ConfirmNumberDialog extends StatelessWidget {
               children: [
                 _DialogAction(
                   label: 'Edit',
-                  color: kLoginTextSoft,
+                  color: lc.textSoft,
                   onTap: () => Navigator.of(context).pop(false),
                 ),
                 const SizedBox(width: 4),
                 _DialogAction(
                   label: 'OK',
-                  color: kAccent,
+                  color: lc.accent,
                   onTap: () => Navigator.of(context).pop(true),
                 ),
               ],

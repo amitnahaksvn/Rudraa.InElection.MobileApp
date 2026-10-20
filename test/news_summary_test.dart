@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_election/features/summary/domain/news_summary.dart';
+import 'package:in_election/features/summary/presentation/pages/news_summary_page.dart';
 import 'package:in_election/features/summary/presentation/widgets/summary_parts.dart';
 
 void main() {
@@ -67,6 +68,57 @@ void main() {
     expect(event.related.single.rank, 3);
   });
 
+  test('a week\'s dates are written once where they are the same', () {
+    final now = DateTime(2026, 10, 21);
+    // The week's first day: one date, not "19 OCT – 19 OCT".
+    expect(
+      periodRange(
+        period('week', '2026-10-19', '2026-10-19', complete: false),
+        now: now,
+      ),
+      '19 OCT',
+    );
+    expect(
+      weekTitle(
+        period('week', '2026-10-19', '2026-10-19', complete: false),
+        now: now,
+      ),
+      'This Week · 19 Oct',
+    );
+    // The same month: named once.
+    expect(
+      weekTitle(
+        period('week', '2026-10-19', '2026-10-20', complete: false),
+        now: now,
+      ),
+      'This Week · 19 – 20 Oct',
+    );
+    expect(
+      weekTitle(
+        period('week', '2026-10-19', '2026-10-21', complete: false),
+        now: now,
+      ),
+      'This Week · 19 Oct – Today',
+    );
+    expect(
+      weekTitle(period('week', '2026-10-12', '2026-10-18'), now: now),
+      'Last Week · 12 – 18 Oct',
+    );
+    expect(
+      periodRange(period('week', '2026-10-12', '2026-10-18'), now: now),
+      '12 – 18 OCT 2026',
+    );
+    // Months, and years, where they differ.
+    expect(
+      weekTitle(period('week', '2026-09-28', '2026-10-04'), now: now),
+      'Week 40 · 28 Sep – 4 Oct',
+    );
+    expect(
+      dayRange(DateTime(2025, 12, 29), DateTime(2026, 1, 4)),
+      '29 Dec 2025 – 4 Jan 2026',
+    );
+  });
+
   test('periods are named the way a reader would say them', () {
     final now = DateTime(2026, 10, 1);
     expect(
@@ -122,14 +174,14 @@ void main() {
         period('week', '2026-09-28', '2026-09-30', complete: false),
         now: now,
       ),
-      '28 SEP – 30 SEP',
+      '28 – 30 SEP',
     );
     expect(
       periodRange(
         period('week', '2026-09-28', '2026-09-29', complete: false),
         now: now,
       ),
-      '28 SEP – 29 SEP',
+      '28 – 29 SEP',
     );
   });
 }
