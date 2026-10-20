@@ -40,6 +40,7 @@ Future<void> _show(
   NewsArticle article, {
   Size size = const Size(390, 844),
   bool light = false,
+  bool animate = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -49,7 +50,7 @@ Future<void> _show(
     MaterialApp(
       theme: light ? AppTheme.light() : AppTheme.dark(),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        data: MediaQuery.of(context).copyWith(disableAnimations: !animate),
         child: child!,
       ),
       home: Scaffold(
@@ -162,5 +163,48 @@ void main() {
     await _show(tester, _article(summary: ''));
     expect(tester.takeException(), isNull);
     expect(find.byKey(ImmersiveArticleView.whyItMattersKey), findsOneWidget);
+  });
+
+  double pointOpacity(WidgetTester tester) => tester
+      .widget<Opacity>(
+        find
+            .ancestor(of: find.text(_points[0]), matching: find.byType(Opacity))
+            .first,
+      )
+      .opacity;
+
+  testWidgets('The points rise in once as the story arrives, then rest', (
+    tester,
+  ) async {
+    await _show(tester, _article(), animate: true);
+    expect(pointOpacity(tester), lessThan(0.05));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(pointOpacity(tester), greaterThan(0.3));
+    await tester.pump(const Duration(seconds: 2));
+    expect(pointOpacity(tester), 1);
+    // Once, not looping: the bulb is back at rest and stays there.
+    double bulbScale() => tester
+        .widget<Transform>(
+          find
+              .ancestor(
+                of: find.byIcon(Icons.lightbulb),
+                matching: find.byType(Transform),
+              )
+              .first,
+        )
+        .transform
+        .getMaxScaleOnAxis();
+    expect(bulbScale(), 1);
+    await tester.pump(const Duration(seconds: 3));
+    expect(bulbScale(), 1);
+    expect(pointOpacity(tester), 1);
+  });
+
+  testWidgets('With animations off the points are simply there', (
+    tester,
+  ) async {
+    await _show(tester, _article());
+    expect(pointOpacity(tester), 1);
+    expect(find.byIcon(Icons.lightbulb), findsOneWidget);
   });
 }

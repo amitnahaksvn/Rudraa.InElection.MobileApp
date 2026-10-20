@@ -885,7 +885,7 @@ class _SummaryAndWhy extends StatelessWidget {
 
   static const int _minSummaryLines = 3;
   static const int _maxPoints = 2;
-  static const double _gap = 10;
+  static const double _gap = 14;
 
   @override
   Widget build(BuildContext context) {
@@ -932,12 +932,17 @@ class _SummaryAndWhy extends StatelessWidget {
   }
 }
 
-/// What the story changes or decides, set apart in an amber box with a bulb.
+/// What the story changes or decides, set as an editorial callout: an amber
+/// bulb atop a thin amber rule, and the points beside it in the headline's
+/// serif.
 ///
-/// The bulb and the amber say what the box is, so it carries no heading; the
-/// words "Why it matters" are kept for screen readers, which see neither.
-/// One point reads as a sentence; two as a short list.
-class _WhyItMatters extends StatelessWidget {
+/// No heading: the bulb and the rule say what it is. The words "Why it
+/// matters" are kept for screen readers, which see neither. One point reads as
+/// a sentence, two as two short lines.
+///
+/// When the story comes on screen the bulb glows once and the points rise in
+/// — once, never looping, and not at all with animations turned off.
+class _WhyItMatters extends StatefulWidget {
   final List<String> points;
   final bool dark;
   final AppColorScheme colors;
@@ -950,109 +955,189 @@ class _WhyItMatters extends StatelessWidget {
 
   /// Read out ahead of the points; never drawn.
   static const String title = 'Why it matters';
-  static const double _padH = 12;
-  static const double _padV = 10;
-  static const double _icon = 20;
-  static const double _iconGap = 10;
-  static const double _bullet = 12;
-  static const double _pointGap = 3;
+
+  static const double _rail = 20;
+  static const double _railGap = 12;
+  static const double _bulb = 18;
+  static const double _padV = 2;
+  static const double _pointGap = 6;
   static const int _pointLines = 2;
 
-  static TextStyle _pointStyle() =>
-      GoogleFonts.inter(fontSize: 13, height: 1.35);
+  /// The rail's shortest: the bulb and a stub of rule under it.
+  static const double _minHeight = _bulb + 14;
 
-  /// The box's height with [points] at [width], laid out as [build] does.
+  static TextStyle _pointStyle() => GoogleFonts.lora(
+    fontSize: 14.5,
+    fontStyle: FontStyle.italic,
+    fontWeight: FontWeight.w500,
+    height: 1.4,
+  );
+
+  /// The callout's height with [points] at [width], laid out as [build] does.
   static double heightFor(
     List<String> points,
     double width,
     TextScaler scaler,
   ) {
-    final textWidth =
-        width -
-        2 * _padH -
-        2 -
-        _icon -
-        _iconGap -
-        (points.length > 1 ? _bullet : 0);
+    final textWidth = width - _rail - _railGap;
     if (textWidth <= 0) return double.infinity;
-    double measure(String text, TextStyle style, int? lines) {
+    var h = 2 * _padV + _pointGap * (points.length - 1);
+    for (final point in points) {
       final painter = TextPainter(
-        text: TextSpan(text: text, style: style),
+        text: TextSpan(text: point, style: _pointStyle()),
         textDirection: TextDirection.ltr,
         textScaler: scaler,
-        maxLines: lines,
-        ellipsis: lines == null ? null : '…',
+        maxLines: _pointLines,
+        ellipsis: '…',
       )..layout(maxWidth: textWidth);
-      final h = painter.height;
+      h += painter.height;
       painter.dispose();
-      return h;
     }
+    return h < _minHeight ? _minHeight : h;
+  }
 
-    var h = 2 * _padV + 2 + _pointGap * (points.length - 1);
-    for (final point in points) {
-      h += measure(point, _pointStyle(), _pointLines);
+  @override
+  State<_WhyItMatters> createState() => _WhyItMattersState();
+}
+
+class _WhyItMattersState extends State<_WhyItMatters>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+  bool _started = false;
+
+  // The bulb swells and glows, then settles; the points rise in meanwhile.
+  late final Animation<double> _glow = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 0, end: 1), weight: 35),
+    TweenSequenceItem(tween: Tween(begin: 1, end: 0), weight: 65),
+  ]).animate(CurvedAnimation(parent: _intro, curve: Curves.easeInOut));
+  late final Animation<double> _reveal = CurvedAnimation(
+    parent: _intro,
+    curve: const Interval(0.15, 0.6, curve: Curves.easeOutCubic),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _intro.value = 1;
+    } else {
+      _intro.forward();
     }
-    return h;
+  }
+
+  @override
+  void dispose() {
+    _intro.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final ink = dark ? const Color(0xFFF1F3F5) : colors.ink;
-    final pointStyle = _pointStyle().copyWith(color: ink);
-    Widget point(String text) => Text(
-      text,
-      maxLines: _pointLines,
-      overflow: TextOverflow.ellipsis,
-      style: pointStyle,
-    );
+    final dark = widget.dark;
+    final points = widget.points;
+    final top = dark ? const Color(0xFFFFD43B) : const Color(0xFFE6A700);
+    final bottom = dark ? const Color(0xFFFF922B) : const Color(0xFFE8590C);
+    final ink = dark ? const Color(0xFFF1F3F5) : widget.colors.ink;
+    final style = _WhyItMatters._pointStyle().copyWith(color: ink);
     return Semantics(
       key: ImmersiveArticleView.whyItMattersKey,
       container: true,
-      label: '$title: ${points.join('. ')}',
+      label: '${_WhyItMatters.title}: ${points.join('. ')}',
       excludeSemantics: true,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: _padH, vertical: _padV),
-        decoration: BoxDecoration(
-          color: dark ? const Color(0x33FFC53D) : const Color(0xFFFFF4CC),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: dark ? const Color(0x80FFC53D) : const Color(0xFFFFD866),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: _WhyItMatters._padV),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: _WhyItMatters._minHeight - 2 * _WhyItMatters._padV,
           ),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              Icons.lightbulb,
-              size: _icon,
-              color: dark ? const Color(0xFFFFD43B) : const Color(0xFFE6A700),
-            ),
-            const SizedBox(width: _iconGap),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final (i, p) in points.indexed) ...[
-                    if (i > 0) const SizedBox(height: _pointGap),
-                    if (points.length == 1)
-                      point(p)
-                    else
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            width: _bullet,
-                            child: Text('•', style: pointStyle),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: _WhyItMatters._rail,
+                  child: Column(
+                    children: [
+                      AnimatedBuilder(
+                        animation: _glow,
+                        builder: (context, child) => Transform.scale(
+                          scale: 1 + 0.18 * _glow.value,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: top.withValues(
+                                    alpha: 0.55 * _glow.value,
+                                  ),
+                                  blurRadius: 14,
+                                  spreadRadius: 1,
+                                ),
+                              ],
+                            ),
+                            child: child,
                           ),
-                          Expanded(child: point(p)),
-                        ],
+                        ),
+                        child: Icon(
+                          Icons.lightbulb,
+                          size: _WhyItMatters._bulb,
+                          color: top,
+                        ),
                       ),
-                  ],
-                ],
-              ),
+                      const SizedBox(height: 4),
+                      Expanded(
+                        child: Container(
+                          width: 2.5,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(2),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [top, bottom.withValues(alpha: 0.35)],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: _WhyItMatters._railGap),
+                Expanded(
+                  child: AnimatedBuilder(
+                    animation: _reveal,
+                    builder: (context, child) => Opacity(
+                      opacity: _reveal.value,
+                      child: Transform.translate(
+                        offset: Offset(0, 6 * (1 - _reveal.value)),
+                        child: child,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (final (i, p) in points.indexed) ...[
+                          if (i > 0)
+                            const SizedBox(height: _WhyItMatters._pointGap),
+                          Text(
+                            p,
+                            maxLines: _WhyItMatters._pointLines,
+                            overflow: TextOverflow.ellipsis,
+                            style: style,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
