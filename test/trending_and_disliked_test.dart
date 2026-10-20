@@ -126,51 +126,108 @@ void main() {
     await tester.pump();
     expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsOneWidget);
     expect(find.bySemanticsLabel('Trending'), findsOneWidget);
-    // In the story panel, not over the photograph.
+    // On the photograph, not in the story panel.
     expect(
       find.descendant(
         of: find.byKey(ImmersiveArticleView.storyPanelKey),
         matching: find.byKey(ImmersiveArticleView.trendingBadgeKey),
       ),
-      findsOneWidget,
+      findsNothing,
+    );
+    expect(
+      tester.getRect(find.byKey(ImmersiveArticleView.trendingBadgeKey)).bottom,
+      lessThan(
+        tester.getRect(find.byKey(ImmersiveArticleView.storyPanelKey)).top,
+      ),
     );
     // With no chronology there is nothing to open: a label, not a link.
     expect(find.textContaining('Story so far'), findsNothing);
     expect(find.byIcon(Icons.chevron_right), findsNothing);
   });
 
-  testWidgets('Trending leads the line into the chronology when there is one', (
-    tester,
-  ) async {
+  Future<void> showTrending(
+    WidgetTester tester,
+    Size size, {
+    int? likes,
+    int? dislikes,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
-      _view(
-        const NewsArticle(
-          id: 'hot-incident',
-          title: 'A trending story with a chronology',
-          summary: '',
-          source: 'Example source',
-          url: 'https://example.com/hot-incident',
-          imageUrl: 'https://example.com/hot-incident.jpg',
-          category: 'News',
-          isTrending: true,
-          incidentId: 'incident-1',
-          eventCount: 4,
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: ImmersiveArticleView(
+            article: const NewsArticle(
+              id: 'hot-incident',
+              title: 'A trending story with a chronology',
+              summary: '',
+              source: 'Example source',
+              url: 'https://example.com/hot-incident',
+              imageUrl: 'https://example.com/hot-incident.jpg',
+              category: 'News',
+              isTrending: true,
+              incidentId: 'incident-1',
+              eventCount: 4,
+            ),
+            colors: AppColorScheme.dark,
+            isLiked: false,
+            isSaved: false,
+            likeCount: likes,
+            dislikeCount: dislikes,
+            onLike: () {},
+            onSave: () {},
+            onDislike: () {},
+          ),
         ),
       ),
     );
     await tester.pump();
-    final trending = find.byKey(ImmersiveArticleView.trendingBadgeKey);
-    final chronology = find.text('Story so far · 4 developments');
-    expect(trending, findsOneWidget);
-    expect(chronology, findsOneWidget);
-    expect(
-      tester.getRect(trending).right,
-      lessThan(tester.getRect(chronology).left),
+  }
+
+  testWidgets('Trending sits on the photo, level with the actions', (
+    tester,
+  ) async {
+    await showTrending(tester, const Size(390, 844), likes: 2);
+    final trending = tester.getRect(
+      find.byKey(ImmersiveArticleView.trendingBadgeKey),
     );
+    final like = tester.getRect(find.byTooltip('Like (2)'));
+    expect(trending.right, lessThan(like.left));
+    expect(trending.center.dy, moreOrLessEquals(like.center.dy, epsilon: 2));
     expect(
-      tester.getCenter(trending).dy,
-      moreOrLessEquals(tester.getCenter(chronology).dy, epsilon: 2),
+      trending.bottom,
+      lessThan(
+        tester.getRect(find.byKey(ImmersiveArticleView.storyPanelKey)).top,
+      ),
     );
+    // The chronology keeps its own line, with nothing ahead of it.
+    expect(find.text('Story so far · 4 developments'), findsOneWidget);
+    expect(find.byIcon(Icons.timeline), findsOneWidget);
+  });
+
+  testWidgets('With no room beside wide totals, trending steps up above them', (
+    tester,
+  ) async {
+    await showTrending(
+      tester,
+      const Size(320, 568),
+      likes: 12500,
+      dislikes: 9800,
+    );
+    final trending = tester.getRect(
+      find.byKey(ImmersiveArticleView.trendingBadgeKey),
+    );
+    final like = tester.getRect(find.byTooltip('Like (12500)'));
+    expect(trending.overlaps(like), isFalse);
+    expect(trending.bottom, lessThan(like.top));
+    expect(trending.top, greaterThan(0));
+    expect(find.byTooltip('Like (12500)').hitTestable(), findsOneWidget);
   });
 
   testWidgets('The trending line traces itself, then comes to rest', (
