@@ -53,6 +53,18 @@ class ApiClient {
     return jsonDecode(res.body);
   }
 
+  Future<dynamic> put(String path, Map<String, dynamic> body) async {
+    final res = await _send(
+      (headers) => (transport?.put ?? http.put)(
+        Uri.parse('$baseUrl$path'),
+        headers: headers,
+        body: jsonEncode(body),
+      ),
+    );
+    if (res.body.isEmpty) return null;
+    return jsonDecode(res.body);
+  }
+
   Future<dynamic> delete(String path) async {
     final res = await _send(
       (headers) => (transport?.delete ?? http.delete)(

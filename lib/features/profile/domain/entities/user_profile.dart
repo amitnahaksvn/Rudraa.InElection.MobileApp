@@ -41,6 +41,14 @@ class UserProfile {
     lastName,
   ].where((s) => s != null && s.trim().isNotEmpty).join(' ').trim();
 
+  /// Whether the profile has what the API asks of every account: first name,
+  /// last name and date of birth. Comments carry the reader's name, so they
+  /// need it.
+  bool get isComplete =>
+      (firstName ?? '').trim().isNotEmpty &&
+      (lastName ?? '').trim().isNotEmpty &&
+      dateOfBirth != null;
+
   bool get isEmpty =>
       fullName.isEmpty &&
       (phoneNumber == null || phoneNumber!.isEmpty) &&
