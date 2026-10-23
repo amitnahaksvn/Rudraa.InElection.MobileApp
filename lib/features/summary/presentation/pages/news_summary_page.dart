@@ -1539,76 +1539,18 @@ class _EventSlide extends StatefulWidget {
   State<_EventSlide> createState() => _EventSlideState();
 }
 
-/// Holds which outlet's report of the event is being read. As on a story's
-/// own page, every outlet that covered it is a mark along the bottom, and a
-/// tap on one swaps the story in place for that outlet's report.
+/// Every outlet that covered the event is a mark along the bottom, and a tap
+/// on one opens that outlet's own page in the app's reader.
 class _EventSlideState extends State<_EventSlide> {
-  late final NewsRepository _repository =
-      widget.newsRepository ?? NewsRepository();
-
-  /// Reports already fetched, so flicking between two outlets is instant.
-  final Map<String, NewsArticle> _reports = {};
-
-  /// The outlet's report on screen; null while it is the summary's own.
-  NewsArticle? _report;
-  String? _selectedId;
-  String? _loadingId;
-
   SummaryEvent get _event => widget.period.events[widget.rank - 1];
   List<NewsArticleSource> get _sources => _event.sources;
 
-  @override
-  void initState() {
-    super.initState();
-    // The summary's own report is the first outlet's.
-    if (_sources.isNotEmpty) _selectedId = _sources.first.id;
-  }
-
-  Future<void> _select(NewsArticleSource source) async {
-    if (source.id.isEmpty) return;
-    // Back to the summary's own words.
-    if (source.id == _sources.first.id) {
-      setState(() {
-        _loadingId = null;
-        _selectedId = source.id;
-        _report = null;
-      });
-      return;
-    }
-    final cached = _reports[source.id];
-    if (cached != null) {
-      setState(() {
-        _loadingId = null;
-        _selectedId = source.id;
-        _report = cached;
-      });
-      return;
-    }
-    if (_loadingId == source.id) return;
-    setState(() => _loadingId = source.id);
-    try {
-      final report = await _repository.getArticle(source.id);
-      _reports[source.id] = report;
-      // A later tap wins.
-      if (!mounted || _loadingId != source.id) return;
-      setState(() {
-        _loadingId = null;
-        _selectedId = source.id;
-        _report = report;
-      });
-    } catch (_) {
-      if (!mounted || _loadingId != source.id) return;
-      setState(() => _loadingId = null);
-      final name = source.name.isEmpty ? 'This source' : source.name;
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text("$name's report couldn't be opened.")),
-      );
-    }
-  }
-
-  /// The story on screen, for liking, saving and sharing it: the chosen
-  /// outlet's report, or the summary's own.
-  NewsArticle _article(SummaryEvent event) => _report ?? event.toArticle();
+  void _openSource(NewsArticleSource source) => openArticleUrl(
+    context,
+    url: source.url,
+    source: source.name.isEmpty ? (source.host ?? '') : source.name,
+    colors: civicColors(context),
+  );
 
   /// How tall the story's panel has to be to show everything in it without
   /// scrolling: the label row, headline, byline, summary, "Why it matters",
@@ -1698,15 +1640,11 @@ class _EventSlideState extends State<_EventSlide> {
     final safeTop = MediaQuery.paddingOf(context).top;
     final count = period.events.length;
     final dark = SummaryColors.dark;
-    // What is being read: the chosen outlet's report, or the summary's own.
-    final report = _report;
-    final headline = report?.title ?? event.headline;
-    final summary = (report?.summary.trim().isNotEmpty ?? false)
-        ? report!.summary
-        : event.summary;
-    final imageUrl = report?.imageUrl ?? event.imageUrl;
-    final url = report?.url ?? event.url;
-    final outlet = report?.source ?? event.source;
+    final headline = event.headline;
+    final summary = event.summary;
+    final imageUrl = event.imageUrl;
+    final url = event.url;
+    final outlet = event.source;
     // The headline and the story go to the publisher, in the app's reader,
     // as they do on a story's own page.
     void openSource() => openArticleUrl(
@@ -1837,7 +1775,7 @@ class _EventSlideState extends State<_EventSlide> {
                     top: math.max(safeTop + 2, photoHeight - 22 - 52),
                     right: 10,
                     child: _EventActions(
-                      article: _article(event),
+                      article: event.toArticle(),
                       bloc: _bloc(context),
                     ),
                   ),
@@ -1951,9 +1889,7 @@ class _EventSlideState extends State<_EventSlide> {
                                     Text(
                                       [
                                         outlet,
-                                        newsTimeAgo(
-                                          report?.displayTime ?? event.date,
-                                        ),
+                                        newsTimeAgo(event.date),
                                       ].where((s) => s.isNotEmpty).join(' · '),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -2002,13 +1938,11 @@ class _EventSlideState extends State<_EventSlide> {
                             ),
                           ),
                           // Every outlet that covered it, where more than one
-                          // did: a tap swaps the story for that outlet's.
+                          // did: a tap opens that outlet's own page.
                           if (_sources.length > 1)
                             SourceSwitcher(
                               sources: _sources,
-                              selectedId: _selectedId,
-                              loadingId: _loadingId,
-                              onSelect: _select,
+                              onSelect: _openSource,
                             )
                           else
                             const SizedBox(height: 10),
