@@ -101,77 +101,85 @@ class _Pushes extends NavigatorObserver {
 void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-  testWidgets('an event lists its outlets, and a tap reads another one', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(400, 880);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final reports = _Reports();
-    final observer = _Pushes();
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.dark(),
-        navigatorObservers: [observer],
-        home: NewsSummaryPage(repository: _OneDay(), newsRepository: reports),
-      ),
-    );
-    await tester.pumpAndSettle();
-    // "View all" beside the stories heading opens the day's first event.
-    await tester.tap(find.textContaining('View all'));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'an event lists its outlets, and a tap opens that outlet’s page',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 880);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final reports = _Reports();
+      final observer = _Pushes();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          navigatorObservers: [observer],
+          home: NewsSummaryPage(repository: _OneDay(), newsRepository: reports),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // "View all" beside the stories heading opens the day's first event.
+      await tester.tap(find.textContaining('View all'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('1 / 2'), findsOneWidget);
-    // Outside the app's own frame there is nowhere to keep a like or a save,
-    // so only sharing is offered.
-    expect(find.byTooltip('Share'), findsOneWidget);
-    expect(find.byTooltip('Like'), findsNothing);
-    // No "Read more": the story itself is the way to the publisher.
-    expect(find.text('Read more'), findsNothing);
-    // Whose report it is, under the headline, with how long ago.
-    expect(find.textContaining(RegExp(r'^NDTV · ')), findsOneWidget);
-    // Why it matters, where the event says; blank points are dropped.
-    expect(find.text('Why it matters'), findsOneWidget);
-    expect(find.text('Sets the next hearing date'), findsOneWidget);
-    // Two outlets reported it, so both are offered.
-    expect(find.byType(SourceSwitcher), findsOneWidget);
-    expect(find.byTooltip('NDTV'), findsOneWidget);
-    expect(find.byTooltip('The Hindu'), findsOneWidget);
+      expect(find.text('1 / 2'), findsOneWidget);
+      // Outside the app's own frame there is nowhere to keep a like or a save,
+      // so only sharing is offered.
+      expect(find.byTooltip('Share'), findsOneWidget);
+      expect(find.byTooltip('Like'), findsNothing);
+      // No "Read more": the story itself is the way to the publisher.
+      expect(find.text('Read more'), findsNothing);
+      // Whose report it is, under the headline, with how long ago.
+      expect(find.textContaining(RegExp(r'^NDTV · ')), findsOneWidget);
+      // Why it matters, where the event says; blank points are dropped.
+      expect(find.text('Why it matters'), findsOneWidget);
+      expect(find.text('Sets the next hearing date'), findsOneWidget);
+      // Two outlets reported it, so both are offered.
+      expect(find.byType(SourceSwitcher), findsOneWidget);
+      expect(find.byTooltip('NDTV'), findsOneWidget);
+      expect(find.byTooltip('The Hindu'), findsOneWidget);
 
-    // The other outlet's report replaces the story in place.
-    await tester.tap(find.byTooltip('The Hindu'));
-    await tester.pumpAndSettle();
-    expect(reports.asked, ['a2']);
-    expect(find.text('Bench seeks clarifications'), findsOneWidget);
-    expect(find.text('What The Hindu says.'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^The Hindu')), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^NDTV · ')), findsNothing);
-    expect(find.text('What the summary says.'), findsNothing);
+      expect(find.text('Sources'), findsOneWidget);
 
-    // And the first one brings the summary's own words back, without asking.
-    await tester.tap(find.byTooltip('NDTV'));
-    await tester.pumpAndSettle();
-    expect(reports.asked, ['a2']);
-    expect(find.text('What the summary says.'), findsOneWidget);
+      // A tap on an outlet's mark opens that outlet's own page in the app's
+      // reader, and the story on screen stays the summary's. The reader is a
+      // web view, which a widget test cannot build, so the route pushed for it
+      // is what is checked.
+      final pushed = <Route<dynamic>>[];
+      observer.onPush = pushed.add;
+      await tester.tap(find.byTooltip('The Hindu'));
+      await tester.pump();
+      tester.takeException(); // the web view, with no platform to run on
+      expect(pushed, hasLength(1));
+      final other =
+          (pushed.single as MaterialPageRoute).builder(
+                tester.element(find.byType(NewsSummaryPage)),
+              )
+              as ArticleWebPage;
+      expect(other.url, 'https://hindu.example/court');
+      expect(other.source, 'The Hindu');
+      expect(reports.asked, isEmpty);
+      expect(find.text('What the summary says.'), findsOneWidget);
+      pushed.clear();
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
 
-    // Tapping the story opens the publisher in the app's reader. The reader
-    // is a web view, which a widget test cannot build, so the route pushed
-    // for it is what is checked.
-    final pushed = <Route<dynamic>>[];
-    observer.onPush = pushed.add;
-    await tester.tap(find.text('What the summary says.'));
-    await tester.pump();
-    tester.takeException(); // the web view, with no platform to run on
-    expect(pushed, hasLength(1));
-    final reader =
-        (pushed.single as MaterialPageRoute).builder(
-              tester.element(find.byType(NewsSummaryPage)),
-            )
-            as ArticleWebPage;
-    expect(reader.url, 'https://ndtv.example/court');
-    expect(reader.source, 'NDTV');
-  });
+      // Tapping the story opens the publisher in the app's reader. The reader
+      // is a web view, which a widget test cannot build, so the route pushed
+      // for it is what is checked.
+      await tester.tap(find.text('What the summary says.'));
+      await tester.pump();
+      tester.takeException(); // the web view, with no platform to run on
+      expect(pushed, hasLength(1));
+      final reader =
+          (pushed.single as MaterialPageRoute).builder(
+                tester.element(find.byType(NewsSummaryPage)),
+              )
+              as ArticleWebPage;
+      expect(reader.url, 'https://ndtv.example/court');
+      expect(reader.source, 'NDTV');
+    },
+  );
 
   testWidgets('inside the app an event can be liked, saved and shared', (
     tester,
