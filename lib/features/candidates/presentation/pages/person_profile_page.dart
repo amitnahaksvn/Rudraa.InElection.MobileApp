@@ -13,6 +13,8 @@ import '../../data/repositories/candidate_repository.dart';
 import '../../domain/entities/candidate_summary.dart';
 import '../../domain/entities/person_profile.dart';
 import 'candidate_detail_page.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/localization/names.dart';
 
 /// A person's public profile: bio, party-leadership roles and full electoral
 /// history. Each contest drills into the full [CandidateDetailPage]. Reached by
@@ -62,7 +64,7 @@ class _PersonProfilePageState extends State<PersonProfilePage> {
                     fallback: colors.accent,
                   )
                 : colors.accent);
-        final title = snap.data?.fullName ?? widget.previewName ?? 'Profile';
+        final title = snap.data?.fullName ?? widget.previewName ?? tr('Profile');
 
         Widget body;
         if (snap.connectionState == ConnectionState.waiting) {
@@ -73,7 +75,7 @@ class _PersonProfilePageState extends State<PersonProfilePage> {
           body = EmptyState(
             icon: Icons.person_off_outlined,
             message: "Couldn't load this profile",
-            sub: 'Please check your connection and try again.',
+            sub: tr('Please check your connection and try again.'),
             colors: colors,
           );
         } else {
@@ -116,7 +118,7 @@ class _ProfileBody extends StatelessWidget {
       children: [
         if (p.photoImageUrl?.trim().isNotEmpty == true) ...[
           Semantics(
-            label: 'View portrait of ${p.fullName}',
+            label: trf('View portrait of {name}', {'name': p.fullName}),
             button: true,
             child: InkWell(
               onTap: () => showFullScreenImage(
@@ -152,7 +154,7 @@ class _ProfileBody extends StatelessWidget {
           Text(
             p.photoCredit?.trim().isNotEmpty == true
                 ? p.photoCredit!
-                : 'Tap portrait to enlarge',
+                : tr('Tap portrait to enlarge'),
             style: AppTypography.caption(colors.inkSoft),
           ),
           const SizedBox(height: 20),
@@ -263,13 +265,13 @@ class PersonProfileSections extends StatelessWidget {
             tiles: [
               StatTile(
                 value: '${p.contestsCount}',
-                label: 'Contests',
+                label: tr('Contests'),
                 colors: colors,
                 valueColor: accent,
               ),
               StatTile(
                 value: '${p.winsCount}',
-                label: 'Wins',
+                label: tr('Wins'),
                 colors: colors,
                 valueColor: colors.verified,
               ),
@@ -277,7 +279,7 @@ class PersonProfileSections extends StatelessWidget {
                 value: p.contestsCount > 0
                     ? '${((p.winsCount / p.contestsCount) * 100).round()}%'
                     : '—',
-                label: 'Strike rate',
+                label: tr('Strike rate'),
                 colors: colors,
               ),
             ],
@@ -408,7 +410,7 @@ class PersonProfileSections extends StatelessWidget {
                 if (p.contacts.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(
-                    'Official office contacts only, as published in the members directory.',
+                    tr('Official office contacts only, as published in the members directory.'),
                     style: AppTypography.body(colors.inkFaint, size: 11.5),
                   ),
                 ],
@@ -466,9 +468,9 @@ class PersonProfileSections extends StatelessWidget {
           if (p.contests.isEmpty)
             EmptyState(
               icon: Icons.how_to_vote_outlined,
-              message: 'No contests on record yet',
+              message: tr('No contests on record yet'),
               sub:
-                  'Affidavit and candidature data will appear here once ingested.',
+                  tr('Affidavit and candidature data will appear here once ingested.'),
               colors: colors,
             )
           else
@@ -492,7 +494,7 @@ class _RoleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = partyBrandColor(role.partyColors, fallback: colors.accent);
     final roleLabel = role.stateName != null
-        ? '${role.role} · ${role.stateName}'
+        ? '${role.role} · ${localName(role.stateName!)}'
         : role.role;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -516,7 +518,7 @@ class _RoleRow extends StatelessWidget {
               ),
               Text(
                 [
-                  role.partyName,
+                  localName(role.partyName),
                   if (role.yearsLabel.isNotEmpty) role.yearsLabel,
                 ].join(' · '),
                 style: GoogleFonts.robotoMono(
@@ -527,7 +529,7 @@ class _RoleRow extends StatelessWidget {
             ],
           ),
         ),
-        if (role.isCurrent) Pill('Current', accent),
+        if (role.isCurrent) Pill(tr('Current'), accent),
       ],
     );
   }
@@ -576,7 +578,7 @@ class ContestTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${contest.electionYear} · ${contest.electionType}',
+                  '${contest.electionYear} · ${localElectionType(contest.electionType)}',
                   style: AppTypography.bodyMed(colors.ink, size: 13.5),
                 ),
                 const SizedBox(height: 2),
@@ -700,13 +702,13 @@ class _OfficeChips extends StatelessWidget {
         if (office.isVerified)
           Pill(
             office.sourceCount >= 2
-                ? '${office.sourceCount} sources'
-                : 'Verified',
+                ? trf('{n} sources', {'n': '${office.sourceCount}'})
+                : tr('Verified'),
             colors.verified,
             icon: Icons.verified_outlined,
           )
         else
-          Pill('Unverified', colors.disputed, icon: Icons.help_outline),
+          Pill(tr('Unverified'), colors.disputed, icon: Icons.help_outline),
       ],
     );
   }
@@ -746,7 +748,7 @@ class _ActivityCard extends StatelessWidget {
           if (sessions.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
-              'Attendance by session',
+              tr('Attendance by session'),
               style: AppTypography.bodyMed(colors.inkSoft, size: 12.5),
             ),
             const SizedBox(height: 8),
@@ -765,7 +767,7 @@ class _ActivityCard extends StatelessWidget {
           if (source != null) ...[
             const SizedBox(height: 12),
             Text(
-              'Source: $source',
+              trf('Source: {url}', {'url': source}),
               style: AppTypography.body(colors.inkFaint, size: 11.5),
             ),
           ],

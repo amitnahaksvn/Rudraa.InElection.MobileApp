@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/navigation/app_shell.dart';
@@ -23,6 +22,9 @@ import '../../data/news_summary_repository.dart';
 import '../../domain/news_summary.dart';
 import '../widgets/summary_parts.dart';
 import 'summary_event_page.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/equal_height_row.dart';
+import '../../../../core/localization/english_date.dart';
 
 /// Daily or weekly politics, one period to a screen.
 ///
@@ -206,8 +208,9 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(
-            'The ${kind == SummaryKind.week ? 'weekly' : 'daily'} summary '
-            'couldn’t be loaded.',
+            kind == SummaryKind.week
+                ? tr('The weekly summary couldn’t be loaded.')
+                : tr('The daily summary couldn’t be loaded.'),
           ),
         ),
       );
@@ -340,8 +343,8 @@ class _Problem extends StatelessWidget {
         const SizedBox(height: 14),
         Text(
           empty
-              ? 'No summary is ready yet.'
-              : 'The summary couldn’t be loaded.',
+              ? tr('No summary is ready yet.')
+              : tr('The summary couldn’t be loaded.'),
           textAlign: TextAlign.center,
           style: summarySans(16, weight: FontWeight.w600),
         ),
@@ -353,7 +356,7 @@ class _Problem extends StatelessWidget {
               foregroundColor: SummaryColors.onAccent,
             ),
             onPressed: onRetry,
-            child: const Text('Try again'),
+            child: Text(tr('Try again')),
           ),
         ],
       ],
@@ -525,7 +528,7 @@ class _KindToggle extends StatelessWidget {
                                   height: 1.2,
                                 ),
                                 child: Text(
-                                  k == SummaryKind.day ? 'Daily' : 'Weekly',
+                                  k == SummaryKind.day ? tr('Daily') : tr('Weekly'),
                                 ),
                               ),
                             ),
@@ -556,10 +559,34 @@ String dayTitle(DateTime day, {DateTime? now}) {
     today.month,
     today.day,
   ).difference(DateTime(day.year, day.month, day.day)).inDays;
-  if (days == 0) return 'Today';
-  if (days == 1) return 'Yesterday';
-  if (days > 1 && days <= 7) return 'Last ${DateFormat('EEEE').format(day)}';
-  return DateFormat('d MMMM').format(day);
+  if (days == 0) return tr('Today');
+  if (days == 1) return tr('Yesterday');
+  if (days > 1 && days <= 7) {
+    return trf('Last {day}', {'day': englishDate('EEEE').format(day)});
+  }
+  return englishDate('d MMMM').format(day);
+}
+
+/// The heading over a day's top stories: "Top stories today", "Top stories
+/// last Thursday", or "Top stories on 25 September" for an older day. Whole
+/// phrases, so each language can order them its own way.
+String topStoriesTitle(DateTime day, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  final days = DateTime(
+    today.year,
+    today.month,
+    today.day,
+  ).difference(DateTime(day.year, day.month, day.day)).inDays;
+  if (days == 0) return tr('Top stories today');
+  if (days == 1) return tr('Top stories yesterday');
+  if (days > 1 && days <= 7) {
+    return trf('Top stories last {day}', {
+      'day': englishDate('EEEE').format(day),
+    });
+  }
+  return trf('Top stories on {date}', {
+    'date': englishDate('d MMMM').format(day),
+  });
 }
 
 /// The ISO week of the year [date] falls in.
@@ -576,7 +603,9 @@ int _isoWeek(DateTime date) {
 /// Oct", or just "This Week · 12 Oct" on its first day.
 String _weekTitle(SummaryPeriod period, {DateTime? now}) {
   final name = periodName(period, now: now);
-  final label = name == 'The Week' ? 'Week ${_isoWeek(period.start)}' : name;
+  final label = name == 'The Week'
+      ? trf('Week {n}', {'n': '${_isoWeek(period.start)}'})
+      : tr(name);
   final range = dayRange(
     period.start,
     period.end,
@@ -623,7 +652,7 @@ class _Skyline extends StatelessWidget {
   );
 }
 
-class _Cover extends StatelessWidget {
+class _Cover extends StatefulWidget {
   /// The summary button rides on the bottom menu's top edge, half over the
   /// foot of the page; this keeps the page's last line clear of it.
   static const _footRoom = 40.0;
@@ -645,12 +674,35 @@ class _Cover extends StatelessWidget {
   });
 
   @override
+  State<_Cover> createState() => _CoverState();
+}
+
+class _CoverState extends State<_Cover> {
+  /// Whether the category counts have given way to the overview. Taken when
+  /// the overview cannot be read at a fair size in the room it has (a short
+  /// screen, or Hindi, Telugu or Odia headlines, which take more lines), and
+  /// not undone. The top stories stay: past this the overview's points are
+  /// held to fewer lines instead.
+  int _gaveWay = 0;
+  static const _mostToGive = 1;
+
+  void _giveWay() {
+    if (_gaveWay >= _mostToGive) return;
+    final before = _gaveWay;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _gaveWay == before) setState(() => _gaveWay = before + 1);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final period = widget.period;
+    final chosen = widget.chosen;
+    final onKind = widget.onKind;
+    final onOpenEvent = widget.onOpenEvent;
     final size = MediaQuery.sizeOf(context);
     final week = period.kind == SummaryKind.week;
     final name = week ? _weekTitle(period) : dayTitle(period.start);
-    // A day old enough to go by its date ("25 September") rather than a name.
-    final dated = !week && RegExp(r'^\d').hasMatch(name);
     // Modest, so the overview under it has the room.
     final titleSize = (size.width * 0.05).clamp(17.0, 21.0);
     final title = summarySerif(titleSize).copyWith(height: 1.12);
@@ -671,7 +723,7 @@ class _Cover extends StatelessWidget {
                 TextSpan(
                   children: [
                     TextSpan(text: name, style: gold),
-                    TextSpan(text: ' Highlights', style: title),
+                    TextSpan(text: tr(' Highlights'), style: title),
                   ],
                 ),
                 maxLines: 1,
@@ -698,13 +750,16 @@ class _Cover extends StatelessWidget {
               text: period.overview.trim().isNotEmpty
                   ? period.overview
                   : week
-                  ? 'A week of major developments across Parliament, '
-                        'states, policy and key political events.'
-                  : 'A quick look at the most important political '
-                        'developments from across India.',
+                  ? tr(
+                      'A week of major developments across Parliament, states, policy and key political events.',
+                    )
+                  : tr(
+                      'A quick look at the most important political developments from across India.',
+                    ),
               storyFor: period.eventForOverviewLine,
               // The cover is page 0 of the stories that follow it.
               onOpenStory: (event) => onOpenEvent(event + 1),
+              onCramped: _gaveWay < _mostToGive ? _giveWay : null,
             ),
           ),
         ),
@@ -716,30 +771,30 @@ class _Cover extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: _Stats(
-            period: period,
-            stats: period.stats,
-            categories: period.categoryBreakdown,
+        if (_gaveWay < 1) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: _Stats(
+              period: period,
+              stats: period.stats,
+              categories: period.categoryBreakdown,
+            ),
           ),
-        ),
-        const SizedBox(height: 14),
-        if (_showHighlights) ...[
+          const SizedBox(height: 14),
+        ],
+        if (_Cover._showHighlights) ...[
           _Highlights(
             period: period,
             // The day, as the title names it: "today", "last Thursday", or
             // "on 25 September".
             title: week
-                ? 'Top highlights of the week'
-                : dated
-                ? 'Top stories on $name'
-                : 'Top stories ${name.toLowerCase()}',
+                ? tr('Top highlights of the week')
+                : topStoriesTitle(period.start),
             onOpenEvent: onOpenEvent,
           ),
           const SizedBox(height: 12),
         ],
-        const SizedBox(height: _footRoom),
+        const SizedBox(height: _Cover._footRoom),
       ],
     );
 
@@ -848,10 +903,26 @@ class _OverviewText extends StatelessWidget {
   /// The story a point names, by its index in the period's events.
   final int? Function(String point)? storyFor;
   final ValueChanged<int>? onOpenStory;
-  const _OverviewText({required this.text, this.storyFor, this.onOpenStory});
+
+  /// Called when the card cannot hold the points at [_readableScale], so the
+  /// page can free it more room.
+  final VoidCallback? onCramped;
+  const _OverviewText({
+    required this.text,
+    this.storyFor,
+    this.onOpenStory,
+    this.onCramped,
+  });
+
+  // The smallest a list is set at before the page is asked for more room: its
+  // 14.5pt is then about 11.6pt.
+  static const _readableScale = 0.8;
 
   // Room the bullet and its gap take before a list's text starts.
   static const _bulletIndent = 16.0;
+
+  // The most the points are spread apart to fill the card, at a scale of 1.
+  static const _maxExtraGap = 14.0;
 
   // Sizes at a scale of 1, before the card's room is taken into account.
   static TextStyle _paragraphStyle(double scale) => summarySans(
@@ -901,12 +972,14 @@ class _OverviewText extends StatelessWidget {
         // The largest size, stepping down from the full one, at which the
         // whole overview fits the card. Lines wrap at the card's full width
         // rather than being shrunk along with it.
-        double heightAt(double scale) {
+        double heightAt(double scale, [int? lines]) {
           double measure(String s, TextStyle style, double width) {
             final painter = TextPainter(
               text: TextSpan(text: s, style: style),
               textDirection: direction,
               textScaler: scaler,
+              maxLines: lines,
+              ellipsis: lines == null ? null : '…',
             )..layout(maxWidth: width);
             final height = painter.height;
             painter.dispose();
@@ -949,6 +1022,20 @@ class _OverviewText extends StatelessWidget {
           }
         }
 
+        // Still too much at the smallest size, as a short screen's card is for
+        // seven Odia headlines: each point is held to as many lines as fit,
+        // ending in an ellipsis, rather than running past the card.
+        int? lineCap;
+        if (listed && box.hasBoundedHeight && heightAt(scale) > box.maxHeight) {
+          for (final cap in const [3, 2, 1]) {
+            lineCap = cap;
+            if (heightAt(scale, cap) <= box.maxHeight) break;
+          }
+        }
+        if (listed && (scale < _readableScale || lineCap != null)) {
+          onCramped?.call();
+        }
+
         if (!listed) {
           return Text(text.trim(), style: _paragraphStyle(scale));
         }
@@ -968,7 +1055,14 @@ class _OverviewText extends StatelessWidget {
                 ),
               ),
               SizedBox(width: 10 * scale),
-              Expanded(child: Text(points[i], style: _listStyle(scale))),
+              Expanded(
+                child: Text(
+                  points[i],
+                  style: _listStyle(scale),
+                  maxLines: lineCap,
+                  overflow: lineCap == null ? null : TextOverflow.ellipsis,
+                ),
+              ),
             ],
           );
           final story = stories[i];
@@ -976,7 +1070,7 @@ class _OverviewText extends StatelessWidget {
           // Over the card's own colour, so the press shows.
           return Semantics(
             button: true,
-            label: 'Open story: ${points[i]}',
+            label: trf('Open story: {story}', {'story': points[i]}),
             excludeSemantics: true,
             child: Material(
               type: MaterialType.transparency,
@@ -989,15 +1083,38 @@ class _OverviewText extends StatelessWidget {
           );
         }
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var i = 0; i < points.length; i++)
-              Padding(
-                padding: EdgeInsets.only(top: i == 0 ? 0 : 7 * scale),
-                child: line(i),
-              ),
-          ],
+        // What the card has left once the text is as large as it will go:
+        // under a whole line, or, where several points wrap at the same size
+        // (Odia's do), a few lines' worth. It goes between the points, a
+        // little at a time, so the list fills its card instead of leaving a
+        // gap under the last point.
+        final spare = box.hasBoundedHeight
+            ? box.maxHeight - heightAt(scale, lineCap)
+            : 0.0;
+        final extra = points.length > 1 && spare > 0
+            ? math.min(spare / (points.length - 1), _maxExtraGap * scale)
+            : 0.0;
+        // Clipped, not overflowing: for the frame before the page gives the
+        // card the room it asks for (see onCramped), what does not fit is
+        // cut off rather than drawn past the card with an error across it.
+        return ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minHeight: 0,
+            maxHeight: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < points.length; i++)
+                  Padding(
+                    padding: EdgeInsets.only(
+                      top: i == 0 ? 0 : 7 * scale + extra,
+                    ),
+                    child: line(i),
+                  ),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -1029,7 +1146,7 @@ class _Stats extends StatelessWidget {
                 _categoryMark(c.category).$1,
                 _categoryMark(c.category).$2,
                 c.count,
-                c.category,
+                tr(c.category),
                 // "Other" is the rest of the events, not a category to open.
                 c.category == 'Other'
                     ? null
@@ -1049,28 +1166,28 @@ class _Stats extends StatelessWidget {
               Icons.event_note_rounded,
               SummaryColors.blue,
               stats.keyEvents,
-              'Key events',
+              tr('Key events'),
               null,
             ),
             (
               Icons.groups_rounded,
               SummaryColors.coral,
               stats.leaders,
-              'Leaders',
+              tr('Leaders'),
               null,
             ),
             (
               Icons.trending_up_rounded,
               SummaryColors.green,
               stats.developing,
-              'Developing',
+              tr('Developing'),
               null,
             ),
             (
               Icons.article_rounded,
               const Color(0xFF9B8CF2),
               stats.storiesAnalysed,
-              'Stories',
+              tr('Stories'),
               null,
             ),
           ];
@@ -1081,69 +1198,66 @@ class _Stats extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: SummaryColors.cardBorder),
       ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, (icon, color, value, label, open))
-                in cells.indexed) ...[
-              if (i > 0)
-                VerticalDivider(
-                  width: 1,
-                  indent: 8,
-                  endIndent: 8,
-                  color: SummaryColors.cardBorder,
-                ),
-              Expanded(
-                child: InkWell(
-                  onTap: open,
-                  child: Semantics(
-                    label: '$value $label',
-                    container: true,
-                    excludeSemantics: true,
-                    button: open != null,
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: color.withValues(alpha: 0.22),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(icon, color: color, size: 16),
+      child: EqualHeightRow(
+        children: [
+                    for (final (i, (icon, color, value, label, open))
+                        in cells.indexed) ...[
+                      if (i > 0)
+                        VerticalDivider(
+                          width: 1,
+                          indent: 8,
+                          endIndent: 8,
+                          color: SummaryColors.cardBorder,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '$value',
-                          style: summarySans(
-                            16.5,
-                            weight: FontWeight.w700,
-                            height: 1.1,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: summarySans(
-                              11.5,
-                              color: SummaryColors.inkSoft,
-                              height: 1.2,
+                      Expanded(
+                        child: InkWell(
+                          onTap: open,
+                          child: Semantics(
+                            label: '$value $label',
+                            container: true,
+                            excludeSemantics: true,
+                            button: open != null,
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 30,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                    color: color.withValues(alpha: 0.22),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(icon, color: color, size: 16),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '$value',
+                                  style: summarySans(
+                                    16.5,
+                                    weight: FontWeight.w700,
+                                    height: 1.1,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                                  child: Text(
+                                    label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: summarySans(
+                                      11.5,
+                                      color: SummaryColors.inkSoft,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
+                      ),
+                    ],
+                  ],
       ),
     );
   }
@@ -1412,7 +1526,7 @@ class _ViewAll extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'View all $count stories',
+    label: trf('View all {n} stories', {'n': '$count'}),
     excludeSemantics: true,
     child: Material(
       color: SummaryColors.accent,
@@ -1426,7 +1540,7 @@ class _ViewAll extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'View all $count',
+                trf('View all {n}', {'n': '$count'}),
                 style: summarySans(
                   13,
                   weight: FontWeight.w700,
@@ -1518,6 +1632,10 @@ class _EventSlide extends StatefulWidget {
   /// The share of the screen the photograph takes, as in the feed.
   static const _photoFraction = 0.40;
 
+  /// How far the headline, summary and points step down together, to fit a
+  /// short screen: to two thirds of their size.
+  static const _minScale = 0.66;
+
   final SummaryPeriod period;
   final int rank;
   final int selected;
@@ -1539,76 +1657,18 @@ class _EventSlide extends StatefulWidget {
   State<_EventSlide> createState() => _EventSlideState();
 }
 
-/// Holds which outlet's report of the event is being read. As on a story's
-/// own page, every outlet that covered it is a mark along the bottom, and a
-/// tap on one swaps the story in place for that outlet's report.
+/// Every outlet that covered the event is a mark along the bottom, and a tap
+/// on one opens that outlet's own page in the app's reader.
 class _EventSlideState extends State<_EventSlide> {
-  late final NewsRepository _repository =
-      widget.newsRepository ?? NewsRepository();
-
-  /// Reports already fetched, so flicking between two outlets is instant.
-  final Map<String, NewsArticle> _reports = {};
-
-  /// The outlet's report on screen; null while it is the summary's own.
-  NewsArticle? _report;
-  String? _selectedId;
-  String? _loadingId;
-
   SummaryEvent get _event => widget.period.events[widget.rank - 1];
   List<NewsArticleSource> get _sources => _event.sources;
 
-  @override
-  void initState() {
-    super.initState();
-    // The summary's own report is the first outlet's.
-    if (_sources.isNotEmpty) _selectedId = _sources.first.id;
-  }
-
-  Future<void> _select(NewsArticleSource source) async {
-    if (source.id.isEmpty) return;
-    // Back to the summary's own words.
-    if (source.id == _sources.first.id) {
-      setState(() {
-        _loadingId = null;
-        _selectedId = source.id;
-        _report = null;
-      });
-      return;
-    }
-    final cached = _reports[source.id];
-    if (cached != null) {
-      setState(() {
-        _loadingId = null;
-        _selectedId = source.id;
-        _report = cached;
-      });
-      return;
-    }
-    if (_loadingId == source.id) return;
-    setState(() => _loadingId = source.id);
-    try {
-      final report = await _repository.getArticle(source.id);
-      _reports[source.id] = report;
-      // A later tap wins.
-      if (!mounted || _loadingId != source.id) return;
-      setState(() {
-        _loadingId = null;
-        _selectedId = source.id;
-        _report = report;
-      });
-    } catch (_) {
-      if (!mounted || _loadingId != source.id) return;
-      setState(() => _loadingId = null);
-      final name = source.name.isEmpty ? 'This source' : source.name;
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text("$name's report couldn't be opened.")),
-      );
-    }
-  }
-
-  /// The story on screen, for liking, saving and sharing it: the chosen
-  /// outlet's report, or the summary's own.
-  NewsArticle _article(SummaryEvent event) => _report ?? event.toArticle();
+  void _openSource(NewsArticleSource source) => openArticleUrl(
+    context,
+    url: source.url,
+    source: source.name.isEmpty ? (source.host ?? '') : source.name,
+    colors: civicColors(context),
+  );
 
   /// How tall the story's panel has to be to show everything in it without
   /// scrolling: the label row, headline, byline, summary, "Why it matters",
@@ -1619,6 +1679,7 @@ class _EventSlideState extends State<_EventSlide> {
     required String headline,
     required String summary,
     required List<String> points,
+    double scale = 1,
   }) {
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
@@ -1645,13 +1706,17 @@ class _EventSlideState extends State<_EventSlide> {
         : 14 +
               1 +
               12 +
-              scaler.scale(15.5) * 1.2 +
+              scaler.scale(15.5 * scale) * 1.2 +
               8 +
               points.fold<double>(
                 0,
                 (sum, point) =>
                     sum +
-                    tall(point, summarySans(14.5, height: 1.4), inner - 21) +
+                    tall(
+                      point,
+                      summarySans(14.5 * scale, height: 1.4),
+                      inner - 21,
+                    ) +
                     6,
               );
     return 16 +
@@ -1662,7 +1727,7 @@ class _EventSlideState extends State<_EventSlide> {
         tall(
           headline,
           GoogleFonts.lora(
-            fontSize: 18,
+            fontSize: 18 * scale,
             fontWeight: FontWeight.w600,
             height: 1.3,
           ),
@@ -1672,7 +1737,11 @@ class _EventSlideState extends State<_EventSlide> {
         8 +
         scaler.scale(11.5) * 1.45 +
         10 +
-        tall(summary, GoogleFonts.inter(fontSize: 15, height: 1.45), inner) +
+        tall(
+          summary,
+          GoogleFonts.inter(fontSize: 15 * scale, height: 1.45),
+          inner,
+        ) +
         why +
         6 +
         // The outlets, the dots, and the room the summary button needs.
@@ -1698,15 +1767,11 @@ class _EventSlideState extends State<_EventSlide> {
     final safeTop = MediaQuery.paddingOf(context).top;
     final count = period.events.length;
     final dark = SummaryColors.dark;
-    // What is being read: the chosen outlet's report, or the summary's own.
-    final report = _report;
-    final headline = report?.title ?? event.headline;
-    final summary = (report?.summary.trim().isNotEmpty ?? false)
-        ? report!.summary
-        : event.summary;
-    final imageUrl = report?.imageUrl ?? event.imageUrl;
-    final url = report?.url ?? event.url;
-    final outlet = report?.source ?? event.source;
+    final headline = event.headline;
+    final summary = event.summary;
+    final imageUrl = event.imageUrl;
+    final url = event.url;
+    final outlet = event.source;
     // The headline and the story go to the publisher, in the app's reader,
     // as they do on a story's own page.
     void openSource() => openArticleUrl(
@@ -1737,23 +1802,35 @@ class _EventSlideState extends State<_EventSlide> {
           child: LayoutBuilder(
             builder: (context, box) {
               // The words come first: the summary and "Why it matters"
-              // are always shown whole, and the photograph takes what is
-              // left. It is never taller than in the feed, and never
-              // shorter than the bar that sits over it; only a story too
-              // long even for that scrolls.
+              // are shown whole where they can be, and the photograph takes
+              // what is left. It is never taller than in the feed, and
+              // never shorter than `least`.
               final full = box.maxHeight * _EventSlide._photoFraction;
-              final least = math.min(full, safeTop + 64);
-              final photoHeight =
-                  (box.maxHeight -
-                          _panelHeight(
-                            context,
-                            width: box.maxWidth,
-                            headline: headline,
-                            summary: summary,
-                            points: event.whyItMatters,
-                          ) +
-                          22)
-                      .clamp(least, full);
+              // Under the bar at the very least.
+              final least = math.min(full, safeTop + 54);
+              // What the photograph is given before the words are made
+              // smaller: a fifth of the screen.
+              final wanted = math.min(full, math.max(least, box.maxHeight * 0.2));
+              double photoAt(double scale) =>
+                  box.maxHeight -
+                  _panelHeight(
+                    context,
+                    width: box.maxWidth,
+                    headline: headline,
+                    summary: summary,
+                    points: event.whyItMatters,
+                    scale: scale,
+                  ) +
+                  22;
+              // The headline, the summary and the points are set at their
+              // full size where the story fits with the photograph at its
+              // share; failing that they all step down together, so that
+              // everything stays on screen without scrolling.
+              var scale = 1.0;
+              while (scale > _EventSlide._minScale && photoAt(scale) < wanted) {
+                scale -= 0.02;
+              }
+              final photoHeight = photoAt(scale).clamp(least, full);
               // Shown as the feed shows it only at the feed's height; a
               // shorter band is filled edge to edge.
               final asInFeed = photoHeight >= full - 0.5;
@@ -1837,7 +1914,7 @@ class _EventSlideState extends State<_EventSlide> {
                     top: math.max(safeTop + 2, photoHeight - 22 - 52),
                     right: 10,
                     child: _EventActions(
-                      article: _article(event),
+                      article: event.toArticle(),
                       bloc: _bloc(context),
                     ),
                   ),
@@ -1872,8 +1949,15 @@ class _EventSlideState extends State<_EventSlide> {
                           Row(
                             children: [
                               if (tag != null)
-                                Flexible(
-                                  child: Container(
+                                Expanded(
+                                  // The chip at the start of the row and the date at
+                                  // its far end, whatever the tag's width: a Flexible
+                                  // beside a Spacer shared the row with it, and the
+                                  // room the chip did not use pulled the date in from
+                                  // the edge by a different amount on every story.
+                                  child: Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: Container(
                                     padding: const EdgeInsets.fromLTRB(
                                       9,
                                       5,
@@ -1891,7 +1975,7 @@ class _EventSlideState extends State<_EventSlide> {
                                         const SizedBox(width: 6),
                                         Flexible(
                                           child: Text(
-                                            tag.toUpperCase(),
+                                            tr(tag).toUpperCase(),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: summarySans(
@@ -1905,8 +1989,11 @@ class _EventSlideState extends State<_EventSlide> {
                                       ],
                                     ),
                                   ),
-                                ),
-                              const Spacer(),
+                                  ),
+                                )
+                              else
+                                const Spacer(),
+                              const SizedBox(width: 8),
                               Text(
                                 eventDate(event.date).toUpperCase(),
                                 style: summarySans(
@@ -1924,7 +2011,7 @@ class _EventSlideState extends State<_EventSlide> {
                           Expanded(
                             child: Semantics(
                               button: true,
-                              label: 'Read at $outlet',
+                              label: trf('Read at {source}', {'source': outlet}),
                               child: InkWell(
                                 onTap: openSource,
                                 child: Column(
@@ -1939,7 +2026,7 @@ class _EventSlideState extends State<_EventSlide> {
                                         color: dark
                                             ? Colors.white
                                             : SummaryColors.ink,
-                                        fontSize: 18,
+                                        fontSize: 18 * scale,
                                         fontWeight: FontWeight.w600,
                                         height: 1.3,
                                         letterSpacing: -0.09,
@@ -1951,9 +2038,7 @@ class _EventSlideState extends State<_EventSlide> {
                                     Text(
                                       [
                                         outlet,
-                                        newsTimeAgo(
-                                          report?.displayTime ?? event.date,
-                                        ),
+                                        newsTimeAgo(event.date),
                                       ].where((s) => s.isNotEmpty).join(' · '),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -1966,34 +2051,14 @@ class _EventSlideState extends State<_EventSlide> {
                                     ),
                                     const SizedBox(height: 10),
                                     // The story, and under it why it
-                                    // matters, where the event says. They
-                                    // scroll together when they run long, so
-                                    // neither is cut short for the other.
+                                    // matters, where the event says: sized
+                                    // to the room, never scrolled.
                                     Expanded(
-                                      child: SingleChildScrollView(
-                                        physics: const ClampingScrollPhysics(),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            // The feed's summary: Inter, 15.
-                                            Text(
-                                              summary,
-                                              style: GoogleFonts.inter(
-                                                color: dark
-                                                    ? const Color(0xFFE0EBF0)
-                                                    : SummaryColors.body,
-                                                fontSize: 15,
-                                                height: 1.45,
-                                              ),
-                                            ),
-                                            if (event.whyItMatters.isNotEmpty)
-                                              _WhyItMatters(
-                                                points: event.whyItMatters,
-                                              ),
-                                            const SizedBox(height: 6),
-                                          ],
-                                        ),
+                                      child: _FitStory(
+                                        summary: summary,
+                                        points: event.whyItMatters,
+                                        dark: dark,
+                                        scale: scale,
                                       ),
                                     ),
                                   ],
@@ -2002,13 +2067,11 @@ class _EventSlideState extends State<_EventSlide> {
                             ),
                           ),
                           // Every outlet that covered it, where more than one
-                          // did: a tap swaps the story for that outlet's.
+                          // did: a tap opens that outlet's own page.
                           if (_sources.length > 1)
                             SourceSwitcher(
                               sources: _sources,
-                              selectedId: _selectedId,
-                              loadingId: _loadingId,
-                              onSelect: _select,
+                              onSelect: _openSource,
                             )
                           else
                             const SizedBox(height: 10),
@@ -2029,7 +2092,7 @@ class _EventSlideState extends State<_EventSlide> {
                       child: Row(
                         children: [
                           IconButton(
-                            tooltip: 'Back to the summary',
+                            tooltip: tr('Back to the summary'),
                             onPressed: onClose,
                             icon: Icon(
                               Icons.arrow_back_rounded,
@@ -2039,7 +2102,12 @@ class _EventSlideState extends State<_EventSlide> {
                           Expanded(
                             child: Text(
                               '$rank / $count',
-                              textAlign: TextAlign.center,
+                              // Beside the back arrow, not centred, where the
+                              // photograph is too short to keep it clear of
+                              // the like and save buttons on its foot.
+                              textAlign: photoHeight < safeTop + 130
+                                  ? TextAlign.left
+                                  : TextAlign.center,
                               style: summarySans(
                                 15,
                                 weight: FontWeight.w600,
@@ -2067,7 +2135,40 @@ class _EventSlideState extends State<_EventSlide> {
 /// Why an event matters: a heading under a rule, then a point to a line.
 class _WhyItMatters extends StatelessWidget {
   final List<String> points;
-  const _WhyItMatters({required this.points});
+  final double pointSize;
+  final double headingSize;
+  const _WhyItMatters({
+    required this.points,
+    this.pointSize = 14.5,
+    this.headingSize = 15.5,
+  });
+
+  /// The height this takes at [pointSize] in [width], as it is laid out.
+  static double heightFor(
+    List<String> points,
+    double pointSize,
+    double width,
+    TextStyle base,
+    TextScaler scaler,
+    TextDirection direction, {
+    double headingSize = 15.5,
+  }) {
+    var height =
+        14 + 1 + 12 + scaler.scale(headingSize) * 1.2 + 8; // rule, heading, gaps
+    for (final point in points) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: point,
+          style: base.merge(summarySans(pointSize, height: 1.4)),
+        ),
+        textDirection: direction,
+        textScaler: scaler,
+      )..layout(maxWidth: width - 6 - 5 - 10);
+      height += painter.height + 6;
+      painter.dispose();
+    }
+    return height;
+  }
 
   @override
   Widget build(BuildContext context) => Column(
@@ -2081,8 +2182,8 @@ class _WhyItMatters extends StatelessWidget {
           Icon(Icons.bar_chart_rounded, size: 20, color: SummaryColors.gold),
           const SizedBox(width: 8),
           Text(
-            'Why it matters',
-            style: summarySans(15.5, weight: FontWeight.w700, height: 1.2),
+            tr('Why it matters'),
+            style: summarySans(headingSize, weight: FontWeight.w700, height: 1.2),
           ),
         ],
       ),
@@ -2109,7 +2210,7 @@ class _WhyItMatters extends StatelessWidget {
                 child: Text(
                   point,
                   style: summarySans(
-                    14.5,
+                    pointSize,
                     color: SummaryColors.body,
                     height: 1.4,
                   ),
@@ -2120,6 +2221,141 @@ class _WhyItMatters extends StatelessWidget {
         ),
     ],
   );
+}
+
+/// The event's summary and, under it, why it matters, fitted to the room they
+/// are given instead of scrolling in it.
+///
+/// Both at the largest size that holds them, from 15pt down to 12.5pt; where
+/// they cannot both be held, the summary has the room to itself; and only
+/// where it is too long for that, at 12.5pt, does it end in an ellipsis. Lines
+/// are counted at the height they are really set at, which for Hindi, Telugu
+/// and Odia is taller than the size's nominal line.
+class _FitStory extends StatelessWidget {
+  final String summary;
+  final List<String> points;
+  final bool dark;
+
+  /// How far down from full size the page has already stepped the story's
+  /// text to fit; the sizes here start from that.
+  final double scale;
+  const _FitStory({
+    required this.summary,
+    required this.points,
+    required this.dark,
+    this.scale = 1,
+  });
+
+  static const double _fullSize = 15;
+  static const double _min = 10.5;
+
+  static TextStyle _style(double size, bool dark) => GoogleFonts.inter(
+    color: dark ? const Color(0xFFE0EBF0) : SummaryColors.body,
+    fontSize: size,
+    height: 1.45,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    final base = DefaultTextStyle.of(context).style;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth;
+        final room = box.maxHeight;
+
+        double summaryHeight(double size) {
+          final painter = TextPainter(
+            text: TextSpan(text: summary, style: base.merge(_style(size, dark))),
+            textDirection: direction,
+            textScaler: scaler,
+          )..layout(maxWidth: width);
+          final height = painter.height;
+          painter.dispose();
+          return height;
+        }
+
+        final top = _fullSize * scale;
+        // Never a floor above where the page has already stepped the text to.
+        final floor = math.min(_min, top);
+        var size = top;
+        var pointSize = 0.0;
+        var showPoints = false;
+        if (points.isNotEmpty) {
+          for (var s = top; s >= floor; s -= 0.25) {
+            final p = s - 0.5;
+            if (summaryHeight(s) +
+                    _WhyItMatters.heightFor(
+                      points,
+                      p,
+                      width,
+                      base,
+                      scaler,
+                      direction,
+                      headingSize: 15.5 * scale,
+                    ) +
+                    6 <=
+                room) {
+              size = s;
+              pointSize = p;
+              showPoints = true;
+              break;
+            }
+          }
+        }
+        int? lines;
+        if (!showPoints) {
+          while (size > floor && summaryHeight(size) > room) {
+            size -= 0.25;
+          }
+          if (summaryHeight(size) > room) {
+            final painter = TextPainter(
+              text: TextSpan(text: summary, style: base.merge(_style(size, dark))),
+              textDirection: direction,
+              textScaler: scaler,
+            )..layout(maxWidth: width);
+            var used = 0.0;
+            var fit = 0;
+            for (final line in painter.computeLineMetrics()) {
+              used += line.height;
+              if (used > room) break;
+              fit++;
+            }
+            painter.dispose();
+            lines = math.max(1, fit);
+          }
+        }
+        // Clipped, not overflowing, in the frame before the sizes settle.
+        return ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minHeight: 0,
+            maxHeight: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  summary,
+                  maxLines: lines,
+                  overflow: lines == null
+                      ? TextOverflow.clip
+                      : TextOverflow.ellipsis,
+                  style: _style(size, dark),
+                ),
+                if (showPoints)
+                  _WhyItMatters(
+                    points: points,
+                    pointSize: pointSize,
+                    headingSize: 15.5 * scale,
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// Like, dislike, save and share for the story on screen, in a dark pill that
@@ -2150,7 +2386,7 @@ class _EventActions extends StatelessWidget {
     final share = Builder(
       builder: (buttonContext) => _button(
         Icons.ios_share,
-        'Share',
+        tr('Share'),
         () => shareArticle(buttonContext, article),
       ),
     );
@@ -2176,13 +2412,13 @@ class _EventActions extends StatelessWidget {
                   children: [
                     _button(
                       liked ? Icons.thumb_up : Icons.thumb_up_outlined,
-                      liked ? 'Unlike' : 'Like',
+                      liked ? tr('Unlike') : tr('Like'),
                       () => interactWithArticle(context, article, save: false),
                       active: liked,
                     ),
                     _button(
                       disliked ? Icons.thumb_down : Icons.thumb_down_outlined,
-                      disliked ? 'Remove dislike' : 'Dislike',
+                      disliked ? tr('Remove dislike') : tr('Dislike'),
                       () => interactWithArticle(
                         context,
                         article,
@@ -2193,7 +2429,7 @@ class _EventActions extends StatelessWidget {
                     ),
                     _button(
                       saved ? Icons.bookmark : Icons.bookmark_border,
-                      saved ? 'Unsave' : 'Save',
+                      saved ? tr('Unsave') : tr('Save'),
                       () => interactWithArticle(context, article, save: true),
                       active: saved,
                     ),

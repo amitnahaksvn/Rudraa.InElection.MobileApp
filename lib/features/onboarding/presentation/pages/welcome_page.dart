@@ -5,6 +5,7 @@ import '../../../../core/branding/app_logo.dart';
 import '../../../../core/storage/onboarding_storage.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../../news/presentation/pages/news_feed_page.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// First-run introduction. Reading never depends on creating an account.
 ///
@@ -12,7 +13,11 @@ import '../../../news/presentation/pages/news_feed_page.dart';
 /// each article, and the civic records in Explore and the map. It follows the
 /// device's light or dark appearance, with a soft teal glow at the top.
 class WelcomePage extends StatefulWidget {
-  const WelcomePage({super.key});
+  /// What finishing or skipping the slides leads to. Within the onboarding
+  /// flow, the next step; on its own, the feed.
+  final VoidCallback? onDone;
+
+  const WelcomePage({super.key, this.onDone});
 
   @override
   State<WelcomePage> createState() => _WelcomePageState();
@@ -22,21 +27,21 @@ class _WelcomePageState extends State<WelcomePage> {
   final _pager = PageController();
   int _index = 0;
   bool _finishing = false;
-  static const _slides = [
+  static List<({String title, String body})> get _slides => [
     (
-      title: "India's news,\none story at a time.",
+      title: tr("India's news,\none story at a time."),
       body:
-          'Swipe up through the stories shaping the country. Open any one to go beyond the headline.',
+          tr('Swipe up through the stories shaping the country. Open any one to go beyond the headline.'),
     ),
     (
-      title: 'Every story\nhas a history.',
+      title: tr('Every story\nhas a history.'),
       body:
-          'Tap “Story so far” to follow a story from the incident that started it to where it stands today, with every source that reported it.',
+          tr('Tap “Story so far” to follow a story from the incident that started it to where it stands today, with every source that reported it.'),
     ),
     (
-      title: 'Know who\nrepresents you.',
+      title: tr('Know who\nrepresents you.'),
       body:
-          'Explore parties, candidates and election results across India, drawn from public records.',
+          tr('Explore parties, candidates and election results across India, drawn from public records.'),
     ),
   ];
 
@@ -48,6 +53,7 @@ class _WelcomePageState extends State<WelcomePage> {
 
   Future<void> _finish() async {
     if (_finishing) return;
+    if (widget.onDone != null) return widget.onDone!();
     setState(() => _finishing = true);
     await OnboardingStorage.completeOnboarding();
     if (!mounted) return;
@@ -111,7 +117,7 @@ class _WelcomePageState extends State<WelcomePage> {
                     TextButton(
                       onPressed: _finishing ? null : _finish,
                       child: Text(
-                        'Skip',
+                        tr('Skip'),
                         style: GoogleFonts.publicSans(
                           color: c.inkSoft,
                           fontSize: 15,
@@ -184,7 +190,7 @@ class _WelcomePageState extends State<WelcomePage> {
                 child: Column(
                   children: [
                     Semantics(
-                      label: 'Introduction ${_index + 1} of ${_slides.length}',
+                      label: trf('Introduction {n} of {total}', {'n': '${_index + 1}', 'total': '${_slides.length}'}),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: List.generate(
@@ -216,7 +222,9 @@ class _WelcomePageState extends State<WelcomePage> {
                         ),
                         onPressed: _finishing ? null : _next,
                         child: Text(
-                          last ? 'Start reading' : 'Next',
+                          last && widget.onDone == null
+                              ? tr('Start reading')
+                              : tr('Next'),
                           style: GoogleFonts.publicSans(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -226,7 +234,7 @@ class _WelcomePageState extends State<WelcomePage> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'No account needed to explore',
+                      tr('No account needed to explore'),
                       style: GoogleFonts.publicSans(
                         color: c.inkSoft,
                         fontSize: 12.5,
@@ -306,9 +314,14 @@ class _FeedIllustration extends StatelessWidget {
           children: [
             Icon(Icons.keyboard_arrow_up_rounded, color: c.accent),
             const SizedBox(width: 6),
-            Text(
-              'Swipe up for the next story',
-              style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 13.5),
+            Flexible(
+              child: Text(
+                tr('Swipe up for the next story'),
+                style: GoogleFonts.publicSans(
+                  color: c.inkSoft,
+                  fontSize: 13.5,
+                ),
+              ),
             ),
           ],
         ),
@@ -328,7 +341,7 @@ class _TimelineIllustration extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'STORY SO FAR',
+          tr('STORY SO FAR'),
           style: GoogleFonts.publicSans(
             color: c.accent,
             fontSize: 11.5,
@@ -337,23 +350,23 @@ class _TimelineIllustration extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const _Step(
-          label: 'Incident',
-          detail: 'Where the story begins',
-          sources: '2 sources',
+        _Step(
+          label: tr('Incident'),
+          detail: tr('Where the story begins'),
+          sources: tr('2 sources'),
           filled: true,
         ),
         const _Rail(),
-        const _Step(
-          label: 'Update',
-          detail: 'A new development',
-          sources: '5 sources',
+        _Step(
+          label: tr('Update'),
+          detail: tr('A new development'),
+          sources: tr('5 sources'),
         ),
         const _Rail(),
-        const _Step(
-          label: 'Latest',
-          detail: 'Where it stands today',
-          sources: '3 sources',
+        _Step(
+          label: tr('Latest'),
+          detail: tr('Where it stands today'),
+          sources: tr('3 sources'),
           last: true,
         ),
       ],
@@ -367,24 +380,24 @@ class _CivicIllustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       children: [
         _CivicRow(
           icon: Icons.groups_outlined,
-          title: 'Political Parties',
-          detail: 'Leaders, ideas and seats',
+          title: tr('Political Parties'),
+          detail: tr('Leaders, ideas and seats'),
         ),
         _Divider(),
         _CivicRow(
           icon: Icons.badge_outlined,
-          title: 'Candidates',
-          detail: 'Assets, cases and education, as declared',
+          title: tr('Candidates'),
+          detail: tr('Assets, cases and education, as declared'),
         ),
         _Divider(),
         _CivicRow(
           icon: Icons.map_outlined,
-          title: 'Election map',
-          detail: 'Results across every state',
+          title: tr('Election map'),
+          detail: tr('Results across every state'),
         ),
       ],
     );

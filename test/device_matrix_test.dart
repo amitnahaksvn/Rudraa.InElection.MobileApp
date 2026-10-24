@@ -9,7 +9,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:in_election/core/network/api_client.dart';
 import 'package:in_election/core/theme/app_colors.dart';
 import 'package:in_election/core/theme/app_theme.dart';
-import 'package:in_election/core/widgets/tablet_frame.dart';
 import 'package:in_election/features/explore/data/election_repository.dart';
 import 'package:in_election/features/explore/domain/election.dart';
 import 'package:in_election/features/explore/presentation/pages/explore_page.dart';
@@ -22,79 +21,7 @@ import 'package:in_election/features/news/presentation/widgets/immersive_article
 import 'package:in_election/features/parties/data/repositories/party_repository.dart';
 import 'package:in_election/features/parties/domain/entities/party.dart';
 
-/// A screen in points, its status bar, and its bottom inset (the home
-/// indicator, or Android's gesture bar or button row).
-typedef _Screen = ({Size size, double top, double bottom});
-
-const _iPhones = <String, _Screen>{
-  'iPhone SE (2nd, 3rd gen)': (size: Size(375, 667), top: 20, bottom: 0),
-  'iPhone 12/13 mini': (size: Size(375, 812), top: 50, bottom: 34),
-  'iPhone 11, XR': (size: Size(414, 896), top: 48, bottom: 34),
-  'iPhone 12/13/14, 16e, 17e': (size: Size(390, 844), top: 47, bottom: 34),
-  'iPhone 14 Pro, 15, 15 Pro, 16': (size: Size(393, 852), top: 59, bottom: 34),
-  'iPhone 16 Pro, 17, 17 Pro, 18 Pro': (
-    size: Size(402, 874),
-    top: 62,
-    bottom: 34,
-  ),
-  'iPhone Air': (size: Size(420, 912), top: 62, bottom: 34),
-  'iPhone 12/13 Pro Max, 14 Plus': (size: Size(428, 926), top: 47, bottom: 34),
-  'iPhone 14/15 Pro Max, 15/16 Plus': (
-    size: Size(430, 932),
-    top: 59,
-    bottom: 34,
-  ),
-  'iPhone 16/17/18 Pro Max': (size: Size(440, 956), top: 62, bottom: 34),
-  'iPhone Duo, open': (size: Size(466, 678), top: 32, bottom: 20),
-  // iPadOS runs this iPhone app in a window of an iPhone's size.
-  'iPad 10th gen, Air, mini (iPhone window)': (
-    size: Size(375, 667),
-    top: 24,
-    bottom: 24,
-  ),
-  'iPad Pro (iPhone window)': (size: Size(402, 874), top: 24, bottom: 24),
-};
-
-const _androids = <String, _Screen>{
-  '360x640, buttons': (size: Size(360, 640), top: 24, bottom: 48),
-  '360x720, buttons': (size: Size(360, 720), top: 24, bottom: 48),
-  '360x740 (Galaxy S8, S9), buttons': (
-    size: Size(360, 740),
-    top: 24,
-    bottom: 48,
-  ),
-  '360x760, gestures': (size: Size(360, 760), top: 32, bottom: 24),
-  '360x780 (Galaxy S2x), gestures': (size: Size(360, 780), top: 32, bottom: 24),
-  '360x800 (Galaxy A), buttons': (size: Size(360, 800), top: 32, bottom: 48),
-  '344x882 (Galaxy Z Fold, cover)': (size: Size(344, 882), top: 32, bottom: 24),
-  '384x854, buttons': (size: Size(384, 854), top: 24, bottom: 48),
-  '393x851 (Pixel 5), gestures': (size: Size(393, 851), top: 24, bottom: 24),
-  '393x873 (Pixel 7, 8), gestures': (size: Size(393, 873), top: 40, bottom: 24),
-  '411x914 (Pixel 6, 7 Pro), gestures': (
-    size: Size(411, 914),
-    top: 40,
-    bottom: 24,
-  ),
-  '412x892, buttons': (size: Size(412, 892), top: 32, bottom: 48),
-  '412x915 (Galaxy S Ultra), gestures': (
-    size: Size(412, 915),
-    top: 40,
-    bottom: 24,
-  ),
-  '600x960 tablet': (size: Size(600, 960), top: 24, bottom: 48),
-  '800x1280 tablet': (size: Size(800, 1280), top: 24, bottom: 48),
-  '1280x800 tablet, landscape': (size: Size(1280, 800), top: 24, bottom: 48),
-  '673x841 (Galaxy Z Fold, open)': (size: Size(673, 841), top: 32, bottom: 24),
-};
-
-/// The page the app gives a tab on [screen]: [TabletFrame]'s column on a
-/// wide screen, less the menu and the bottom inset.
-Size _page(_Screen screen) => Size(
-  screen.size.width > TabletFrame.maxWidth
-      ? TabletFrame.maxWidth
-      : screen.size.width,
-  screen.size.height - 64 - screen.bottom,
-);
+import 'support/screens.dart';
 
 // A feed story with points, from the feed; the longest a story runs (seventy
 // words, two of the feed's longest points, the chronology link); and one
@@ -233,11 +160,11 @@ void main() {
 
   Future<void> show(
     WidgetTester tester,
-    _Screen screen,
+    Screen screen,
     Widget page, {
     double scale = 1.0,
   }) async {
-    final size = _page(screen);
+    final size = pageOf(screen);
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -279,8 +206,8 @@ void main() {
   }
 
   for (final (platform, screens) in [
-    ('iPhone', _iPhones),
-    ('Android', _androids),
+    ('iPhone', iPhones),
+    ('Android', androids),
   ]) {
     group(platform, () {
       for (final MapEntry(key: device, value: screen) in screens.entries) {
@@ -329,7 +256,7 @@ void main() {
                     .getRect(find.byKey(ImmersiveArticleView.storyPanelKey))
                     .top,
                 moreOrLessEquals(
-                  _page(screen).height *
+                  pageOf(screen).height *
                       ImmersiveArticleView.photoHeightFraction,
                 ),
               );
@@ -388,7 +315,7 @@ void main() {
             for (final arrow in arrows.evaluate()) {
               expect(
                 tester.getRect(find.byWidget(arrow.widget).first).bottom,
-                lessThanOrEqualTo(_page(screen).height),
+                lessThanOrEqualTo(pageOf(screen).height),
               );
             }
           });
@@ -417,7 +344,7 @@ void main() {
             final results = tester.getRect(_type('_Results'));
             final year = tester.getRect(_type('_YearCard'));
             expect(year.top, results.top, reason: 'side by side');
-            expect(results.bottom, lessThanOrEqualTo(_page(screen).height));
+            expect(results.bottom, lessThanOrEqualTo(pageOf(screen).height));
             expect(
               tester.getRect(_type('_MapPanel')).height,
               greaterThanOrEqualTo(120),
@@ -445,8 +372,8 @@ void main() {
     };
     for (final scale in scales) {
       for (final (platform, screens) in [
-        ('iPhone', _iPhones),
-        ('Android', _androids),
+        ('iPhone', iPhones),
+        ('Android', androids),
       ]) {
         for (final MapEntry(key: device, value: screen) in screens.entries) {
           if (!some.contains(device)) continue;

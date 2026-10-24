@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'core/notifications/push_notifications.dart';
 import 'core/storage/token_storage.dart';
 import 'core/storage/onboarding_storage.dart';
 import 'app.dart';
+import 'features/news/data/story_follows.dart';
 import 'core/branding/app_version.dart';
 import 'core/storage/theme_storage.dart';
 
@@ -11,8 +16,13 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await TokenStorage.init();
   await OnboardingStorage.init();
+  // Month and weekday names follow the reader's language.
+  await initializeDateFormatting();
+  Intl.defaultLocale = OnboardingStorage.languageCode;
   await ThemeStorage.init();
   await PushNotifications.init();
+  await StoryFollows.init();
+  unawaited(StoryFollows.sync());
   await AppVersion.init();
   WidgetsBinding.instance.addObserver(PushLifecycleObserver());
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);

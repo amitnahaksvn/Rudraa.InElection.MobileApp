@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/widgets/equal_height_row.dart';
 import '../../../candidates/presentation/pages/candidates_page.dart';
 import '../../../finance/presentation/pages/donors_page.dart';
 import '../../../manifesto/presentation/pages/manifesto_page.dart';
@@ -11,6 +12,7 @@ import '../../../parties/presentation/pages/party_list_page.dart';
 import '../../../schemes/presentation/pages/schemes_page.dart';
 import '../../../summary/presentation/pages/news_summary_page.dart';
 import 'elections_page.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Each destination has a pair of colours of its own, for its icon and the
 /// light it casts on its card.
@@ -60,7 +62,7 @@ class ExplorePage extends StatelessWidget {
                   children: [
                     SizedBox(height: compact ? 4 : 8),
                     Text(
-                      'Explore',
+                      tr('Explore'),
                       style: GoogleFonts.lora(
                         color: c.ink,
                         fontSize: compact ? 27 : 32,
@@ -70,7 +72,7 @@ class ExplorePage extends StatelessWidget {
                     ),
                     SizedBox(height: compact ? 4 : 8),
                     Text(
-                      'Know who represents you. Understand what your vote decides.',
+                      tr('Know who represents you. Understand what your vote decides.'),
                       style: GoogleFonts.publicSans(
                         color: c.inkSoft,
                         fontSize: compact ? 14 : 15,
@@ -82,11 +84,11 @@ class ExplorePage extends StatelessWidget {
                       _FeatureCard(
                         colors: c,
                         tint: _weekly,
-                        eyebrow: 'Weekly Politics',
-                        title: 'This week in Indian politics',
+                        eyebrow: tr('Weekly Politics'),
+                        title: tr('This week in Indian politics'),
                         subtitle:
-                            'The top ten events, the leaders and what it means',
-                        action: 'Open the summary',
+                            tr('The top ten events, the leaders and what it means'),
+                        action: tr('Open the summary'),
                         icon: Icons.newspaper_rounded,
                         onTap: () => NewsSummaryPage.open(context),
                       ),
@@ -96,17 +98,17 @@ class ExplorePage extends StatelessWidget {
                       compact: compact,
                       colors: c,
                       tint: _elections,
-                      eyebrow: 'Lok Sabha',
-                      title: 'India General Elections',
-                      subtitle: 'Explore the vote that shapes the Lok Sabha',
-                      action: 'Explore results',
+                      eyebrow: tr('Lok Sabha'),
+                      title: tr('India General Elections'),
+                      subtitle: tr('Explore the vote that shapes the Lok Sabha'),
+                      action: tr('Explore results'),
                       icon: Icons.how_to_vote_rounded,
                       // The house itself, faintly, in place of the icon.
                       art: const _HouseArt(),
                       onTap: () => _open(context, const ElectionsPage()),
                     ),
                     _Section(
-                      title: 'Know your representatives',
+                      title: tr('Know your representatives'),
                       compact: compact,
                       colors: c,
                       tint: _parties,
@@ -119,9 +121,9 @@ class ExplorePage extends StatelessWidget {
                             colors: c,
                             tint: _parties,
                             icon: Icons.flag_rounded,
-                            title: 'Political Parties',
+                            title: tr('Political Parties'),
                             subtitle:
-                                'The ideas, symbols and people behind each party',
+                                tr('The ideas, symbols and people behind each party'),
                             onTap: () => _open(context, const PartyListPage()),
                           ),
                           _Tile(
@@ -129,8 +131,8 @@ class ExplorePage extends StatelessWidget {
                             colors: c,
                             tint: _candidates,
                             icon: Icons.co_present_rounded,
-                            title: 'Candidates',
-                            subtitle: 'Meet the people seeking your vote',
+                            title: tr('Candidates'),
+                            subtitle: tr('Meet the people seeking your vote'),
                             onTap: () => _open(context, const CandidatesPage()),
                           ),
                         ];
@@ -148,21 +150,20 @@ class ExplorePage extends StatelessWidget {
                             ],
                           );
                         }
-                        return IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(child: tiles[0]),
-                              const SizedBox(width: 12),
-                              Expanded(child: tiles[1]),
-                            ],
-                          ),
+                        // Equal in height, each as tall as its text wraps to
+                        // at its own width (see EqualHeightRow).
+                        return EqualHeightRow(
+                          children: [
+                            Expanded(child: tiles[0]),
+                            const SizedBox(width: 12),
+                            Expanded(child: tiles[1]),
+                          ],
                         );
                       },
                     ),
                     if (_showHiddenFeatures) ...[
                       _Section(
-                        title: 'From promises to everyday life',
+                        title: tr('From promises to everyday life'),
                         colors: c,
                         tint: _manifesto,
                       ),
@@ -170,8 +171,8 @@ class ExplorePage extends StatelessWidget {
                         colors: c,
                         tint: _manifesto,
                         icon: Icons.fact_check_rounded,
-                        title: 'Manifesto tracker',
-                        subtitle: 'Follow promises and recorded progress',
+                        title: tr('Manifesto tracker'),
+                        subtitle: tr('Follow promises and recorded progress'),
                         onTap: () => _open(context, const ManifestoPage()),
                       ),
                       const SizedBox(height: 10),
@@ -179,12 +180,12 @@ class ExplorePage extends StatelessWidget {
                         colors: c,
                         tint: _schemes,
                         icon: Icons.volunteer_activism_rounded,
-                        title: 'Government schemes',
-                        subtitle: 'Find benefits and how to apply',
+                        title: tr('Government schemes'),
+                        subtitle: tr('Find benefits and how to apply'),
                         onTap: () => _open(context, const SchemesPage()),
                       ),
                       _Section(
-                        title: 'Follow the money',
+                        title: tr('Follow the money'),
                         colors: c,
                         tint: _funding,
                       ),
@@ -192,8 +193,8 @@ class ExplorePage extends StatelessWidget {
                         colors: c,
                         tint: _funding,
                         icon: Icons.currency_rupee_rounded,
-                        title: 'Political funding',
-                        subtitle: 'Trace contributions to political parties',
+                        title: tr('Political funding'),
+                        subtitle: tr('Trace contributions to political parties'),
                         onTap: () => _open(context, const DonorsPage()),
                       ),
                     ],

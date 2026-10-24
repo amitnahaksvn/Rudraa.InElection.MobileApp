@@ -8,7 +8,12 @@ import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
 import '../pages/article_page.dart';
 import '../pages/story_pager_page.dart';
+import 'follow_story_button.dart';
 import 'source_avatars.dart';
+import 'story_mark.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/equal_height_row.dart';
+import '../../../../core/widgets/header_buttons.dart';
 
 Color _accent(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
@@ -251,26 +256,51 @@ class _StoryTimelineState extends State<_StoryTimeline> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Text(
-                widget.article.incidentName ?? 'The story behind this article',
-                style: GoogleFonts.lora(
-                  color: civicColors(context).ink,
-                  fontSize: 19,
-                  height: 1.25,
-                  fontWeight: FontWeight.w600,
+              // The name's first line level with the buttons' middles, and
+              // the whole of it the width left beside two buttons of a fixed
+              // size, whatever the language.
+              child: Padding(
+                padding: const EdgeInsets.only(top: 7, right: 4),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final name =
+                        widget.article.incidentName ??
+                        tr('The story behind this article');
+                    TextStyle style(double size) => GoogleFonts.lora(
+                      color: civicColors(context).ink,
+                      fontSize: size,
+                      height: 1.25,
+                      fontWeight: FontWeight.w600,
+                    );
+                    // Stepped down from 19pt, no further than 16pt, until the
+                    // name holds to four lines of the width beside the
+                    // buttons: a long name in Telugu took seven at 19.
+                    var size = 19.0;
+                    final base = DefaultTextStyle.of(context).style;
+                    final scaler = MediaQuery.textScalerOf(context);
+                    while (size > 16) {
+                      final painter = TextPainter(
+                        text: TextSpan(text: name, style: base.merge(style(size))),
+                        textDirection: Directionality.of(context),
+                        textScaler: scaler,
+                        maxLines: 4,
+                      )..layout(maxWidth: box.maxWidth);
+                      final fits = !painter.didExceedMaxLines;
+                      painter.dispose();
+                      if (fits) break;
+                      size -= 0.5;
+                    }
+                    return Text(name, style: style(size));
+                  },
                 ),
               ),
             ),
-            IconButton(
-              tooltip: 'Close timeline',
-              visualDensity: VisualDensity.compact,
-              onPressed: () => Navigator.pop(context),
-              icon: Icon(
-                Icons.close,
-                color: civicColors(context).inkSoft,
-                size: 20,
-              ),
-            ),
+            if (widget.article.incidentId != null) ...[
+              const SizedBox(width: 8),
+              FollowStoryButton(article: widget.article),
+            ],
+            const SizedBox(width: 8),
+            HeaderCloseButton(tooltip: tr('Close timeline')),
           ],
         ),
         if (_description.isNotEmpty) ...[
@@ -300,18 +330,18 @@ class _StoryTimelineState extends State<_StoryTimeline> {
           ),
         if (_failed) ...[
           Text(
-            'The timeline couldn’t load. Please try again.',
+            tr('The timeline couldn’t load. Please try again.'),
             style: TextStyle(color: civicColors(context).inkSoft),
           ),
-          TextButton(onPressed: _load, child: const Text('Retry')),
+          TextButton(onPressed: _load, child: Text(tr('Retry'))),
         ] else if (!_loading && _cursor != null)
           OutlinedButton(
             onPressed: _load,
-            child: const Text('Earlier developments'),
+            child: Text(tr('Earlier developments')),
           ),
         if (_loaded && _items.isEmpty)
           Text(
-            'No linked reports are available yet.',
+            tr('No linked reports are available yet.'),
             style: TextStyle(color: civicColors(context).inkSoft),
           ),
       ],
@@ -337,34 +367,31 @@ class _RailRow extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => IntrinsicHeight(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          width: 24,
-          child: Column(
-            children: [
-              bullet,
-              if (!last)
-                Expanded(
-                  child: VerticalDivider(
-                    color: civicColors(context).border,
-                    width: 1,
-                  ),
+  Widget build(BuildContext context) => EqualHeightRow(
+    children: [
+      SizedBox(
+        width: 24,
+        child: Column(
+          children: [
+            bullet,
+            if (!last)
+              Expanded(
+                child: VerticalDivider(
+                  color: civicColors(context).border,
+                  width: 1,
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(bottom: bottomPadding),
-            child: child,
-          ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Padding(
+          padding: EdgeInsets.only(bottom: bottomPadding),
+          child: child,
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }
 
@@ -393,6 +420,14 @@ class _TimelineEntry extends StatelessWidget {
     this.compact = false,
   });
 
+  /// Marks a good-news entry's time line, for tests to find.
+  static const Key goodNewsKey = ValueKey('timelineGoodNews');
+
+  static Color _goodNewsColor(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? StoryMark.lightGreen
+      : StoryMark.green;
+
   @override
   Widget build(BuildContext context) => _RailRow(
     // The bubble carries the priority. A "High priority" suffix on every
@@ -419,8 +454,35 @@ class _TimelineEntry extends StatelessWidget {
           // about, above a headline that already says what happened;
           // when each entry landed is the useful thing to know while
           // reading down a chronology.
-          Text(
-            '${newsTimeAgo(article.displayTime)}${current ? ' · You’re here' : ''}',
+          //
+          // Good news is said here, in green: the bubble already carries the
+          // priority, and a second colour on it would read as a fifth band.
+          Text.rich(
+            TextSpan(
+              text:
+                  '${newsTimeAgo(article.displayTime)}${current ? tr(' · You’re here') : ''}',
+              children: [
+                if (article.isGoodNews) ...[
+                  const TextSpan(text: ' · '),
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Icon(
+                      Icons.wb_sunny_outlined,
+                      size: compact ? 11 : 12,
+                      color: _goodNewsColor(context),
+                    ),
+                  ),
+                  TextSpan(
+                    text: tr(' Good news'),
+                    style: TextStyle(
+                      color: _goodNewsColor(context),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            key: article.isGoodNews ? goodNewsKey : null,
             style: TextStyle(
               color: compact
                   ? _accent(context).withValues(alpha: 0.7)
@@ -494,7 +556,7 @@ class _PriorityBubble extends StatelessWidget {
   });
 
   /// Marks the bubble, so a test can read the colour it was given.
-  static const Key key_ = ValueKey('priorityBubble');
+  static Key key_ = ValueKey('priorityBubble');
 
   @override
   Widget build(BuildContext context) {
@@ -503,7 +565,7 @@ class _PriorityBubble extends StatelessWidget {
       key: key_,
       width: size,
       height: size,
-      margin: const EdgeInsets.only(top: 1),
+      margin: EdgeInsets.only(top: 1),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: incident ? Colors.transparent : color,
@@ -527,11 +589,11 @@ class _PriorityLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const bands = [
-      (ArticleImpact.critical, 'Critical'),
-      (ArticleImpact.high, 'High'),
-      (ArticleImpact.medium, 'Medium'),
-      (ArticleImpact.low, 'Low'),
+    final bands = [
+      (ArticleImpact.critical, tr('Critical')),
+      (ArticleImpact.high, tr('High')),
+      (ArticleImpact.medium, tr('Medium')),
+      (ArticleImpact.low, tr('Low')),
     ];
     return ExcludeSemantics(
       child: Wrap(
@@ -628,7 +690,7 @@ class _MinorEventsState extends State<_MinorEvents> {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Text(
-            count == 1 ? '1 more event' : '$count more events',
+            count == 1 ? tr('1 more event') : trf('{n} more events', {'n': '$count'}),
             style: TextStyle(
               color: _accent(context).withValues(alpha: 0.85),
               fontSize: 12,

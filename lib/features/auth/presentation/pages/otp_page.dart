@@ -9,6 +9,11 @@ import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import '../../../../core/utils/keyboard.dart';
+import '../../../../core/localization/app_localizations.dart';
+
+/// How many digits the code has: the Verify button is ready at this many, and
+/// the code is sent as the last one is typed.
+const int kOtpLength = 6;
 
 class OtpPage extends StatefulWidget {
   final String phoneNumber;
@@ -23,10 +28,26 @@ class _OtpPageState extends State<OtpPage> {
   int _secondsLeft = 30;
   Timer? _timer;
 
+  /// Whether the code in the box has been sent already, so the sixth digit
+  /// sends it once and a rebuild or a held key does not send it again.
+  bool _sent = false;
+
   @override
   void initState() {
     super.initState();
+    _controller.addListener(_sendWhenComplete);
     _startCountdown();
+  }
+
+  void _sendWhenComplete() {
+    final length = _controller.text.trim().length;
+    if (length < kOtpLength) {
+      _sent = false;
+      return;
+    }
+    if (_sent || !mounted) return;
+    _sent = true;
+    _submit(context);
   }
 
   void _startCountdown() {
@@ -44,13 +65,14 @@ class _OtpPageState extends State<OtpPage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _controller.removeListener(_sendWhenComplete);
     _controller.dispose();
     super.dispose();
   }
 
   void _submit(BuildContext context) {
     final code = _controller.text.trim();
-    if (code.length < 4) return;
+    if (code.length < kOtpLength) return;
     context.read<AuthBloc>().add(AuthOtpSubmitted(widget.phoneNumber, code));
   }
 
@@ -71,7 +93,7 @@ class _OtpPageState extends State<OtpPage> {
         }
         if (state.status == AuthStatus.error) {
           _controller.clear();
-          showLoginError(context, state.errorMessage ?? 'Verification failed');
+          showLoginError(context, state.errorMessage ?? tr('Verification failed'));
         }
       },
       child: LoginBackground(
@@ -119,7 +141,7 @@ class _OtpPageState extends State<OtpPage> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Verify your number',
+              tr('Verify your number'),
               style: GoogleFonts.inter(
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
@@ -137,7 +159,7 @@ class _OtpPageState extends State<OtpPage> {
                   height: 1.5,
                 ),
                 children: [
-                  const TextSpan(text: 'OTP sent to '),
+                  TextSpan(text: tr('OTP sent to ')),
                   TextSpan(
                     text: formatIndianPhone(widget.phoneNumber),
                     style: GoogleFonts.inter(
@@ -152,7 +174,7 @@ class _OtpPageState extends State<OtpPage> {
                       child: Padding(
                         padding: const EdgeInsets.only(left: 8),
                         child: Text(
-                          'Edit',
+                          tr('Edit'),
                           style: GoogleFonts.inter(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -178,7 +200,7 @@ class _OtpPageState extends State<OtpPage> {
                           color: lc.textFaint,
                         ),
                         children: [
-                          const TextSpan(text: 'Resend OTP in '),
+                          TextSpan(text: tr('Resend OTP in ')),
                           TextSpan(
                             text:
                                 '${(_secondsLeft ~/ 60).toString().padLeft(1, '0')}:${(_secondsLeft % 60).toString().padLeft(2, '0')}',
@@ -194,7 +216,7 @@ class _OtpPageState extends State<OtpPage> {
                   : GestureDetector(
                       onTap: () => _resend(context),
                       child: Text(
-                        'Resend OTP',
+                        tr('Resend OTP'),
                         style: GoogleFonts.inter(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -231,7 +253,7 @@ class _OtpBoxes extends StatelessWidget {
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: List.generate(6, (i) {
+              children: List.generate(kOtpLength, (i) {
                 final filled = i < text.length;
                 final isActive = i == text.length;
                 return Container(
@@ -274,7 +296,7 @@ class _OtpBoxes extends StatelessWidget {
                   autofocus: true,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  maxLength: 6,
+                  maxLength: kOtpLength,
                   decoration: const InputDecoration(
                     border: InputBorder.none,
                     counterText: '',
@@ -344,9 +366,9 @@ class _VerifyButton extends StatelessWidget {
         return ValueListenableBuilder<TextEditingValue>(
           valueListenable: controller,
           builder: (context, value, _) {
-            final ready = value.text.length >= 4;
+            final ready = value.text.trim().length >= kOtpLength;
             return LoginPrimaryButton(
-              label: 'Verify & Sign in',
+              label: tr('Verify & Sign in'),
               loading: loading,
               enabled: ready,
               onTap: onTap,

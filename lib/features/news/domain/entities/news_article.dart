@@ -1,4 +1,5 @@
-import 'package:intl/intl.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/localization/english_date.dart';
 
 // News-feed domain models.
 //
@@ -77,12 +78,15 @@ enum ArticleImpact {
   };
 
   String get label => switch (this) {
-    critical => 'Critical priority',
-    high => 'High priority',
-    medium => 'Medium priority',
-    low => 'Low priority',
-    unknown => 'Priority not rated',
+    critical => tr('Critical priority'),
+    high => tr('High priority'),
+    medium => tr('Medium priority'),
+    low => tr('Low priority'),
+    unknown => tr('Priority not rated'),
   };
+
+  /// Whether this is breaking news, the band alerts go out for at once.
+  bool get isCritical => this == ArticleImpact.critical;
 
   /// Whether this is a development a reader should not have to hunt for.
   bool get isMajor => this == ArticleImpact.critical || this == ArticleImpact.high;
@@ -126,6 +130,11 @@ class NewsArticle {
   /// marks it with a trending icon; false wherever the API doesn't say.
   final bool isTrending;
 
+  /// Whether the pipeline judged this story good news: a development that
+  /// helps people rather than one that harms them. A fact about the event, so
+  /// every report of it agrees; false wherever the API doesn't say.
+  final bool isGoodNews;
+
   /// What the story changes or decides, as the pipeline put it: usually two or
   /// three short points, and empty for most stories.
   final List<String> whyItMatters;
@@ -159,6 +168,7 @@ class NewsArticle {
     this.publishedAt,
     this.crawledAt,
     this.isTrending = false,
+    this.isGoodNews = false,
     this.whyItMatters = const [],
     this.sources = const [],
   });
@@ -227,6 +237,7 @@ class NewsArticle {
     publishedAt: _parseDate(json['publishedAt']),
     crawledAt: _parseDate(json['crawledAt']),
     isTrending: json['isTrending'] == true,
+    isGoodNews: json['goodNews'] == true,
     whyItMatters:
         (json['whyItMatters'] as List<dynamic>? ?? const [])
             .map((e) => e?.toString().trim() ?? '')
@@ -244,11 +255,11 @@ class NewsArticle {
 String newsTimeAgo(DateTime? dt) {
   if (dt == null) return '';
   final diff = DateTime.now().toUtc().difference(dt.toUtc());
-  if (diff.isNegative || diff.inMinutes < 1) return 'just now';
-  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-  if (diff.inHours < 24) return '${diff.inHours}h ago';
-  if (diff.inDays < 7) return '${diff.inDays}d ago';
-  return DateFormat('d MMM').format(dt.toLocal());
+  if (diff.isNegative || diff.inMinutes < 1) return tr('just now');
+  if (diff.inMinutes < 60) return trf('{n}m ago', {'n': '${diff.inMinutes}'});
+  if (diff.inHours < 24) return trf('{n}h ago', {'n': '${diff.inHours}'});
+  if (diff.inDays < 7) return trf('{n}d ago', {'n': '${diff.inDays}'});
+  return englishDate('d MMM').format(dt.toLocal());
 }
 
 /// Clips [text] to at most [maxWords] words, appending an ellipsis if anything

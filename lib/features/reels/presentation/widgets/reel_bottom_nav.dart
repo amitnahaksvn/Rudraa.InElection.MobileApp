@@ -165,8 +165,8 @@ class ReelBottomNav extends StatelessWidget {
                   valueListenable: TokenStorage.changes,
                   builder: (context, _, _) => _NavItem(
                     tooltip: TokenStorage.isAuthenticated
-                        ? 'Signed in — your account'
-                        : 'Guest — sign in from You',
+                        ? tr('Signed in — your account')
+                        : tr('Guest — sign in from You'),
                     icon: TokenStorage.isAuthenticated
                         ? Icons.verified_user_outlined
                         : Icons.person_outline,
@@ -275,7 +275,7 @@ class ReelSummaryButton extends StatelessWidget {
     // No tooltip: outside every page, there is no overlay to show one in.
     return Semantics(
       button: true,
-      label: 'Today in politics',
+      label: tr('Today in politics'),
       excludeSemantics: true,
       child: Container(
         width: size,

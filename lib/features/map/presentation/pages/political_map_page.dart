@@ -18,6 +18,10 @@ import '../../data/prime_ministers.dart';
 import '../../data/repositories/map_repository.dart';
 import '../../domain/entities/state_government.dart';
 import '../widgets/india_map.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/equal_height_row.dart';
+import '../../../../core/localization/english_date.dart';
+import '../../../../core/localization/names.dart';
 
 const Color _kNeutral = Color(0xFF7A8699);
 
@@ -305,8 +309,8 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
           SnackBar(
             content: Text(
               _stateYears.contains(_year)
-                  ? 'No general election result for this state'
-                  : 'State-by-state results for $_year aren’t available yet',
+                  ? tr('No general election result for this state')
+                  : trf('State-by-state results for {year} aren’t available yet', {'year': '$_year'}),
               style: GoogleFonts.publicSans(color: colors.bg, fontSize: 13),
             ),
             duration: const Duration(seconds: 2),
@@ -347,7 +351,7 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
             children: [
               const _Grabber(),
               Text(
-                'How to read this map',
+                tr('How to read this map'),
                 style: GoogleFonts.lora(
                   color: colors.ink,
                   fontSize: 20,
@@ -356,11 +360,11 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
               ),
               const SizedBox(height: 10),
               for (final line in [
-                'Pick a year on the timeline to travel through every Lok Sabha general election.',
-                'Each state is coloured by the party that won the most of its Lok Sabha seats that year. Tap a state for its full result.',
-                'Where state-by-state results for a year aren’t recorded yet, the map stays grey — the national result below still applies.',
-                'Overall results count the seats with a recorded party result. Percentages are shares of those seats.',
-                'Prime Ministers and their terms are from the public record.',
+                tr('Pick a year on the timeline to travel through every Lok Sabha general election.'),
+                tr('Each state is coloured by the party that won the most of its Lok Sabha seats that year. Tap a state for its full result.'),
+                tr('Where state-by-state results for a year aren’t recorded yet, the map stays grey — the national result below still applies.'),
+                tr('Overall results count the seats with a recorded party result. Percentages are shares of those seats.'),
+                tr('Prime Ministers and their terms are from the public record.'),
               ])
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -457,7 +461,7 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
               busyNext: _loadingStates && _stepDir > 0,
               note: hasStates
                   ? null
-                  : 'State-by-state results for $year aren’t available yet',
+                  : trf('State-by-state results for {year} aren’t available yet', {'year': '$year'}),
             );
             final years = _years;
             final timeline = LayoutBuilder(
@@ -574,7 +578,7 @@ class _Header extends StatelessWidget {
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
       child: Text(
-        'India Political Time Machine',
+        tr('India Political Time Machine'),
         maxLines: 1,
         style: GoogleFonts.publicSans(
           color: c.ink,
@@ -588,13 +592,13 @@ class _Header extends StatelessWidget {
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
       child: Text(
-        'See how India voted over the years. Tap a state for details.',
+        tr('See how India voted over the years. Tap a state for details.'),
         maxLines: 1,
         style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 12.5),
       ),
     );
     final info = IconButton(
-      tooltip: 'How to read this map',
+      tooltip: tr('How to read this map'),
       onPressed: onInfo,
       icon: Icon(Icons.info_outline_rounded, color: c.accent),
     );
@@ -628,7 +632,7 @@ class _Header extends StatelessWidget {
             child: Row(
               children: [
                 IconButton(
-                  tooltip: 'Back',
+                  tooltip: tr('Back'),
                   onPressed: () => Navigator.of(context).maybePop(),
                   icon: Icon(Icons.arrow_back_rounded, color: c.accent),
                 ),
@@ -740,7 +744,7 @@ class _Timeline extends StatelessWidget {
         builder: (context, constraints) {
           final geo = _TimelineGeometry(years.length, constraints.biggest);
           return Semantics(
-            label: 'Election year $selected. ${years.length} elections.',
+            label: trf('Election year {year}. {n} elections.', {'year': '$selected', 'n': '${years.length}'}),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapUp: (d) {
@@ -1005,7 +1009,7 @@ class _MapPanel extends StatelessWidget {
             child: _StepButton(
               colors: colors,
               icon: Icons.chevron_left_rounded,
-              tooltip: 'Previous election',
+              tooltip: tr('Previous election'),
               onPressed: onPrevious,
               busy: busyPrevious,
             ),
@@ -1015,7 +1019,7 @@ class _MapPanel extends StatelessWidget {
             child: _StepButton(
               colors: colors,
               icon: Icons.chevron_right_rounded,
-              tooltip: 'Next election',
+              tooltip: tr('Next election'),
               onPressed: onNext,
               busy: busyNext,
             ),
@@ -1098,7 +1102,7 @@ class _StripeLegend extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         Text(
-          'No election or result',
+          tr('No election or result'),
           style: GoogleFonts.publicSans(
             color: colors.inkSoft,
             fontSize: 11.5,
@@ -1424,15 +1428,12 @@ class _BottomCards extends StatelessWidget {
           }
           final yearCardNarrow = constraints.maxWidth < 360;
           // Side by side at the same width and height.
-          return IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: results),
-                const SizedBox(width: 10),
-                Expanded(child: yearCard(narrow: yearCardNarrow)),
-              ],
-            ),
+          return EqualHeightRow(
+            children: [
+                            Expanded(child: results),
+                            const SizedBox(width: 10),
+                            Expanded(child: yearCard(narrow: yearCardNarrow)),
+                          ],
           );
         },
       ),
@@ -1507,7 +1508,7 @@ class _Results extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Overall Results ($year)',
+                    trf('Overall Results ({year})', {'year': '$year'}),
                     maxLines: 1,
                     style: GoogleFonts.publicSans(
                       color: c.ink,
@@ -1520,7 +1521,7 @@ class _Results extends StatelessWidget {
               if (total > 0) ...[
                 const SizedBox(width: 8),
                 Text(
-                  '$total seats',
+                  trf('{n} seats', {'n': '$total'}),
                   style: GoogleFonts.publicSans(
                     color: c.ink,
                     fontSize: 13,
@@ -1533,14 +1534,16 @@ class _Results extends StatelessWidget {
           SizedBox(height: compact ? 6 : 10),
           if (all.isEmpty)
             Text(
-              'No national result recorded for $year.',
+              trf('No national result recorded for {year}.', {'year': '$year'}),
               style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 12.5),
             )
           else ...[
             for (final r in shown)
               _ResultLine(
                 colors: c,
-                label: r.partyName,
+                // The party's abbreviation (BJP, INC), which the API sends
+                // as its code, rather than a name that wraps in a narrow row.
+                label: r.partyCode ?? r.partyName,
                 color: _partyColor(r.partyColors, r.partyCode ?? r.partyName),
                 logo: logos[_logoKey(r.partyCode)],
                 seats: r.seatsWon,
@@ -1550,7 +1553,7 @@ class _Results extends StatelessWidget {
             if (restCount > 0)
               _ResultLine(
                 colors: c,
-                label: 'Others ($restCount)',
+                label: trf('Others ({n})', {'n': '$restCount'}),
                 color: _kNeutral,
                 seats: rest,
                 total: total,
@@ -1692,11 +1695,10 @@ class _YearCard extends StatelessWidget {
     this.narrow = false,
   });
 
-  static String date(DateTime d) =>
-      '${d.day} ${_months[d.month - 1]} ${d.year}';
+  static String date(DateTime d) => englishDate('d MMM y').format(d);
 
   static String term(PrimeMinisterTerm t) =>
-      '${date(t.start)} – ${t.end == null ? 'present' : date(t.end!)}';
+      '${date(t.start)} – ${t.end == null ? tr('present') : date(t.end!)}';
 
   static String _ordinal(int n) {
     final mod100 = n % 100;
@@ -1709,20 +1711,6 @@ class _YearCard extends StatelessWidget {
     };
   }
 
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -1783,7 +1771,10 @@ class _YearCard extends StatelessWidget {
                   // line measured two on a narrow phone, and the cards side
                   // by side were made that much taller than either needed.
                   child: Text(
-                    '${_ordinal(ordinal!)} Lok Sabha Election',
+                    trf('{nth} Lok Sabha Election', {
+                      'nth': _ordinal(ordinal!),
+                      'n': '$ordinal',
+                    }),
                     maxLines: 1,
                     softWrap: false,
                     style: GoogleFonts.publicSans(
@@ -1828,7 +1819,7 @@ class _YearCard extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  lead.name,
+                                  localName(lead.name),
                                   maxLines: 2,
                                   style: GoogleFonts.publicSans(
                                     color: c.ink,
@@ -1859,7 +1850,7 @@ class _YearCard extends StatelessWidget {
                                   width: 30,
                                   height: 30,
                                   child: IconButton.outlined(
-                                    tooltip: 'View details',
+                                    tooltip: tr('View details'),
                                     padding: EdgeInsets.zero,
                                     iconSize: 16,
                                     style: IconButton.styleFrom(
@@ -1926,7 +1917,7 @@ class _ElectionSheet extends StatelessWidget {
         children: [
           const _Grabber(),
           Text(
-            election.name,
+            localElectionName(election.name),
             style: GoogleFonts.lora(
               color: c.ink,
               fontSize: 21,
@@ -1937,8 +1928,11 @@ class _ElectionSheet extends StatelessWidget {
           Text(
             [
               if (ordinal != null)
-                '${_YearCard._ordinal(ordinal!)} Lok Sabha election',
-              '$total seats with a recorded result',
+                trf('{nth} Lok Sabha election', {
+                  'nth': _YearCard._ordinal(ordinal!),
+                  'n': '$ordinal',
+                }),
+              trf('{n} seats with a recorded result', {'n': '$total'}),
             ].join(' · '),
             style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 13),
           ),
@@ -1946,8 +1940,8 @@ class _ElectionSheet extends StatelessWidget {
             const SizedBox(height: 18),
             Text(
               primeMinisters.length == 1
-                  ? 'PRIME MINISTER'
-                  : 'PRIME MINISTERS THIS LOK SABHA',
+                  ? tr('PRIME MINISTER')
+                  : tr('PRIME MINISTERS THIS LOK SABHA'),
               style: GoogleFonts.publicSans(
                 color: c.accent,
                 fontSize: 11.5,
@@ -1976,7 +1970,7 @@ class _ElectionSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            t.acting ? '${t.name} (acting)' : t.name,
+                            t.acting ? trf('{name} (acting)', {'name': localName(t.name)}) : localName(t.name),
                             style: GoogleFonts.publicSans(
                               color: c.ink,
                               fontSize: 14.5,
@@ -1984,7 +1978,7 @@ class _ElectionSheet extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '${t.party} · ${_YearCard.term(t)}',
+                            '${localName(t.party)} · ${_YearCard.term(t)}',
                             style: GoogleFonts.publicSans(
                               color: c.inkSoft,
                               fontSize: 12,
@@ -1998,7 +1992,7 @@ class _ElectionSheet extends StatelessWidget {
               ),
             const SizedBox(height: 8),
             Text(
-              'RESULT',
+              tr('RESULT'),
               style: GoogleFonts.publicSans(
                 color: c.accent,
                 fontSize: 11.5,
@@ -2020,7 +2014,7 @@ class _ElectionSheet extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    r.partyName,
+                    r.partyCode ?? r.partyName,
                     style: GoogleFonts.publicSans(color: c.ink, fontSize: 14),
                   ),
                 ),
@@ -2042,7 +2036,7 @@ class _ElectionSheet extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
                       child: Text(
-                        '${r.voteSharePercent!.toStringAsFixed(1)}% vote',
+                        trf('{pct}% vote', {'pct': r.voteSharePercent!.toStringAsFixed(1)}),
                         maxLines: 1,
                         softWrap: false,
                         style: GoogleFonts.publicSans(
@@ -2094,7 +2088,7 @@ class _StateSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        gov.stateName,
+                        localName(gov.stateName),
                         style: GoogleFonts.lora(
                           color: c.ink,
                           fontSize: 21,
@@ -2103,7 +2097,7 @@ class _StateSheet extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Largest party: ${gov.rulingPartyName ?? gov.rulingLabel}',
+                        trf('Largest party: {party}', {'party': gov.rulingLabel}),
                         style: GoogleFonts.publicSans(
                           color: c.inkSoft,
                           fontSize: 13,
@@ -2146,8 +2140,8 @@ class _StateSheet extends StatelessWidget {
             ],
             Text(
               gov.totalAssemblySeats != null
-                  ? '${gov.totalAssemblySeats} Lok Sabha seats · bars show seats won'
-                  : 'Bars show seats won',
+                  ? trf('{n} Lok Sabha seats · bars show seats won', {'n': '${gov.totalAssemblySeats}'})
+                  : tr('Bars show seats won'),
               style: GoogleFonts.publicSans(color: c.inkFaint, fontSize: 12),
             ),
           ],
@@ -2191,7 +2185,9 @@ class _StateResultRow extends StatelessWidget {
               ),
             ),
             Text(
-              result.seatsWon == 1 ? '1 seat' : '${result.seatsWon} seats',
+              result.seatsWon == 1
+                  ? tr('1 seat')
+                  : trf('{n} seats', {'n': '${result.seatsWon}'}),
               style: GoogleFonts.publicSans(color: c.ink, fontSize: 13),
             ),
             if (vote != null) ...[

@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../firebase_options.dart';
+import '../region/region.dart';
 import '../storage/notification_storage.dart';
 
 export '../storage/notification_storage.dart' show AlertTopic;
@@ -218,6 +219,58 @@ class PushNotifications {
     return PushToggleResult.done;
   }
 
+  /// Asks for the system permission if it has not been answered yet, and
+  /// returns whether alerts are allowed. Used by features that join a topic
+  /// of their own, such as following a story.
+  static Future<bool> ensurePermission() async {
+    if (!_ready) return false;
+    try {
+      final messaging = FirebaseMessaging.instance;
+      var settings = await messaging.getNotificationSettings();
+      if (settings.authorizationStatus == AuthorizationStatus.notDetermined) {
+        settings = await messaging.requestPermission(
+          alert: true,
+          sound: false,
+          badge: false,
+        );
+      }
+      if (!_allowed(settings.authorizationStatus)) return false;
+      await messaging.setAutoInitEnabled(true);
+      return true;
+    } catch (error) {
+      debugPrint('Could not read the notification permission: $error');
+      return false;
+    }
+  }
+
+  /// Joins [topic]; false when Firebase is not running or the call fails.
+  static Future<bool> joinTopic(String topic) async {
+    if (!_ready) return false;
+    try {
+      final messaging = FirebaseMessaging.instance;
+      if (!kIsWeb && Platform.isIOS) await _awaitApnsToken(messaging);
+      await messaging.subscribeToTopic(topic).timeout(_topicCallTimeout);
+      return true;
+    } catch (error) {
+      debugPrint('Could not join $topic: $error');
+      return false;
+    }
+  }
+
+  /// Leaves [topic]; false when Firebase is not running or the call fails.
+  static Future<bool> leaveTopic(String topic) async {
+    if (!_ready) return false;
+    try {
+      await FirebaseMessaging.instance
+          .unsubscribeFromTopic(topic)
+          .timeout(_topicCallTimeout);
+      return true;
+    } catch (error) {
+      debugPrint('Could not leave $topic: $error');
+      return false;
+    }
+  }
+
   /// Settles every switch first, then joins or leaves the topics. A topic
   /// call needs the network and can stall, so it must not keep a later switch
   /// showing as unavailable.
@@ -264,22 +317,42 @@ class PushNotifications {
     }
   }
 
+  /// The FCM topic this install should be on for [topic].
+  ///
+  /// High-priority alerts are one topic per UTC offset, named for the
+  /// reader's time zone as it is today (`high-priority-news-p0530`): the API
+  /// keeps each offset's high alerts back from 9 PM to 6 AM on that offset's
+  /// clock. Summaries are one topic for everyone.
+  static String topicName(AlertTopic topic, {DateTime? at}) =>
+      topic == AlertTopic.highPriority
+      ? '${topic.topic}-${Region.topicKey(Region.alertOffset(at: at))}'
+      : topic.topic;
+
+  /// Joins [topic]'s topic, first leaving the one this install was on if it
+  /// has changed: a new time zone, a daylight-saving shift, or the plain topic
+  /// an earlier version joined. Never on both, so no alert arrives twice.
   static Future<void> _join(
     FirebaseMessaging messaging,
     AlertTopic topic,
   ) async {
     if (!kIsWeb && Platform.isIOS) await _awaitApnsToken(messaging);
-    await messaging.subscribeToTopic(topic.topic).timeout(_topicCallTimeout);
-    await NotificationStorage.setJoined(topic, true);
+    final name = topicName(topic);
+    final previous =
+        await NotificationStorage.joinedName(topic) ??
+        (await NotificationStorage.joined(topic) ? topic.topic : null);
+    if (previous != null && previous != name) {
+      await messaging.unsubscribeFromTopic(previous).timeout(_topicCallTimeout);
+    }
+    await messaging.subscribeToTopic(name).timeout(_topicCallTimeout);
+    await NotificationStorage.setJoined(topic, true, name: name);
   }
 
   static Future<void> _leave(
     FirebaseMessaging messaging,
     AlertTopic topic,
   ) async {
-    await messaging
-        .unsubscribeFromTopic(topic.topic)
-        .timeout(_topicCallTimeout);
+    final name = await NotificationStorage.joinedName(topic) ?? topic.topic;
+    await messaging.unsubscribeFromTopic(name).timeout(_topicCallTimeout);
     await NotificationStorage.setJoined(topic, false);
   }
 
@@ -321,7 +394,9 @@ class PushNotifications {
       const AndroidNotificationChannel(
         androidChannelId,
         androidChannelName,
-        description: 'Critical breaking election stories.',
+        description:
+            'Breaking election stories. Critical ones at any hour, others '
+            'not between 9 PM and 6 AM.',
         importance: Importance.high,
         playSound: false,
         enableVibration: false,

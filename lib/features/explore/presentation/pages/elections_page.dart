@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -13,6 +12,10 @@ import '../../../candidates/presentation/pages/candidates_page.dart';
 import '../../../parties/data/repositories/party_repository.dart';
 import '../../data/election_repository.dart';
 import '../../domain/election.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/equal_height_row.dart';
+import '../../../../core/localization/english_date.dart';
+import '../../../../core/localization/names.dart';
 
 /// The colours of the journey through the elections, from the first (blue) to
 /// the latest (gold), as on the map's timeline.
@@ -142,13 +145,13 @@ class _ElectionsPageState extends State<ElectionsPage> {
         child: CivicViewport(
           child: Column(
             children: [
-              const CivicHeader(
-                title: 'India General Elections',
-                subtitle: 'Your guide to Lok Sabha contests and results.',
+              CivicHeader(
+                title: tr('India General Elections'),
+                subtitle: tr('Your guide to Lok Sabha contests and results.'),
               ),
               if (_showSearch)
                 CivicSearch(
-                  hint: 'Search a general election or year',
+                  hint: tr('Search a general election or year'),
                   onChanged: (v) => setState(() => _query = v),
                 ),
               Expanded(
@@ -160,8 +163,8 @@ class _ElectionsPageState extends State<ElectionsPage> {
                     }
                     if (snap.hasError) {
                       return CivicMessage(
-                        title: 'Elections could not load',
-                        message: 'Check your connection and try again.',
+                        title: tr('Elections could not load'),
+                        message: tr('Check your connection and try again.'),
                         onRetry: _reload,
                       );
                     }
@@ -181,9 +184,9 @@ class _ElectionsPageState extends State<ElectionsPage> {
                             .toList()
                           ..sort((a, b) => b.year.compareTo(a.year));
                     if (items.isEmpty) {
-                      return const CivicMessage(
-                        title: 'No contests found',
-                        message: 'Try another election name or year.',
+                      return CivicMessage(
+                        title: tr('No contests found'),
+                        message: tr('Try another election name or year.'),
                       );
                     }
                     // Where an election sits on the journey, 0 at the first
@@ -309,7 +312,7 @@ class _Overview extends StatelessWidget {
                   runSpacing: 10,
                   children: [
                     Semantics(
-                      label: '$count contests, $years',
+                      label: trf('{n} contests, {years}', {'n': '$count', 'years': years}),
                       excludeSemantics: true,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -340,7 +343,7 @@ class _Overview extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                'contests',
+                                tr('contests'),
                                 style: AppTypography.bodyMed(c.ink, size: 15),
                               ),
                               const SizedBox(height: 1),
@@ -377,7 +380,7 @@ class _Overview extends StatelessWidget {
                               const SizedBox(width: 7),
                               Flexible(
                                 child: Text(
-                                  'Lok Sabha map',
+                                  tr('Lok Sabha map'),
                                   style: AppTypography.bodyMed(
                                     c.accent,
                                     size: 13,
@@ -560,7 +563,10 @@ class _JourneyStop extends StatelessWidget {
                           ),
                         ),
                         child: Text(
-                          '${_ordinal(ordinal)} Lok Sabha',
+                          trf('{nth} Lok Sabha', {
+                            'nth': _ordinal(ordinal),
+                            'n': '$ordinal',
+                          }),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.bodyMed(c.ink, size: 11.5),
@@ -623,34 +629,34 @@ class ElectionResultCard extends StatelessWidget {
                   _label(
                     context,
                     e.type == 'LokSabha'
-                        ? 'Lok Sabha'
+                        ? tr('Lok Sabha')
                         : e.type == 'Assembly'
-                        ? 'Assembly'
+                        ? tr('Assembly')
                         : e.type,
                     icon: Icons.account_balance_rounded,
                   ),
                   // A finished contest needs no badge; any other status is
                   // shown.
                   if (e.status != 'Completed')
-                    _label(context, e.status, icon: Icons.schedule_rounded),
+                    _label(context, tr(e.status), icon: Icons.schedule_rounded),
                 ],
               ),
             ),
           ],
         ),
         const SizedBox(height: 5),
-        Text(e.name, style: AppTypography.headline(c.ink, size: 15.5)),
+        Text(localElectionName(e.name), style: AppTypography.headline(c.ink, size: 15.5)),
         const SizedBox(height: 3),
         Text(
-          '${e.stateName ?? 'India'}${e.electionDate == null ? '' : ' • ${DateFormat.yMMMd().format(e.electionDate!)}'}',
+          '${e.stateName == null ? tr('India') : localName(e.stateName!)}${e.electionDate == null ? '' : ' • ${englishYearMonthDay().format(e.electionDate!)}'}',
           style: AppTypography.caption(c.inkSoft),
         ),
         if (seats <= 0) ...[
           const SizedBox(height: 6),
           Text(
             results.isEmpty
-                ? 'Party results not yet recorded'
-                : 'No seats in recorded party results',
+                ? tr('Party results not yet recorded')
+                : tr('No seats in recorded party results'),
             style: AppTypography.body(c.inkSoft, size: 13),
           ),
         ],
@@ -661,7 +667,7 @@ class ElectionResultCard extends StatelessWidget {
         ? null
         : _CardAction(
             colors: c,
-            label: 'View candidates (${e.candidateCount})',
+            label: trf('View candidates ({n})', {'n': '${e.candidateCount}'}),
             trailing: Icons.arrow_forward_rounded,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
@@ -675,7 +681,7 @@ class ElectionResultCard extends StatelessWidget {
         ? null
         : _CardAction(
             colors: c,
-            label: 'Show on map',
+            label: tr('Show on map'),
             trailing: Icons.map_outlined,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
@@ -687,7 +693,7 @@ class ElectionResultCard extends StatelessWidget {
         ? null
         : _CardAction(
             colors: c,
-            label: 'Party results (${results.length})',
+            label: trf('Party results ({n})', {'n': '${results.length}'}),
             trailing: Icons.bar_chart_rounded,
             onTap: () => showModalBottomSheet(
               context: context,
@@ -790,7 +796,7 @@ class ElectionResultCard extends StatelessWidget {
                                     children: [
                                       Semantics(
                                         label:
-                                            'Recorded seat distribution. Expand party results for the full breakdown.',
+                                            tr('Recorded seat distribution. Expand party results for the full breakdown.'),
                                         child: _Hemicycle(
                                           colors: c,
                                           seats: seats,
@@ -802,7 +808,7 @@ class ElectionResultCard extends StatelessWidget {
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        'seats in recorded results',
+                                        tr('seats in recorded results'),
                                         textAlign: TextAlign.center,
                                         style: AppTypography.caption(
                                           c.inkSoft,
@@ -844,15 +850,12 @@ class ElectionResultCard extends StatelessWidget {
                       if (actions.length == 2 &&
                           constraints.maxWidth >= 300 &&
                           MediaQuery.textScalerOf(context).scale(1) <= 1.15) {
-                        return IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(child: actions[0]),
-                              VerticalDivider(width: 1, color: c.border),
-                              Expanded(child: actions[1]),
-                            ],
-                          ),
+                        return EqualHeightRow(
+                          children: [
+                                                        Expanded(child: actions[0]),
+                                                        VerticalDivider(width: 1, color: c.border),
+                                                        Expanded(child: actions[1]),
+                                                      ],
                         );
                       }
                       return Column(
@@ -983,12 +986,15 @@ class _PartyResultsSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      election.name,
+                      localElectionName(election.name),
                       style: AppTypography.headline(c.ink, size: 21),
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Party results (${results.length}) · $seats seats in recorded results',
+                      trf('Party results ({n}) · {seats} seats in recorded results', {
+                        'n': '${results.length}',
+                        'seats': '$seats',
+                      }),
                       style: AppTypography.body(c.inkSoft, size: 13),
                     ),
                   ],
@@ -1022,7 +1028,7 @@ class _PartyResultsSheet extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          Text('Bars show seats won', style: AppTypography.caption(c.inkFaint)),
+          Text(tr('Bars show seats won'), style: AppTypography.caption(c.inkFaint)),
         ],
       ),
     );
@@ -1084,13 +1090,15 @@ class _PartyLine extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Text(
-              r.seatsWon == 1 ? '1 seat' : '${r.seatsWon} seats',
+              r.seatsWon == 1
+                  ? tr('1 seat')
+                  : trf('{n} seats', {'n': '${r.seatsWon}'}),
               style: AppTypography.body(c.ink, size: 13),
             ),
             if (vote != null) ...[
               const SizedBox(width: 10),
               Text(
-                '${vote.toStringAsFixed(1)}% vote',
+                trf('{pct}% vote', {'pct': vote.toStringAsFixed(1)}),
                 maxLines: 1,
                 softWrap: false,
                 style: AppTypography.body(c.inkSoft, size: 12),

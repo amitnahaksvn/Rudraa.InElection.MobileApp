@@ -6,10 +6,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../core/branding/app_brand.dart';
 import '../domain/entities/news_article.dart';
+import '../../../core/localization/app_localizations.dart';
+import '../../../core/localization/english_date.dart';
 
 /// The picture that goes out with a shared story: the photo, who reported it,
 /// the headline and the summary, signed with the app's name — the story as
@@ -39,12 +40,136 @@ class ShareCard extends StatelessWidget {
   static const _body = Color(0xFFC9DCE5);
   static const _muted = Color(0xFF7F9AAA);
 
+  /// The photo's height when the text leaves it room, and the least it gives
+  /// up to a long summary.
+  static const double _photoHeight = 270;
+
+  /// The footer row (icon, padding) and the space around the headline, as the
+  /// layout below sets them; what the text has left is the card less these.
+  static const double _footerHeight = 46;
+  static const double _textTop = 12;
+  static const double _textGap = 10;
+  static const double _padding = 16;
+
+  static const double _titleSize = 19;
+  static const double _titleMinSize = 16;
+  static const int _titleLines = 3;
+
+  static const double _summarySize = 14;
+  static const double _summaryMinSize = 12.5;
+  static const double _summaryHeight = 1.45;
+
+  /// What a long summary is given, in the order it is tried: the photo gives
+  /// way first, down to [_photoFloor], so the text stays as large as it can;
+  /// only then does the text step down, to [_summaryMinSize], and past that
+  /// it ends in an ellipsis rather than fading out mid-sentence.
+  static const double _photoStep = 30;
+  static const double _photoFloor = 150;
+
+  static TextStyle _titleStyle(double size) => GoogleFonts.inter(
+    fontSize: size,
+    fontWeight: FontWeight.w700,
+    color: _ink,
+    height: 1.22,
+    letterSpacing: -0.3,
+  );
+
+  static TextStyle _summaryStyle(double size) =>
+      GoogleFonts.inter(fontSize: size, color: _body, height: _summaryHeight);
+
+  static TextPainter _painter(
+    String text,
+    TextStyle style,
+    TextScaler scaler,
+    double width, {
+    int? maxLines,
+  }) => TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+    maxLines: maxLines,
+  )..layout(maxWidth: width);
+
+  /// The headline's size: [_titleSize], stepping down to [_titleMinSize] only
+  /// for a headline that will not fit [_titleLines] lines at it (Telugu and
+  /// Odia headlines, set wider than Latin ones, are the usual).
+  static double _fitTitle(String title, TextScaler scaler, double width) {
+    var size = _titleSize;
+    while (size > _titleMinSize) {
+      final painter = _painter(
+        title,
+        _titleStyle(size),
+        scaler,
+        width,
+        maxLines: _titleLines,
+      );
+      final exceeds = painter.didExceedMaxLines;
+      painter.dispose();
+      if (!exceeds) break;
+      size -= 0.5;
+    }
+    return size;
+  }
+
+  /// How tall [text] is, whole, at [size] in [width].
+  static double _summaryExtent(
+    String text,
+    double size,
+    TextScaler scaler,
+    double width,
+  ) {
+    final painter = _painter(text, _summaryStyle(size), scaler, width);
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
+  /// The photo height and summary size to set [summary] whole, given the
+  /// [titleHeight] above it: the first of the options that holds it, or the
+  /// last (smallest text, least photo) for one that holds none.
+  static ({double photo, double size}) _plan(
+    String summary,
+    double titleHeight,
+    TextScaler scaler,
+    double width,
+  ) {
+    final chrome = _footerHeight + _textTop + titleHeight + _textGap;
+    var option = (photo: _photoHeight, size: _summarySize);
+    if (summary.isEmpty) return option;
+    for (var photo = _photoHeight; photo >= _photoFloor; photo -= _photoStep) {
+      option = (photo: photo, size: _summarySize);
+      final room = size.height - photo - chrome;
+      if (_summaryExtent(summary, _summarySize, scaler, width) <= room) {
+        return option;
+      }
+    }
+    for (var s = _summarySize - 0.5; s >= _summaryMinSize; s -= 0.5) {
+      option = (photo: _photoFloor, size: s);
+      final room = size.height - _photoFloor - chrome;
+      if (_summaryExtent(summary, s, scaler, width) <= room) return option;
+    }
+    return option;
+  }
+
   @override
   Widget build(BuildContext context) {
     final summary = article.summary.trim() == article.title.trim()
         ? ''
         : article.summary.trim();
     final date = article.publishedAt ?? article.eventDate;
+    final scaler = MediaQuery.textScalerOf(context);
+    final textWidth = size.width - 2 * _padding;
+    final titleSize = _fitTitle(article.title, scaler, textWidth);
+    final titlePainter = _painter(
+      article.title,
+      _titleStyle(titleSize),
+      scaler,
+      textWidth,
+      maxLines: _titleLines,
+    );
+    final titleHeight = titlePainter.height;
+    titlePainter.dispose();
+    final plan = _plan(summary, titleHeight, scaler, textWidth);
     return SizedBox.fromSize(
       size: size,
       child: ColoredBox(
@@ -53,7 +178,7 @@ class ShareCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              height: 270,
+              height: plan.photo,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -89,33 +214,28 @@ class ShareCard extends StatelessWidget {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                padding: const EdgeInsets.fromLTRB(
+                  _padding,
+                  _textTop,
+                  _padding,
+                  0,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       article.title,
-                      maxLines: 3,
+                      maxLines: _titleLines,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        color: _ink,
-                        height: 1.22,
-                        letterSpacing: -0.3,
-                      ),
+                      style: _titleStyle(titleSize),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: _textGap),
                     if (summary.isNotEmpty)
                       Expanded(
-                        child: Text(
-                          summary,
-                          overflow: TextOverflow.fade,
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            color: _body,
-                            height: 1.45,
-                          ),
+                        child: _FittedSummary(
+                          text: summary,
+                          size: plan.size,
+                          scaler: scaler,
                         ),
                       )
                     else
@@ -140,7 +260,7 @@ class ShareCard extends StatelessWidget {
                   ],
                   Expanded(
                     child: Text(
-                      'Read the full story on $kAppName',
+                      trf('Read the full story on {app}', {'app': kAppName}),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.inter(
@@ -152,7 +272,7 @@ class ShareCard extends StatelessWidget {
                   ),
                   if (date != null)
                     Text(
-                      DateFormat('d MMM y').format(date.toLocal()),
+                      englishDate('d MMM y').format(date.toLocal()),
                       style: GoogleFonts.inter(fontSize: 11, color: _muted),
                     ),
                 ],
@@ -163,6 +283,60 @@ class ShareCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The summary at [size], or a size down from it if the room the card really
+/// has is less than was planned for, and cut with an ellipsis, at the last
+/// line that fits, only if it will not fit whole at the smallest size either.
+class _FittedSummary extends StatelessWidget {
+  final String text;
+  final double size;
+  final TextScaler scaler;
+
+  const _FittedSummary({
+    required this.text,
+    required this.size,
+    required this.scaler,
+  });
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final room = constraints.maxHeight;
+      var fitted = size;
+      while (fitted > ShareCard._summaryMinSize &&
+          ShareCard._summaryExtent(text, fitted, scaler, constraints.maxWidth) >
+              room) {
+        fitted -= 0.5;
+      }
+      // Lines counted as they are really set, not from the nominal line
+      // height: the fonts that draw Hindi, Telugu and Odia are taller than
+      // Inter, and a count from the nominal would run past the room.
+      final painter = ShareCard._painter(
+        text,
+        ShareCard._summaryStyle(fitted),
+        scaler,
+        constraints.maxWidth,
+      );
+      var lines = 0;
+      var used = 0.0;
+      for (final line in painter.computeLineMetrics()) {
+        if (used + line.height > room) break;
+        used += line.height;
+        lines++;
+      }
+      final whole = lines == painter.computeLineMetrics().length;
+      painter.dispose();
+      // Not even one line fits: better none than a clipped one.
+      if (lines < 1) return const SizedBox.shrink();
+      return Text(
+        text,
+        maxLines: whole ? null : lines,
+        overflow: whole ? TextOverflow.clip : TextOverflow.ellipsis,
+        style: ShareCard._summaryStyle(fitted),
+      );
+    },
+  );
 }
 
 /// Renders the share card for [article] to PNG bytes, off screen.

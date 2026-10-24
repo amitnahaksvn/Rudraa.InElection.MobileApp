@@ -77,6 +77,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     await prefs.setBool('onboarding_complete', true);
+    await prefs.setBool('preferences_offered', true);
     await prefs.setString('theme_mode', 'dark');
     await TokenStorage.init();
     await OnboardingStorage.init();

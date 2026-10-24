@@ -78,7 +78,10 @@ void main() {
   });
 
   testWidgets('without Firebase the prompt is never offered', (tester) async {
-    SharedPreferences.setMockInitialValues({'onboarding_complete': true});
+    SharedPreferences.setMockInitialValues({
+      'onboarding_complete': true,
+      'preferences_offered': true,
+    });
     await OnboardingStorage.init();
     final navigatorKey = GlobalKey<NavigatorState>();
     await tester.pumpWidget(

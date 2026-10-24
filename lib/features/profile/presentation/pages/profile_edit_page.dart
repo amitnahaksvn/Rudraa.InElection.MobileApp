@@ -85,7 +85,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         _accountId != TokenStorage.accountId) {
       setState(
         () => _saveError =
-            'You signed in to a different account. Reopen your profile before editing.',
+            tr('You signed in to a different account. Reopen your profile before editing.'),
       );
       return;
     }
@@ -125,8 +125,8 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
       if (!mounted) return;
       setState(
         () => _saveError = error is ApiException && error.statusCode == 401
-            ? 'Your session has expired. Sign in again to save your profile.'
-            : 'Could not save your profile. Your changes are still here. Please try again.',
+            ? tr('Your session has expired. Sign in again to save your profile.')
+            : tr('Could not save your profile. Your changes are still here. Please try again.'),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -140,6 +140,8 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
       initialDate: _dob ?? DateTime(now.year - 25, now.month, now.day),
       firstDate: DateTime(1920),
       lastDate: now,
+      // Its months and weekdays in English, as every date in the app is.
+      locale: const Locale('en'),
       helpText: context.l10n.t('profile.selectDob'),
     );
     if (picked != null) setState(() => _dob = picked);
@@ -202,12 +204,12 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                   );
                   if (mounted) setState(() {});
                 },
-                child: const Text('Sign in'),
+                child: Text(tr('Sign in')),
               ),
             const SizedBox(height: 12),
           ],
           Text(
-            'First name, last name and date of birth are required.',
+            tr('First name, last name and date of birth are required.'),
             style: AppTypography.caption(colors.inkSoft),
           ),
           const SizedBox(height: 12),
@@ -218,7 +220,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 child: _Field(
                   label: '${l.t('profile.firstName')} *',
                   errorText: _validate && _first.text.trim().isEmpty
-                      ? 'First name is required'
+                      ? tr('First name is required')
                       : null,
                   controller: _first,
                   colors: colors,
@@ -230,7 +232,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 child: _Field(
                   label: '${l.t('profile.lastName')} *',
                   errorText: _validate && _last.text.trim().isEmpty
-                      ? 'Last name is required'
+                      ? tr('Last name is required')
                       : null,
                   controller: _last,
                   colors: colors,
@@ -264,7 +266,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
           const SizedBox(height: 14),
           _PickerTile(
             label: '${l.t('profile.dob')} *',
-            value: _dob != null ? _formatDate(_dob!) : 'Select date of birth',
+            value: _dob != null ? _formatDate(_dob!) : tr('Select date of birth'),
             icon: Icons.cake_outlined,
             colors: colors,
             onTap: _pickDob,
@@ -274,7 +276,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
           const SizedBox(height: 24),
           if (_validate && _dob == null)
             Text(
-              'Date of birth is required',
+              tr('Date of birth is required'),
               style: TextStyle(color: colors.falseColor),
             ),
           _SectionLabel(l.t('profile.affiliation'), colors),
@@ -298,7 +300,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
               ),
               alignment: Alignment.center,
               child: Text(
-                _saving ? 'Saving…' : l.t('common.save'),
+                _saving ? tr('Saving…') : l.t('common.save'),
                 style: AppTypography.bodyMed(colors.onAccent, size: 16),
               ),
             ),

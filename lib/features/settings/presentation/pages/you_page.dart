@@ -9,11 +9,14 @@ import '../../../../core/branding/app_logo.dart';
 import '../../../../core/branding/app_version.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/storage/onboarding_storage.dart';
+import '../../../onboarding/presentation/pages/region_page.dart';
+import '../../../news/data/story_follows.dart';
+import '../../../news/presentation/pages/followed_stories_page.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/source_link.dart';
+import '../../../../core/widgets/equal_height_row.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -36,10 +39,11 @@ import '../../../news/presentation/pages/saved_articles_page.dart';
 class YouPage extends StatelessWidget {
   const YouPage({super.key});
 
-  // The language switch is hidden for now; flip to bring it back.
-  static const _showLanguagePicker = false;
+  // The app's languages are the ones the news is translated into.
+  static const _showLanguagePicker = true;
 
   static const Key deleteAccountKey = ValueKey('deleteAccount');
+  static const Key followedStoriesKey = ValueKey('followedStories');
   static const Key versionKey = ValueKey('appVersion');
 
   @override
@@ -86,68 +90,83 @@ class YouPage extends StatelessWidget {
                 // The user's own reading lists, populated by the Save, Like
                 // and Dislike buttons in the feed. Equal heights, so a label
                 // that wraps in one card doesn't leave the others short.
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _CountCard(
-                          colors: colors,
-                          icon: Icons.bookmark_rounded,
-                          count: reelState.saved.length,
-                          label: l.t('you.savedArticles'),
-                          onTap: () => openList(ArticleListKind.saved),
+                EqualHeightRow(
+                  children: [
+                                        Expanded(
+                                          child: _CountCard(
+                                            colors: colors,
+                                            icon: Icons.bookmark_rounded,
+                                            count: reelState.saved.length,
+                                            label: l.t('you.savedArticles'),
+                                            onTap: () => openList(ArticleListKind.saved),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: _CountCard(
+                                            colors: colors,
+                                            icon: Icons.thumb_up_rounded,
+                                            count: reelState.liked.length,
+                                            label: l.t('you.likedArticles'),
+                                            onTap: () => openList(ArticleListKind.liked),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: _CountCard(
+                                            colors: colors,
+                                            icon: Icons.thumb_down_rounded,
+                                            count: reelState.disliked.length,
+                                            label: l.t('you.dislikedArticles'),
+                                            onTap: () => openList(ArticleListKind.disliked),
+                                          ),
+                                        ),
+                                      ],
+                ),
+
+                const SizedBox(height: 10),
+                _Group(
+                  colors: colors,
+                  children: [
+                    ValueListenableBuilder(
+                      valueListenable: StoryFollows.follows,
+                      builder: (context, follows, _) => _Tile(
+                        key: YouPage.followedStoriesKey,
+                        icon: Icons.notifications_active_rounded,
+                        title: tr('Followed stories'),
+                        trailingText: '${follows.length}',
+                        colors: colors,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const FollowedStoriesPage(),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _CountCard(
-                          colors: colors,
-                          icon: Icons.thumb_up_rounded,
-                          count: reelState.liked.length,
-                          label: l.t('you.likedArticles'),
-                          onTap: () => openList(ArticleListKind.liked),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _CountCard(
-                          colors: colors,
-                          icon: Icons.thumb_down_rounded,
-                          count: reelState.disliked.length,
-                          label: l.t('you.dislikedArticles'),
-                          onTap: () => openList(ArticleListKind.disliked),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
 
                 _SectionLabel(l.t('settings.title'), colors),
                 _Group(
                   colors: colors,
                   children: [
+                    // A language change rebuilds the whole app, this row too.
                     if (_showLanguagePicker)
-                      BlocBuilder<LocaleCubit, Locale>(
-                        builder: (context, locale) {
-                          final lang = OnboardingStorage.language;
-                          return _Tile(
-                            icon: Icons.language,
-                            title: l.t('settings.language'),
-                            trailingText: lang.nativeName,
-                            colors: colors,
-                            onTap: () =>
-                                LanguagePickerSheet.show(context, colors),
-                          );
-                        },
+                      _Tile(
+                        icon: Icons.language,
+                        title: l.t('settings.language'),
+                        trailingText: OnboardingStorage.language.nativeName,
+                        colors: colors,
+                        onTap: () => LanguagePickerSheet.show(context, colors),
                       ),
+                    const _RegionTile(),
                     _Tile(
                       icon: Icons.brightness_6_outlined,
-                      title: 'Screen mode',
+                      title: tr('Screen mode'),
                       trailingText: switch (reelState.themeMode) {
-                        ThemeMode.system => 'System',
-                        ThemeMode.light => 'Light',
-                        ThemeMode.dark => 'Dark',
+                        ThemeMode.system => tr('System'),
+                        ThemeMode.light => tr('Light'),
+                        ThemeMode.dark => tr('Dark'),
                       },
                       colors: colors,
                       onTap: () => _pickScreenMode(context, reelState),
@@ -157,13 +176,13 @@ class YouPage extends StatelessWidget {
                   ],
                 ),
 
-                _SectionLabel('Help', colors),
+                _SectionLabel(tr('Help'), colors),
                 _Group(
                   colors: colors,
                   children: [
                     _Tile(
                       icon: Icons.forum_outlined,
-                      title: 'Feedback & contact',
+                      title: tr('Feedback & contact'),
                       colors: colors,
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const FeedbackPage()),
@@ -186,7 +205,7 @@ class YouPage extends StatelessWidget {
                     ),
                     _Tile(
                       icon: Icons.privacy_tip_outlined,
-                      title: 'Privacy policy',
+                      title: tr('Privacy policy'),
                       colors: colors,
                       onTap: () => openCivicSource(context, kPrivacyPolicyUrl),
                     ),
@@ -234,7 +253,7 @@ class YouPage extends StatelessWidget {
                         minimumSize: const Size(160, 44),
                       ),
                       child: Text(
-                        'Delete account',
+                        tr('Delete account'),
                         style: GoogleFonts.publicSans(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w500,
@@ -265,21 +284,21 @@ class YouPage extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete your account?'),
-        content: const Text(
-          'This permanently deletes your profile, phone number, liked and '
-          'saved stories. It cannot be undone. You can keep reading without '
-          'an account.',
+        title: Text(tr('Delete your account?')),
+        content: Text(
+          tr(
+            'This permanently deletes your profile, phone number, liked and saved stories. It cannot be undone. You can keep reading without an account.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             style: TextButton.styleFrom(foregroundColor: colors.falseColor),
-            child: const Text('Delete account'),
+            child: Text(tr('Delete account')),
           ),
         ],
       ),
@@ -305,8 +324,8 @@ class YouPage extends StatelessWidget {
     } catch (_) {
       navigator.pop();
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Could not delete your account. Please try again.'),
+        SnackBar(
+          content: Text(tr('Could not delete your account. Please try again.')),
         ),
       );
       return;
@@ -319,7 +338,7 @@ class YouPage extends StatelessWidget {
     reel.add(const ReelInteractionsRequested());
     navigator.popUntil((route) => route.isFirst);
     messenger.showSnackBar(
-      const SnackBar(content: Text('Your account has been deleted.')),
+      SnackBar(content: Text(tr('Your account has been deleted.'))),
     );
   }
 
@@ -334,12 +353,12 @@ class YouPage extends StatelessWidget {
             for (final mode in ThemeMode.values)
               ListTile(
                 title: Text(switch (mode) {
-                  ThemeMode.system => 'System',
-                  ThemeMode.light => 'Light',
-                  ThemeMode.dark => 'Dark',
+                  ThemeMode.system => tr('System'),
+                  ThemeMode.light => tr('Light'),
+                  ThemeMode.dark => tr('Dark'),
                 }),
                 subtitle: mode == ThemeMode.system
-                    ? const Text('Follow your device appearance')
+                    ? Text(tr('Follow your device appearance'))
                     : null,
                 trailing: reelState.themeMode == mode
                     ? const Icon(Icons.check_rounded)
@@ -447,7 +466,7 @@ class _GuestHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      expired ? 'SIGNED OUT' : 'GUEST',
+                      expired ? tr('SIGNED OUT') : tr('GUEST'),
                       style: GoogleFonts.publicSans(
                         color: colors.accent,
                         fontSize: 11.5,
@@ -457,7 +476,7 @@ class _GuestHeader extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      expired ? 'Your session expired' : 'Make $kAppName yours',
+                      expired ? tr('Your session expired') : trf('Make {app} yours', {'app': kAppName}),
                       style: GoogleFonts.lora(
                         color: colors.ink,
                         fontSize: 20,
@@ -472,8 +491,8 @@ class _GuestHeader extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             expired
-                ? 'Sign in again to get back your profile, saved articles and likes.'
-                : 'Save the stories that matter, like what you agree with, and pick up where you left off on any device.',
+                ? tr('Sign in again to get back your profile, saved articles and likes.')
+                : tr('Save the stories that matter, like what you agree with, and pick up where you left off on any device.'),
             style: GoogleFonts.publicSans(
               color: colors.inkSoft,
               fontSize: 14,
@@ -496,7 +515,7 @@ class _GuestHeader extends StatelessWidget {
               ),
               icon: const Icon(Icons.login_rounded, size: 20),
               label: Text(
-                expired ? 'Sign in again' : 'Sign in',
+                expired ? tr('Sign in again') : tr('Sign in'),
                 style: GoogleFonts.publicSans(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -531,10 +550,10 @@ class _ProfileHeader extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _Eyebrow('Signed in', colors),
+                      _Eyebrow(tr('Signed in'), colors),
                       const SizedBox(height: 4),
                       Text(
-                        'Loading your profile…',
+                        tr('Loading your profile…'),
                         style: GoogleFonts.publicSans(color: colors.inkSoft),
                       ),
                     ],
@@ -558,15 +577,15 @@ class _ProfileHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Eyebrow('Signed in', colors),
+                _Eyebrow(tr('Signed in'), colors),
                 const SizedBox(height: 6),
                 Text(
-                  'Could not load your profile. Please try again.',
+                  tr('Could not load your profile. Please try again.'),
                   style: GoogleFonts.publicSans(color: colors.inkSoft),
                 ),
                 TextButton(
                   onPressed: () => context.read<ProfileCubit>().load(),
-                  child: const Text('Retry profile'),
+                  child: Text(tr('Retry profile')),
                 ),
               ],
             ),
@@ -594,7 +613,7 @@ class _ProfileHeader extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _Eyebrow('Signed in', colors),
+                        _Eyebrow(tr('Signed in'), colors),
                         const SizedBox(height: 4),
                         Text(
                           hasName
@@ -646,7 +665,7 @@ class _ProfileHeader extends StatelessWidget {
               ],
               const SizedBox(height: 12),
               Text(
-                'Save articles, like stories and manage your profile.',
+                tr('Save articles, like stories and manage your profile.'),
                 style: GoogleFonts.publicSans(
                   color: colors.inkSoft,
                   fontSize: 13.5,
@@ -817,6 +836,7 @@ class _Tile extends StatelessWidget {
   final VoidCallback onTap;
 
   const _Tile({
+    super.key,
     required this.icon,
     required this.title,
     this.trailingText,
@@ -903,9 +923,9 @@ class _AlertsTileState extends State<_AlertsTile> {
         _explainBlocked();
       case PushToggleResult.failed:
         messenger.showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Could not update alerts. Check your connection and try again.',
+              tr('Could not update alerts. Check your connection and try again.'),
             ),
           ),
         );
@@ -916,15 +936,17 @@ class _AlertsTileState extends State<_AlertsTile> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Notifications are off'),
+        title: Text(tr('Notifications are off')),
         content: Text(
-          'Notifications for $kAppName are turned off in your device '
-          'settings. Turn them on there, then switch alerts on here.',
+          trf(
+            'Notifications for {app} are turned off in your device settings. Turn them on there, then switch alerts on here.',
+            {'app': kAppName},
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('OK'),
+            child: Text(tr('OK')),
           ),
         ],
       ),
@@ -939,12 +961,12 @@ class _AlertsTileState extends State<_AlertsTile> {
       valueListenable: PushNotifications.statusOf(widget.topic),
       builder: (context, status, _) {
         final subtitle = switch (status) {
-          PushStatus.unavailable => 'Not available right now',
-          PushStatus.blocked => 'Blocked in device settings',
+          PushStatus.unavailable => tr('Not available right now'),
+          PushStatus.blocked => tr('Blocked in device settings'),
           PushStatus.on || PushStatus.off =>
             summaries
-                ? 'Every evening, and the week on Sundays'
-                : 'Only critical breaking news',
+                ? tr('Every evening, and the week on Sundays')
+                : tr('Only critical breaking news'),
         };
         final enabled = status != PushStatus.unavailable && !_busy;
         return MergeSemantics(
@@ -980,8 +1002,8 @@ class _AlertsTileState extends State<_AlertsTile> {
                       children: [
                         Text(
                           summaries
-                              ? 'Daily & weekly summary'
-                              : 'High-priority alerts',
+                              ? tr('Daily & weekly summary')
+                              : tr('High-priority alerts'),
                           style: GoogleFonts.publicSans(
                             color: colors.ink,
                             fontSize: 15,
@@ -1044,11 +1066,39 @@ class _Footer extends StatelessWidget {
       if (AppVersion.label.isNotEmpty) ...[
         const SizedBox(height: 6),
         Text(
-          'Version ${AppVersion.label}',
+          trf('Version {v}', {'v': AppVersion.label}),
           key: YouPage.versionKey,
           style: GoogleFonts.publicSans(color: colors.inkFaint, fontSize: 12),
         ),
       ],
     ],
   );
+}
+
+/// Country and time zone: shows the current choice, opens [RegionPage], and
+/// shows the new one when it comes back.
+class _RegionTile extends StatefulWidget {
+  const _RegionTile();
+
+  @override
+  State<_RegionTile> createState() => _RegionTileState();
+}
+
+class _RegionTileState extends State<_RegionTile> {
+  @override
+  Widget build(BuildContext context) {
+    final colors = civicColors(context);
+    return _Tile(
+      icon: Icons.public_rounded,
+      title: tr('Country & time zone'),
+      trailingText: RegionPage.summary(),
+      colors: colors,
+      onTap: () async {
+        await Navigator.of(
+          context,
+        ).push(MaterialPageRoute<bool>(builder: (_) => const RegionPage()));
+        if (mounted) setState(() {});
+      },
+    );
+  }
 }

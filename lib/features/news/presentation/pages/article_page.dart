@@ -6,6 +6,7 @@ import '../../domain/entities/news_article.dart';
 import '../widgets/immersive_article_view.dart';
 import '../widgets/sourced_article_view.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// One story on its own route, presented exactly as it is in the feed.
 ///
@@ -91,7 +92,6 @@ class _ArticlePageState extends State<ArticlePage> {
                   event: article,
                   report: widget.report,
                   colors: colors,
-                  repository: widget.repository,
                 ),
               ),
               Positioned(
@@ -113,7 +113,7 @@ class _BackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-    tooltip: 'Back',
+    tooltip: tr('Back'),
     onPressed: () => Navigator.of(context).maybePop(),
     style: IconButton.styleFrom(
       backgroundColor: Colors.black45,
@@ -157,14 +157,14 @@ class _Unavailable extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'It may have been withdrawn, or your connection dropped.',
+                    tr('It may have been withdrawn, or your connection dropped.'),
                     textAlign: TextAlign.center,
                     style: AppTypography.body(colors.inkFaint, size: 13),
                   ),
                   const SizedBox(height: 18),
                   FilledButton(
                     onPressed: onRetry,
-                    child: const Text('Try again'),
+                    child: Text(tr('Try again')),
                   ),
                 ],
               ),

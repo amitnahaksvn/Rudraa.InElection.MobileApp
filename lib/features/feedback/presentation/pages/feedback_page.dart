@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../data/feedback_repository.dart';
 import '../../../../core/utils/keyboard.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Where a reader tells the people behind the app what they think, reports a
 /// problem, or finds how to write to them directly.
@@ -66,9 +67,9 @@ class _FeedbackPageState extends State<FeedbackPage> {
     final message = _message.text.trim();
     final email = _email.text.trim();
     setState(() {
-      _messageError = message.isEmpty ? 'Write a few words first.' : null;
+      _messageError = message.isEmpty ? tr('Write a few words first.') : null;
       _emailError = email.isNotEmpty && !_emailPattern.hasMatch(email)
-          ? 'That doesn’t look like an email address.'
+          ? tr('That doesn’t look like an email address.')
           : null;
     });
     if (_messageError != null || _emailError != null) return;
@@ -89,9 +90,9 @@ class _FeedbackPageState extends State<FeedbackPage> {
       if (!mounted) return;
       setState(() => _sending = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Your message couldn’t be sent. Check your connection and try again.',
+            tr('Your message couldn’t be sent. Check your connection and try again.'),
           ),
         ),
       );
@@ -116,7 +117,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
     } catch (_) {}
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No mail app is set up. Write to $email.')),
+        SnackBar(content: Text(trf('No mail app is set up. Write to {email}.', {'email': email}))),
       );
     }
   }
@@ -138,7 +139,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
           Text(
-            'Feedback & contact',
+            tr('Feedback & contact'),
             style: GoogleFonts.lora(
               color: colors.ink,
               fontSize: 30,
@@ -148,8 +149,10 @@ class _FeedbackPageState extends State<FeedbackPage> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Tell us what you think of $kAppName, report something that’s '
-            'wrong, or suggest what we should add. We read every message.',
+            trf(
+              'Tell us what you think of {app}, report something that’s wrong, or suggest what we should add. We read every message.',
+              {'app': kAppName},
+            ),
             style: GoogleFonts.publicSans(
               color: colors.inkSoft,
               fontSize: 14.5,
@@ -163,7 +166,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
             _form(colors),
           if (email != null) ...[
             const SizedBox(height: 30),
-            _Label('Write to us', colors),
+            _Label(tr('Write to us'), colors),
             _EmailCard(
               colors: colors,
               email: email,
@@ -178,14 +181,14 @@ class _FeedbackPageState extends State<FeedbackPage> {
   Widget _form(AppColorScheme colors) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _Label('What’s it about?', colors),
+      _Label(tr('What’s it about?'), colors),
       Wrap(
         spacing: 8,
         runSpacing: 8,
         children: [
           for (final kind in FeedbackKind.values)
             ChoiceChip(
-              label: Text(kind.label),
+              label: Text(tr(kind.label)),
               selected: _kind == kind,
               onSelected: (_) => setState(() => _kind = kind),
               showCheckmark: false,
@@ -203,12 +206,12 @@ class _FeedbackPageState extends State<FeedbackPage> {
         ],
       ),
       const SizedBox(height: 18),
-      _Label('Your message', colors),
+      _Label(tr('Your message'), colors),
       _Field(
         key: FeedbackPage.messageKey,
         controller: _message,
         colors: colors,
-        hint: _kind.hint,
+        hint: tr(_kind.hint),
         minLines: 5,
         maxLines: 10,
         maxLength: 4000,
@@ -216,12 +219,12 @@ class _FeedbackPageState extends State<FeedbackPage> {
         textCapitalization: TextCapitalization.sentences,
       ),
       const SizedBox(height: 12),
-      _Label('Your email (optional)', colors),
+      _Label(tr('Your email (optional)'), colors),
       _Field(
         key: FeedbackPage.emailKey,
         controller: _email,
         colors: colors,
-        hint: 'Only if you’d like a reply',
+        hint: tr('Only if you’d like a reply'),
         keyboardType: TextInputType.emailAddress,
         errorText: _emailError,
       ),
@@ -249,7 +252,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                 )
               : const Icon(Icons.send_rounded, size: 19),
           label: Text(
-            _sending ? 'Sending…' : 'Send',
+            _sending ? tr('Sending…') : tr('Send'),
             style: GoogleFonts.publicSans(
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -369,7 +372,7 @@ class _Sent extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          'Thanks — we’ve got it',
+          tr('Thanks — we’ve got it'),
           textAlign: TextAlign.center,
           style: GoogleFonts.lora(
             color: colors.ink,
@@ -379,8 +382,10 @@ class _Sent extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'Your message is with the $kAppName team. If you left an email, '
-          'we’ll reply there.',
+          trf(
+            'Your message is with the {app} team. If you left an email, we’ll reply there.',
+            {'app': kAppName},
+          ),
           textAlign: TextAlign.center,
           style: GoogleFonts.publicSans(
             color: colors.inkSoft,
@@ -392,7 +397,7 @@ class _Sent extends StatelessWidget {
         TextButton(
           onPressed: onAnother,
           style: TextButton.styleFrom(foregroundColor: colors.accent),
-          child: const Text('Send another message'),
+          child: Text(tr('Send another message')),
         ),
       ],
     ),
@@ -443,7 +448,7 @@ class _EmailCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Email us',
+                    tr('Email us'),
                     style: GoogleFonts.publicSans(
                       color: colors.ink,
                       fontSize: 15,

@@ -15,6 +15,9 @@ import '../bloc/party_state.dart';
 import 'party_detail_page.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../../../core/utils/keyboard.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/equal_height_row.dart';
+import '../../../../core/localization/names.dart';
 
 class PartyListPage extends StatelessWidget {
   const PartyListPage({super.key});
@@ -106,8 +109,8 @@ class _PartyListViewState extends State<_PartyListView> {
                     colors: colors,
                     icon: Icons.cloud_off_rounded,
                     title: "Couldn't load parties",
-                    body: state.errorMessage ?? 'Check your connection and try again.',
-                    actionLabel: 'Retry',
+                    body: state.errorMessage ?? tr('Check your connection and try again.'),
+                    actionLabel: tr('Retry'),
                     onAction: () => context.read<PartyBloc>().add(
                       const PartiesLoadRequested(),
                     ),
@@ -119,10 +122,10 @@ class _PartyListViewState extends State<_PartyListView> {
                   child: _Message(
                     colors: colors,
                     icon: Icons.search_off_rounded,
-                    title: 'No parties found',
+                    title: tr('No parties found'),
                     body: _query.trim().isEmpty
-                        ? 'Try another filter.'
-                        : 'Nothing matches “${_query.trim()}”. Try a name, abbreviation or ideology.',
+                        ? tr('Try another filter.')
+                        : trf('Nothing matches “{query}”. Try a name, abbreviation or ideology.', {'query': _query.trim()}),
                   ),
                 );
               } else {
@@ -300,7 +303,7 @@ class _TitleBar extends StatelessWidget {
       children: [
         if (Navigator.of(context).canPop())
           IconButton(
-            tooltip: 'Back',
+            tooltip: tr('Back'),
             onPressed: () => Navigator.of(context).maybePop(),
             icon: Icon(Icons.arrow_back_ios_new, size: 18, color: colors.ink),
           )
@@ -308,7 +311,7 @@ class _TitleBar extends StatelessWidget {
           const SizedBox(width: 12),
         Expanded(
           child: Text(
-            'Political Parties',
+            tr('Political Parties'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.lora(
@@ -341,7 +344,7 @@ class _Header extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'The ideas, people and seats behind each party.',
+          tr('The ideas, people and seats behind each party.'),
           style: GoogleFonts.publicSans(
             color: colors.inkSoft,
             fontSize: 14,
@@ -396,7 +399,7 @@ class _SearchBar extends StatelessWidget {
                 decoration: InputDecoration(
                   isCollapsed: true,
                   border: InputBorder.none,
-                  hintText: 'Search by name or ideology',
+                  hintText: tr('Search by name or ideology'),
                   hintStyle: GoogleFonts.publicSans(
                     color: colors.inkFaint,
                     fontSize: 15,
@@ -409,7 +412,7 @@ class _SearchBar extends StatelessWidget {
               builder: (context, value, _) {
                 if (value.text.isEmpty) return const SizedBox(width: 10);
                 return IconButton(
-                  tooltip: 'Clear search',
+                  tooltip: tr('Clear search'),
                   onPressed: onClear,
                   icon: Icon(
                     Icons.close_rounded,
@@ -463,7 +466,7 @@ class _Controls extends StatelessWidget {
           for (final e in _options.entries) ...[
             _Chip(
               colors: colors,
-              label: e.value,
+              label: tr(e.value),
               selected: recognition == e.key,
               onTap: () => onRecognition(e.key),
             ),
@@ -478,13 +481,13 @@ class _Controls extends StatelessWidget {
           const SizedBox(width: 4),
           _Chip(
             colors: colors,
-            label: sortBySeats ? 'Most seats' : 'A–Z',
+            label: sortBySeats ? tr('Most seats') : 'A–Z',
             icon: Icons.swap_vert_rounded,
             selected: false,
             onTap: onSort,
             tooltip: sortBySeats
-                ? 'Sorted by Lok Sabha seats. Tap to sort by name.'
-                : 'Sorted by name. Tap to sort by Lok Sabha seats.',
+                ? tr('Sorted by Lok Sabha seats. Tap to sort by name.')
+                : tr('Sorted by name. Tap to sort by Lok Sabha seats.'),
           ),
         ],
       ),
@@ -584,13 +587,13 @@ class _PartyCard extends StatelessWidget {
     final noSeats = ls == 0 && rs == 0;
     final figures = [
       if (noSeats)
-        _Figure(colors: colors, value: '0', label: 'No seats in Parliament')
+        _Figure(colors: colors, value: '0', label: tr('No seats in Parliament'))
       else ...[
         if (ls != null)
           _Figure(
             colors: colors,
             value: '$ls',
-            label: 'Lok Sabha',
+            label: tr('Lok Sabha'),
             share: ls / _lokSabhaSeats,
             brand: brand,
           ),
@@ -598,13 +601,13 @@ class _PartyCard extends StatelessWidget {
           _Figure(
             colors: colors,
             value: '$rs',
-            label: 'Rajya Sabha',
+            label: tr('Rajya Sabha'),
             share: rs / _rajyaSabhaSeats,
             brand: brand,
           ),
       ],
       if (founded != null)
-        _Figure(colors: colors, value: '$founded', label: 'Est.'),
+        _Figure(colors: colors, value: '$founded', label: tr('Est.')),
     ];
 
     return Container(
@@ -664,7 +667,7 @@ class _PartyCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                party.name,
+                                localName(party.name),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.publicSans(
@@ -686,7 +689,7 @@ class _PartyCard extends StatelessWidget {
                                 const SizedBox(height: 6),
                                 _Pill(
                                   colors: colors,
-                                  text: 'Ruling at centre',
+                                  text: tr('Ruling at centre'),
                                   icon: Icons.account_balance_rounded,
                                   strong: true,
                                 ),
@@ -739,27 +742,24 @@ class _PartyCard extends StatelessWidget {
                           horizontal: 12,
                           vertical: 9,
                         ),
-                        child: IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final (i, figure) in figures.indexed) ...[
-                                if (i > 0)
-                                  VerticalDivider(
-                                    width: 21,
-                                    color: colors.border,
-                                  ),
-                                Expanded(
-                                  // A house's seats get the room; the year
-                                  // needs less.
-                                  flex: figure.share != null || noSeats && i == 0
-                                      ? 3
-                                      : 2,
-                                  child: figure,
-                                ),
-                              ],
-                            ],
-                          ),
+                        child: EqualHeightRow(
+                          children: [
+                                                        for (final (i, figure) in figures.indexed) ...[
+                                                          if (i > 0)
+                                                            VerticalDivider(
+                                                              width: 21,
+                                                              color: colors.border,
+                                                            ),
+                                                          Expanded(
+                                                            // A house's seats get the room; the year
+                                                            // needs less.
+                                                            flex: figure.share != null || noSeats && i == 0
+                                                                ? 3
+                                                                : 2,
+                                                            child: figure,
+                                                          ),
+                                                        ],
+                                                      ],
                         ),
                       ),
                     ],
@@ -776,12 +776,12 @@ class _PartyCard extends StatelessWidget {
   static String? _shortRecognition(String? s) {
     if (s == null) return null;
     final t = s.toLowerCase();
-    if (t.contains('national')) return 'National party';
+    if (t.contains('national')) return tr('National party');
     if (t.contains('unrecognised') || t.contains('unrecognized')) {
-      return 'Unrecognised';
+      return tr('Unrecognised');
     }
-    if (t.contains('state')) return 'State party';
-    if (t.contains('registered')) return 'Registered';
+    if (t.contains('state')) return tr('State party');
+    if (t.contains('registered')) return tr('Registered');
     return null;
   }
 }

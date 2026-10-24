@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image/image.dart' as img;
 
 import '../../domain/entities/news_article.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// The publishers that reported an event, as overlapping circles.
 ///
@@ -60,11 +61,11 @@ class SourceAvatars extends StatelessWidget {
                       ? _Avatar(source: shown[i], size: size)
                       : Tooltip(
                           message: shown[i].name.isEmpty
-                              ? (shown[i].host ?? 'Source')
+                              ? (shown[i].host ?? tr('Source'))
                               : shown[i].name,
                           child: Semantics(
                             button: true,
-                            label: 'Read ${shown[i].name}',
+                            label: trf('Read {source}', {'source': shown[i].name}),
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onTap: () => onSourceTap!(shown[i]),
@@ -79,7 +80,7 @@ class SourceAvatars extends StatelessWidget {
         if (showCount) ...[
           const SizedBox(width: 8),
           Text(
-            sources.length == 1 ? '1 source' : '${sources.length} sources',
+            sources.length == 1 ? tr('1 source') : trf('{n} sources', {'n': '${sources.length}'}),
             style: GoogleFonts.inter(
               color: countColor ?? Colors.white60,
               fontSize: 11,

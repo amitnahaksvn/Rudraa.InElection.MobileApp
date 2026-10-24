@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../localization/app_localizations.dart';
 
 /// A small library of building blocks shared by the candidate, person-profile
 /// and finance detail screens, so those pages stay consistent with the party
@@ -22,7 +23,7 @@ class SectionHeader extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                title,
+                tr(title),
                 style: GoogleFonts.inter(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
