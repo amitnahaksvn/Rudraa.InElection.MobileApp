@@ -9,6 +9,7 @@ import '../../../../core/widgets/full_screen_image_viewer.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
 import '../pages/article_web_page.dart';
+import 'story_mark.dart';
 import 'story_timeline_sheet.dart';
 
 /// One photo-led, vertically paged article — the whole of it.
@@ -117,6 +118,15 @@ class ImmersiveArticleView extends StatelessWidget {
   /// Marks the trending mark, shown on a story the pipeline lists as trending.
   static const Key trendingBadgeKey = ValueKey('articleTrendingBadge');
 
+  /// The critical-news badge on the photograph, for tests to find.
+  static const Key criticalBadgeKey = ValueKey('articleCriticalBadge');
+
+  /// The red wash over a critical story's photograph, for tests to find.
+  static const Key criticalScrimKey = ValueKey('articleCriticalScrim');
+
+  /// The good-news badge on the photograph, for tests to find.
+  static const Key goodNewsBadgeKey = ValueKey('articleGoodNewsBadge');
+
   /// Marks the "Why it matters" box, shown after the summary.
   static const Key whyItMattersKey = ValueKey('articleWhyItMatters');
 
@@ -124,6 +134,15 @@ class ImmersiveArticleView extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = article;
     final dark = colors.bg == AppColorScheme.dark.bg;
+    final mark = storyMark(a);
+    // The panel's own colour, see-through so the skyline shows under the
+    // story; light enough in either theme to keep the faintest text at AA.
+    final panel = dark ? const Color(0xB3012A40) : const Color(0xCCFFFFFF);
+    final markColor = switch (mark) {
+      StoryMark.critical => dark ? StoryMark.lightRed : StoryMark.red,
+      StoryMark.goodNews => dark ? StoryMark.lightGreen : StoryMark.green,
+      null => null,
+    };
     final summary = articleDisplaySummary(a, maxWords: summaryWordLimit);
     final safeTop = MediaQuery.paddingOf(context).top;
     final tags = a.tags
@@ -175,15 +194,38 @@ class ImmersiveArticleView extends StatelessWidget {
                     )
                   : _NoPhoto(light: !dark),
             ),
+            // A critical story's photograph reddens towards the panel, so the
+            // urgency shows before a word of it is read. Under the controls,
+            // which bring their own contrast.
+            if (mark == StoryMark.critical)
+              Positioned(
+                key: ImmersiveArticleView.criticalScrimKey,
+                top: photoHeight * 0.45,
+                left: 0,
+                right: 0,
+                height: photoHeight * 0.55 + 1,
+                child: const IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x00B01515), Color(0x99B01515)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             // Like, save and share, on the photograph rather than in the
             // panel. They used to take a third of the panel's first row, which
             // is the row the tags need; over the picture they cost the story
             // nothing, and they land under the reader's thumb either way.
             //
-            // Trending sits on the photograph's lower left, level with them:
-            // the first thing that says the story is moving, before the reader
-            // has read a word of it. When the actions leave it no room beside
-            // them (big totals on a narrow phone), it steps up above them.
+            // The story's badges sit on the photograph's lower left, level with
+            // them: critical, good news and trending are the first things that
+            // say what kind of story this is, before the reader has read a word
+            // of it. When the actions leave them no room beside them (big totals
+            // on a narrow phone), they step up above them.
             Positioned(
               top: photoHeight - 52 - _PhotoControls.liftedRoom,
               left: 12,
@@ -242,11 +284,26 @@ class ImmersiveArticleView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (a.isTrending)
+                  if (a.impact.isCritical || a.isGoodNews || a.isTrending)
                     LayoutId(
-                      id: _PhotoControls.trending,
-                      child: const _TrendingBadge(
-                        key: ImmersiveArticleView.trendingBadgeKey,
+                      id: _PhotoControls.badges,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 6,
+                        children: [
+                          if (a.impact.isCritical)
+                            const _CriticalBadge(
+                              key: ImmersiveArticleView.criticalBadgeKey,
+                            ),
+                          if (a.isGoodNews)
+                            const _GoodNewsBadge(
+                              key: ImmersiveArticleView.goodNewsBadgeKey,
+                            ),
+                          if (a.isTrending)
+                            const _TrendingBadge(
+                              key: ImmersiveArticleView.trendingBadgeKey,
+                            ),
+                        ],
                       ),
                     ),
                 ],
@@ -266,20 +323,49 @@ class ImmersiveArticleView extends StatelessWidget {
                   space(10, 6, 4),
                 ),
                 decoration: BoxDecoration(
-                  // See-through, so the skyline shows under the story; light
-                  // enough in either theme to keep the faintest text at AA.
-                  color: dark
-                      ? const Color(0xB3012A40)
-                      : const Color(0xCCFFFFFF),
+                  color: markColor == null ? panel : null,
+                  // A marked story's colour glows down from the panel's top
+                  // edge and fades out before the headline's second line.
+                  gradient: markColor == null
+                      ? null
+                      : LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0, 0.42],
+                          colors: [
+                            Color.alphaBlend(
+                              markColor.withValues(
+                                alpha: mark == StoryMark.critical
+                                    ? (dark ? 0.26 : 0.09)
+                                    : (dark ? 0.2 : 0.08),
+                              ),
+                              panel,
+                            ),
+                            panel,
+                          ],
+                        ),
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(26),
                   ),
+                  // A critical or good-news story carries its colour along the
+                  // panel's edge too, so the kind of story still shows where the
+                  // photograph is busy enough to lose a badge in.
                   border: Border(
-                    top: BorderSide(
-                      color: dark
-                          ? Colors.white.withValues(alpha: 0.15)
-                          : colors.border,
-                    ),
+                    top: switch (mark) {
+                      StoryMark.critical => BorderSide(
+                        color: dark ? StoryMark.lightRed : StoryMark.red,
+                        width: 3,
+                      ),
+                      StoryMark.goodNews => BorderSide(
+                        color: dark ? StoryMark.lightGreen : StoryMark.green,
+                        width: 2,
+                      ),
+                      null => BorderSide(
+                        color: dark
+                            ? Colors.white.withValues(alpha: 0.15)
+                            : colors.border,
+                      ),
+                    },
                   ),
                 ),
                 // Nothing here scrolls vertically. An inner scroll view
@@ -499,7 +585,7 @@ class _PhotoControls extends MultiChildLayoutDelegate {
   _PhotoControls();
 
   static const String actions = 'actions';
-  static const String trending = 'trending';
+  static const String badges = 'badges';
 
   /// Room above the actions for the badge when it has to step up.
   static const double liftedRoom = 44;
@@ -510,11 +596,11 @@ class _PhotoControls extends MultiChildLayoutDelegate {
     final pill = layoutChild(actions, BoxConstraints.loose(size));
     final pillTop = size.height - pill.height;
     positionChild(actions, Offset(size.width - pill.width, pillTop));
-    if (!hasChild(trending)) return;
-    final badge = layoutChild(trending, BoxConstraints.loose(size));
+    if (!hasChild(badges)) return;
+    final badge = layoutChild(badges, BoxConstraints.loose(size));
     final besideRoom = size.width - pill.width - _gap;
     positionChild(
-      trending,
+      badges,
       badge.width <= besideRoom
           ? Offset(0, pillTop + (pill.height - badge.height) / 2)
           : Offset(0, pillTop - _gap - badge.height),
@@ -523,6 +609,137 @@ class _PhotoControls extends MultiChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_PhotoControls oldDelegate) => false;
+}
+
+/// The critical mark on the photograph: the loudest thing on the page. A
+/// red pill with a live dot that keeps pulsing while the story is on screen,
+/// because critical is the band alerts go out for at once and it is rare.
+/// With animations turned off the dot simply stays lit.
+class _CriticalBadge extends StatefulWidget {
+  const _CriticalBadge({super.key});
+
+  @override
+  State<_CriticalBadge> createState() => _CriticalBadgeState();
+}
+
+class _CriticalBadgeState extends State<_CriticalBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse
+        ..stop()
+        ..value = 1;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Critical',
+    excludeSemantics: true,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [StoryMark.criticalFrom, StoryMark.criticalTo],
+        ),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x80F03E3E), blurRadius: 12, spreadRadius: 1),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 7,
+          children: [
+            // The live dot: a white core inside a ring that breathes.
+            AnimatedBuilder(
+              animation: _pulse,
+              builder: (context, _) => Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.55 + 0.45 * _pulse.value),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.white.withValues(alpha: 0.6 * _pulse.value),
+                      blurRadius: 6,
+                      spreadRadius: 2 * _pulse.value,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Text(
+              'Critical'.toUpperCase(),
+              style: GoogleFonts.inter(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.1,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The good-news mark on the photograph: a fresh green-to-teal pill with a
+/// leaf and a soft glow. Good news is common (about a quarter of the feed), so
+/// it is bright and friendly without competing with critical.
+class _GoodNewsBadge extends StatelessWidget {
+  const _GoodNewsBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [StoryMark.goodFrom, StoryMark.goodTo],
+      ),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+      boxShadow: const [
+        BoxShadow(color: Color(0x6612B886), blurRadius: 10),
+      ],
+    ),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(9, 6, 12, 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 5,
+        children: [
+          const Icon(Icons.eco_rounded, size: 15, color: Colors.white),
+          Text(
+            'Good news',
+            style: GoogleFonts.inter(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The trending mark on the photograph, in a dark pill of its own: a

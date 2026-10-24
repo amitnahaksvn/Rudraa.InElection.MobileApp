@@ -9,6 +9,7 @@ import '../../domain/entities/news_article.dart';
 import '../pages/article_page.dart';
 import '../pages/story_pager_page.dart';
 import 'source_avatars.dart';
+import 'story_mark.dart';
 
 Color _accent(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
@@ -393,6 +394,14 @@ class _TimelineEntry extends StatelessWidget {
     this.compact = false,
   });
 
+  /// Marks a good-news entry's time line, for tests to find.
+  static const Key goodNewsKey = ValueKey('timelineGoodNews');
+
+  static Color _goodNewsColor(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? StoryMark.lightGreen
+      : StoryMark.green;
+
   @override
   Widget build(BuildContext context) => _RailRow(
     // The bubble carries the priority. A "High priority" suffix on every
@@ -419,8 +428,35 @@ class _TimelineEntry extends StatelessWidget {
           // about, above a headline that already says what happened;
           // when each entry landed is the useful thing to know while
           // reading down a chronology.
-          Text(
-            '${newsTimeAgo(article.displayTime)}${current ? ' · You’re here' : ''}',
+          //
+          // Good news is said here, in green: the bubble already carries the
+          // priority, and a second colour on it would read as a fifth band.
+          Text.rich(
+            TextSpan(
+              text:
+                  '${newsTimeAgo(article.displayTime)}${current ? ' · You’re here' : ''}',
+              children: [
+                if (article.isGoodNews) ...[
+                  const TextSpan(text: ' · '),
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Icon(
+                      Icons.wb_sunny_outlined,
+                      size: compact ? 11 : 12,
+                      color: _goodNewsColor(context),
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' Good news',
+                    style: TextStyle(
+                      color: _goodNewsColor(context),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            key: article.isGoodNews ? goodNewsKey : null,
             style: TextStyle(
               color: compact
                   ? _accent(context).withValues(alpha: 0.7)
