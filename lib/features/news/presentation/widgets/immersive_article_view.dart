@@ -9,6 +9,7 @@ import '../../../../core/widgets/full_screen_image_viewer.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
 import '../pages/article_web_page.dart';
+import 'story_mark.dart';
 import 'story_timeline_sheet.dart';
 
 /// One photo-led, vertically paged article — the whole of it.
@@ -117,6 +118,12 @@ class ImmersiveArticleView extends StatelessWidget {
   /// Marks the trending mark, shown on a story the pipeline lists as trending.
   static const Key trendingBadgeKey = ValueKey('articleTrendingBadge');
 
+  /// The critical-news badge on the photograph, for tests to find.
+  static const Key criticalBadgeKey = ValueKey('articleCriticalBadge');
+
+  /// The good-news badge on the photograph, for tests to find.
+  static const Key goodNewsBadgeKey = ValueKey('articleGoodNewsBadge');
+
   /// Marks the "Why it matters" box, shown after the summary.
   static const Key whyItMattersKey = ValueKey('articleWhyItMatters');
 
@@ -180,10 +187,11 @@ class ImmersiveArticleView extends StatelessWidget {
             // is the row the tags need; over the picture they cost the story
             // nothing, and they land under the reader's thumb either way.
             //
-            // Trending sits on the photograph's lower left, level with them:
-            // the first thing that says the story is moving, before the reader
-            // has read a word of it. When the actions leave it no room beside
-            // them (big totals on a narrow phone), it steps up above them.
+            // The story's badges sit on the photograph's lower left, level with
+            // them: critical, good news and trending are the first things that
+            // say what kind of story this is, before the reader has read a word
+            // of it. When the actions leave them no room beside them (big totals
+            // on a narrow phone), they step up above them.
             Positioned(
               top: photoHeight - 52 - _PhotoControls.liftedRoom,
               left: 12,
@@ -242,11 +250,26 @@ class ImmersiveArticleView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (a.isTrending)
+                  if (a.impact.isCritical || a.isGoodNews || a.isTrending)
                     LayoutId(
-                      id: _PhotoControls.trending,
-                      child: const _TrendingBadge(
-                        key: ImmersiveArticleView.trendingBadgeKey,
+                      id: _PhotoControls.badges,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 6,
+                        children: [
+                          if (a.impact.isCritical)
+                            const _CriticalBadge(
+                              key: ImmersiveArticleView.criticalBadgeKey,
+                            ),
+                          if (a.isGoodNews)
+                            const _GoodNewsBadge(
+                              key: ImmersiveArticleView.goodNewsBadgeKey,
+                            ),
+                          if (a.isTrending)
+                            const _TrendingBadge(
+                              key: ImmersiveArticleView.trendingBadgeKey,
+                            ),
+                        ],
                       ),
                     ),
                 ],
@@ -274,12 +297,25 @@ class ImmersiveArticleView extends StatelessWidget {
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(26),
                   ),
+                  // A critical or good-news story carries its colour along the
+                  // panel's edge too, so the kind of story still shows where the
+                  // photograph is busy enough to lose a badge in.
                   border: Border(
-                    top: BorderSide(
-                      color: dark
-                          ? Colors.white.withValues(alpha: 0.15)
-                          : colors.border,
-                    ),
+                    top: switch (storyMark(a)) {
+                      StoryMark.critical => BorderSide(
+                        color: dark ? StoryMark.lightRed : StoryMark.red,
+                        width: 2,
+                      ),
+                      StoryMark.goodNews => BorderSide(
+                        color: dark ? StoryMark.lightGreen : StoryMark.green,
+                        width: 2,
+                      ),
+                      null => BorderSide(
+                        color: dark
+                            ? Colors.white.withValues(alpha: 0.15)
+                            : colors.border,
+                      ),
+                    },
                   ),
                 ),
                 // Nothing here scrolls vertically. An inner scroll view
@@ -499,7 +535,7 @@ class _PhotoControls extends MultiChildLayoutDelegate {
   _PhotoControls();
 
   static const String actions = 'actions';
-  static const String trending = 'trending';
+  static const String badges = 'badges';
 
   /// Room above the actions for the badge when it has to step up.
   static const double liftedRoom = 44;
@@ -510,11 +546,11 @@ class _PhotoControls extends MultiChildLayoutDelegate {
     final pill = layoutChild(actions, BoxConstraints.loose(size));
     final pillTop = size.height - pill.height;
     positionChild(actions, Offset(size.width - pill.width, pillTop));
-    if (!hasChild(trending)) return;
-    final badge = layoutChild(trending, BoxConstraints.loose(size));
+    if (!hasChild(badges)) return;
+    final badge = layoutChild(badges, BoxConstraints.loose(size));
     final besideRoom = size.width - pill.width - _gap;
     positionChild(
-      trending,
+      badges,
       badge.width <= besideRoom
           ? Offset(0, pillTop + (pill.height - badge.height) / 2)
           : Offset(0, pillTop - _gap - badge.height),
@@ -523,6 +559,77 @@ class _PhotoControls extends MultiChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_PhotoControls oldDelegate) => false;
+}
+
+/// The critical mark on the photograph: the one solid pill, in red, because
+/// it is the one a reader must not miss. Critical is the band alerts go out
+/// for at once, and it is rare (a handful a week).
+class _CriticalBadge extends StatelessWidget {
+  const _CriticalBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: StoryMark.red,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 11, 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          const Icon(Icons.bolt, size: 15, color: Colors.white),
+          Text(
+            'Critical',
+            style: GoogleFonts.inter(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The good-news mark on the photograph, in the same dark pill as trending
+/// with a green edge: good news is common (about a quarter of the feed), so it
+/// marks the story without shouting over it.
+class _GoodNewsBadge extends StatelessWidget {
+  const _GoodNewsBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: const Color(0x8C000000),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: StoryMark.lightGreen.withValues(alpha: 0.7)),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 11, 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          const Icon(
+            Icons.wb_sunny_outlined,
+            size: 15,
+            color: StoryMark.lightGreen,
+          ),
+          Text(
+            'Good news',
+            style: GoogleFonts.inter(
+              color: StoryMark.lightGreen,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The trending mark on the photograph, in a dark pill of its own: a

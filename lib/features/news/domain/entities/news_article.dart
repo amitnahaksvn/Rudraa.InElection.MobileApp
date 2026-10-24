@@ -84,6 +84,9 @@ enum ArticleImpact {
     unknown => 'Priority not rated',
   };
 
+  /// Whether this is breaking news, the band alerts go out for at once.
+  bool get isCritical => this == ArticleImpact.critical;
+
   /// Whether this is a development a reader should not have to hunt for.
   bool get isMajor => this == ArticleImpact.critical || this == ArticleImpact.high;
 }
@@ -126,6 +129,11 @@ class NewsArticle {
   /// marks it with a trending icon; false wherever the API doesn't say.
   final bool isTrending;
 
+  /// Whether the pipeline judged this story good news: a development that
+  /// helps people rather than one that harms them. A fact about the event, so
+  /// every report of it agrees; false wherever the API doesn't say.
+  final bool isGoodNews;
+
   /// What the story changes or decides, as the pipeline put it: usually two or
   /// three short points, and empty for most stories.
   final List<String> whyItMatters;
@@ -159,6 +167,7 @@ class NewsArticle {
     this.publishedAt,
     this.crawledAt,
     this.isTrending = false,
+    this.isGoodNews = false,
     this.whyItMatters = const [],
     this.sources = const [],
   });
@@ -227,6 +236,7 @@ class NewsArticle {
     publishedAt: _parseDate(json['publishedAt']),
     crawledAt: _parseDate(json['crawledAt']),
     isTrending: json['isTrending'] == true,
+    isGoodNews: json['goodNews'] == true,
     whyItMatters:
         (json['whyItMatters'] as List<dynamic>? ?? const [])
             .map((e) => e?.toString().trim() ?? '')
