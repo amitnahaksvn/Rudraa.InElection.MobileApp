@@ -80,6 +80,7 @@ void main() {
     await tester.pump();
     expect(find.byKey(ImmersiveArticleView.criticalBadgeKey), findsNothing);
     expect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey), findsNothing);
+    expect(find.byKey(ImmersiveArticleView.criticalScrimKey), findsNothing);
     expect(_panelEdge(tester), isNot(StoryMark.lightRed));
     expect(_panelEdge(tester), isNot(StoryMark.lightGreen));
   });
@@ -89,7 +90,9 @@ void main() {
     await tester.pumpWidget(_view(_story(impact: 'Critical')));
     await tester.pump();
     expect(find.byKey(ImmersiveArticleView.criticalBadgeKey), findsOneWidget);
-    expect(find.text('Critical'), findsOneWidget);
+    expect(find.bySemanticsLabel('Critical'), findsOneWidget);
+    // The photograph reddens towards the panel too.
+    expect(find.byKey(ImmersiveArticleView.criticalScrimKey), findsOneWidget);
     expect(
       tester.getRect(find.byKey(ImmersiveArticleView.criticalBadgeKey)).bottom,
       lessThan(tester.getRect(find.byKey(ImmersiveArticleView.storyPanelKey)).top),
