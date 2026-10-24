@@ -6,6 +6,7 @@ import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/storage/onboarding_storage.dart';
 import '../../../../core/theme/login_style.dart';
 import 'welcome_page.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// First-run screen (WhatsApp "Choose your language", skinned in the dark-teal
 /// login look). Picking a row persists the preference immediately; the FAB
@@ -54,7 +55,7 @@ class _LanguagePageState extends State<LanguagePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Choose your language',
+                      tr('Choose your language'),
                       style: GoogleFonts.inter(
                         fontSize: 26,
                         fontWeight: FontWeight.w700,
@@ -65,7 +66,7 @@ class _LanguagePageState extends State<LanguagePage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Pick the language you read most comfortably. You can change it later in Settings.',
+                      tr('Pick the language you read most comfortably. You can change it later in Settings.'),
                       style: GoogleFonts.inter(
                         fontSize: 14,
                         color: lc.textSoft,

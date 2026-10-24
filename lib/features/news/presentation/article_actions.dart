@@ -10,6 +10,7 @@ import '../../reels/presentation/bloc/reel_event.dart';
 import '../domain/article_link.dart';
 import '../domain/entities/news_article.dart';
 import 'share_card.dart';
+import '../../../core/localization/app_localizations.dart';
 
 /// Likes, dislikes ([dislike]) or saves ([save]) [article], asking a guest to
 /// sign in first. Keeps the reading route (and its current page) alive while
@@ -42,25 +43,25 @@ Future<void> interactWithArticle(
               const SizedBox(height: 16),
               Text(
                 save
-                    ? 'Keep this story for later'
+                    ? tr('Keep this story for later')
                     : dislike
-                    ? 'Dislike this story'
-                    : 'Like this story',
+                    ? tr('Dislike this story')
+                    : tr('Like this story'),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Sign in to keep your likes and saved articles across devices. Reading and sharing are always open.',
+              Text(
+                tr('Sign in to keep your likes and saved articles across devices. Reading and sharing are always open.'),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: () => Navigator.pop(sheetContext, true),
-                child: const Text('Continue to sign in'),
+                child: Text(tr('Continue to sign in')),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(sheetContext, false),
-                child: const Text('Keep reading'),
+                child: Text(tr('Keep reading')),
               ),
             ],
           ),
@@ -143,8 +144,8 @@ Future<void> shareArticle(BuildContext context, NewsArticle article) async {
   } catch (_) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Could not open sharing. Please try again.'),
+      SnackBar(
+        content: Text(tr('Could not open sharing. Please try again.')),
       ),
     );
   }

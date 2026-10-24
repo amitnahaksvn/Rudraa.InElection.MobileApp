@@ -10,6 +10,7 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../core/branding/app_brand.dart';
 import '../domain/entities/news_article.dart';
+import '../../../core/localization/app_localizations.dart';
 
 /// The picture that goes out with a shared story: the photo, who reported it,
 /// the headline and the summary, signed with the app's name — the story as
@@ -140,7 +141,7 @@ class ShareCard extends StatelessWidget {
                   ],
                   Expanded(
                     child: Text(
-                      'Read the full story on $kAppName',
+                      trf('Read the full story on {app}', {'app': kAppName}),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.inter(

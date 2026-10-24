@@ -10,6 +10,7 @@ import '../pages/article_page.dart';
 import '../pages/story_pager_page.dart';
 import 'source_avatars.dart';
 import 'story_mark.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 Color _accent(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
@@ -253,7 +254,7 @@ class _StoryTimelineState extends State<_StoryTimeline> {
           children: [
             Expanded(
               child: Text(
-                widget.article.incidentName ?? 'The story behind this article',
+                widget.article.incidentName ?? tr('The story behind this article'),
                 style: GoogleFonts.lora(
                   color: civicColors(context).ink,
                   fontSize: 19,
@@ -263,7 +264,7 @@ class _StoryTimelineState extends State<_StoryTimeline> {
               ),
             ),
             IconButton(
-              tooltip: 'Close timeline',
+              tooltip: tr('Close timeline'),
               visualDensity: VisualDensity.compact,
               onPressed: () => Navigator.pop(context),
               icon: Icon(
@@ -301,18 +302,18 @@ class _StoryTimelineState extends State<_StoryTimeline> {
           ),
         if (_failed) ...[
           Text(
-            'The timeline couldn’t load. Please try again.',
+            tr('The timeline couldn’t load. Please try again.'),
             style: TextStyle(color: civicColors(context).inkSoft),
           ),
-          TextButton(onPressed: _load, child: const Text('Retry')),
+          TextButton(onPressed: _load, child: Text(tr('Retry'))),
         ] else if (!_loading && _cursor != null)
           OutlinedButton(
             onPressed: _load,
-            child: const Text('Earlier developments'),
+            child: Text(tr('Earlier developments')),
           ),
         if (_loaded && _items.isEmpty)
           Text(
-            'No linked reports are available yet.',
+            tr('No linked reports are available yet.'),
             style: TextStyle(color: civicColors(context).inkSoft),
           ),
       ],
@@ -434,7 +435,7 @@ class _TimelineEntry extends StatelessWidget {
           Text.rich(
             TextSpan(
               text:
-                  '${newsTimeAgo(article.displayTime)}${current ? ' · You’re here' : ''}',
+                  '${newsTimeAgo(article.displayTime)}${current ? tr(' · You’re here') : ''}',
               children: [
                 if (article.isGoodNews) ...[
                   const TextSpan(text: ' · '),
@@ -447,7 +448,7 @@ class _TimelineEntry extends StatelessWidget {
                     ),
                   ),
                   TextSpan(
-                    text: ' Good news',
+                    text: tr(' Good news'),
                     style: TextStyle(
                       color: _goodNewsColor(context),
                       fontWeight: FontWeight.w600,
@@ -530,7 +531,7 @@ class _PriorityBubble extends StatelessWidget {
   });
 
   /// Marks the bubble, so a test can read the colour it was given.
-  static const Key key_ = ValueKey('priorityBubble');
+  static Key key_ = ValueKey('priorityBubble');
 
   @override
   Widget build(BuildContext context) {
@@ -539,7 +540,7 @@ class _PriorityBubble extends StatelessWidget {
       key: key_,
       width: size,
       height: size,
-      margin: const EdgeInsets.only(top: 1),
+      margin: EdgeInsets.only(top: 1),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: incident ? Colors.transparent : color,
@@ -563,11 +564,11 @@ class _PriorityLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const bands = [
-      (ArticleImpact.critical, 'Critical'),
-      (ArticleImpact.high, 'High'),
-      (ArticleImpact.medium, 'Medium'),
-      (ArticleImpact.low, 'Low'),
+    final bands = [
+      (ArticleImpact.critical, tr('Critical')),
+      (ArticleImpact.high, tr('High')),
+      (ArticleImpact.medium, tr('Medium')),
+      (ArticleImpact.low, tr('Low')),
     ];
     return ExcludeSemantics(
       child: Wrap(
@@ -664,7 +665,7 @@ class _MinorEventsState extends State<_MinorEvents> {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Text(
-            count == 1 ? '1 more event' : '$count more events',
+            count == 1 ? tr('1 more event') : trf('{n} more events', {'n': '$count'}),
             style: TextStyle(
               color: _accent(context).withValues(alpha: 0.85),
               fontSize: 12,

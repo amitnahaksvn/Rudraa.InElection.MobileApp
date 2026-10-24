@@ -17,6 +17,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../data/repositories/news_repository.dart';
 import 'saved_story_pager_page.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Which of the user's three lists to show.
 enum ArticleListKind { saved, liked, disliked }
@@ -91,16 +92,10 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
     await _refresh();
   }
 
-  String get _title => switch (widget.kind) {
-    ArticleListKind.saved => 'Saved articles',
-    ArticleListKind.liked => 'Liked articles',
-    ArticleListKind.disliked => 'Disliked articles',
-  };
-
   String get _heading => switch (widget.kind) {
-    ArticleListKind.saved => 'Saved',
-    ArticleListKind.liked => 'Liked',
-    ArticleListKind.disliked => 'Disliked',
+    ArticleListKind.saved => tr('Saved'),
+    ArticleListKind.liked => tr('Liked'),
+    ArticleListKind.disliked => tr('Disliked'),
   };
 
   @override
@@ -138,12 +133,12 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                       colors: colors,
                       icon: Icons.lock_outline_rounded,
                       title: TokenStorage.sessionExpired
-                          ? 'Session expired'
-                          : 'Sign in to see your list',
+                          ? tr('Session expired')
+                          : tr('Sign in to see your list'),
                       body: TokenStorage.sessionExpired
-                          ? 'Sign in again to access your saved, liked and disliked articles.'
-                          : 'Your saved, liked and disliked articles stay with your account, on every device.',
-                      actionLabel: 'Sign in',
+                          ? tr('Sign in again to access your saved, liked and disliked articles.')
+                          : tr('Your saved, liked and disliked articles stay with your account, on every device.'),
+                      actionLabel: tr('Sign in'),
                       onAction: _signIn,
                     ),
                   );
@@ -160,9 +155,9 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                       // here, and it isn't obvious from a generic network
                       // message.
                       body: expired
-                          ? 'Your session has expired. Sign in again to see your ${_title.toLowerCase()}.'
-                          : 'Check your connection and try again.',
-                      actionLabel: expired ? 'Sign in' : 'Retry',
+                          ? tr('Your session has expired. Sign in again to see your list.')
+                          : tr('Check your connection and try again.'),
+                      actionLabel: expired ? tr('Sign in') : tr('Retry'),
                       onAction: expired ? _signIn : _refresh,
                     ),
                   );
@@ -172,19 +167,19 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                       colors: colors,
                       icon: _outlineIcon(kind),
                       title: switch (kind) {
-                        ArticleListKind.saved => 'Nothing saved yet',
-                        ArticleListKind.liked => 'Nothing liked yet',
-                        ArticleListKind.disliked => 'Nothing disliked yet',
+                        ArticleListKind.saved => tr('Nothing saved yet'),
+                        ArticleListKind.liked => tr('Nothing liked yet'),
+                        ArticleListKind.disliked => tr('Nothing disliked yet'),
                       },
                       body: switch (kind) {
                         ArticleListKind.saved =>
-                          'Tap the bookmark on any story and it will wait for you here.',
+                          tr('Tap the bookmark on any story and it will wait for you here.'),
                         ArticleListKind.liked =>
-                          'Tap the thumbs-up on any story and it will show up here.',
+                          tr('Tap the thumbs-up on any story and it will show up here.'),
                         ArticleListKind.disliked =>
-                          'Tap the thumbs-down on any story and it will show up here.',
+                          tr('Tap the thumbs-down on any story and it will show up here.'),
                       },
-                      actionLabel: 'Browse stories',
+                      actionLabel: tr('Browse stories'),
                       onAction: () => Navigator.of(context).maybePop(),
                     ),
                   );
@@ -273,17 +268,17 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
   ) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final order = ['Today', 'This week', 'Earlier'];
+    final order = [tr('Today'), tr('This week'), tr('Earlier')];
     final groups = {for (final l in order) l: <NewsArticle>[]};
     for (final a in items) {
       final t = a.displayTime?.toLocal();
       final label = t == null
-          ? 'Earlier'
+          ? tr('Earlier')
           : !t.isBefore(today)
-          ? 'Today'
+          ? tr('Today')
           : today.difference(DateTime(t.year, t.month, t.day)).inDays < 7
-          ? 'This week'
-          : 'Earlier';
+          ? tr('This week')
+          : tr('Earlier');
       groups[label]!.add(a);
     }
     return [
@@ -337,7 +332,7 @@ class _Header extends StatelessWidget {
                 // opened from You keep their way back, on the title's line.
                 if (!AppTabObserver.isTabRoot(context))
                   IconButton(
-                    tooltip: 'Back',
+                    tooltip: tr('Back'),
                     icon: Icon(
                       Icons.arrow_back_ios_new,
                       size: 18,
@@ -372,7 +367,7 @@ class _Header extends StatelessWidget {
                       ),
                       if (count != null)
                         Text(
-                          count == 1 ? '1 story' : '$count stories',
+                          count == 1 ? tr('1 story') : trf('{n} stories', {'n': '$count'}),
                           style: GoogleFonts.publicSans(
                             color: colors.inkSoft,
                             fontSize: 13.5,
@@ -513,7 +508,7 @@ class _StoryTile extends StatelessWidget {
                           const SizedBox(width: 5),
                           Flexible(
                             child: Text(
-                              '$updates updates',
+                              trf('{n} updates', {'n': '$updates'}),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.publicSans(
@@ -532,10 +527,10 @@ class _StoryTile extends StatelessWidget {
               IconButton(
                 tooltip: switch (kind) {
                   ArticleListKind.saved =>
-                    active ? 'Remove from saved' : 'Save again',
-                  ArticleListKind.liked => active ? 'Unlike' : 'Like again',
+                    active ? tr('Remove from saved') : tr('Save again'),
+                  ArticleListKind.liked => active ? tr('Unlike') : tr('Like again'),
                   ArticleListKind.disliked =>
-                    active ? 'Remove dislike' : 'Dislike again',
+                    active ? tr('Remove dislike') : tr('Dislike again'),
                 },
                 visualDensity: VisualDensity.compact,
                 onPressed: onToggle,

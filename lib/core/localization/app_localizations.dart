@@ -1,10 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'app_strings.dart';
 
 /// Minimal in-house localization. We deliberately avoid the codegen-based
 /// `flutter gen-l10n` pipeline here — the app only needs a flat key→string
 /// lookup that a [LocaleCubit] can swap at runtime, and this keeps translations
-/// in a single readable Dart map ([kTranslations]).
+/// in readable Dart maps ([kTranslations]).
+///
+/// A key is either a dotted name (`settings.language`) or, for most labels, the
+/// English text itself (`context.'Load more stories'`). English keys need
+/// no English table, and a string a language has not translated yet still
+/// reads as English rather than as a key.
 class AppLocalizations {
   final Locale locale;
   const AppLocalizations(this.locale);
@@ -17,17 +23,18 @@ class AppLocalizations {
   static const LocalizationsDelegate<AppLocalizations> delegate =
       _AppLocalizationsDelegate();
 
-  /// Locales we ship. Order matches the onboarding picker.
+  /// Locales we ship: the languages the news is translated into. Order
+  /// matches the pickers ([kAppLanguages]).
   static const List<Locale> supportedLocales = [
     Locale('en'),
     Locale('hi'),
-    Locale('mr'),
-    Locale('gu'),
-    Locale('ta'),
-    Locale('bn'),
     Locale('te'),
-    Locale('kn'),
+    Locale('or'),
   ];
+
+  /// The active strings, for code that has no [BuildContext] (a time label
+  /// built in a model). Widgets use `context.tr` so they rebuild on a change.
+  static AppLocalizations current = const AppLocalizations(Locale('en'));
 
   /// Look up [key] for the active locale, falling back to English (and finally
   /// to the key itself so a missing string is obvious in the UI rather than
@@ -55,8 +62,9 @@ class _AppLocalizationsDelegate
           .any((l) => l.languageCode == locale.languageCode);
 
   @override
-  Future<AppLocalizations> load(Locale locale) async =>
-      AppLocalizations(locale);
+  // Synchronous, so a language change shows on the very next frame.
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture(AppLocalizations.current = AppLocalizations(locale));
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -65,4 +73,32 @@ class _AppLocalizationsDelegate
 /// Terse accessor so widgets can write `context.l10n.t('key')`.
 extension AppLocalizationsX on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this);
+
+  /// [english] in the active language: `context.'Load more stories'`.
+  String tr(String english) => l10n.t(english);
+
+  /// [english] with `{name}` placeholders filled in after translation:
+  /// `context.trf('{n} sources', {'n': '3'})`.
+  String trf(String english, Map<String, String> params) =>
+      l10n.f(english, params);
+}
+
+/// [english] in the active language, for code without a [BuildContext].
+String tr(String english) => AppLocalizations.current.t(english);
+
+/// [english] with `{name}` placeholders filled in, without a [BuildContext].
+String trf(String english, Map<String, String> params) =>
+    AppLocalizations.current.f(english, params);
+
+/// Marks every widget under [context] for a rebuild, as a language change
+/// needs: labels read through [tr] do not depend on [Localizations], so nothing
+/// else would ask them to. State is kept; every label is read again.
+void relabelAll(BuildContext context) {
+  if (!context.mounted) return;
+  void mark(Element element) {
+    element.markNeedsBuild();
+    element.visitChildren(mark);
+  }
+
+  (context as Element).visitChildren(mark);
 }

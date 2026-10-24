@@ -5,6 +5,7 @@ import '../storage/notification_storage.dart';
 import '../storage/onboarding_storage.dart';
 import '../widgets/civic_widgets.dart';
 import 'push_notifications.dart';
+import '../localization/app_localizations.dart';
 
 /// Offers alerts once per install, shortly after the reader first reaches the
 /// feed.
@@ -89,12 +90,12 @@ class AlertsPromptSheet extends StatefulWidget {
     );
     final message = switch (result) {
       PushToggleResult.done =>
-        'Alerts are on. Change them anytime in Settings.',
+        tr('Alerts are on. Change them anytime in Settings.'),
       PushToggleResult.permissionDenied =>
         'Notifications are off for this app. Turn them on in your device '
             'settings, then in You > Settings.',
       PushToggleResult.failed =>
-        'Could not turn on alerts. Try again from You > Settings.',
+        tr('Could not turn on alerts. Try again from You > Settings.'),
       null => null,
     };
     if (message != null) {
@@ -168,7 +169,7 @@ class _AlertsPromptSheetState extends State<AlertsPromptSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Stay ahead of the news',
+              tr('Stay ahead of the news'),
               style: GoogleFonts.lora(
                 color: colors.ink,
                 fontSize: 22,
@@ -177,7 +178,7 @@ class _AlertsPromptSheetState extends State<AlertsPromptSheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Get a notification only when it matters.',
+              tr('Get a notification only when it matters.'),
               style: GoogleFonts.publicSans(
                 color: colors.inkSoft,
                 fontSize: 14,
@@ -186,13 +187,13 @@ class _AlertsPromptSheetState extends State<AlertsPromptSheet> {
             const SizedBox(height: 20),
             benefit(
               Icons.notifications_active_outlined,
-              'Breaking election news',
-              'Only critical breaking stories.',
+              tr('Breaking election news'),
+              tr('Only critical breaking stories.'),
             ),
             benefit(
               Icons.summarize_outlined,
-              'Daily and weekly summary',
-              'The day in one read each evening, and the week on Sunday.',
+              tr('Daily and weekly summary'),
+              tr('The day in one read each evening, and the week on Sunday.'),
             ),
             const SizedBox(height: 8),
             FilledButton(
@@ -205,17 +206,17 @@ class _AlertsPromptSheetState extends State<AlertsPromptSheet> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Turn on alerts'),
+                  : Text(tr('Turn on alerts')),
             ),
             const SizedBox(height: 4),
             TextButton(
               key: AlertsPromptSheet.notNowKey,
               onPressed: _busy ? null : () => Navigator.pop(context),
               style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
-              child: const Text('Not now'),
+              child: Text(tr('Not now')),
             ),
             Text(
-              'You can change this anytime in You > Settings.',
+              tr('You can change this anytime in You > Settings.'),
               textAlign: TextAlign.center,
               style: GoogleFonts.publicSans(
                 color: colors.inkFaint,

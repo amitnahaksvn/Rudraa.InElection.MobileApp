@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../localization/app_localizations.dart';
 
 Future<void> openCivicSource(BuildContext context, String source) async {
   final uri = Uri.tryParse(source.trim());
@@ -15,8 +16,8 @@ Future<void> openCivicSource(BuildContext context, String source) async {
   }
   if (!opened && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Could not open this source. Please try again.'),
+      SnackBar(
+        content: Text(tr('Could not open this source. Please try again.')),
       ),
     );
   }
@@ -36,12 +37,12 @@ class SourceLink extends StatelessWidget {
     if (uri == null ||
         !['http', 'https'].contains(uri.scheme) ||
         uri.host.isEmpty) {
-      return SelectableText('Source: $source');
+      return SelectableText(trf('Source: {url}', {'url': source}));
     }
     return TextButton.icon(
       onPressed: () => openCivicSource(context, source),
       icon: const Icon(Icons.open_in_new, size: 16),
-      label: Text(label),
+      label: Text(tr(label)),
     );
   }
 }

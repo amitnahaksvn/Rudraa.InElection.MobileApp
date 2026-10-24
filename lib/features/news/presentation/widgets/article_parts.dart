@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/news_article.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Pieces shared by the two ways an article is presented: one-per-screen in the
 /// main feed ([NewsArticleView]) and as a card in a list (the Saved/Liked
@@ -165,7 +166,7 @@ class ArticleActionRow extends StatelessWidget {
       children: [
         _ActionButton(
           icon: isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
-          label: 'Like',
+          label: tr('Like'),
           active: isLiked,
           activeColor: colors.accent,
           colors: colors,
@@ -174,7 +175,7 @@ class ArticleActionRow extends StatelessWidget {
         const SizedBox(width: 4),
         _ActionButton(
           icon: isSaved ? Icons.bookmark : Icons.bookmark_border,
-          label: isSaved ? 'Saved' : 'Save',
+          label: isSaved ? tr('Saved') : tr('Save'),
           active: isSaved,
           activeColor: colors.accent,
           colors: colors,
@@ -183,7 +184,7 @@ class ArticleActionRow extends StatelessWidget {
         if (onShare != null)
           _ActionButton(
             icon: Icons.ios_share,
-            label: 'Share',
+            label: tr('Share'),
             active: false,
             activeColor: colors.accent,
             colors: colors,

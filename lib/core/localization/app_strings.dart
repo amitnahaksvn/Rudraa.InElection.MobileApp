@@ -1,15 +1,17 @@
 /// In-app translation tables.
 ///
-/// The app ships English as the base language and Hindi as a fully-translated
-/// second language; the remaining Indian languages offered on the picker fall
-/// back to English until their tables are filled in (adding one is just another
-/// entry in [kTranslations] — no code change).
+/// The app ships English as the base language and Hindi, Telugu and Odia, the
+/// languages the news itself is translated into. A label missing from a table
+/// falls back to English.
 ///
 /// Keys are dot-namespaced (`settings.language`) so related strings group
 /// together. Look strings up through `AppLocalizations.of(context).t('key')`.
 library;
 
 import '../branding/app_brand.dart';
+import 'strings_hi.dart';
+import 'strings_or.dart';
+import 'strings_te.dart';
 
 const Map<String, String> _en = {
   // Common
@@ -281,9 +283,91 @@ const Map<String, String> _hi = {
   'map.latest': 'नवीनतम',
 };
 
-/// Every supported table keyed by ISO-639-1 code. Missing keys and missing
-/// languages both fall through to English in [AppLocalizations.t].
+/// The dotted keys the visible screens use, in Telugu.
+const Map<String, String> _te = {
+  'common.save': 'సేవ్ చేయండి',
+  'nav.home': 'హోమ్',
+  'nav.explore': 'అన్వేషణ',
+  'nav.map': 'పటం',
+  'nav.you': 'మీరు',
+  'profile.addName': 'మీ పేరు జోడించండి',
+  'profile.affiliation': 'రాజకీయ పార్టీ అనుబంధం',
+  'profile.completeProfile': 'మీ ప్రొఫైల్ పూర్తి చేయండి',
+  'profile.dob': 'పుట్టిన తేదీ',
+  'profile.edit': 'ప్రొఫైల్ సవరించండి',
+  'profile.female': 'స్త్రీ',
+  'profile.firstName': 'మొదటి పేరు',
+  'profile.gender': 'లింగం',
+  'profile.lastName': 'ఇంటి పేరు',
+  'profile.loggedIn': 'లాగిన్ అయ్యారు',
+  'profile.male': 'పురుషుడు',
+  'profile.noAffiliation': 'అనుబంధం లేదు',
+  'profile.other': 'ఇతర',
+  'profile.personal': 'వ్యక్తిగత వివరాలు',
+  'profile.phone': 'ఫోన్ నంబర్',
+  'profile.preferNotToSay': 'చెప్పదలచుకోలేదు',
+  'profile.savedToast': 'ప్రొఫైల్ సేవ్ అయింది',
+  'profile.selectDob': 'పుట్టిన తేదీ ఎంచుకోండి',
+  'profile.selectParty': 'పార్టీని ఎంచుకోండి',
+  'settings.about': 'యాప్ గురించి',
+  'settings.chooseLanguage': 'మీ భాషను ఎంచుకోండి',
+  'settings.language': 'భాష',
+  'settings.languageHint': 'మీరు సులభంగా చదవగలిగే భాషను ఎంచుకోండి.',
+  'settings.logout': 'లాగ్ అవుట్',
+  'settings.terms': 'నిబంధనలు & డేటా మూలాలు',
+  'settings.title': 'సెట్టింగ్స్',
+  'you.dislikedArticles': 'డిస్‌లైక్ చేసిన కథనాలు',
+  'you.likedArticles': 'లైక్ చేసిన కథనాలు',
+  'you.savedArticles': 'సేవ్ చేసిన కథనాలు',
+  'you.title': 'ప్రొఫైల్ & సెట్టింగ్స్',
+};
+
+/// The dotted keys the visible screens use, in Odia.
+const Map<String, String> _or = {
+  'common.save': 'ସେଭ୍ କରନ୍ତୁ',
+  'nav.home': 'ହୋମ୍',
+  'nav.explore': 'ଅନୁସନ୍ଧାନ',
+  'nav.map': 'ମାନଚିତ୍ର',
+  'nav.you': 'ଆପଣ',
+  'profile.addName': 'ଆପଣଙ୍କ ନାମ ଯୋଡ଼ନ୍ତୁ',
+  'profile.affiliation': 'ରାଜନୈତିକ ଦଳ ସମ୍ବନ୍ଧ',
+  'profile.completeProfile': 'ଆପଣଙ୍କ ପ୍ରୋଫାଇଲ୍ ପୂରଣ କରନ୍ତୁ',
+  'profile.dob': 'ଜନ୍ମ ତାରିଖ',
+  'profile.edit': 'ପ୍ରୋଫାଇଲ୍ ସମ୍ପାଦନ',
+  'profile.female': 'ମହିଳା',
+  'profile.firstName': 'ପ୍ରଥମ ନାମ',
+  'profile.gender': 'ଲିଙ୍ଗ',
+  'profile.lastName': 'ଶେଷ ନାମ',
+  'profile.loggedIn': 'ଲଗ୍ ଇନ୍ ହୋଇଛି',
+  'profile.male': 'ପୁରୁଷ',
+  'profile.noAffiliation': 'କୌଣସି ସମ୍ବନ୍ଧ ନାହିଁ',
+  'profile.other': 'ଅନ୍ୟ',
+  'profile.personal': 'ବ୍ୟକ୍ତିଗତ ବିବରଣୀ',
+  'profile.phone': 'ଫୋନ୍ ନମ୍ବର',
+  'profile.preferNotToSay': 'କହିବାକୁ ଚାହେଁ ନାହିଁ',
+  'profile.savedToast': 'ପ୍ରୋଫାଇଲ୍ ସେଭ୍ ହେଲା',
+  'profile.selectDob': 'ଜନ୍ମ ତାରିଖ ବାଛନ୍ତୁ',
+  'profile.selectParty': 'ଏକ ଦଳ ବାଛନ୍ତୁ',
+  'settings.about': 'ଆପ୍ ବିଷୟରେ',
+  'settings.chooseLanguage': 'ଆପଣଙ୍କ ଭାଷା ବାଛନ୍ତୁ',
+  'settings.language': 'ଭାଷା',
+  'settings.languageHint': 'ଯେଉଁ ଭାଷାରେ ଆପଣ ସହଜରେ ପଢ଼ନ୍ତି ତାହା ବାଛନ୍ତୁ।',
+  'settings.logout': 'ଲଗ୍ ଆଉଟ୍',
+  'settings.terms': 'ସର୍ତ୍ତାବଳୀ ଓ ତଥ୍ୟ ସୂତ୍ର',
+  'settings.title': 'ସେଟିଂସ',
+  'you.dislikedArticles': 'ନାପସନ୍ଦ ଲେଖା',
+  'you.likedArticles': 'ପସନ୍ଦ ଲେଖା',
+  'you.savedArticles': 'ସେଭ୍ ଲେଖା',
+  'you.title': 'ପ୍ରୋଫାଇଲ୍ ଓ ସେଟିଂସ',
+};
+
+/// Every supported table keyed by ISO-639-1 code: the dotted keys above plus
+/// the labels keyed by their English text ([kHindiStrings] and the others).
+/// Missing keys and missing languages both fall through to English in
+/// [AppLocalizations.t].
 const Map<String, Map<String, String>> kTranslations = {
   'en': _en,
-  'hi': _hi,
+  'hi': {..._hi, ...kHindiStrings},
+  'te': {..._te, ...kTeluguStrings},
+  'or': {..._or, ...kOdiaStrings},
 };

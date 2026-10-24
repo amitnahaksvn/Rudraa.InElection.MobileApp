@@ -169,9 +169,13 @@ class FakeClient extends ApiClient {
     'items': [
       {
         'id': 'allowed',
+        'title': 'A story with a headline',
         'newsFeed': true,
         'imageUrl': 'https://example.com/a.jpg',
       },
+      // No headline: in a language, a story not yet translated; in English,
+      // an event whose card has not been written yet.
+      {'id': 'untitled', 'newsFeed': true, 'imageUrl': 'https://e.com/u.jpg'},
       {'id': 'hidden', 'newsFeed': false, 'imageUrl': 'https://e.com/b.jpg'},
       {'id': 'missing'},
       {'id': 'string', 'NewsFeed': 'true', 'imageUrl': 'https://e.com/c.jpg'},

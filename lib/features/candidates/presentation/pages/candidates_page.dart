@@ -13,6 +13,7 @@ import 'person_profile_page.dart';
 
 import '../../../../core/widgets/civic_directory.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 class CandidatesPage extends StatefulWidget {
   final int? electionId;
@@ -34,15 +35,15 @@ class _CandidatesPageState extends State<CandidatesPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                _allElections ? 'Across all elections' : 'Within this election',
+                _allElections ? tr('Across all elections') : tr('Within this election'),
                 style: AppTypography.caption(civicColors(context).inkSoft),
               ),
               TextButton(
                 onPressed: () => setState(() => _allElections = !_allElections),
                 child: Text(
                   _allElections
-                      ? 'Back to this election'
-                      : 'Search all elections',
+                      ? tr('Back to this election')
+                      : tr('Search all elections'),
                 ),
               ),
             ],
@@ -62,9 +63,9 @@ class _CandidatesPageState extends State<CandidatesPage> {
       return CivicDirectory<CandidatePerson>(
         searchScope: _searchScope,
         title: _title,
-        subtitle: 'Know the person, the contest and the declared record.',
+        subtitle: tr('Know the person, the contest and the declared record.'),
         searchHint: _searchHint,
-        emptyMessage: 'Try another name, constituency or result filter.',
+        emptyMessage: tr('Try another name, constituency or result filter.'),
         filters: _filters,
         load: (query, filter, offset, limit) =>
             CandidateRepository(ApiClient()).getCandidatePeople(
@@ -83,10 +84,10 @@ class _CandidatesPageState extends State<CandidatesPage> {
       title: _title,
       subtitle:
           widget.electionName ??
-          'Know the person, the contest and the declared record.',
+          tr('Know the person, the contest and the declared record.'),
       searchHint: _searchHint,
       emptyMessage:
-          'No matches in this election. Try another name or search all elections.',
+          tr('No matches in this election. Try another name or search all elections.'),
       filters: _filters,
       load: (query, filter, offset, limit) =>
           CandidateRepository(ApiClient()).getCandidates(
@@ -196,7 +197,7 @@ class CandidateListTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Tooltip(
-                          message: 'Open public profile',
+                          message: tr('Open public profile'),
                           child: InkWell(
                             customBorder: const CircleBorder(),
                             onTap: () => Navigator.of(context).push(
@@ -319,7 +320,7 @@ class CandidateListTile extends StatelessWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        Pill('${c.electionYear} election', colors.inkSoft),
+                        Pill(trf('{year} election', {'year': '${c.electionYear}'}), colors.inkSoft),
                         Pill(
                           _resultLabel(c.result),
                           resultColor,
@@ -351,8 +352,8 @@ class CandidateListTile extends StatelessWidget {
                                     ? '—'
                                     : inrCompact(c.totalAssets),
                                 label: c.totalAssets == null
-                                    ? 'Assets not recorded'
-                                    : 'Declared assets',
+                                    ? tr('Assets not recorded')
+                                    : tr('Declared assets'),
                               ),
                             ),
                             VerticalDivider(width: 21, color: colors.border),
@@ -362,8 +363,8 @@ class CandidateListTile extends StatelessWidget {
                                 icon: Icons.gavel_rounded,
                                 value: cases == null ? '—' : '$cases',
                                 label: cases == null
-                                    ? 'Cases not recorded'
-                                    : 'Declared cases',
+                                    ? tr('Cases not recorded')
+                                    : tr('Declared cases'),
                                 // A declared case stands out; none does not.
                                 tone: cases != null && cases > 0
                                     ? colors.disputed
@@ -441,7 +442,7 @@ class _Declared extends StatelessWidget {
 /// was held years ago that reads as counting still under way, when what it means is that nobody
 /// published the outcome — so it is spelled out rather than shown raw.
 String _resultLabel(String result) =>
-    result.toLowerCase() == 'pending' ? 'Result not recorded' : result;
+    result.toLowerCase() == 'pending' ? tr('Result not recorded') : result;
 
 Color _resultColor(String result, AppColorScheme colors) {
   switch (result.toLowerCase()) {
@@ -502,7 +503,7 @@ class _CandidatePersonTileState extends State<CandidatePersonTile> {
     // The seat the header names; null when their latest election had several.
     final headerSeat = latestSeats > 1 ? null : p.constituencyName;
     final where = [
-      headerSeat ?? '$latestSeats seats',
+      headerSeat ?? trf('{n} seats', {'n': '$latestSeats'}),
       if (p.stateName != null) p.stateName!,
     ].join(' · ');
     final anyMultiSeat = elections.any((e) => e.length > 1);
@@ -667,14 +668,14 @@ class _CandidatePersonTileState extends State<CandidatePersonTile> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Election history',
+                          tr('Election history'),
                           style: AppTypography.headline(colors.ink, size: 15),
                         ),
                       ),
                       Text(
                         p.contests.length == 1
-                            ? '1 contest'
-                            : '${p.contests.length} contests',
+                            ? tr('1 contest')
+                            : trf('{n} contests', {'n': '${p.contests.length}'}),
                         style: AppTypography.caption(colors.inkSoft),
                       ),
                     ],
@@ -683,19 +684,19 @@ class _CandidatePersonTileState extends State<CandidatePersonTile> {
                   _HistoryRow(
                     colors: colors,
                     year: Text(
-                      anyMultiSeat ? 'Election / seat' : 'Year',
+                      anyMultiSeat ? tr('Election / seat') : tr('Year'),
                       style: AppTypography.caption(colors.inkSoft),
                     ),
                     result: Text(
-                      'Result',
+                      tr('Result'),
                       style: AppTypography.caption(colors.inkSoft),
                     ),
                     assets: Text(
-                      'Assets',
+                      tr('Assets'),
                       style: AppTypography.caption(colors.inkSoft),
                     ),
                     cases: Text(
-                      'Cases',
+                      tr('Cases'),
                       style: AppTypography.caption(colors.inkSoft),
                     ),
                   ),
@@ -724,8 +725,8 @@ class _CandidatePersonTileState extends State<CandidatePersonTile> {
                       onPressed: () => setState(() => _expanded = !_expanded),
                       child: Text(
                         _expanded
-                            ? 'Show fewer'
-                            : 'Show all ${elections.length} elections',
+                            ? tr('Show fewer')
+                            : trf('Show all {n} elections', {'n': '${elections.length}'}),
                       ),
                     ),
                   ],
@@ -735,13 +736,13 @@ class _CandidatePersonTileState extends State<CandidatePersonTile> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Assets & cases as declared',
+                          tr('Assets & cases as declared'),
                           style: AppTypography.caption(colors.inkFaint),
                         ),
                       ),
                       if (anyMissing)
                         Text(
-                          '— Not in source',
+                          tr('— Not in source'),
                           style: AppTypography.caption(colors.inkFaint),
                         ),
                     ],
@@ -862,11 +863,11 @@ class _CircleChevron extends StatelessWidget {
 String _resultShortLabel(String result) {
   switch (result.toLowerCase()) {
     case 'runnerup':
-      return 'Runner-up';
+      return tr('Runner-up');
     case 'forfeiteddeposit':
-      return 'Lost deposit';
+      return tr('Lost deposit');
     case 'pending':
-      return 'Not recorded';
+      return tr('Not recorded');
     default:
       return result;
   }
@@ -875,11 +876,11 @@ String _resultShortLabel(String result) {
 String _electionTypeShort(String type) {
   switch (type.toLowerCase()) {
     case 'loksabha':
-      return 'Lok Sabha';
+      return tr('Lok Sabha');
     case 'rajyasabha':
-      return 'Rajya Sabha';
+      return tr('Rajya Sabha');
     case 'byelection':
-      return 'By-election';
+      return tr('By-election');
     default:
       return type;
   }
@@ -943,7 +944,7 @@ class _ElectionGroup extends StatelessWidget {
             ],
           ),
           result: Text(
-            '${contests.length} seats',
+            trf('{n} seats', {'n': '${contests.length}'}),
             style: AppTypography.caption(colors.inkSoft),
           ),
           assets: shared

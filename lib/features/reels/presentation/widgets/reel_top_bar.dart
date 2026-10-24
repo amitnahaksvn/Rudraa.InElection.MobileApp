@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 class ReelTopBar extends StatelessWidget {
   final bool isDark;
@@ -49,7 +50,7 @@ class ReelTopBar extends StatelessWidget {
                 const Spacer(),
                 if (onSearchTap != null)
                   IconButton(
-                    tooltip: 'Search the feed',
+                    tooltip: tr('Search the feed'),
                     onPressed: onSearchTap,
                     icon: Icon(Icons.search, color: chrome, size: 26),
                   ),

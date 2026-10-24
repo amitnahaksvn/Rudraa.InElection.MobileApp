@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../data/profile_repository.dart';
 import '../../domain/entities/user_profile.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 class ProfileState {
   final UserProfile profile;
@@ -49,7 +50,7 @@ class ProfileCubit extends Cubit<ProfileState> {
     final generation = ++_generation;
     final saved = await _repo.saveProfile(profile);
     if (isClosed || generation != _generation) {
-      throw StateError('Your account changed. Please sign in again.');
+      throw StateError(tr('Your account changed. Please sign in again.'));
     }
     emit(ProfileState(profile: saved, loaded: true));
   }

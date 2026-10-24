@@ -5,6 +5,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Reads the publisher's own page for an article inside the app.
 ///
@@ -93,7 +94,7 @@ class _ArticleWebPageState extends State<ArticleWebPage> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, size: 18),
           color: colors.ink,
-          tooltip: 'Back to feed',
+          tooltip: tr('Back to feed'),
           onPressed: _onBack,
         ),
         title: Column(
@@ -118,7 +119,7 @@ class _ArticleWebPageState extends State<ArticleWebPage> {
           IconButton(
             icon: const Icon(Icons.open_in_new, size: 19),
             color: colors.inkSoft,
-            tooltip: 'Open in browser',
+            tooltip: tr('Open in browser'),
             onPressed: _openExternally,
           ),
         ],
@@ -182,7 +183,7 @@ class _LoadError extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  'Open in browser',
+                  tr('Open in browser'),
                   style: AppTypography.bodyMed(colors.onAccent, size: 14),
                 ),
               ),
