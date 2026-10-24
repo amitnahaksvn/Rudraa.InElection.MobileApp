@@ -11,6 +11,10 @@ import '../bloc/auth_state.dart';
 import '../../../../core/utils/keyboard.dart';
 import '../../../../core/localization/app_localizations.dart';
 
+/// How many digits the code has: the Verify button is ready at this many, and
+/// the code is sent as the last one is typed.
+const int kOtpLength = 6;
+
 class OtpPage extends StatefulWidget {
   final String phoneNumber;
   const OtpPage({super.key, required this.phoneNumber});
@@ -24,10 +28,26 @@ class _OtpPageState extends State<OtpPage> {
   int _secondsLeft = 30;
   Timer? _timer;
 
+  /// Whether the code in the box has been sent already, so the sixth digit
+  /// sends it once and a rebuild or a held key does not send it again.
+  bool _sent = false;
+
   @override
   void initState() {
     super.initState();
+    _controller.addListener(_sendWhenComplete);
     _startCountdown();
+  }
+
+  void _sendWhenComplete() {
+    final length = _controller.text.trim().length;
+    if (length < kOtpLength) {
+      _sent = false;
+      return;
+    }
+    if (_sent || !mounted) return;
+    _sent = true;
+    _submit(context);
   }
 
   void _startCountdown() {
@@ -45,13 +65,14 @@ class _OtpPageState extends State<OtpPage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _controller.removeListener(_sendWhenComplete);
     _controller.dispose();
     super.dispose();
   }
 
   void _submit(BuildContext context) {
     final code = _controller.text.trim();
-    if (code.length < 4) return;
+    if (code.length < kOtpLength) return;
     context.read<AuthBloc>().add(AuthOtpSubmitted(widget.phoneNumber, code));
   }
 
@@ -232,7 +253,7 @@ class _OtpBoxes extends StatelessWidget {
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: List.generate(6, (i) {
+              children: List.generate(kOtpLength, (i) {
                 final filled = i < text.length;
                 final isActive = i == text.length;
                 return Container(
@@ -275,7 +296,7 @@ class _OtpBoxes extends StatelessWidget {
                   autofocus: true,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  maxLength: 6,
+                  maxLength: kOtpLength,
                   decoration: const InputDecoration(
                     border: InputBorder.none,
                     counterText: '',
@@ -345,7 +366,7 @@ class _VerifyButton extends StatelessWidget {
         return ValueListenableBuilder<TextEditingValue>(
           valueListenable: controller,
           builder: (context, value, _) {
-            final ready = value.text.length >= 4;
+            final ready = value.text.trim().length >= kOtpLength;
             return LoginPrimaryButton(
               label: tr('Verify & Sign in'),
               loading: loading,

@@ -1,5 +1,5 @@
-import 'package:intl/intl.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/localization/english_date.dart';
 
 // News-feed domain models.
 //
@@ -259,7 +259,7 @@ String newsTimeAgo(DateTime? dt) {
   if (diff.inMinutes < 60) return trf('{n}m ago', {'n': '${diff.inMinutes}'});
   if (diff.inHours < 24) return trf('{n}h ago', {'n': '${diff.inHours}'});
   if (diff.inDays < 7) return trf('{n}d ago', {'n': '${diff.inDays}'});
-  return DateFormat('d MMM').format(dt.toLocal());
+  return englishDate('d MMM').format(dt.toLocal());
 }
 
 /// Clips [text] to at most [maxWords] words, appending an ellipsis if anything

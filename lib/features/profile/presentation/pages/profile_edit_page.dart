@@ -140,6 +140,8 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
       initialDate: _dob ?? DateTime(now.year - 25, now.month, now.day),
       firstDate: DateTime(1920),
       lastDate: now,
+      // Its months and weekdays in English, as every date in the app is.
+      locale: const Locale('en'),
       helpText: context.l10n.t('profile.selectDob'),
     );
     if (picked != null) setState(() => _dob = picked);

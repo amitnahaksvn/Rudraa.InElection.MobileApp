@@ -6,10 +6,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/full_screen_image_viewer.dart';
+import '../../../../core/localization/news_language.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
 import '../pages/article_web_page.dart';
-import 'follow_story_button.dart';
 import 'story_mark.dart';
 import 'story_timeline_sheet.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -57,6 +57,11 @@ class ImmersiveArticleView extends StatelessWidget {
   /// them — set just above the footer, so the reader can switch between their
   /// accounts without leaving the story.
   final Widget? sourcesBar;
+
+  /// Whether the tag chips are drawn above the headline. Off: the row took
+  /// about 40pt the story needs, and on a small phone it was the difference
+  /// between a summary shown whole and one with its last line cut.
+  final bool showTags;
 
   /// Share of the screen the photograph takes, leaving the rest to the story.
   static const double photoHeightFraction = 0.40;
@@ -109,6 +114,7 @@ class ImmersiveArticleView extends StatelessWidget {
     this.inFeed = true,
     this.footer,
     this.sourcesBar,
+    this.showTags = false,
   });
 
   static const accent = AppColors.accentDark;
@@ -143,9 +149,13 @@ class ImmersiveArticleView extends StatelessWidget {
     final markColor = switch (mark) {
       StoryMark.critical => dark ? StoryMark.lightRed : StoryMark.red,
       StoryMark.goodNews => dark ? StoryMark.lightGreen : StoryMark.green,
+      StoryMark.trending => dark ? StoryMark.lightOrange : StoryMark.orange,
       null => null,
     };
-    final summary = articleDisplaySummary(a, maxWords: summaryWordLimit);
+    final summary = articleDisplaySummary(
+      a,
+      maxWords: newsWordBudget(summaryWordLimit),
+    );
     final safeTop = MediaQuery.paddingOf(context).top;
     final tags = a.tags
         .map((tag) => tag.trim())
@@ -238,14 +248,35 @@ class ImmersiveArticleView extends StatelessWidget {
                 children: [
                   LayoutId(
                     id: _PhotoControls.actions,
+                    // A photograph can be any colour, so the pill brings its own
+                    // contrast rather than trusting the one underneath: dark
+                    // enough that white icons read on a white shirt or a bright
+                    // sky, frosted so the photograph still shows through, with a
+                    // fine light edge and a soft shadow to lift it off the image.
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        // A photograph can be any colour, so the icons bring their
-                        // own contrast rather than trusting the one underneath.
-                        color: const Color(0x59000000),
                         borderRadius: BorderRadius.circular(999),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x66000000),
+                            blurRadius: 12,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
                       ),
-                      child: Row(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: const Color(0xB30A141C),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: const Color(0x33FFFFFF),
+                              ),
+                            ),
+                            child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _Action(
@@ -284,6 +315,9 @@ class ImmersiveArticleView extends StatelessWidget {
                           ),
                         ],
                       ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                   if (a.impact.isCritical || a.isGoodNews || a.isTrending)
@@ -297,7 +331,9 @@ class ImmersiveArticleView extends StatelessWidget {
                             const _CriticalBadge(
                               key: ImmersiveArticleView.criticalBadgeKey,
                             ),
-                          if (a.isGoodNews)
+                          // A trending story that is also good news is shown
+                          // as trending only.
+                          if (a.isGoodNews && !a.isTrending)
                             const _GoodNewsBadge(
                               key: ImmersiveArticleView.goodNewsBadgeKey,
                             ),
@@ -349,7 +385,7 @@ class ImmersiveArticleView extends StatelessWidget {
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(26),
                   ),
-                  // A critical or good-news story carries its colour along the
+                  // A critical, good-news or trending story carries its colour along the
                   // panel's edge too, so the kind of story still shows where the
                   // photograph is busy enough to lose a badge in.
                   border: Border(
@@ -360,6 +396,10 @@ class ImmersiveArticleView extends StatelessWidget {
                       ),
                       StoryMark.goodNews => BorderSide(
                         color: dark ? StoryMark.lightGreen : StoryMark.green,
+                        width: 2,
+                      ),
+                      StoryMark.trending => BorderSide(
+                        color: dark ? StoryMark.lightOrange : StoryMark.orange,
                         width: 2,
                       ),
                       null => BorderSide(
@@ -389,15 +429,17 @@ class ImmersiveArticleView extends StatelessWidget {
                     // The full width of the panel, because three tags is a
                     // normal tag set and sharing the row with the action
                     // buttons left barely enough for two.
-                    _TagStrip(
-                      tags: tags,
-                      dense: tight,
-                      colors: colors,
-                      // So `bsp` can render as `BSP` where the story itself
-                      // writes it that way.
-                      prose: '${a.title} ${a.summary}',
-                    ),
-                    SizedBox(height: space(10, 6, 4)),
+                    if (showTags) ...[
+                      _TagStrip(
+                        tags: tags,
+                        dense: tight,
+                        colors: colors,
+                        // So `bsp` can render as `BSP` where the story itself
+                        // writes it that way.
+                        prose: '${a.title} ${a.summary}',
+                      ),
+                      SizedBox(height: space(10, 6, 4)),
+                    ],
                     // The headline, the attribution and the summary are one
                     // tap target: all three go to the publisher, so a gap
                     // between them that swallowed taps would be a bug.
@@ -570,7 +612,7 @@ class _StoryStatusRow extends StatelessWidget {
               ),
             ),
           ),
-          FollowStoryBell(article: article, color: accent),
+          // No bell here: a story is followed from its chronology's header.
           Icon(Icons.chevron_right, color: accent, size: 18),
         ],
       ),
@@ -745,26 +787,26 @@ class _GoodNewsBadge extends StatelessWidget {
   );
 }
 
-/// The trending mark on the photograph, in a dark pill of its own: a
-/// photograph can be any colour, so it brings its own contrast, as the action
-/// buttons beside it do.
+/// The trending mark on the photograph, set as the good-news mark is: a
+/// filled gradient pill (the trend line's own orange into red) with a soft
+/// glow and a pale edge, the same size and type. The line and its word are
+/// white on it; the line still traces itself, as it did.
 class _TrendingBadge extends StatelessWidget {
   const _TrendingBadge({super.key});
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: const Color(0x8C000000),
-      borderRadius: BorderRadius.circular(999),
-      border: Border.all(
-        color: _TrendingMark.lightOrange.withValues(alpha: 0.55),
+      gradient: const LinearGradient(
+        colors: [StoryMark.trendingFrom, StoryMark.trendingTo],
       ),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+      boxShadow: const [BoxShadow(color: Color(0x66E8590C), blurRadius: 10)],
     ),
     child: const Padding(
-      padding: EdgeInsets.fromLTRB(10, 6, 12, 6),
-      // The pill is dark in either theme, so the mark takes its colours for a
-      // dark ground.
-      child: _TrendingMark(dark: true),
+      padding: EdgeInsets.fromLTRB(9, 6, 12, 6),
+      child: _TrendingMark(dark: true, onFill: true),
     ),
   );
 }
@@ -782,7 +824,12 @@ class _TrendingBadge extends StatelessWidget {
 /// the red does.
 class _TrendingMark extends StatefulWidget {
   final bool dark;
-  const _TrendingMark({required this.dark});
+
+  /// Drawn on a filled pill: the line and the word in white, at the size of
+  /// the good-news pill's leaf and type, since the orange and red they are
+  /// otherwise drawn in would be lost on it.
+  final bool onFill;
+  const _TrendingMark({required this.dark, this.onFill = false});
 
   static const orange = Color(0xFFE8590C);
   static const red = Color(0xFFC92A2A);
@@ -824,7 +871,10 @@ class _TrendingMarkState extends State<_TrendingMark>
   @override
   Widget build(BuildContext context) {
     final dark = widget.dark;
-    final colors = dark
+    final onFill = widget.onFill;
+    final colors = onFill
+        ? const [Colors.white, Color(0xFFFFE8D9)]
+        : dark
         ? const [_TrendingMark.lightOrange, _TrendingMark.lightRed]
         : const [_TrendingMark.orange, _TrendingMark.red];
     return Semantics(
@@ -835,7 +885,7 @@ class _TrendingMarkState extends State<_TrendingMark>
         children: [
           RepaintBoundary(
             child: CustomPaint(
-              size: const Size.square(20),
+              size: Size.square(onFill ? 15 : 20),
               painter: _TrendLinePainter(
                 progress: CurvedAnimation(
                   parent: _controller,
@@ -847,14 +897,18 @@ class _TrendingMarkState extends State<_TrendingMark>
               ),
             ),
           ),
-          const SizedBox(width: 6),
+          SizedBox(width: onFill ? 5 : 6),
           Text(
             tr('Trending'),
             style: GoogleFonts.inter(
-              color: dark ? _TrendingMark.lightOrange : _TrendingMark.red,
-              fontSize: 12.5,
+              color: onFill
+                  ? Colors.white
+                  : dark
+                  ? _TrendingMark.lightOrange
+                  : _TrendingMark.red,
+              fontSize: onFill ? 12 : 12.5,
               fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
+              letterSpacing: onFill ? 0 : 0.2,
             ),
           ),
         ],
@@ -1217,6 +1271,15 @@ class _SummaryAndWhy extends StatelessWidget {
             size -= 0.5;
           }
         }
+        final boxHeight = shown.isEmpty
+            ? 0.0
+            : _WhyItMatters.heightFor(
+                shown,
+                _WhyItMatters.sizeBeside(size),
+                width,
+                base,
+                scaler,
+              );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1232,6 +1295,7 @@ class _SummaryAndWhy extends StatelessWidget {
               if (summary.isNotEmpty) SizedBox(height: gap),
               _WhyItMatters(
                 points: shown,
+                height: boxHeight.isFinite ? boxHeight : null,
                 fontSize: _WhyItMatters.sizeBeside(size),
                 dark: dark,
                 colors: colors,
@@ -1261,11 +1325,19 @@ class _WhyItMatters extends StatefulWidget {
   final bool dark;
   final AppColorScheme colors;
 
+  /// The height the box was measured to ([heightFor]) and is given, rather
+  /// than the one it works out for itself. A row's intrinsic height takes its
+  /// wrapping text to have more width than it will get, so for points that
+  /// wrap to more lines (Telugu and Odia ones do) it came out a line or two
+  /// short and the points ran past the bottom of the box.
+  final double? height;
+
   const _WhyItMatters({
     required this.points,
     required this.dark,
     required this.colors,
     this.fontSize = 14,
+    this.height,
   });
 
   /// The points' size beside a summary set at [summarySize]: a point below
@@ -1392,7 +1464,10 @@ class _WhyItMattersState extends State<_WhyItMatters>
           constraints: const BoxConstraints(
             minHeight: _WhyItMatters._minHeight - 2 * _WhyItMatters._padV,
           ),
-          child: IntrinsicHeight(
+          child: _HeightOrIntrinsic(
+            height: widget.height == null
+                ? null
+                : widget.height! - 2 * _WhyItMatters._padV,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1500,6 +1575,19 @@ class _WhyItMattersState extends State<_WhyItMatters>
   }
 }
 
+/// [child] at [height] when there is one, else at its own intrinsic height.
+class _HeightOrIntrinsic extends StatelessWidget {
+  final double? height;
+  final Widget child;
+
+  const _HeightOrIntrinsic({required this.height, required this.child});
+
+  @override
+  Widget build(BuildContext context) => height == null
+      ? IntrinsicHeight(child: child)
+      : SizedBox(height: height, child: child);
+}
+
 /// The summary, held to the whole lines that fit the space left for it.
 ///
 /// A fixed `maxLines` cannot work here: what is left after the photograph, the
@@ -1531,6 +1619,19 @@ class _FittedSummary extends StatelessWidget {
   static double _lineHeight(double size, TextScaler scaler) =>
       scaler.scale(size * (_summaryStyle(size).height ?? 1));
 
+  /// A line's height as it is counted: the nominal height ([_lineHeight]),
+  /// unless the line was really set taller than that by more than the pixel
+  /// the engine rounds a line up by.
+  ///
+  /// Hindi, Telugu and Odia are drawn in fonts taller than Inter, and a line
+  /// takes 24 to 25 where 21.75 was counted at the reading size. Counted at
+  /// the nominal height a summary that did not fit measured as one that did,
+  /// and its last line was cut or the panel ran over by a few pixels. English
+  /// lines are the nominal height to within the rounding, so they are counted
+  /// as they always were and keep their size.
+  static double _counted(double real, double nominal) =>
+      real - nominal < 1 ? nominal : real;
+
   /// The room [text] takes whole at [size] and [width], in the same whole
   /// lines [build] counts, so a summary measured to fit is not then cut.
   static double heightFor(
@@ -1546,9 +1647,41 @@ class _FittedSummary extends StatelessWidget {
       textDirection: direction,
       textScaler: scaler,
     )..layout(maxWidth: width);
-    final lines = painter.computeLineMetrics().length;
+    final nominal = _lineHeight(size, scaler);
+    var height = 0.0;
+    for (final line in painter.computeLineMetrics()) {
+      height += _counted(line.height, nominal);
+    }
     painter.dispose();
-    return lines * _lineHeight(size, scaler);
+    return height;
+  }
+
+  /// How many of [text]'s lines at [size] and [width] fit in [room], each
+  /// counted as [heightFor] counts it.
+  static int linesIn(
+    String text,
+    double size,
+    double width,
+    double room,
+    TextStyle base,
+    TextScaler scaler,
+    TextDirection direction,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: base.merge(_summaryStyle(size))),
+      textDirection: direction,
+      textScaler: scaler,
+    )..layout(maxWidth: width);
+    final nominal = _lineHeight(size, scaler);
+    var lines = 0;
+    var used = 0.0;
+    for (final line in painter.computeLineMetrics()) {
+      used += _counted(line.height, nominal);
+      if (used > room) break;
+      lines++;
+    }
+    painter.dispose();
+    return lines;
   }
 
   @override
@@ -1556,12 +1689,16 @@ class _FittedSummary extends StatelessWidget {
     final style = _summaryStyle(fontSize).copyWith(color: color);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final lineHeight = _lineHeight(
-          fontSize,
-          MediaQuery.textScalerOf(context),
-        );
         final fits = constraints.maxHeight.isFinite
-            ? (constraints.maxHeight / lineHeight).floor()
+            ? linesIn(
+                text,
+                fontSize,
+                constraints.maxWidth,
+                constraints.maxHeight,
+                DefaultTextStyle.of(context).style,
+                MediaQuery.textScalerOf(context),
+                Directionality.of(context),
+              )
             : 8;
         // No room for even one line: better to show none than a clipped one.
         if (fits < 1) return const SizedBox.shrink();
@@ -1598,14 +1735,14 @@ class _Action extends StatelessWidget {
       onPressed: onTap,
       style: IconButton.styleFrom(
         foregroundColor: color,
-        minimumSize: const Size(42, 44),
-        padding: const EdgeInsets.all(7),
+        minimumSize: const Size(38, 40),
+        padding: const EdgeInsets.all(6),
       ),
       icon: n > 0
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 21),
+                Icon(icon, size: 19),
                 const SizedBox(width: 4),
                 // Coloured here: the button's foreground colour reaches only
                 // the icon, and the theme's text colour is near-black in light
@@ -1614,14 +1751,14 @@ class _Action extends StatelessWidget {
                   compactCount(n),
                   style: TextStyle(
                     color: color,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
             )
-          : Icon(icon, size: 21),
+          : Icon(icon, size: 19),
     );
   }
 }

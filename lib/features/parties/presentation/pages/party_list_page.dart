@@ -16,6 +16,8 @@ import 'party_detail_page.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../../../core/utils/keyboard.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/equal_height_row.dart';
+import '../../../../core/localization/names.dart';
 
 class PartyListPage extends StatelessWidget {
   const PartyListPage({super.key});
@@ -665,7 +667,7 @@ class _PartyCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                party.name,
+                                localName(party.name),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.publicSans(
@@ -740,27 +742,24 @@ class _PartyCard extends StatelessWidget {
                           horizontal: 12,
                           vertical: 9,
                         ),
-                        child: IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final (i, figure) in figures.indexed) ...[
-                                if (i > 0)
-                                  VerticalDivider(
-                                    width: 21,
-                                    color: colors.border,
-                                  ),
-                                Expanded(
-                                  // A house's seats get the room; the year
-                                  // needs less.
-                                  flex: figure.share != null || noSeats && i == 0
-                                      ? 3
-                                      : 2,
-                                  child: figure,
-                                ),
-                              ],
-                            ],
-                          ),
+                        child: EqualHeightRow(
+                          children: [
+                                                        for (final (i, figure) in figures.indexed) ...[
+                                                          if (i > 0)
+                                                            VerticalDivider(
+                                                              width: 21,
+                                                              color: colors.border,
+                                                            ),
+                                                          Expanded(
+                                                            // A house's seats get the room; the year
+                                                            // needs less.
+                                                            flex: figure.share != null || noSeats && i == 0
+                                                                ? 3
+                                                                : 2,
+                                                            child: figure,
+                                                          ),
+                                                        ],
+                                                      ],
                         ),
                       ),
                     ],

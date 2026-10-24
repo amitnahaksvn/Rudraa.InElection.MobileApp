@@ -74,6 +74,15 @@ void main() {
     expect(storyMark(_story(impact: 'High')), isNull);
   });
 
+  test('Trending wins over good news, and critical wins over both', () {
+    expect(storyMark(_story(trending: true)), StoryMark.trending);
+    expect(storyMark(_story(trending: true, goodNews: true)), StoryMark.trending);
+    expect(
+      storyMark(_story(impact: 'Critical', trending: true, goodNews: true)),
+      StoryMark.critical,
+    );
+  });
+
   testWidgets('An ordinary story carries no badge and the plain panel edge', (tester) async {
     await phone(tester);
     await tester.pumpWidget(_view(_story(impact: 'High')));
@@ -113,17 +122,50 @@ void main() {
     expect(_panelEdge(tester), StoryMark.green);
   });
 
-  testWidgets('All three badges fit beside each other with trending last', (tester) async {
+  testWidgets('A trending story is badged and edged in orange, in either theme', (tester) async {
+    await phone(tester);
+    await tester.pumpWidget(_view(_story(trending: true)));
+    await tester.pump();
+    expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsOneWidget);
+    expect(find.text('Trending'), findsOneWidget);
+    expect(_panelEdge(tester), StoryMark.lightOrange);
+
+    await tester.pumpWidget(_view(_story(trending: true), colors: AppColorScheme.light));
+    await tester.pump();
+    expect(_panelEdge(tester), StoryMark.orange);
+  });
+
+  testWidgets('A story that is trending and good news shows trending only', (tester) async {
+    await phone(tester);
+    await tester.pumpWidget(_view(_story(goodNews: true, trending: true)));
+    await tester.pump();
+    expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsOneWidget);
+    expect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey), findsNothing);
+    expect(find.text('Good news'), findsNothing);
+    expect(_panelEdge(tester), StoryMark.lightOrange);
+  });
+
+  testWidgets('Critical and trending sit beside each other with trending last', (tester) async {
     await phone(tester);
     await tester.pumpWidget(
       _view(_story(impact: 'Critical', goodNews: true, trending: true)),
     );
     await tester.pump();
     final critical = tester.getRect(find.byKey(ImmersiveArticleView.criticalBadgeKey));
-    final good = tester.getRect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey));
     final trending = tester.getRect(find.byKey(ImmersiveArticleView.trendingBadgeKey));
-    expect(critical.right, lessThanOrEqualTo(good.left));
-    expect(good.right, lessThanOrEqualTo(trending.left));
+    expect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey), findsNothing);
+    expect(critical.right, lessThanOrEqualTo(trending.left));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('The trending and good-news pills are the same size', (tester) async {
+    await phone(tester);
+    await tester.pumpWidget(_view(_story(trending: true)));
+    await tester.pump();
+    final trending = tester.getSize(find.byKey(ImmersiveArticleView.trendingBadgeKey));
+    await tester.pumpWidget(_view(_story(goodNews: true)));
+    await tester.pump();
+    final good = tester.getSize(find.byKey(ImmersiveArticleView.goodNewsBadgeKey));
+    expect(trending.height, moreOrLessEquals(good.height, epsilon: 1));
   });
 }

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/widgets/header_buttons.dart';
 import '../../data/story_follows.dart';
 import '../../domain/entities/news_article.dart';
 
@@ -30,7 +30,13 @@ Future<void> toggleFollow(BuildContext context, NewsArticle article) async {
   );
 }
 
-/// "Follow" / "Following" for the story's chronology.
+/// Follows or unfollows the story, from its chronology's header: a round bell,
+/// outlined while the story is not followed and filled once it is.
+///
+/// A button, not a labelled pill: with "Follow" written out in Telugu or Odia
+/// it took half the header and squeezed the story's name beside it into a
+/// column of a word or two to a line. The tooltip and the screen reader still
+/// say which it is.
 class FollowStoryButton extends StatelessWidget {
   final NewsArticle article;
 
@@ -45,42 +51,16 @@ class FollowStoryButton extends StatelessWidget {
       valueListenable: StoryFollows.follows,
       builder: (context, _, _) {
         final on = StoryFollows.isFollowing(article.incidentId);
-        return Semantics(
-          button: true,
-          toggled: on,
-          child: Material(
-            color: on ? c.accent : Colors.transparent,
-            shape: StadiumBorder(side: BorderSide(color: c.accent)),
-            child: InkWell(
-              key: buttonKey,
-              customBorder: const StadiumBorder(),
-              onTap: () => toggleFollow(context, article),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 5,
-                  children: [
-                    Icon(
-                      on
-                          ? Icons.notifications_active_rounded
-                          : Icons.notifications_none_rounded,
-                      size: 16,
-                      color: on ? c.onAccent : c.accent,
-                    ),
-                    Text(
-                      on ? tr('Following') : tr('Follow'),
-                      style: GoogleFonts.publicSans(
-                        color: on ? c.onAccent : c.accent,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        return HeaderButton(
+          key: buttonKey,
+          icon: on
+              ? Icons.notifications_active_rounded
+              : Icons.notifications_none_rounded,
+          tooltip: on ? tr('Unfollow this story') : tr('Follow this story'),
+          color: c.accent,
+          selected: on,
+          onSelected: c.onAccent,
+          onPressed: () => toggleFollow(context, article),
         );
       },
     );

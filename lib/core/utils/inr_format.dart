@@ -6,6 +6,8 @@
 /// ("₹1,23,45,678") for exact amounts.
 library;
 
+import '../localization/app_localizations.dart';
+
 /// Compact crore/lakh/thousand rendering, e.g. ₹4.12 Cr, ₹56.3 L, ₹8,500.
 /// Returns "—" for null so callers can drop it straight into the UI.
 String inrCompact(num? value) {
@@ -13,10 +15,10 @@ String inrCompact(num? value) {
   final v = value.abs();
   final sign = value < 0 ? '-' : '';
   if (v >= 10000000) {
-    return '$sign₹${_trim(v / 10000000)} Cr';
+    return '$sign₹${_trim(v / 10000000)} ${tr('Cr')}';
   }
   if (v >= 100000) {
-    return '$sign₹${_trim(v / 100000)} L';
+    return '$sign₹${_trim(v / 100000)} ${tr('L')}';
   }
   return '$sign₹${inrGroup(value)}';
 }

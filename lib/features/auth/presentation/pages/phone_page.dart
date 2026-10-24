@@ -16,6 +16,7 @@ import '../bloc/auth_state.dart';
 import 'otp_page.dart';
 import '../../../../core/utils/keyboard.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/header_buttons.dart';
 
 class PhonePage extends StatefulWidget {
   const PhonePage({super.key});
@@ -120,10 +121,10 @@ class _PhonePageState extends State<PhonePage> {
                     const SizedBox(height: 6),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: IconButton(
+                      child: HeaderCloseButton(
                         tooltip: tr('Back to reading'),
+                        color: lc.text,
                         onPressed: () => Navigator.of(context).pop(false),
-                        icon: Icon(Icons.close, color: lc.text),
                       ),
                     ),
                     const SizedBox(height: 12),

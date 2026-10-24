@@ -1,7 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_backdrop.dart';
@@ -15,6 +16,7 @@ import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../domain/news_summary.dart';
 import '../widgets/summary_parts.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/localization/english_date.dart';
 
 /// The whole of one summary event: what happened, its key points, the leaders
 /// it names and the events around it.
@@ -45,6 +47,18 @@ class SummaryEventPage extends StatelessWidget {
       ),
     );
   }
+
+  /// A body shorter than this (a 360 x 640 Android's is about 560, an iPhone
+  /// SE's about 595) is too short for the whole event as a list: it is set on
+  /// one page instead.
+  static const double _fitBelow = 620;
+
+  void _openReport(BuildContext context) => openArticleUrl(
+    context,
+    url: event.url,
+    source: event.source,
+    colors: SummaryColors.dark ? AppColorScheme.dark : AppColorScheme.light,
+  );
 
   void _openLeader(BuildContext context, SummaryLeader leader) {
     Navigator.of(context).push(
@@ -81,7 +95,19 @@ class SummaryEventPage extends StatelessWidget {
               children: [
                 _Bar(article: event.toArticle()),
                 Expanded(
-                  child: ListView(
+                  // A short screen gets the event on one page, nothing to
+                  // scroll; a taller one the whole of it as a list.
+                  child: LayoutBuilder(
+                    builder: (context, box) => box.maxHeight < _fitBelow
+                        ? _FitBody(
+                            period: period,
+                            event: event,
+                            inTop: inTop,
+                            onOpenReport: event.url.isEmpty
+                                ? null
+                                : () => _openReport(context),
+                          )
+                        : ListView(
                     padding: EdgeInsets.fromLTRB(
                       16,
                       4,
@@ -232,6 +258,7 @@ class SummaryEventPage extends StatelessWidget {
                       ],
                     ],
                   ),
+                  ),
                 ),
               ],
             ),
@@ -360,7 +387,7 @@ class _DateBlock extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          DateFormat('MMM').format(date).toUpperCase(),
+          englishDate('MMM').format(date).toUpperCase(),
           style: summarySans(12.5, weight: FontWeight.w600, height: 1.0),
         ),
         const SizedBox(height: 4),
@@ -411,11 +438,42 @@ class _Source extends StatelessWidget {
 class _KeyPoints extends StatelessWidget {
   final List<String> points;
   final int days;
-  const _KeyPoints({required this.points, required this.days});
+  final double size;
+  const _KeyPoints({required this.points, required this.days, this.size = 15});
+
+  static const _pad = EdgeInsets.fromLTRB(16, 14, 16, 14);
+
+  /// The box's height at [size] in [width], as it is laid out.
+  static double heightFor(
+    List<String> points,
+    double size,
+    double width,
+    TextStyle base,
+    TextScaler scaler,
+    TextDirection direction,
+  ) {
+    var height = _pad.vertical + 24 + 10;
+    final textWidth = width - _pad.horizontal - 16;
+    for (final point in points) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: point,
+          style: base.merge(
+            summarySans(size, color: SummaryColors.body, height: 1.45),
+          ),
+        ),
+        textDirection: direction,
+        textScaler: scaler,
+      )..layout(maxWidth: textWidth);
+      height += painter.height + 8;
+      painter.dispose();
+    }
+    return height + 4;
+  }
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+    padding: _pad,
     decoration: BoxDecoration(
       color: SummaryColors.card,
       borderRadius: BorderRadius.circular(16),
@@ -451,7 +509,7 @@ class _KeyPoints extends StatelessWidget {
                   child: Text(
                     point,
                     style: summarySans(
-                      15,
+                      size,
                       color: SummaryColors.body,
                       height: 1.45,
                     ),
@@ -648,4 +706,298 @@ class _RelatedTile extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The event on one page, for a short screen: the photograph, the headline,
+/// where it was reported, the summary and the way to the full report, none of
+/// it scrolling.
+///
+/// The summary is as large as the room lets it be, from 16pt down to 12.5pt,
+/// with the key points beneath it when both fit at a fair size; failing that
+/// the summary has the room to itself, and only past 12.5pt does it end in an
+/// ellipsis. Lines are counted at the height they are really set at, which for
+/// Hindi, Telugu and Odia is taller than the size's nominal line.
+class _FitBody extends StatelessWidget {
+  final SummaryPeriod period;
+  final SummaryEvent event;
+  final bool inTop;
+  final VoidCallback? onOpenReport;
+
+  const _FitBody({
+    required this.period,
+    required this.event,
+    required this.inTop,
+    required this.onOpenReport,
+  });
+
+  static const double _side = 16;
+  static const double _summaryMax = 16;
+  static const double _summaryMin = 12.5;
+
+  static TextStyle _summaryStyle(double size) =>
+      summarySans(size, color: SummaryColors.body, height: 1.5);
+
+  static double _summaryHeight(
+    String text,
+    double size,
+    double width,
+    TextStyle base,
+    TextScaler scaler,
+    TextDirection direction,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: base.merge(_summaryStyle(size))),
+      textDirection: direction,
+      textScaler: scaler,
+    )..layout(maxWidth: width);
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
+  /// How many lines of [text] at [size] fit [room], by their real heights.
+  static int _linesIn(
+    String text,
+    double size,
+    double width,
+    double room,
+    TextStyle base,
+    TextScaler scaler,
+    TextDirection direction,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: base.merge(_summaryStyle(size))),
+      textDirection: direction,
+      textScaler: scaler,
+    )..layout(maxWidth: width);
+    var lines = 0;
+    var used = 0.0;
+    for (final line in painter.computeLineMetrics()) {
+      used += line.height;
+      if (used > room) break;
+      lines++;
+    }
+    painter.dispose();
+    return lines;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    final base = DefaultTextStyle.of(context).style;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth - 2 * _side;
+        final photoHeight = (box.maxHeight * 0.27).clamp(96.0, 150.0);
+
+        // The headline in as many as three lines, at the largest size that
+        // holds them.
+        final headlineWidth = width - 62 - 14;
+        var headlineSize = 21.0;
+        while (headlineSize > 16) {
+          final painter = TextPainter(
+            text: TextSpan(
+              text: event.headline,
+              style: base.merge(summarySerif(headlineSize)),
+            ),
+            textDirection: direction,
+            textScaler: scaler,
+            maxLines: 3,
+          )..layout(maxWidth: headlineWidth);
+          final fits = !painter.didExceedMaxLines;
+          painter.dispose();
+          if (fits) break;
+          headlineSize -= 0.5;
+        }
+        final headlinePainter = TextPainter(
+          text: TextSpan(
+            text: event.headline,
+            style: base.merge(summarySerif(headlineSize)),
+          ),
+          textDirection: direction,
+          textScaler: scaler,
+          maxLines: 3,
+        )..layout(maxWidth: headlineWidth);
+        final headlineHeight = math.max(headlinePainter.height, 80.0);
+        headlinePainter.dispose();
+
+        const sourceHeight = 22.0;
+        final button = onOpenReport != null;
+        final buttonRoom = button ? 50.0 + 10 : 0.0;
+        final room =
+            box.maxHeight -
+            photoHeight -
+            12 -
+            headlineHeight -
+            10 -
+            (event.source.isEmpty && event.location == null ? 0 : sourceHeight + 10) -
+            buttonRoom -
+            math.max(bottom, 12.0) -
+            4;
+        final summary = event.summary.trim();
+
+        // Both the summary and the key points, if they fit at a fair size.
+        var summarySize = _summaryMax;
+        var pointsSize = 0.0;
+        var showPoints = false;
+        if (event.keyPoints.isNotEmpty && summary.isNotEmpty) {
+          for (final (s, p) in const [(15.0, 14.0), (14.0, 13.5), (13.0, 13.0)]) {
+            final need =
+                _summaryHeight(summary, s, width, base, scaler, direction) +
+                12 +
+                _KeyPoints.heightFor(
+                  event.keyPoints,
+                  p,
+                  width,
+                  base,
+                  scaler,
+                  direction,
+                );
+            if (need <= room) {
+              summarySize = s;
+              pointsSize = p;
+              showPoints = true;
+              break;
+            }
+          }
+        }
+        var lines = 0;
+        var whole = true;
+        if (!showPoints && summary.isNotEmpty) {
+          while (summarySize > _summaryMin &&
+              _summaryHeight(summary, summarySize, width, base, scaler, direction) >
+                  room) {
+            summarySize -= 0.5;
+          }
+          final needed = _summaryHeight(summary, summarySize, width, base, scaler, direction);
+          whole = needed <= room;
+          if (!whole) {
+            lines = _linesIn(summary, summarySize, width, room, base, scaler, direction);
+          }
+        }
+
+        return Padding(
+          padding: EdgeInsets.fromLTRB(_side, 0, _side, math.max(bottom, 12.0)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: photoHeight,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      SummaryPhoto(
+                        url: event.imageUrl,
+                        alignment: const Alignment(0, -0.35),
+                      ),
+                      if (inTop)
+                        Positioned(
+                          top: 10,
+                          right: 10,
+                          child: SummaryCounter(
+                            index: event.rank,
+                            count: period.events.length,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: headlineHeight,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _DateBlock(date: event.date),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        event.headline,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: summarySerif(headlineSize),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (event.source.isNotEmpty || event.location != null) ...[
+                const SizedBox(height: 10),
+                SizedBox(height: sourceHeight, child: _Source(event: event)),
+              ],
+              const SizedBox(height: 10),
+              Expanded(
+                child: ClipRect(
+                  child: OverflowBox(
+                    alignment: Alignment.topLeft,
+                    minHeight: 0,
+                    maxHeight: double.infinity,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (summary.isNotEmpty)
+                          Text(
+                            summary,
+                            maxLines: whole ? null : math.max(1, lines),
+                            overflow: whole
+                                ? TextOverflow.clip
+                                : TextOverflow.ellipsis,
+                            style: _summaryStyle(summarySize),
+                          ),
+                        if (showPoints) ...[
+                          const SizedBox(height: 12),
+                          _KeyPoints(
+                            points: event.keyPoints,
+                            days: period.kind == SummaryKind.week
+                                ? event.daysInNews
+                                : 0,
+                            size: pointsSize,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              if (button) ...[
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: SummaryColors.accent,
+                    foregroundColor: SummaryColors.onAccent,
+                    minimumSize: const Size.fromHeight(50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: onOpenReport,
+                  icon: const Icon(Icons.article_outlined),
+                  label: Text(
+                    event.source.isEmpty
+                        ? tr('Read the full report')
+                        : trf('Read the full report · {source}', {
+                            'source': event.source,
+                          }),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: summarySans(
+                      15,
+                      weight: FontWeight.w700,
+                      color: SummaryColors.onAccent,
+                      height: 1.1,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
 }

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -14,6 +13,9 @@ import '../../../parties/data/repositories/party_repository.dart';
 import '../../data/election_repository.dart';
 import '../../domain/election.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/equal_height_row.dart';
+import '../../../../core/localization/english_date.dart';
+import '../../../../core/localization/names.dart';
 
 /// The colours of the journey through the elections, from the first (blue) to
 /// the latest (gold), as on the map's timeline.
@@ -341,7 +343,7 @@ class _Overview extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                'contests',
+                                tr('contests'),
                                 style: AppTypography.bodyMed(c.ink, size: 15),
                               ),
                               const SizedBox(height: 1),
@@ -643,10 +645,10 @@ class ElectionResultCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 5),
-        Text(e.name, style: AppTypography.headline(c.ink, size: 15.5)),
+        Text(localElectionName(e.name), style: AppTypography.headline(c.ink, size: 15.5)),
         const SizedBox(height: 3),
         Text(
-          '${e.stateName ?? tr('India')}${e.electionDate == null ? '' : ' • ${DateFormat.yMMMd().format(e.electionDate!)}'}',
+          '${e.stateName == null ? tr('India') : localName(e.stateName!)}${e.electionDate == null ? '' : ' • ${englishYearMonthDay().format(e.electionDate!)}'}',
           style: AppTypography.caption(c.inkSoft),
         ),
         if (seats <= 0) ...[
@@ -848,15 +850,12 @@ class ElectionResultCard extends StatelessWidget {
                       if (actions.length == 2 &&
                           constraints.maxWidth >= 300 &&
                           MediaQuery.textScalerOf(context).scale(1) <= 1.15) {
-                        return IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(child: actions[0]),
-                              VerticalDivider(width: 1, color: c.border),
-                              Expanded(child: actions[1]),
-                            ],
-                          ),
+                        return EqualHeightRow(
+                          children: [
+                                                        Expanded(child: actions[0]),
+                                                        VerticalDivider(width: 1, color: c.border),
+                                                        Expanded(child: actions[1]),
+                                                      ],
                         );
                       }
                       return Column(
@@ -987,7 +986,7 @@ class _PartyResultsSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      election.name,
+                      localElectionName(election.name),
                       style: AppTypography.headline(c.ink, size: 21),
                     ),
                     const SizedBox(height: 3),

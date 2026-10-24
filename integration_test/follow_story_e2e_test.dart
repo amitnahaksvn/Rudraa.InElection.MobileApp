@@ -54,15 +54,20 @@ void main() {
     }
     await wait(tester, 30);
 
-    // Swipe to the first story with a chronology (its row carries the bell).
+    // Swipe to the first story with a chronology (its row says "Story so far"),
+    // open it, and follow the story from the sheet's header.
     final size = tester.view.physicalSize / tester.view.devicePixelRatio;
-    for (var i = 0; i < 25 && find.byKey(FollowStoryBell.bellKey).hitTestable().evaluate().isEmpty; i++) {
+    final storyRow = find.byWidgetPredicate(
+      (w) => w is Text && (w.data ?? '').startsWith('Story so far'),
+    );
+    for (var i = 0; i < 25 && storyRow.hitTestable().evaluate().isEmpty; i++) {
       await tester.flingFrom(Offset(size.width / 2, size.height / 2), const Offset(0, -420), 1400);
       await wait(tester, 25);
     }
-    final bell = find.byKey(FollowStoryBell.bellKey).hitTestable().first;
-    debugPrint('FOLLOW tapping bell');
-    await tester.tap(bell);
+    await tester.tap(storyRow.hitTestable().first);
+    await wait(tester, 40);
+    debugPrint('FOLLOW tapping the sheet\'s bell');
+    await tester.tap(find.byKey(FollowStoryButton.buttonKey));
     // Long enough for someone to answer the permission prompt, if it shows.
     await wait(tester, 150);
     await binding.takeScreenshot('follow_1_feed_following');
@@ -74,10 +79,8 @@ void main() {
     // Joining again succeeds only when Firebase accepts the topic.
     expect(await PushNotifications.joinTopic(StoryFollows.topicOf(followed.incidentId)), isTrue);
 
-    // The chronology says Following; the You list has it.
-    await tester.tap(find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith('Story so far')).first);
-    await wait(tester, 40);
-    expect(find.text('Following'), findsOneWidget);
+    // The sheet's bell says Following.
+    expect(find.byTooltip('Unfollow this story'), findsOneWidget);
     await binding.takeScreenshot('follow_2_sheet');
     expect(tester.takeException(), isNull);
   });

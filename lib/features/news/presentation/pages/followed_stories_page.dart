@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../data/story_follows.dart';
 import '../widgets/story_timeline_sheet.dart';
+import '../../../../core/localization/english_date.dart';
 
 /// The stories the reader follows: tap one for its chronology, or unfollow.
 class FollowedStoriesPage extends StatelessWidget {
@@ -82,7 +82,7 @@ class FollowedStoriesPage extends StatelessWidget {
                 ),
                 subtitle: Text(
                   trf('Following since {date}', {
-                    'date': DateFormat('d MMM y').format(story.followedAt.toLocal()),
+                    'date': englishDate('d MMM y').format(story.followedAt.toLocal()),
                   }),
                   style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 12.5),
                 ),

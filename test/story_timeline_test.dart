@@ -103,7 +103,19 @@ class FakeArticles extends NewsRepository {
   }
 }
 
-Future<void> pump(WidgetTester tester, Widget child) async {
+class _Pushes extends NavigatorObserver {
+  final routes = <Route<dynamic>>[];
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      routes.add(route);
+}
+
+Future<void> pump(
+  WidgetTester tester,
+  Widget child, {
+  List<NavigatorObserver> observers = const [],
+}) async {
   GoogleFonts.config.allowRuntimeFetching = false;
   await tester.pumpWidget(
     // The app's article view reads likes and saves off the reel bloc, so the
@@ -115,6 +127,7 @@ Future<void> pump(WidgetTester tester, Widget child) async {
       ),
       child: MaterialApp(
         theme: AppTheme.dark(),
+        navigatorObservers: observers,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: true),
           child: child!,
@@ -136,6 +149,7 @@ Future<void> openEvent(
   NewsArticle article, {
   List<NewsArticle>? inChronology,
   NewsRepository? repository,
+  List<NavigatorObserver> observers = const [],
 }) async {
   await pump(
     tester,
@@ -151,6 +165,7 @@ Future<void> openEvent(
         child: const Text('open'),
       ),
     ),
+    observers: observers,
   );
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();
@@ -231,32 +246,46 @@ void main() {
     expect(find.byKey(SourceSwitcher.key_), findsNothing);
   });
 
-  testWidgets('A source mark loads that outlet’s report in place', (
+  testWidgets('A source mark opens that outlet’s page and keeps the event', (
     tester,
   ) async {
     final repository = FakeArticles({'b': ndtvReport});
+    final pushes = _Pushes();
     await openEvent(
       tester,
       event,
       inChronology: [event, earlierStill],
       repository: repository,
+      observers: [pushes],
     );
-    await tester.tap(find.byTooltip('NDTV'));
-    await tester.pumpAndSettle();
-    expect(repository.calls, 1, reason: 'the mark knows the report by id only');
-    // Still the same place in the story: the development before it is a swipe
-    // away, and the reader never left for the publisher's site.
-    expect(find.byType(StoryPagerPage), findsOneWidget);
-    expect(find.byType(ArticleWebPage), findsNothing);
-    expect(find.text(ndtvReport.title), findsOneWidget);
-    expect(find.text(event.title), findsNothing);
-    expect(find.text(earlierStill.title), findsOneWidget);
-
-    // Back to the first outlet: already held, so nothing is fetched again.
-    await tester.tap(find.byTooltip('The Hindu'));
-    await tester.pumpAndSettle();
-    expect(repository.calls, 1);
+    // The event's own words are on screen before anything is tapped.
     expect(find.text(event.title), findsOneWidget);
+    pushes.routes.clear();
+    await tester.tap(find.byTooltip('NDTV'));
+    await tester.pump();
+    tester.takeException(); // the web view, with no platform to run on
+    // The outlet's own page, in the app's reader, over the story: no report
+    // is fetched, because an outlet has no headline or summary of its own. The
+    // reader is a web view a widget test cannot build, so the route pushed for
+    // it is what is checked.
+    expect(repository.calls, 0);
+    expect(pushes.routes, hasLength(1));
+    final reader =
+        (pushes.routes.single as MaterialPageRoute).builder(
+              tester.element(find.byType(StoryPagerPage)),
+            )
+            as ArticleWebPage;
+    expect(reader.url, sources[1].url);
+    expect(reader.source, 'NDTV');
+    tester.takeException();
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+
+    // Back: the event is where it was, not swapped for the outlet's words.
+    expect(find.byType(StoryPagerPage), findsOneWidget);
+    expect(find.text(event.title), findsOneWidget);
+    expect(find.text(ndtvReport.title), findsNothing);
+    expect(find.text(earlierStill.title), findsOneWidget);
   });
 
   testWidgets('The promoted report opens without being fetched again', (
@@ -275,25 +304,26 @@ void main() {
     expect(find.text(event.title), findsOneWidget);
   });
 
-  testWidgets(
-    'Where the first outlet is another report, it is the one opened',
-    (tester) async {
-      final ndtvFirst = NewsArticle(
-        id: 'a',
-        title: 'Contractors paid after a month of protests',
-        summary: 'What happened.',
-        source: 'The Hindu',
-        url: 'https://www.thehindu.com/news/one',
-        category: 'City',
-        sources: [sources[1], sources[0], sources[2]],
-      );
-      final repository = FakeArticles({'b': ndtvReport});
-      await openEvent(tester, ndtvFirst, repository: repository);
-      expect(find.byType(ArticlePage), findsOneWidget);
-      expect(repository.calls, 1);
-      expect(find.text(ndtvReport.title), findsOneWidget);
-    },
-  );
+  testWidgets('Whichever outlet is listed first, the event is what opens', (
+    tester,
+  ) async {
+    final ndtvFirst = NewsArticle(
+      id: 'a',
+      title: 'Contractors paid after a month of protests',
+      summary: 'What happened.',
+      source: 'The Hindu',
+      url: 'https://www.thehindu.com/news/one',
+      category: 'City',
+      sources: [sources[1], sources[0], sources[2]],
+    );
+    final repository = FakeArticles({'b': ndtvReport});
+    await openEvent(tester, ndtvFirst, repository: repository);
+    expect(find.byType(ArticlePage), findsOneWidget);
+    // Nothing is fetched to put an outlet's words in the event's place.
+    expect(repository.calls, 0);
+    expect(find.text(ndtvFirst.title), findsOneWidget);
+    expect(find.text(ndtvReport.title), findsNothing);
+  });
 
   testWidgets('A development opens the app’s own story, not the publisher’s '
       'site', (tester) async {

@@ -156,7 +156,7 @@ void main() {
   }
 
   testWidgets('With no room for a point, the box steps aside', (tester) async {
-    await _show(tester, _article(), size: const Size(320, 480));
+    await _show(tester, _article(), size: const Size(320, 450));
     expect(tester.takeException(), isNull);
     expect(find.byKey(ImmersiveArticleView.whyItMattersKey), findsNothing);
     expect(find.textContaining('Kolkata Police'), findsOneWidget);

@@ -1,12 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/branding/app_brand.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/news_summary.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/localization/english_date.dart';
 
 /// The summary screens' palette, in the app's current theme.
 ///
@@ -138,7 +138,7 @@ String periodName(SummaryPeriod period, {DateTime? now}) {
   final days = today.difference(start).inDays;
   if (days == 0) return 'Today';
   if (days == 1) return 'Yesterday';
-  if (days < 7) return DateFormat('EEEE').format(start);
+  if (days < 7) return englishDate('EEEE').format(start);
   return 'The Day';
 }
 
@@ -169,9 +169,9 @@ String dayRange(
   final sameYear = start.year == end.year;
   final sameMonth = sameYear && start.month == end.month;
   if (sameMonth && start.day == end.day) {
-    return DateFormat(withYear ? 'd MMM y' : 'd MMM').format(start);
+    return englishDate(withYear ? 'd MMM y' : 'd MMM').format(start);
   }
-  final from = DateFormat(
+  final from = englishDate(
     !sameYear
         ? 'd MMM y'
         : sameMonth && endLabel == null
@@ -180,7 +180,7 @@ String dayRange(
   ).format(start);
   final to =
       endLabel ??
-      DateFormat(withYear || !sameYear ? 'd MMM y' : 'd MMM').format(end);
+      englishDate(withYear || !sameYear ? 'd MMM y' : 'd MMM').format(end);
   return '$from – ${tr(to)}';
 }
 
@@ -190,7 +190,7 @@ String dayRange(
 /// "WEDNESDAY, 30 SEP 2026" for a day.
 String periodRange(SummaryPeriod period, {DateTime? now}) {
   if (period.kind == SummaryKind.day) {
-    return DateFormat('EEEE, d MMM y').format(period.start).toUpperCase();
+    return englishDate('EEEE, d MMM y').format(period.start).toUpperCase();
   }
   return dayRange(
     period.start,
@@ -200,7 +200,7 @@ String periodRange(SummaryPeriod period, {DateTime? now}) {
   ).toUpperCase();
 }
 
-String eventDate(DateTime date) => DateFormat('d MMM y').format(date);
+String eventDate(DateTime date) => englishDate('d MMM y').format(date);
 
 // ── Pieces ─────────────────────────────────────────────────────────────────
 
