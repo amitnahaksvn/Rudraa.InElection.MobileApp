@@ -133,6 +133,45 @@ void main() {
                   break;
                 }
               }
+
+              // The comment button: on screen, over no line of the story, and
+              // nothing in the story below its panel or scrolling.
+              final bubbleFinder = find.byIcon(Icons.mode_comment_outlined);
+              if (bubbleFinder.evaluate().length == 1) {
+                final bubble = tester.getRect(bubbleFinder);
+                final page = Offset.zero & pageOf(screen);
+                if (!page.inflate(0.5).contains(bubble.topLeft) ||
+                    !page.inflate(0.5).contains(bubble.bottomRight)) {
+                  problems.add('${story.id}: comment button off screen');
+                }
+                final panel = find.byKey(ImmersiveArticleView.storyPanelKey);
+                final panelRect = tester.getRect(panel);
+                for (final element in find
+                    .descendant(of: panel, matching: find.byType(RichText))
+                    .evaluate()) {
+                  final paragraph = element.renderObject! as RenderParagraph;
+                  if (paragraph.text.style?.fontFamily == 'MaterialIcons') {
+                    continue;
+                  }
+                  final rect = Rect.fromPoints(
+                    paragraph.localToGlobal(Offset.zero),
+                    paragraph.localToGlobal(
+                      Offset(paragraph.size.width, paragraph.size.height),
+                    ),
+                  );
+                  final line = paragraph.text.toPlainText();
+                  if (rect.overlaps(bubble)) {
+                    problems.add('${story.id}: under the comment button: "$line"');
+                  }
+                  if (rect.bottom > panelRect.bottom + 0.5) {
+                    problems.add('${story.id}: below the story: "$line"');
+                  }
+                }
+              }
+              final scrolls = tester
+                  .widgetList<Scrollable>(find.byType(Scrollable))
+                  .where((s) => s.axisDirection == AxisDirection.down);
+              if (scrolls.isNotEmpty) problems.add('${story.id}: scrolls');
             }
             expect(problems, isEmpty);
           });

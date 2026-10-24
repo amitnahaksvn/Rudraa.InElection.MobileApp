@@ -64,6 +64,10 @@ class CommentsState {
   /// them (the "N new comments" button) so the list never jumps under their thumb.
   final List<Comment> pending;
 
+  /// How many comments other people posted that just appeared on their own at the top, for the
+  /// small "new comment" message. Cleared a few seconds after the last one.
+  final int fresh;
+
   const CommentsState({
     this.items = const [],
     this.replies = const {},
@@ -78,6 +82,7 @@ class CommentsState {
     this.replyingTo,
     this.notice,
     this.pending = const [],
+    this.fresh = 0,
   });
 
   CommentsState copyWith({
@@ -96,6 +101,7 @@ class CommentsState {
     String? notice,
     bool clearNotice = false,
     List<Comment>? pending,
+    int? fresh,
   }) => CommentsState(
     items: items ?? this.items,
     replies: replies ?? this.replies,
@@ -110,6 +116,7 @@ class CommentsState {
     replyingTo: clearReplyingTo ? null : (replyingTo ?? this.replyingTo),
     notice: clearNotice ? null : (notice ?? this.notice),
     pending: pending ?? this.pending,
+    fresh: fresh ?? this.fresh,
   );
 }
 
@@ -141,6 +148,16 @@ class CommentsCubit extends Cubit<CommentsState> with WidgetsBindingObserver {
        super(const CommentsState());
 
   // ── Live updates ───────────────────────────────────────────────────────
+
+  /// How long the "new comment" message stays.
+  static const freshMessageFor = Duration(seconds: 4);
+
+  Timer? _freshTimer;
+  bool _atTop = true;
+
+  /// Whether the reader is at the top of the list, which the sheet reports as it scrolls: a new
+  /// comment appears on its own only for someone there.
+  void setAtTop(bool atTop) => _atTop = atTop;
 
   /// Starts listening for other people's changes. Safe to call when there is no live channel.
   Future<void> startRealtime() async {
@@ -213,9 +230,22 @@ class CommentsCubit extends Cubit<CommentsState> with WidgetsBindingObserver {
     if (!_seen.add(comment.id) || _gone.contains(comment.id)) return;
     final parentId = comment.parentCommentId;
     if (parentId == null) {
-      // With nothing on screen yet there is nothing to jump: show it. Otherwise hold it back.
+      // With nothing on screen yet there is nothing to jump: show it. A reader at the top of
+      // the list sees it arrive on its own, with a small message; one who has scrolled down
+      // keeps their place, and the comment waits behind the "N new comments" button.
       if (state.items.isEmpty && !state.loading && !state.failed) {
         emit(state.copyWith(items: [comment]));
+      } else if (_atTop && state.pending.isEmpty && !state.loading && !state.failed) {
+        emit(
+          state.copyWith(
+            items: [comment, ...state.items],
+            fresh: state.fresh + 1,
+          ),
+        );
+        _freshTimer?.cancel();
+        _freshTimer = Timer(freshMessageFor, () {
+          if (!isClosed) emit(state.copyWith(fresh: 0));
+        });
       } else {
         emit(state.copyWith(pending: [comment, ...state.pending]));
       }
@@ -335,6 +365,7 @@ class CommentsCubit extends Cubit<CommentsState> with WidgetsBindingObserver {
 
   @override
   Future<void> close() async {
+    _freshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     await _eventsSub?.cancel();
     await _reconnectedSub?.cancel();

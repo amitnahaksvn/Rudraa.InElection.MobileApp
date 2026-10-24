@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:in_election/core/storage/token_storage.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -179,6 +180,26 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Hide replies'), findsOneWidget);
+  });
+
+  testWidgets('the replies link sits close under its comment, and Hide replies under the last reply', (
+    tester,
+  ) async {
+    await _open(tester, _repo([]));
+
+    // "View 1 reply" under the first comment's own "Reply".
+    final replyWord = tester.getRect(find.text('Reply').first);
+    final view = tester.getRect(find.text('View 1 reply'));
+    expect(view.top - replyWord.bottom, lessThan(14));
+
+    await tester.tap(find.text('View 1 reply'));
+    await tester.pumpAndSettle();
+
+    // "Hide replies" under the last reply's own "Reply".
+    final replyWords = find.text('Reply');
+    final lastReply = tester.getRect(replyWords.at(1));
+    final hide = tester.getRect(find.text('Hide replies'));
+    expect(hide.top - lastReply.bottom, lessThan(14));
   });
 
   testWidgets('a guest sees a sign-in prompt instead of the composer', (
@@ -611,10 +632,11 @@ void main() {
     });
 
     test(
-      'other people\'s new comments wait behind a button, then go on top',
+      'for a reader scrolled down, new comments wait behind a button, then go on top',
       () async {
         final live = FakeRealtime();
         final cubit = await opened(live);
+        cubit.setAtTop(false);
 
         live.emit(CommentAdded(fromServer(30, 'fresh')));
         live.emit(CommentAdded(fromServer(31, 'fresher')));
@@ -632,11 +654,55 @@ void main() {
       },
     );
 
+    test('for a reader at the top, a new comment appears on its own with a message', () async {
+      final live = FakeRealtime();
+      final cubit = await opened(live);
+
+      live.emit(CommentAdded(fromServer(30, 'fresh')));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(cubit.state.items.map((c) => c.id), [30, 1, 2]);
+      expect(cubit.state.pending, isEmpty);
+      expect(cubit.state.fresh, 1);
+
+      live.emit(CommentAdded(fromServer(31, 'fresher')));
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.items.map((c) => c.id), [31, 30, 1, 2]);
+      expect(cubit.state.fresh, 2);
+    });
+
+    test('the message goes away by itself', () async {
+      final live = FakeRealtime();
+      final cubit = await opened(live);
+      live.emit(CommentAdded(fromServer(30, 'fresh')));
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.fresh, 1);
+
+      await Future<void>.delayed(CommentsCubit.freshMessageFor + const Duration(milliseconds: 100));
+      expect(cubit.state.fresh, 0);
+      expect(cubit.state.items.first.id, 30, reason: 'the comment stays');
+    });
+
+    test('once the reader scrolls away, the next ones wait behind the button', () async {
+      final live = FakeRealtime();
+      final cubit = await opened(live);
+      live.emit(CommentAdded(fromServer(30, 'first')));
+      await Future<void>.delayed(Duration.zero);
+
+      cubit.setAtTop(false);
+      live.emit(CommentAdded(fromServer(31, 'second')));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(cubit.state.items.map((c) => c.id), [30, 1, 2]);
+      expect(cubit.state.pending.map((c) => c.id), [31]);
+    });
+
     test(
       'a comment is applied once however many times it is announced',
       () async {
         final live = FakeRealtime();
         final cubit = await opened(live);
+        cubit.setAtTop(false);
 
         live.emit(CommentAdded(fromServer(30, 'fresh')));
         live.emit(CommentAdded(fromServer(30, 'fresh')));
@@ -792,6 +858,8 @@ void main() {
       (tester) async {
         final live = FakeRealtime();
         await _open(tester, _repo([]), realtime: live);
+        // Scrolled down: the reader keeps their place.
+        BlocProvider.of<CommentsCubit>(tester.element(find.byType(ListView).first)).setAtTop(false);
 
         live.emit(CommentAdded(fromServer(30, 'a brand new thought')));
         live.emit(CommentAdded(fromServer(31, 'and another')));

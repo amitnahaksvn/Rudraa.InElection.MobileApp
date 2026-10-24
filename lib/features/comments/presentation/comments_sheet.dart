@@ -228,6 +228,8 @@ class _CommentList extends StatelessWidget {
             NotificationListener<ScrollNotification>(
               onNotification: (n) {
                 if (n.metrics.extentAfter < 300) cubit.loadMore();
+                // New comments appear on their own only for a reader at the top.
+                cubit.setAtTop(n.metrics.pixels <= 80);
                 return false;
               },
               child: ListView.builder(
@@ -256,6 +258,19 @@ class _CommentList extends StatelessWidget {
                 },
               ),
             ),
+            // A comment someone just posted, which has come in at the top on its own: a small
+            // message that goes by itself, like the one Facebook gives.
+            if (state.fresh > 0 && pending == 0)
+              Positioned(
+                top: 6,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Center(
+                    child: _FreshComment(count: state.fresh, colors: colors),
+                  ),
+                ),
+              ),
             // Comments other people posted meanwhile wait behind this, so the list never
             // moves under the reader; tapping it brings them in and returns to the top.
             if (pending > 0)
@@ -291,6 +306,54 @@ class _CommentList extends StatelessWidget {
       },
     );
   }
+}
+
+/// The small message over the list when a new comment has just arrived.
+class _FreshComment extends StatelessWidget {
+  final int count;
+  final AppColorScheme colors;
+  const _FreshComment({required this.count, required this.colors});
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: const Duration(milliseconds: 220),
+    curve: Curves.easeOut,
+    builder: (context, t, child) => Opacity(
+      opacity: t,
+      child: Transform.translate(offset: Offset(0, -8 * (1 - t)), child: child),
+    ),
+    child: Semantics(
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.accent,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: const [
+            BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2)),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.mode_comment_outlined, size: 14, color: colors.onAccent),
+              const SizedBox(width: 6),
+              Text(
+                count == 1 ? 'New comment' : '$count new comments',
+                style: TextStyle(
+                  color: colors.onAccent,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _Message extends StatelessWidget {
@@ -353,7 +416,7 @@ class _Thread extends StatelessWidget {
         _CommentTile(comment: comment, colors: colors),
         if (comment.replyCount > 0)
           Padding(
-            padding: const EdgeInsets.only(left: 64, bottom: 4),
+            padding: const EdgeInsets.only(left: 64, bottom: 2),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -415,7 +478,7 @@ class _ReplyLink extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -454,7 +517,9 @@ class _CommentTile extends StatelessWidget {
     return InkWell(
       onLongPress: () => _showOptions(context, c),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(small ? 0 : 16, 10, 12, 10),
+        // Tighter on a reply, and under a comment: the "Reply" word and the replies link below
+        // each bring their own tap padding, which together left a wide gap.
+        padding: EdgeInsets.fromLTRB(small ? 0 : 16, small ? 6 : 8, 12, small ? 4 : 2),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -525,7 +590,7 @@ class _CommentTile extends StatelessWidget {
                           }),
                           child: Padding(
                             padding: const EdgeInsets.only(
-                              top: 6,
+                              top: 4,
                               bottom: 4,
                               right: 16,
                             ),

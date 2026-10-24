@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature, ImageFilter;
 
@@ -7,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/full_screen_image_viewer.dart';
+import '../../../comments/data/comment_live_counts.dart';
 import '../../../comments/data/comment_repository.dart';
 import '../../../comments/presentation/comment_gate.dart';
 import '../../../comments/presentation/comments_sheet.dart';
@@ -1905,23 +1907,56 @@ class _CommentAction extends StatefulWidget {
   /// The round button's diameter beside "Why it matters".
   static const double boxButton = 44;
 
+  /// The button as drawn, a little smaller than the room set aside for it.
+  static const double boxDiameter = 38;
+
+  /// The button on the "Story so far" row.
+  static const double inlineDiameter = 28;
+
   @override
   State<_CommentAction> createState() => _CommentActionState();
 }
 
 class _CommentActionState extends State<_CommentAction> {
   int _count = 0;
+  StreamSubscription<({String articleId, int count})>? _changes;
+  void Function()? _stopWatching;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _follow();
   }
 
   @override
   void didUpdateWidget(_CommentAction old) {
     super.didUpdateWidget(old);
-    if (old.articleId != widget.articleId) _load();
+    if (old.articleId != widget.articleId) {
+      _stopWatching?.call();
+      _load();
+      _follow();
+    }
+  }
+
+  /// The count follows what other readers do: it goes up as comments are posted on this story,
+  /// on whichever screen the story is open.
+  void _follow() {
+    final id = widget.articleId;
+    _changes?.cancel();
+    _changes = CommentRepository.shared.countChanges.listen((change) {
+      if (mounted && change.articleId == widget.articleId) {
+        setState(() => _count = change.count);
+      }
+    });
+    _stopWatching = CommentLiveCounts.shared.watch(id);
+  }
+
+  @override
+  void dispose() {
+    _changes?.cancel();
+    _stopWatching?.call();
+    super.dispose();
   }
 
   Future<void> _load({bool refresh = false}) async {
@@ -1950,18 +1985,20 @@ class _CommentActionState extends State<_CommentAction> {
         return Semantics(
           button: true,
           label: label,
-          // The same size as beside "Why it matters", set a little lower than the
-          // row's centre so it sits with the line of text rather than above it.
-          // Moved, not laid out lower, so the row is no taller for it.
+          // The same size as beside "Why it matters", set on the row's centre
+          // line: moved down it hung below the page, under the bottom menu.
           child: Transform.translate(
-            offset: const Offset(0, 8),
+            offset: Offset.zero,
             child: _RoundCommentButton(
               tint: tint,
               dark: dark,
               count: count,
-              diameter: _CommentAction.boxButton,
-              iconSize: 22,
-              areaWidth: _CommentAction.boxWidth,
+              // Smaller than beside "Why it matters": the row it sits in is
+              // 27pt tall on a short screen, and a larger button reached into
+              // the story above it or down under the bottom menu.
+              diameter: _CommentAction.inlineDiameter,
+              iconSize: 16,
+              areaWidth: _CommentAction.inlineDiameter + 8,
               onTap: _open,
             ),
           ),
@@ -1975,8 +2012,8 @@ class _CommentActionState extends State<_CommentAction> {
             tint: tint,
             dark: dark,
             count: count,
-            diameter: _CommentAction.boxButton,
-            iconSize: 22,
+            diameter: _CommentAction.boxDiameter,
+            iconSize: 19,
             areaWidth: _CommentAction.boxWidth,
             areaHeight: widget.style == _CommentStyle.row
                 ? _CommentAction.boxButton

@@ -15,9 +15,9 @@
 ///
 /// The iOS Simulator and macOS reach the host machine as `localhost`; the
 /// Android emulator needs `10.0.2.2`.
-// const String kBaseUrl =
-//     'https://rudraa-webapi-f2adaudhg3cxcbad.southindia-01.azurewebsites.net';
-const String kBaseUrl = 'http://localhost:5001'; // local (iOS Simulator / macOS)
+const String kBaseUrl =
+    'https://rudraa-webapi-f2adaudhg3cxcbad.southindia-01.azurewebsites.net';
+// const String kBaseUrl = 'http://localhost:5001'; // local (iOS Simulator / macOS)
 // const String kBaseUrl = 'http://10.0.2.2:5001'; // local (Android emulator)
 
 /// The live news-feed service is a separate deployment (the ingestion pipeline

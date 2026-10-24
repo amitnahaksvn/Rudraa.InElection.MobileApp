@@ -102,6 +102,40 @@ class CommentRepository {
   static const _maxCountIds = 50;
   final _counts = <String, int>{};
   final _waiting = <String, List<Completer<int>>>{};
+  final _changes = StreamController<({String articleId, int count})>.broadcast();
+
+  /// A known count that changed: someone posted or removed a comment on a story whose count is
+  /// on screen. The button beside the story listens, so it updates without a reload.
+  Stream<({String articleId, int count})> get countChanges => _changes.stream;
+
+  /// What is known of [articleId]'s count right now, or null when it has not been read yet.
+  int? knownCount(String articleId) => _counts[articleId];
+
+  /// Moves a known count by [delta] (never below zero). Does nothing for a count not yet read: it
+  /// arrives complete when it is.
+  void adjustCount(String articleId, int delta) {
+    final known = _counts[articleId];
+    if (known == null) return;
+    setCount(articleId, known + delta);
+  }
+
+  /// Sets [articleId]'s count and tells whoever is showing it.
+  void setCount(String articleId, int count) {
+    final next = count < 0 ? 0 : count;
+    if (_counts[articleId] == next) return;
+    _counts[articleId] = next;
+    if (!_changes.isClosed) _changes.add((articleId: articleId, count: next));
+  }
+
+  /// Reads [articleId]'s count again from the server and announces it if it changed.
+  Future<void> refreshCount(String articleId) async {
+    final before = _counts[articleId];
+    _counts.remove(articleId);
+    final fresh = await countFor(articleId);
+    if (fresh != before && !_changes.isClosed) {
+      _changes.add((articleId: articleId, count: fresh));
+    }
+  }
   bool _flushScheduled = false;
 
   /// How many comments [articleId] has, including replies. Zero when the

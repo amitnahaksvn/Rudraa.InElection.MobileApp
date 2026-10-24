@@ -301,6 +301,14 @@ void main() {
                   reason: 'below the story: "$text"',
                 );
               }
+              // Nothing in the story scrolls: all of it is on the page.
+              expect(
+                tester
+                    .widgetList<Scrollable>(find.byType(Scrollable))
+                    .where((s) => s.axisDirection == AxisDirection.down),
+                isEmpty,
+                reason: 'the story scrolls',
+              );
             });
           }
 
