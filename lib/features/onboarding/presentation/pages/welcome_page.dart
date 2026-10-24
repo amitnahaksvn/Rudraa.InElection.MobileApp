@@ -13,7 +13,11 @@ import '../../../../core/localization/app_localizations.dart';
 /// each article, and the civic records in Explore and the map. It follows the
 /// device's light or dark appearance, with a soft teal glow at the top.
 class WelcomePage extends StatefulWidget {
-  const WelcomePage({super.key});
+  /// What finishing or skipping the slides leads to. Within the onboarding
+  /// flow, the next step; on its own, the feed.
+  final VoidCallback? onDone;
+
+  const WelcomePage({super.key, this.onDone});
 
   @override
   State<WelcomePage> createState() => _WelcomePageState();
@@ -49,6 +53,7 @@ class _WelcomePageState extends State<WelcomePage> {
 
   Future<void> _finish() async {
     if (_finishing) return;
+    if (widget.onDone != null) return widget.onDone!();
     setState(() => _finishing = true);
     await OnboardingStorage.completeOnboarding();
     if (!mounted) return;
@@ -217,7 +222,9 @@ class _WelcomePageState extends State<WelcomePage> {
                         ),
                         onPressed: _finishing ? null : _next,
                         child: Text(
-                          last ? tr('Start reading') : tr('Next'),
+                          last && widget.onDone == null
+                              ? tr('Start reading')
+                              : tr('Next'),
                           style: GoogleFonts.publicSans(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -307,9 +314,14 @@ class _FeedIllustration extends StatelessWidget {
           children: [
             Icon(Icons.keyboard_arrow_up_rounded, color: c.accent),
             const SizedBox(width: 6),
-            Text(
-              tr('Swipe up for the next story'),
-              style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 13.5),
+            Flexible(
+              child: Text(
+                tr('Swipe up for the next story'),
+                style: GoogleFonts.publicSans(
+                  color: c.inkSoft,
+                  fontSize: 13.5,
+                ),
+              ),
             ),
           ],
         ),

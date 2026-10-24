@@ -42,7 +42,10 @@ void main() {
               return Future.value(<String, int>{'authorizationStatus': 1});
             case 'Messaging#subscribeToTopic':
               final topic = (call.arguments as Map)['topic'];
-              return topic == AlertTopic.highPriority.topic
+              // The news topic is per time zone: high-priority-news-p0530.
+              return (topic as String).startsWith(
+                    AlertTopic.highPriority.topic,
+                  )
                   ? stalled.future
                   : Future.value(<String, Object?>{});
           }

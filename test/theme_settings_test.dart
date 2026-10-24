@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:in_election/features/onboarding/presentation/pages/welcome_page.dart';
+import 'package:in_election/features/onboarding/presentation/pages/onboarding_flow.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,7 +32,10 @@ const _article = NewsArticle(
 void main() {
   setUp(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
-    SharedPreferences.setMockInitialValues({'onboarding_complete': true});
+    SharedPreferences.setMockInitialValues({
+      'onboarding_complete': true,
+      'preferences_offered': true,
+    });
     await TokenStorage.init();
     await OnboardingStorage.init();
     await ThemeStorage.init();
@@ -50,7 +53,7 @@ void main() {
       await ThemeStorage.init();
       await tester.pumpWidget(const InElectionApp());
       await tester.pumpAndSettle();
-      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(find.byType(OnboardingFlow), findsOneWidget);
       expect(
         tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
         AppColorScheme.light.page,
@@ -59,8 +62,11 @@ void main() {
         SystemChrome.latestStyle?.statusBarIconBrightness,
         Brightness.dark,
       );
-      await tester.tap(find.text('Skip'));
-      await tester.pumpAndSettle();
+      // Skip every onboarding step: language, intro, region, alerts.
+      for (var i = 0; i < 4; i++) {
+        await tester.tap(find.text('Skip').first);
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.text('Explore'));
       await tester.pumpAndSettle();
       expect(

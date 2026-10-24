@@ -76,12 +76,20 @@ Future<void> _pumpYou(WidgetTester tester, _Account account) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _confirmDeletion(WidgetTester tester) async {
+/// Brings the delete button fully into view: scrolled only until it shows,
+/// it can sit under the bottom edge, where a tap does not land.
+Future<void> _scrollToDelete(WidgetTester tester) async {
   await tester.scrollUntilVisible(
     find.byKey(YouPage.deleteAccountKey),
     200,
     scrollable: find.byType(Scrollable).first,
   );
+  await tester.ensureVisible(find.byKey(YouPage.deleteAccountKey));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _confirmDeletion(WidgetTester tester) async {
+  await _scrollToDelete(tester);
   await tester.tap(find.byKey(YouPage.deleteAccountKey));
   await tester.pumpAndSettle();
   expect(find.text('Delete your account?'), findsOneWidget);
@@ -118,11 +126,7 @@ void main() {
   testWidgets('Cancelling deletes nothing', (tester) async {
     final account = _Account();
     await _pumpYou(tester, account);
-    await tester.scrollUntilVisible(
-      find.byKey(YouPage.deleteAccountKey),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await _scrollToDelete(tester);
     await tester.tap(find.byKey(YouPage.deleteAccountKey));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));

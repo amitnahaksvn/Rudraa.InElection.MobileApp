@@ -14,7 +14,7 @@ import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
 import 'features/reels/presentation/bloc/reel_event.dart';
-import 'features/onboarding/presentation/pages/welcome_page.dart';
+import 'features/onboarding/presentation/pages/onboarding_flow.dart';
 import 'features/profile/data/profile_repository.dart';
 import 'features/profile/presentation/cubit/profile_cubit.dart';
 import 'features/news/data/repositories/news_interaction_repository.dart';
@@ -143,7 +143,7 @@ class _AuthGate extends StatelessWidget {
       },
       child: OnboardingStorage.onboardingComplete
           ? const NewsFeedPage()
-          : const WelcomePage(),
+          : OnboardingFlow(includeIntro: !OnboardingStorage.introSeen),
     );
   }
 }
