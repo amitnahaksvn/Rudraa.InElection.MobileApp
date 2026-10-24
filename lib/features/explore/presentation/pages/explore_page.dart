@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/widgets/equal_height_row.dart';
 import '../../../candidates/presentation/pages/candidates_page.dart';
 import '../../../finance/presentation/pages/donors_page.dart';
 import '../../../manifesto/presentation/pages/manifesto_page.dart';
@@ -149,15 +150,14 @@ class ExplorePage extends StatelessWidget {
                             ],
                           );
                         }
-                        return IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(child: tiles[0]),
-                              const SizedBox(width: 12),
-                              Expanded(child: tiles[1]),
-                            ],
-                          ),
+                        // Equal in height, each as tall as its text wraps to
+                        // at its own width (see EqualHeightRow).
+                        return EqualHeightRow(
+                          children: [
+                            Expanded(child: tiles[0]),
+                            const SizedBox(width: 12),
+                            Expanded(child: tiles[1]),
+                          ],
                         );
                       },
                     ),

@@ -148,7 +148,6 @@ class _StoryPagerPageState extends State<StoryPagerPage> {
                   event: event,
                   report: index == widget.initialIndex ? widget.report : null,
                   colors: colors,
-                  repository: _repository,
                   footer: _Rail(
                     hasEarlier: _hasEarlier,
                     hasLater: _hasLater,

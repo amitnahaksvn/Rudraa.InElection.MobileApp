@@ -14,6 +14,7 @@ import '../../domain/entities/candidate_summary.dart';
 import '../../domain/entities/person_profile.dart';
 import 'candidate_detail_page.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/localization/names.dart';
 
 /// A person's public profile: bio, party-leadership roles and full electoral
 /// history. Each contest drills into the full [CandidateDetailPage]. Reached by
@@ -493,7 +494,7 @@ class _RoleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = partyBrandColor(role.partyColors, fallback: colors.accent);
     final roleLabel = role.stateName != null
-        ? '${role.role} · ${role.stateName}'
+        ? '${role.role} · ${localName(role.stateName!)}'
         : role.role;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -517,7 +518,7 @@ class _RoleRow extends StatelessWidget {
               ),
               Text(
                 [
-                  role.partyName,
+                  localName(role.partyName),
                   if (role.yearsLabel.isNotEmpty) role.yearsLabel,
                 ].join(' · '),
                 style: GoogleFonts.robotoMono(
@@ -577,7 +578,7 @@ class ContestTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${contest.electionYear} · ${contest.electionType}',
+                  '${contest.electionYear} · ${localElectionType(contest.electionType)}',
                   style: AppTypography.bodyMed(colors.ink, size: 13.5),
                 ),
                 const SizedBox(height: 2),

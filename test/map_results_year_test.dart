@@ -10,8 +10,10 @@ import 'package:in_election/features/map/presentation/pages/political_map_page.d
 import 'package:in_election/features/map/presentation/widgets/india_map.dart';
 
 class _Elections extends ElectionRepository {
-  _Elections(this.year) : super(const ApiClient());
+  _Elections(this.year, [this.results = const []])
+    : super(const ApiClient());
   final int year;
+  final List<ElectionPartyResult> results;
   @override
   Future<List<ElectionRecord>> getElections() async => [
     ElectionRecord(
@@ -21,6 +23,7 @@ class _Elections extends ElectionRepository {
       type: 'LokSabha',
       status: 'Completed',
       candidateCount: 1,
+      results: results,
     ),
   ];
 }
@@ -39,14 +42,26 @@ class _Map extends MapRepository {
   }) async => rows;
 }
 
-StateGovernment _row(String state, int year, String party) => StateGovernment(
+StateGovernment _row(
+  String state,
+  int year,
+  String party, {
+  String? abbreviation,
+}) => StateGovernment(
   stateCode: state,
   stateName: state,
   electionYear: year,
   electionName: 'Lok Sabha',
   rulingPartySeatsWon: 1,
   rulingPartyName: party,
-  results: [StatePartyResult(partyName: party, seatsWon: 1)],
+  rulingPartyAbbreviation: abbreviation,
+  results: [
+    StatePartyResult(
+      partyName: party,
+      abbreviation: abbreviation,
+      seatsWon: 1,
+    ),
+  ],
 );
 
 const _square = [
@@ -58,6 +73,7 @@ Future<void> _open(
   required int year,
   required String shape,
   required List<StateGovernment> rows,
+  List<ElectionPartyResult> results = const [],
 }) async {
   tester.view.physicalSize = const Size(400, 900);
   tester.view.devicePixelRatio = 1;
@@ -67,7 +83,7 @@ Future<void> _open(
     MaterialApp(
       home: PoliticalMapPage(
         repository: _Map(year, rows),
-        electionRepository: _Elections(year),
+        electionRepository: _Elections(year, results),
         loadShapes: () async => [StateShape(shape, _square)],
       ),
     ),
@@ -119,5 +135,51 @@ void main() {
       ],
     );
     expect(find.text('Largest party: Merged party'), findsOneWidget);
+  });
+
+  testWidgets('a state names its largest party by its abbreviation', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      year: 2024,
+      shape: 'Karnataka',
+      rows: [_row('Karnataka', 2024, 'Bharatiya Janata Party', abbreviation: 'BJP')],
+    );
+    expect(find.text('Largest party: BJP'), findsOneWidget);
+    expect(find.textContaining('Bharatiya'), findsNothing);
+  });
+
+  testWidgets('a party with no abbreviation is still named', (tester) async {
+    await _open(
+      tester,
+      year: 2024,
+      shape: 'Karnataka',
+      rows: [_row('Karnataka', 2024, 'Independent')],
+    );
+    expect(find.text('Largest party: Independent'), findsOneWidget);
+  });
+
+  testWidgets('the national result lists parties by their code', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      year: 2024,
+      shape: 'Karnataka',
+      rows: [_row('Karnataka', 2024, 'Bharatiya Janata Party', abbreviation: 'BJP')],
+      results: const [
+        ElectionPartyResult(
+          partyName: 'Bharatiya Janata Party',
+          partyCode: 'BJP',
+          seatsWon: 240,
+        ),
+        ElectionPartyResult(partyName: 'Independents', seatsWon: 7),
+      ],
+    );
+    expect(find.text('BJP'), findsWidgets);
+    expect(find.text('Bharatiya Janata Party'), findsNothing);
+    // Where the response has no code, the name stands in for it.
+    expect(find.text('Independents'), findsWidgets);
   });
 }

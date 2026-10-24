@@ -16,6 +16,7 @@ import '../../../news/presentation/pages/followed_stories_page.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/source_link.dart';
+import '../../../../core/widgets/equal_height_row.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -89,41 +90,38 @@ class YouPage extends StatelessWidget {
                 // The user's own reading lists, populated by the Save, Like
                 // and Dislike buttons in the feed. Equal heights, so a label
                 // that wraps in one card doesn't leave the others short.
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _CountCard(
-                          colors: colors,
-                          icon: Icons.bookmark_rounded,
-                          count: reelState.saved.length,
-                          label: l.t('you.savedArticles'),
-                          onTap: () => openList(ArticleListKind.saved),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _CountCard(
-                          colors: colors,
-                          icon: Icons.thumb_up_rounded,
-                          count: reelState.liked.length,
-                          label: l.t('you.likedArticles'),
-                          onTap: () => openList(ArticleListKind.liked),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _CountCard(
-                          colors: colors,
-                          icon: Icons.thumb_down_rounded,
-                          count: reelState.disliked.length,
-                          label: l.t('you.dislikedArticles'),
-                          onTap: () => openList(ArticleListKind.disliked),
-                        ),
-                      ),
-                    ],
-                  ),
+                EqualHeightRow(
+                  children: [
+                                        Expanded(
+                                          child: _CountCard(
+                                            colors: colors,
+                                            icon: Icons.bookmark_rounded,
+                                            count: reelState.saved.length,
+                                            label: l.t('you.savedArticles'),
+                                            onTap: () => openList(ArticleListKind.saved),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: _CountCard(
+                                            colors: colors,
+                                            icon: Icons.thumb_up_rounded,
+                                            count: reelState.liked.length,
+                                            label: l.t('you.likedArticles'),
+                                            onTap: () => openList(ArticleListKind.liked),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: _CountCard(
+                                            colors: colors,
+                                            icon: Icons.thumb_down_rounded,
+                                            count: reelState.disliked.length,
+                                            label: l.t('you.dislikedArticles'),
+                                            onTap: () => openList(ArticleListKind.disliked),
+                                          ),
+                                        ),
+                                      ],
                 ),
 
                 const SizedBox(height: 10),

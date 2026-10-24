@@ -302,8 +302,15 @@ class SummaryPeriod {
 
   /// A headline reduced to its words, so a cut-short line still matches the
   /// headline it was cut from whatever its punctuation.
-  static String _headlineKey(String headline) =>
-      headline.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+  ///
+  /// Letters and digits of any script, and the vowel signs that belong to
+  /// them: Hindi, Telugu and Odia headlines are written in letters and signs
+  /// that are not `a-z`, and reduced to nothing by a Latin-only key none of
+  /// their overview lines found its story.
+  static String _headlineKey(String headline) => headline
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true), ' ')
+      .trim();
 
   factory SummaryPeriod.fromJson(Map<String, dynamic> json) => SummaryPeriod(
     kind: json['kind'] == 'day' ? SummaryKind.day : SummaryKind.week,

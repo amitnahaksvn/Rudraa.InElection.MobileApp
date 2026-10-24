@@ -5,31 +5,29 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../../reels/presentation/bloc/reel_bloc.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
-import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
+import '../pages/article_web_page.dart';
 import 'immersive_article_view.dart';
 import 'source_avatars.dart';
 import '../../../../core/localization/app_localizations.dart';
 
-/// One development, read in whichever outlet's words the reader picks.
+/// One development, told as the event it is, with every outlet that covered it
+/// along the bottom as a row of square marks.
 ///
-/// Opens straight onto the first outlet's report — there is no panel to pass
-/// through first — and lays every outlet that covered the development along the
-/// bottom as a row of square marks. A tap on a mark swaps the story in place
-/// for that outlet's report, as the app holds it: the reader never leaves the
-/// app for a publisher's site to compare two accounts of one event.
+/// The headline, the summary and "Why it matters" are the event's own, as on
+/// the summary's story page: an outlet's report no longer has words of its
+/// own to swap in. A tap on a mark opens that outlet's page in the app's
+/// reader, as it does there, and the event stays where it was.
 class SourcedArticleView extends StatefulWidget {
   /// The development, which fixes the outlets and its place in a story.
   final NewsArticle event;
 
-  /// The outlet's report to open on, when the reader already chose one.
+  /// The report the reader opened from, shown in place of [event] where it is
+  /// given.
   final NewsArticle? report;
 
   final AppColorScheme colors;
-
-  /// Supplied only by tests; the view otherwise talks to the live feed.
-  final NewsRepository? repository;
 
   /// What sits below the story — the chronology's rail, on a story's route.
   final Widget? footer;
@@ -39,7 +37,6 @@ class SourcedArticleView extends StatefulWidget {
     required this.event,
     required this.colors,
     this.report,
-    this.repository,
     this.footer,
   });
 
@@ -48,85 +45,17 @@ class SourcedArticleView extends StatefulWidget {
 }
 
 class _SourcedArticleViewState extends State<SourcedArticleView> {
-  late final NewsRepository _repository = widget.repository ?? NewsRepository();
-
-  /// Reports already fetched, so flicking between two outlets is instant.
-  final Map<String, NewsArticle> _reports = {};
-
-  late NewsArticle _shown;
-  String? _selectedId;
-
-  /// Which source's mark shows a spinner. Never set for a quiet prefetch —
-  /// only [_inFlightId] tracks that — so a quiet fetch can't surface a
-  /// spinner it was never meant to show on some later, unrelated rebuild.
-  String? _loadingId;
-
-  /// Which source's report is currently being fetched, quiet or not: the
-  /// race guard a later tap or a stale fetch's callback checks itself against.
-  String? _inFlightId;
+  NewsArticle get _shown => widget.report ?? widget.event;
 
   List<NewsArticleSource> get _sources => widget.event.sources;
 
-  @override
-  void initState() {
-    super.initState();
-    final event = widget.event;
-    _reports[event.id] = event;
-    final report = widget.report;
-    if (report != null) {
-      _reports[report.id] = report;
-      _shown = report;
-      _selectedId = report.id;
-    } else if (_sources.isNotEmpty) {
-      // The first outlet's report. Until it arrives the promoted report —
-      // the same development — holds the screen rather than a spinner.
-      _shown = event;
-      _selectedId = event.id;
-      final first = _sources.first;
-      if (first.id != event.id && first.id.isNotEmpty) {
-        _select(first, quiet: true);
-      }
-    } else {
-      _shown = event;
-      _selectedId = event.id;
-    }
-  }
-
-  Future<void> _select(NewsArticleSource source, {bool quiet = false}) async {
-    if (source.id.isEmpty) return;
-    final cached = _reports[source.id];
-    if (cached != null) {
-      setState(() {
-        _loadingId = null;
-        _selectedId = source.id;
-        _shown = cached;
-      });
-      return;
-    }
-    if (_inFlightId == source.id) return;
-    _inFlightId = source.id;
-    if (!quiet) setState(() => _loadingId = source.id);
-    try {
-      final report = await _repository.getArticle(source.id);
-      _reports[source.id] = report;
-      // A later tap wins: a slow fetch for an outlet the reader has since
-      // moved on from must not pull the story back to it.
-      if (!mounted || _inFlightId != source.id) return;
-      setState(() {
-        _loadingId = null;
-        _selectedId = source.id;
-        _shown = report;
-      });
-    } catch (_) {
-      if (!mounted || _inFlightId != source.id) return;
-      setState(() => _loadingId = null);
-      if (quiet) return;
-      final name = source.name.isEmpty ? tr('This source') : source.name;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("$name's report couldn't be opened.")),
-      );
-    }
-  }
+  /// Opens [source]'s own page in the app's reader, over the story.
+  void _openSource(NewsArticleSource source) => openArticleUrl(
+    context,
+    url: source.url,
+    source: source.name.isEmpty ? (source.host ?? '') : source.name,
+    colors: widget.colors,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -150,12 +79,7 @@ class _SourcedArticleViewState extends State<SourcedArticleView> {
         onNext: null,
         hasNext: false,
         sourcesBar: _sources.length > 1
-            ? SourceSwitcher(
-                sources: _sources,
-                selectedId: _selectedId,
-                loadingId: _loadingId,
-                onSelect: _select,
-              )
+            ? SourceSwitcher(sources: _sources, onSelect: _openSource)
             : null,
         footer: widget.footer,
       ),

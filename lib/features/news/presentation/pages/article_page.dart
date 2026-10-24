@@ -92,7 +92,6 @@ class _ArticlePageState extends State<ArticlePage> {
                   event: article,
                   report: widget.report,
                   colors: colors,
-                  repository: widget.repository,
                 ),
               ),
               Positioned(

@@ -122,10 +122,12 @@ void main() {
         home: Scaffold(body: Center(child: FollowStoryButton(article: article))),
       ),
     );
-    expect(find.text('Follow'), findsOneWidget);
+    // A round bell, not a word: named by its tooltip and for a screen reader.
+    expect(find.byTooltip('Follow this story'), findsOneWidget);
+    expect(tester.getSize(find.byKey(FollowStoryButton.buttonKey)), const Size(40, 40));
     await tester.tap(find.byKey(FollowStoryButton.buttonKey));
     await tester.pumpAndSettle();
-    expect(find.text('Following'), findsOneWidget);
+    expect(find.byTooltip('Unfollow this story'), findsOneWidget);
     // No Firebase in tests: following works, and the reader is told alerts are off.
     expect(find.textContaining('Turn on notifications'), findsOneWidget);
 

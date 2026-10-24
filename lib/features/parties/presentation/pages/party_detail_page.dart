@@ -13,6 +13,7 @@ import '../../data/repositories/party_repository.dart';
 import '../../domain/entities/party.dart';
 import '../../domain/entities/party_detail.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/localization/names.dart';
 
 /// Opens a leader's full profile (bio, party roles, electoral history).
 void _openLeaderProfile(
@@ -280,7 +281,7 @@ class _PinnedHeader extends StatelessWidget {
     final cover = detail?.coverImageUrl ?? party.coverImageUrl;
     final logo = detail?.logoImageUrl ?? party.logoImageUrl;
     final abbr = detail?.abbreviation ?? party.abbreviation ?? party.partyCode;
-    final name = detail?.name ?? party.name;
+    final name = localName(detail?.name ?? party.name);
     return AnimatedBuilder(
       animation: scroll,
       builder: (context, child) {
@@ -471,7 +472,7 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = colors;
     final abbr = detail?.abbreviation ?? party.abbreviation ?? party.partyCode;
-    final name = detail?.name ?? party.name;
+    final name = localName(detail?.name ?? party.name);
     final founded = detail?.foundedYear ?? party.foundedDate?.year;
     final recognition = _shortRecognition(
       detail?.recognitionStatus ?? party.recognitionStatus,

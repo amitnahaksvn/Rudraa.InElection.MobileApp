@@ -87,7 +87,6 @@ class _SavedStoryPagerPageState extends State<SavedStoryPagerPage> {
                 key: ValueKey('${snapshot.id}-${article != null}'),
                 event: article ?? snapshot,
                 colors: colors,
-                repository: _repository,
               );
             },
           ),

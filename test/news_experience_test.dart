@@ -596,6 +596,7 @@ void main() {
     RouteLog? routes,
     Size size = const Size(390, 844),
     double topInset = 0,
+    bool showTags = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -623,6 +624,7 @@ void main() {
             onNext: onNext,
             hasNext: hasNext,
             loadingMore: loadingMore,
+            showTags: showTags,
           ),
         ),
       ),
@@ -653,10 +655,17 @@ void main() {
     expect(find.byType(FullScreenImageViewer), findsOneWidget);
   });
 
+  testWidgets('The tag chips are not drawn unless asked for', (tester) async {
+    await pumpArticle(tester, article);
+    expect(find.text('Hyderabad'), findsNothing);
+    expect(find.text('Metro Rail Expansion'), findsNothing);
+    expect(find.text('Civic Bodies'), findsNothing);
+  });
+
   testWidgets('The story is labelled with its tags, not with pipeline terms', (
     tester,
   ) async {
-    await pumpArticle(tester, article);
+    await pumpArticle(tester, article, showTags: true);
     // Title-cased: ingestion writes tags in lower case, which reads as an
     // internal key rather than a label sitting beside a headline.
     expect(find.text('Hyderabad'), findsOneWidget);
@@ -692,7 +701,7 @@ void main() {
   });
 
   testWidgets('Tags stay on one row however long they are', (tester) async {
-    await pumpArticle(tester, article);
+    await pumpArticle(tester, article, showTags: true);
     final rows = [
       for (final tag in ['Hyderabad', 'Metro Rail Expansion', 'Civic Bodies'])
         tester.getRect(find.text(tag)).center.dy,
@@ -740,10 +749,9 @@ void main() {
     await pumpArticle(tester, article);
     // A vertical scroll view here competed with the pager for the same drag:
     // a story long enough to overflow was also a story you could not swipe
-    // past. The only scrollable left is the sideways tag strip, which uses a
-    // gesture the pager does not.
+    // past. The only scrollable there can be is the sideways tag strip, which
+    // uses a gesture the pager does not.
     final scrollables = tester.widgetList<Scrollable>(find.byType(Scrollable));
-    expect(scrollables, isNotEmpty);
     for (final scrollable in scrollables) {
       expect(
         scrollable.axisDirection,

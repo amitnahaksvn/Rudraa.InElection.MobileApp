@@ -12,6 +12,8 @@ import 'follow_story_button.dart';
 import 'source_avatars.dart';
 import 'story_mark.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/equal_height_row.dart';
+import '../../../../core/widgets/header_buttons.dart';
 
 Color _accent(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
@@ -254,33 +256,51 @@ class _StoryTimelineState extends State<_StoryTimeline> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Text(
-                widget.article.incidentName ?? tr('The story behind this article'),
-                style: GoogleFonts.lora(
-                  color: civicColors(context).ink,
-                  fontSize: 19,
-                  height: 1.25,
-                  fontWeight: FontWeight.w600,
+              // The name's first line level with the buttons' middles, and
+              // the whole of it the width left beside two buttons of a fixed
+              // size, whatever the language.
+              child: Padding(
+                padding: const EdgeInsets.only(top: 7, right: 4),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final name =
+                        widget.article.incidentName ??
+                        tr('The story behind this article');
+                    TextStyle style(double size) => GoogleFonts.lora(
+                      color: civicColors(context).ink,
+                      fontSize: size,
+                      height: 1.25,
+                      fontWeight: FontWeight.w600,
+                    );
+                    // Stepped down from 19pt, no further than 16pt, until the
+                    // name holds to four lines of the width beside the
+                    // buttons: a long name in Telugu took seven at 19.
+                    var size = 19.0;
+                    final base = DefaultTextStyle.of(context).style;
+                    final scaler = MediaQuery.textScalerOf(context);
+                    while (size > 16) {
+                      final painter = TextPainter(
+                        text: TextSpan(text: name, style: base.merge(style(size))),
+                        textDirection: Directionality.of(context),
+                        textScaler: scaler,
+                        maxLines: 4,
+                      )..layout(maxWidth: box.maxWidth);
+                      final fits = !painter.didExceedMaxLines;
+                      painter.dispose();
+                      if (fits) break;
+                      size -= 0.5;
+                    }
+                    return Text(name, style: style(size));
+                  },
                 ),
               ),
             ),
             if (widget.article.incidentId != null) ...[
               const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: FollowStoryButton(article: widget.article),
-              ),
+              FollowStoryButton(article: widget.article),
             ],
-            IconButton(
-              tooltip: tr('Close timeline'),
-              visualDensity: VisualDensity.compact,
-              onPressed: () => Navigator.pop(context),
-              icon: Icon(
-                Icons.close,
-                color: civicColors(context).inkSoft,
-                size: 20,
-              ),
-            ),
+            const SizedBox(width: 8),
+            HeaderCloseButton(tooltip: tr('Close timeline')),
           ],
         ),
         if (_description.isNotEmpty) ...[
@@ -347,34 +367,31 @@ class _RailRow extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => IntrinsicHeight(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          width: 24,
-          child: Column(
-            children: [
-              bullet,
-              if (!last)
-                Expanded(
-                  child: VerticalDivider(
-                    color: civicColors(context).border,
-                    width: 1,
-                  ),
+  Widget build(BuildContext context) => EqualHeightRow(
+    children: [
+      SizedBox(
+        width: 24,
+        child: Column(
+          children: [
+            bullet,
+            if (!last)
+              Expanded(
+                child: VerticalDivider(
+                  color: civicColors(context).border,
+                  width: 1,
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(bottom: bottomPadding),
-            child: child,
-          ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Padding(
+          padding: EdgeInsets.only(bottom: bottomPadding),
+          child: child,
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }
 

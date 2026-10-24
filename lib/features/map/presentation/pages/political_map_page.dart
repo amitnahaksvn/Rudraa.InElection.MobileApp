@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/navigation/app_shell.dart';
 import '../../../../core/network/api_client.dart';
@@ -20,6 +19,9 @@ import '../../data/repositories/map_repository.dart';
 import '../../domain/entities/state_government.dart';
 import '../widgets/india_map.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/equal_height_row.dart';
+import '../../../../core/localization/english_date.dart';
+import '../../../../core/localization/names.dart';
 
 const Color _kNeutral = Color(0xFF7A8699);
 
@@ -1426,15 +1428,12 @@ class _BottomCards extends StatelessWidget {
           }
           final yearCardNarrow = constraints.maxWidth < 360;
           // Side by side at the same width and height.
-          return IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: results),
-                const SizedBox(width: 10),
-                Expanded(child: yearCard(narrow: yearCardNarrow)),
-              ],
-            ),
+          return EqualHeightRow(
+            children: [
+                            Expanded(child: results),
+                            const SizedBox(width: 10),
+                            Expanded(child: yearCard(narrow: yearCardNarrow)),
+                          ],
           );
         },
       ),
@@ -1542,7 +1541,9 @@ class _Results extends StatelessWidget {
             for (final r in shown)
               _ResultLine(
                 colors: c,
-                label: r.partyName,
+                // The party's abbreviation (BJP, INC), which the API sends
+                // as its code, rather than a name that wraps in a narrow row.
+                label: r.partyCode ?? r.partyName,
                 color: _partyColor(r.partyColors, r.partyCode ?? r.partyName),
                 logo: logos[_logoKey(r.partyCode)],
                 seats: r.seatsWon,
@@ -1694,7 +1695,7 @@ class _YearCard extends StatelessWidget {
     this.narrow = false,
   });
 
-  static String date(DateTime d) => DateFormat('d MMM y').format(d);
+  static String date(DateTime d) => englishDate('d MMM y').format(d);
 
   static String term(PrimeMinisterTerm t) =>
       '${date(t.start)} – ${t.end == null ? tr('present') : date(t.end!)}';
@@ -1818,7 +1819,7 @@ class _YearCard extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  lead.name,
+                                  localName(lead.name),
                                   maxLines: 2,
                                   style: GoogleFonts.publicSans(
                                     color: c.ink,
@@ -1916,7 +1917,7 @@ class _ElectionSheet extends StatelessWidget {
         children: [
           const _Grabber(),
           Text(
-            election.name,
+            localElectionName(election.name),
             style: GoogleFonts.lora(
               color: c.ink,
               fontSize: 21,
@@ -1969,7 +1970,7 @@ class _ElectionSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            t.acting ? trf('{name} (acting)', {'name': t.name}) : t.name,
+                            t.acting ? trf('{name} (acting)', {'name': localName(t.name)}) : localName(t.name),
                             style: GoogleFonts.publicSans(
                               color: c.ink,
                               fontSize: 14.5,
@@ -1977,7 +1978,7 @@ class _ElectionSheet extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '${t.party} · ${_YearCard.term(t)}',
+                            '${localName(t.party)} · ${_YearCard.term(t)}',
                             style: GoogleFonts.publicSans(
                               color: c.inkSoft,
                               fontSize: 12,
@@ -2013,7 +2014,7 @@ class _ElectionSheet extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    r.partyName,
+                    r.partyCode ?? r.partyName,
                     style: GoogleFonts.publicSans(color: c.ink, fontSize: 14),
                   ),
                 ),
@@ -2087,7 +2088,7 @@ class _StateSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        gov.stateName,
+                        localName(gov.stateName),
                         style: GoogleFonts.lora(
                           color: c.ink,
                           fontSize: 21,
@@ -2096,7 +2097,7 @@ class _StateSheet extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        trf('Largest party: {party}', {'party': gov.rulingPartyName ?? gov.rulingLabel}),
+                        trf('Largest party: {party}', {'party': gov.rulingLabel}),
                         style: GoogleFonts.publicSans(
                           color: c.inkSoft,
                           fontSize: 13,

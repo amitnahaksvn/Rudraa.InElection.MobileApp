@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -155,4 +158,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 / 3'), findsOneWidget);
   });
+
+  // The overview's lines are the events' headlines in the reader's language,
+  // as the API writes them; a Latin-only key reduced every one of them to
+  // nothing, so no line of a Hindi, Telugu or Odia overview was a link.
+  for (final (code, language) in [('hi', 'Hindi'), ('te', 'Telugu'), ('or', 'Odia')]) {
+    final translated = SummaryPage.fromJson(
+      jsonDecode(File('test/fixtures/day_$code.json').readAsStringSync())
+          as Map<String, dynamic>,
+    ).items.single;
+    final lines = translated.overview
+        .split('|')
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+
+    test('Every $language overview line finds the story it names', () {
+      expect(lines, isNotEmpty);
+      for (final line in lines) {
+        expect(
+          translated.eventForOverviewLine(line),
+          isNotNull,
+          reason: line,
+        );
+      }
+    });
+
+    test('A $language line cut short still finds its story', () {
+      final headline = translated.events.first.headline;
+      final cut = headline.substring(0, (headline.length * 0.8).floor());
+      expect(translated.eventForOverviewLine('$cut.'), 0);
+    });
+
+    test('Two different $language headlines are not taken for each other', () {
+      expect(translated.eventForOverviewLine('कोई और खबर जो नहीं है यहाँ'), isNull);
+    });
+  }
 }

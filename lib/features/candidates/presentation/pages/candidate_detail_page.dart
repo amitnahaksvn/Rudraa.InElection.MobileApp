@@ -14,6 +14,8 @@ import '../../data/repositories/candidate_repository.dart';
 import '../../domain/entities/candidate_detail.dart';
 import '../../domain/entities/person_profile.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/equal_height_row.dart';
+import '../../../../core/localization/names.dart';
 
 /// Full profile of one candidature: identity, contest result and all the
 /// affidavit-derived data (criminal record, finances, income, education,
@@ -702,16 +704,13 @@ class _TileRow extends StatelessWidget {
           ],
         );
       }
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, t) in tiles.indexed) ...[
-              if (i > 0) const SizedBox(width: 10),
-              Expanded(child: t),
-            ],
-          ],
-        ),
+      return EqualHeightRow(
+        children: [
+                    for (final (i, t) in tiles.indexed) ...[
+                      if (i > 0) const SizedBox(width: 10),
+                      Expanded(child: t),
+                    ],
+                  ],
       );
     },
   );
@@ -824,7 +823,7 @@ class _Hero extends StatelessWidget {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          [c.constituencyName, ?c.stateName].join(', '),
+                          [c.constituencyName, if (c.stateName != null) localName(c.stateName!)].join(', '),
                           style: AppTypography.body(colors.inkSoft, size: 13.5),
                         ),
                       ),
@@ -910,17 +909,14 @@ class _Hero extends StatelessWidget {
                     children: [for (final f in figures) figure(f)],
                   );
                 }
-                return IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final (i, f) in figures.indexed) ...[
-                        if (i > 0)
-                          VerticalDivider(width: 21, color: colors.border),
-                        Expanded(child: figure(f)),
-                      ],
-                    ],
-                  ),
+                return EqualHeightRow(
+                  children: [
+                                        for (final (i, f) in figures.indexed) ...[
+                                          if (i > 0)
+                                            VerticalDivider(width: 21, color: colors.border),
+                                          Expanded(child: figure(f)),
+                                        ],
+                                      ],
                 );
               },
             ),
@@ -1415,7 +1411,7 @@ class _FinancialSection extends StatelessWidget {
                   label: a.description ?? a.category ?? a.kind,
                   sub: [
                     a.owner,
-                    if (a.stateName != null) a.stateName!,
+                    if (a.stateName != null) localName(a.stateName!),
                   ].join(' · '),
                   amount: inrFull(a.valueInr),
                 ),

@@ -14,6 +14,8 @@ import 'person_profile_page.dart';
 import '../../../../core/widgets/civic_directory.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/equal_height_row.dart';
+import '../../../../core/localization/names.dart';
 
 class CandidatesPage extends StatefulWidget {
   final int? electionId;
@@ -129,7 +131,7 @@ class CandidateListTile extends StatelessWidget {
     final resultColor = _resultColor(c.result, colors);
     final where = [
       c.constituencyName,
-      if (c.stateName != null) c.stateName!,
+      if (c.stateName != null) localName(c.stateName!),
     ].join(' · ');
     final cases = c.criminalCaseCount;
 
@@ -264,7 +266,7 @@ class CandidateListTile extends StatelessWidget {
                                   const SizedBox(width: 7),
                                   Expanded(
                                     child: Text(
-                                      c.partyLabel,
+                                      localName(c.partyLabel),
                                       style: AppTypography.bodyMed(
                                         colors.inkSoft,
                                         size: 13,
@@ -340,39 +342,36 @@ class CandidateListTile extends StatelessWidget {
                         horizontal: 12,
                         vertical: 10,
                       ),
-                      child: IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: _Declared(
-                                colors: colors,
-                                icon: Icons.account_balance_wallet_rounded,
-                                value: c.totalAssets == null
-                                    ? '—'
-                                    : inrCompact(c.totalAssets),
-                                label: c.totalAssets == null
-                                    ? tr('Assets not recorded')
-                                    : tr('Declared assets'),
-                              ),
-                            ),
-                            VerticalDivider(width: 21, color: colors.border),
-                            Expanded(
-                              child: _Declared(
-                                colors: colors,
-                                icon: Icons.gavel_rounded,
-                                value: cases == null ? '—' : '$cases',
-                                label: cases == null
-                                    ? tr('Cases not recorded')
-                                    : tr('Declared cases'),
-                                // A declared case stands out; none does not.
-                                tone: cases != null && cases > 0
-                                    ? colors.disputed
-                                    : null,
-                              ),
-                            ),
-                          ],
-                        ),
+                      child: EqualHeightRow(
+                        children: [
+                                                    Expanded(
+                                                      child: _Declared(
+                                                        colors: colors,
+                                                        icon: Icons.account_balance_wallet_rounded,
+                                                        value: c.totalAssets == null
+                                                            ? '—'
+                                                            : inrCompact(c.totalAssets),
+                                                        label: c.totalAssets == null
+                                                            ? tr('Assets not recorded')
+                                                            : tr('Declared assets'),
+                                                      ),
+                                                    ),
+                                                    VerticalDivider(width: 21, color: colors.border),
+                                                    Expanded(
+                                                      child: _Declared(
+                                                        colors: colors,
+                                                        icon: Icons.gavel_rounded,
+                                                        value: cases == null ? '—' : '$cases',
+                                                        label: cases == null
+                                                            ? tr('Cases not recorded')
+                                                            : tr('Declared cases'),
+                                                        // A declared case stands out; none does not.
+                                                        tone: cases != null && cases > 0
+                                                            ? colors.disputed
+                                                            : null,
+                                                      ),
+                                                    ),
+                                                  ],
                       ),
                     ),
                   ],
@@ -441,8 +440,15 @@ class _Declared extends StatelessWidget {
 /// The API says `Pending` for a seat whose winner the source never named. On an election that
 /// was held years ago that reads as counting still under way, when what it means is that nobody
 /// published the outcome — so it is spelled out rather than shown raw.
-String _resultLabel(String result) =>
-    result.toLowerCase() == 'pending' ? tr('Result not recorded') : result;
+String _resultLabel(String result) => switch (result.toLowerCase()) {
+  'pending' => tr('Result not recorded'),
+  'won' => tr('Won'),
+  'lost' => tr('Lost'),
+  'runnerup' => tr('Runner-up'),
+  'forfeiteddeposit' => tr('Forfeited deposit'),
+  'disqualified' => tr('Disqualified'),
+  _ => result,
+};
 
 Color _resultColor(String result, AppColorScheme colors) {
   switch (result.toLowerCase()) {
@@ -504,7 +510,7 @@ class _CandidatePersonTileState extends State<CandidatePersonTile> {
     final headerSeat = latestSeats > 1 ? null : p.constituencyName;
     final where = [
       headerSeat ?? trf('{n} seats', {'n': '$latestSeats'}),
-      if (p.stateName != null) p.stateName!,
+      if (p.stateName != null) localName(p.stateName!),
     ].join(' · ');
     final anyMultiSeat = elections.any((e) => e.length > 1);
     // When someone fought more than one kind of election (assembly and Lok
@@ -621,7 +627,7 @@ class _CandidatePersonTileState extends State<CandidatePersonTile> {
                               const SizedBox(width: 7),
                               Expanded(
                                 child: Text(
-                                  p.partyLabel,
+                                  localName(p.partyLabel),
                                   style: AppTypography.bodyMed(
                                     colors.inkSoft,
                                     size: 13,
@@ -868,23 +874,18 @@ String _resultShortLabel(String result) {
       return tr('Lost deposit');
     case 'pending':
       return tr('Not recorded');
+    case 'won':
+      return tr('Won');
+    case 'lost':
+      return tr('Lost');
+    case 'disqualified':
+      return tr('Disqualified');
     default:
       return result;
   }
 }
 
-String _electionTypeShort(String type) {
-  switch (type.toLowerCase()) {
-    case 'loksabha':
-      return tr('Lok Sabha');
-    case 'rajyasabha':
-      return tr('Rajya Sabha');
-    case 'byelection':
-      return tr('By-election');
-    default:
-      return type;
-  }
-}
+String _electionTypeShort(String type) => localElectionType(type);
 
 /// Contests grouped by election, keeping the API's newest-first order.
 List<List<CandidatePersonContest>> _byElection(
