@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../firebase_options.dart';
+import '../region/region.dart';
 import '../storage/notification_storage.dart';
 
 export '../storage/notification_storage.dart' show AlertTopic;
@@ -264,22 +265,42 @@ class PushNotifications {
     }
   }
 
+  /// The FCM topic this install should be on for [topic].
+  ///
+  /// High-priority alerts are one topic per UTC offset, named for the
+  /// reader's time zone as it is today (`high-priority-news-p0530`): the API
+  /// keeps each offset's high alerts back from 9 PM to 6 AM on that offset's
+  /// clock. Summaries are one topic for everyone.
+  static String topicName(AlertTopic topic, {DateTime? at}) =>
+      topic == AlertTopic.highPriority
+      ? '${topic.topic}-${Region.topicKey(Region.alertOffset(at: at))}'
+      : topic.topic;
+
+  /// Joins [topic]'s topic, first leaving the one this install was on if it
+  /// has changed: a new time zone, a daylight-saving shift, or the plain topic
+  /// an earlier version joined. Never on both, so no alert arrives twice.
   static Future<void> _join(
     FirebaseMessaging messaging,
     AlertTopic topic,
   ) async {
     if (!kIsWeb && Platform.isIOS) await _awaitApnsToken(messaging);
-    await messaging.subscribeToTopic(topic.topic).timeout(_topicCallTimeout);
-    await NotificationStorage.setJoined(topic, true);
+    final name = topicName(topic);
+    final previous =
+        await NotificationStorage.joinedName(topic) ??
+        (await NotificationStorage.joined(topic) ? topic.topic : null);
+    if (previous != null && previous != name) {
+      await messaging.unsubscribeFromTopic(previous).timeout(_topicCallTimeout);
+    }
+    await messaging.subscribeToTopic(name).timeout(_topicCallTimeout);
+    await NotificationStorage.setJoined(topic, true, name: name);
   }
 
   static Future<void> _leave(
     FirebaseMessaging messaging,
     AlertTopic topic,
   ) async {
-    await messaging
-        .unsubscribeFromTopic(topic.topic)
-        .timeout(_topicCallTimeout);
+    final name = await NotificationStorage.joinedName(topic) ?? topic.topic;
+    await messaging.unsubscribeFromTopic(name).timeout(_topicCallTimeout);
     await NotificationStorage.setJoined(topic, false);
   }
 
@@ -321,7 +342,9 @@ class PushNotifications {
       const AndroidNotificationChannel(
         androidChannelId,
         androidChannelName,
-        description: 'Critical breaking election stories.',
+        description:
+            'Breaking election stories. Critical ones at any hour, others '
+            'not between 9 PM and 6 AM.',
         importance: Importance.high,
         playSound: false,
         enableVibration: false,

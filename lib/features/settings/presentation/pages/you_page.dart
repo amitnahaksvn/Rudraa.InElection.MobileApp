@@ -10,6 +10,7 @@ import '../../../../core/branding/app_version.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/storage/onboarding_storage.dart';
+import '../../../onboarding/presentation/pages/region_page.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/source_link.dart';
@@ -135,6 +136,7 @@ class YouPage extends StatelessWidget {
                         colors: colors,
                         onTap: () => LanguagePickerSheet.show(context, colors),
                       ),
+                    const _RegionTile(),
                     _Tile(
                       icon: Icons.brightness_6_outlined,
                       title: tr('Screen mode'),
@@ -1047,4 +1049,32 @@ class _Footer extends StatelessWidget {
       ],
     ],
   );
+}
+
+/// Country and time zone: shows the current choice, opens [RegionPage], and
+/// shows the new one when it comes back.
+class _RegionTile extends StatefulWidget {
+  const _RegionTile();
+
+  @override
+  State<_RegionTile> createState() => _RegionTileState();
+}
+
+class _RegionTileState extends State<_RegionTile> {
+  @override
+  Widget build(BuildContext context) {
+    final colors = civicColors(context);
+    return _Tile(
+      icon: Icons.public_rounded,
+      title: tr('Country & time zone'),
+      trailingText: RegionPage.summary(),
+      colors: colors,
+      onTap: () async {
+        await Navigator.of(
+          context,
+        ).push(MaterialPageRoute<bool>(builder: (_) => const RegionPage()));
+        if (mounted) setState(() {});
+      },
+    );
+  }
 }

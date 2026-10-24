@@ -53,6 +53,27 @@ class NotificationStorage {
     }
   }
 
-  static Future<void> setJoined(AlertTopic topic, bool value) async =>
-      (await SharedPreferences.getInstance()).setBool(topic.joinedKey, value);
+  /// The exact topic this install is on for [topic], when it is on one: the
+  /// high-priority alerts are a per-time-zone topic (`high-priority-news-p0530`)
+  /// that changes with the reader's zone and daylight saving. Null for an
+  /// install that joined before topics were per zone, which is on the plain
+  /// [AlertTopic.topic] if [joined] says so.
+  static Future<String?> joinedName(AlertTopic topic) async =>
+      (await SharedPreferences.getInstance()).getString(
+        '${topic.joinedKey}_name',
+      );
+
+  static Future<void> setJoined(
+    AlertTopic topic,
+    bool value, {
+    String? name,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(topic.joinedKey, value);
+    if (value && name != null) {
+      await prefs.setString('${topic.joinedKey}_name', name);
+    } else if (!value) {
+      await prefs.remove('${topic.joinedKey}_name');
+    }
+  }
 }

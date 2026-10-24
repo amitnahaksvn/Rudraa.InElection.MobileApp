@@ -124,7 +124,10 @@ Widget page(Widget child, {ReelBloc? bloc}) => BlocProvider(
 void main() {
   setUp(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
-    SharedPreferences.setMockInitialValues({'onboarding_complete': true});
+    SharedPreferences.setMockInitialValues({
+      'onboarding_complete': true,
+      'preferences_offered': true,
+    });
     await TokenStorage.init();
     await OnboardingStorage.init();
     await ThemeStorage.init();
