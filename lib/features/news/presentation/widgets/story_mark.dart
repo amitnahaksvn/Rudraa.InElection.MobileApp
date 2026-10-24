@@ -21,8 +21,16 @@ enum StoryMark {
   /// Green on a light ground (4.9:1 against white).
   static const green = Color(0xFF2B8A3E);
 
-  /// Green for a dark ground, and on the dark photo pill.
+  /// Green for a dark ground.
   static const lightGreen = Color(0xFF69DB7C);
+
+  /// The critical pill's gradient: a bright red into a deep one.
+  static const criticalFrom = Color(0xFFF03E3E);
+  static const criticalTo = Color(0xFFB01515);
+
+  /// The good-news pill's gradient: a fresh green into teal.
+  static const goodFrom = Color(0xFF37B24D);
+  static const goodTo = Color(0xFF0CA678);
 }
 
 /// The one mark [article] carries, or null for an ordinary story.
