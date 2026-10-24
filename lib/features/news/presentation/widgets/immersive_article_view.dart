@@ -9,6 +9,7 @@ import '../../../../core/widgets/full_screen_image_viewer.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
 import '../pages/article_web_page.dart';
+import 'follow_story_button.dart';
 import 'story_mark.dart';
 import 'story_timeline_sheet.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -569,6 +570,7 @@ class _StoryStatusRow extends StatelessWidget {
               ),
             ),
           ),
+          FollowStoryBell(article: article, color: accent),
           Icon(Icons.chevron_right, color: accent, size: 18),
         ],
       ),

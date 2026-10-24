@@ -1,0 +1,224 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/network/api_client.dart';
+import '../../../core/notifications/push_notifications.dart';
+import '../../../core/storage/token_storage.dart';
+import '../domain/entities/news_article.dart';
+
+/// A story the reader follows: the incident, and what the list shows of it.
+class FollowedStory {
+  final String incidentId;
+  final String name;
+  final String? articleId;
+  final String? imageUrl;
+  final DateTime followedAt;
+
+  const FollowedStory({
+    required this.incidentId,
+    required this.name,
+    this.articleId,
+    this.imageUrl,
+    required this.followedAt,
+  });
+
+  factory FollowedStory.fromJson(Map<String, dynamic> json) => FollowedStory(
+    incidentId: json['incidentId'] as String,
+    name: json['name'] as String? ?? '',
+    articleId: json['articleId'] as String?,
+    imageUrl: json['imageUrl'] as String?,
+    followedAt:
+        DateTime.tryParse(json['followedAt'] as String? ?? '') ??
+        DateTime.now(),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'incidentId': incidentId,
+    'name': name,
+    'articleId': articleId,
+    'imageUrl': imageUrl,
+    'followedAt': followedAt.toUtc().toIso8601String(),
+  };
+
+  /// Enough of an article to open the story's chronology from the list.
+  NewsArticle get asArticle => NewsArticle(
+    id: articleId ?? '',
+    title: name,
+    summary: '',
+    source: '',
+    url: '',
+    category: 'News',
+    incidentId: incidentId,
+    incidentName: name,
+    imageUrl: imageUrl,
+    eventCount: 3,
+  );
+}
+
+/// What following a story came to.
+enum FollowResult {
+  /// Following, with alerts.
+  followed,
+
+  /// Following, but the device does not allow alerts, so none will arrive
+  /// until it does.
+  followedWithoutAlerts,
+
+  /// Not a story (no incident), so nothing to follow.
+  notAStory,
+}
+
+/// The stories the reader follows, and the alerts that come with them.
+///
+/// Every new high or critical development of a followed story is pushed to
+/// the story's topic, `story-{incidentId}`, which this joins for each followed
+/// story — so a guest can follow too. A signed-in reader's follows are also
+/// kept by the API (`/api/StoryFollows`), so they are the same on every
+/// device: [sync] merges the two, and retries any change the API missed.
+class StoryFollows {
+  static const _followsKey = 'followed_stories';
+  static const _pendingUnfollowsKey = 'followed_stories_pending_unfollows';
+  static const _base = '/api/StoryFollows';
+
+  /// Must match the API's `PushNotifications:StoryTopicPrefix`.
+  static String topicOf(String incidentId) => 'story-$incidentId';
+
+  /// The followed stories by incident id, for anything that shows them.
+  static final ValueNotifier<Map<String, FollowedStory>> follows =
+      ValueNotifier(const {});
+
+  /// Unfollows the API has not heard about yet; sent again by [sync].
+  static Set<String> _pendingUnfollows = {};
+
+  /// The client the API is called with; tests replace it.
+  @visibleForTesting
+  static ApiClient client = const ApiClient(timeout: Duration(seconds: 20));
+
+  static Future<void> init() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_followsKey);
+    final list = raw == null
+        ? const <dynamic>[]
+        : (jsonDecode(raw) as List<dynamic>);
+    follows.value = {
+      for (final item in list)
+        if (item is Map<String, dynamic>)
+          FollowedStory.fromJson(item).incidentId: FollowedStory.fromJson(item),
+    };
+    _pendingUnfollows = (prefs.getStringList(_pendingUnfollowsKey) ?? [])
+        .toSet();
+  }
+
+  static bool isFollowing(String? incidentId) =>
+      incidentId != null && follows.value.containsKey(incidentId);
+
+  /// Follows [article]'s story: saved here at once, then the topic joined
+  /// (asking for the alerts permission if it has never been asked) and, when
+  /// signed in, the API told.
+  static Future<FollowResult> follow(NewsArticle article) async {
+    final id = article.incidentId;
+    if (id == null || id.isEmpty) return FollowResult.notAStory;
+    final story = FollowedStory(
+      incidentId: id,
+      name: (article.incidentName ?? '').trim().isNotEmpty
+          ? article.incidentName!.trim()
+          : article.title,
+      articleId: article.id.isEmpty ? null : article.id,
+      imageUrl: article.imageUrl,
+      followedAt: DateTime.now(),
+    );
+    _pendingUnfollows.remove(id);
+    await _save({...follows.value, id: story});
+
+    final allowed = await PushNotifications.ensurePermission();
+    if (allowed) await PushNotifications.joinTopic(topicOf(id));
+    if (TokenStorage.isAuthenticated) await _post(story);
+    return allowed ? FollowResult.followed : FollowResult.followedWithoutAlerts;
+  }
+
+  static Future<void> unfollow(String incidentId) async {
+    final next = {...follows.value}..remove(incidentId);
+    _pendingUnfollows.add(incidentId);
+    await _save(next);
+    await PushNotifications.leaveTopic(topicOf(incidentId));
+    if (TokenStorage.isAuthenticated) await _delete(incidentId);
+  }
+
+  /// Brings this device, its topics and the API in line: on launch and when
+  /// the reader signs in. Signed in, the API's list and this device's are
+  /// merged — a story followed as a guest is carried into the account — and
+  /// unfollows the API missed are sent again. Then every followed story's
+  /// topic is joined (harmless when already on it).
+  static Future<void> sync() async {
+    if (TokenStorage.isAuthenticated) {
+      try {
+        final unfollowed = _pendingUnfollows.toSet();
+        for (final id in unfollowed) {
+          await _delete(id);
+        }
+        final data = await client.get(_base) as List<dynamic>;
+        final remote = {
+          for (final item in data.whereType<Map<String, dynamic>>())
+            FollowedStory.fromJson(item).incidentId: FollowedStory.fromJson(
+              item,
+            ),
+        };
+        for (final story in follows.value.values) {
+          if (!remote.containsKey(story.incidentId)) await _post(story);
+        }
+        remote.removeWhere(
+          (id, _) => unfollowed.contains(id) || _pendingUnfollows.contains(id),
+        );
+        await _save({...remote, ...follows.value});
+      } catch (error) {
+        debugPrint('Could not sync followed stories: $error');
+      }
+    }
+    if (follows.value.isEmpty) return;
+    if (!await PushNotifications.ensurePermission()) return;
+    for (final id in follows.value.keys) {
+      await PushNotifications.joinTopic(topicOf(id));
+    }
+  }
+
+  static Future<void> _post(FollowedStory story) async {
+    try {
+      await client.post(_base, {
+        'incidentId': story.incidentId,
+        'name': story.name,
+        'articleId': story.articleId,
+        'imageUrl': story.imageUrl,
+      });
+    } catch (error) {
+      // Carried by the next sync, which posts every local follow the API lacks.
+      debugPrint('Could not save the follow of ${story.incidentId}: $error');
+    }
+  }
+
+  static Future<void> _delete(String incidentId) async {
+    try {
+      await client.delete('$_base/${Uri.encodeComponent(incidentId)}');
+      _pendingUnfollows.remove(incidentId);
+      await _savePending();
+    } catch (error) {
+      debugPrint('Could not remove the follow of $incidentId: $error');
+    }
+  }
+
+  static Future<void> _save(Map<String, FollowedStory> next) async {
+    follows.value = next;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _followsKey,
+      jsonEncode(next.values.map((s) => s.toJson()).toList()),
+    );
+    await _savePending();
+  }
+
+  static Future<void> _savePending() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_pendingUnfollowsKey, _pendingUnfollows.toList());
+  }
+}
