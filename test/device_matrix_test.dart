@@ -158,7 +158,12 @@ Finder _type(String name) =>
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-  Future<void> show(WidgetTester tester, Screen screen, Widget page) async {
+  Future<void> show(
+    WidgetTester tester,
+    Screen screen,
+    Widget page, {
+    double scale = 1.0,
+  }) async {
     final size = pageOf(screen);
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -189,6 +194,7 @@ void main() {
             padding: EdgeInsets.only(top: screen.top),
             viewPadding: EdgeInsets.only(top: screen.top),
             disableAnimations: true,
+            textScaler: TextScaler.linear(scale),
           ),
           child: child!,
         ),
@@ -254,6 +260,55 @@ void main() {
                       ImmersiveArticleView.photoHeightFraction,
                 ),
               );
+
+              // The comment button costs no text anything: no line of the story —
+              // headline, summary, points, the "Story so far" line — is cut or
+              // ends in "…", and none runs under the button.
+              final panel = find.byKey(ImmersiveArticleView.storyPanelKey);
+              final bubble = tester.getRect(
+                find.byIcon(Icons.mode_comment_outlined),
+              );
+              final panelRect = tester.getRect(panel);
+              for (final element
+                  in find
+                      .descendant(of: panel, matching: find.byType(RichText))
+                      .evaluate()) {
+                final paragraph = element.renderObject! as RenderParagraph;
+                final text = paragraph.text.toPlainText();
+                // Icons are drawn as text too; the button's own is not a line of the story.
+                if (paragraph.text.style?.fontFamily == 'MaterialIcons')
+                  continue;
+                // As drawn: a line set smaller to fit is scaled, so take both corners.
+                final rect = Rect.fromPoints(
+                  paragraph.localToGlobal(Offset.zero),
+                  paragraph.localToGlobal(
+                    Offset(paragraph.size.width, paragraph.size.height),
+                  ),
+                );
+                expect(
+                  paragraph.didExceedMaxLines,
+                  isFalse,
+                  reason: 'cut or ellipsized: "$text"',
+                );
+                expect(
+                  rect.overlaps(bubble),
+                  isFalse,
+                  reason: 'under the comment button: "$text"',
+                );
+                expect(
+                  rect.bottom,
+                  lessThanOrEqualTo(panelRect.bottom + 0.5),
+                  reason: 'below the story: "$text"',
+                );
+              }
+              // Nothing in the story scrolls: all of it is on the page.
+              expect(
+                tester
+                    .widgetList<Scrollable>(find.byType(Scrollable))
+                    .where((s) => s.axisDirection == AxisDirection.down),
+                isEmpty,
+                reason: 'the story scrolls',
+              );
             });
           }
 
@@ -307,4 +362,90 @@ void main() {
       }
     });
   }
+
+  // Larger system text. The story panel as a whole was never built to keep every
+  // line whole at these sizes — it sets its summary smaller down to a floor, and
+  // may cut it — so that is not asserted here. What the comment button controls is:
+  // no line runs under it, none leaves the panel, and "Story so far" is never cut.
+  group('large text', () {
+    const scales = [1.3, 1.6];
+    const some = {
+      'iPhone SE (2nd, 3rd gen)',
+      'iPhone 16 Pro, 17, 17 Pro, 18 Pro',
+      'iPhone 12/13 Pro Max, 14 Plus',
+      'iPad 10th gen, Air, mini (iPhone window)',
+      '360x640, buttons',
+      '360x800 (Galaxy A), buttons',
+      '344x882 (Galaxy Z Fold, cover)',
+    };
+    for (final scale in scales) {
+      for (final (platform, screens) in [
+        ('iPhone', iPhones),
+        ('Android', androids),
+      ]) {
+        for (final MapEntry(key: device, value: screen) in screens.entries) {
+          if (!some.contains(device)) continue;
+          for (final MapEntry(key: kind, value: story) in _stories.entries) {
+            testWidgets('$platform $device at ${scale}x: $kind', (
+              tester,
+            ) async {
+              await show(
+                tester,
+                screen,
+                Scaffold(
+                  body: ImmersiveArticleView(
+                    article: story,
+                    colors: AppColorScheme.dark,
+                    isLiked: false,
+                    isSaved: false,
+                    onLike: () {},
+                    onSave: () {},
+                    onNext: () {},
+                  ),
+                ),
+                scale: scale,
+              );
+              final panel = find.byKey(ImmersiveArticleView.storyPanelKey);
+              final panelRect = tester.getRect(panel);
+              final bubble = tester.getRect(
+                find.byIcon(Icons.mode_comment_outlined),
+              );
+              for (final element
+                  in find
+                      .descendant(of: panel, matching: find.byType(RichText))
+                      .evaluate()) {
+                final paragraph = element.renderObject! as RenderParagraph;
+                if (paragraph.text.style?.fontFamily == 'MaterialIcons')
+                  continue;
+                final text = paragraph.text.toPlainText();
+                final rect = Rect.fromPoints(
+                  paragraph.localToGlobal(Offset.zero),
+                  paragraph.localToGlobal(
+                    Offset(paragraph.size.width, paragraph.size.height),
+                  ),
+                );
+                expect(
+                  rect.overlaps(bubble),
+                  isFalse,
+                  reason: 'under the button: "$text"',
+                );
+                expect(
+                  rect.bottom,
+                  lessThanOrEqualTo(panelRect.bottom + 0.5),
+                  reason: 'below the story: "$text"',
+                );
+                if (text.startsWith('Story so far')) {
+                  expect(
+                    paragraph.didExceedMaxLines,
+                    isFalse,
+                    reason: 'cut: "$text"',
+                  );
+                }
+              }
+            });
+          }
+        }
+      }
+    }
+  });
 }

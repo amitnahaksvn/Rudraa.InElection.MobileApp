@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show FontFeature, ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -6,6 +8,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/full_screen_image_viewer.dart';
+import '../../../comments/data/comment_live_counts.dart';
+import '../../../comments/data/comment_repository.dart';
+import '../../../comments/presentation/comment_gate.dart';
+import '../../../comments/presentation/comments_sheet.dart';
 import '../../../../core/localization/news_language.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
@@ -173,6 +179,13 @@ class ImmersiveArticleView extends StatelessWidget {
         // takes goes to the summary and its points instead.
         final compact = constraints.maxHeight < compactBelow;
         final tight = constraints.maxHeight < tightBelow;
+        // Where the comment button goes: on the "Story so far" row when the
+        // story has one, and otherwise under the summary — beside "Why it
+        // matters" when there is one, on a row of its own at the right when
+        // there is not.
+        final hasId = a.id.isNotEmpty;
+        final commentInStatusRow = hasId && footer == null && a.hasTimeline;
+        final commentWithSummary = hasId && !commentInStatusRow;
         // A space as set on a regular, a compact and a tight screen.
         double space(double regular, double closer, double closest) =>
             tight ? closest : (compact ? closer : regular);
@@ -248,73 +261,81 @@ class ImmersiveArticleView extends StatelessWidget {
                 children: [
                   LayoutId(
                     id: _PhotoControls.actions,
-                    // A photograph can be any colour, so the pill brings its own
-                    // contrast rather than trusting the one underneath: dark
-                    // enough that white icons read on a white shirt or a bright
-                    // sky, frosted so the photograph still shows through, with a
-                    // fine light edge and a soft shadow to lift it off the image.
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x66000000),
-                            blurRadius: 12,
-                            offset: Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: const Color(0xB30A141C),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: const Color(0x33FFFFFF),
+                    // Five buttons with big totals are wider than a small phone;
+                    // the pill shrinks to fit rather than run off the edge.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      // A photograph can be any colour, so the pill brings its own
+                      // contrast rather than trusting the one underneath: dark
+                      // enough that white icons read on a white shirt or a bright
+                      // sky, frosted so the photograph still shows through, with a
+                      // fine light edge and a soft shadow to lift it off the image.
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x66000000),
+                              blurRadius: 12,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: const Color(0xB30A141C),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: const Color(0x33FFFFFF),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _Action(
+                                    icon: isLiked
+                                        ? Icons.thumb_up
+                                        : Icons.thumb_up_outlined,
+                                    label: isLiked ? tr('Unlike') : tr('Like'),
+                                    active: isLiked,
+                                    count: likeCount,
+                                    onTap: onLike,
+                                  ),
+                                  if (onDislike != null)
+                                    _Action(
+                                      icon: isDisliked
+                                          ? Icons.thumb_down
+                                          : Icons.thumb_down_outlined,
+                                      label: isDisliked
+                                          ? tr('Remove dislike')
+                                          : tr('Dislike'),
+                                      active: isDisliked,
+                                      count: dislikeCount,
+                                      onTap: onDislike!,
+                                    ),
+                                  _Action(
+                                    icon: isSaved
+                                        ? Icons.bookmark
+                                        : Icons.bookmark_border,
+                                    label: isSaved ? tr('Unsave') : tr('Save'),
+                                    active: isSaved,
+                                    onTap: onSave,
+                                  ),
+                                  Builder(
+                                    builder: (buttonContext) => _Action(
+                                      icon: Icons.ios_share,
+                                      label: tr('Share'),
+                                      onTap: () => shareArticle(buttonContext, a),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _Action(
-                            icon: isLiked
-                                ? Icons.thumb_up
-                                : Icons.thumb_up_outlined,
-                            label: isLiked ? tr('Unlike') : tr('Like'),
-                            active: isLiked,
-                            count: likeCount,
-                            onTap: onLike,
-                          ),
-                          if (onDislike != null)
-                            _Action(
-                              icon: isDisliked
-                                  ? Icons.thumb_down
-                                  : Icons.thumb_down_outlined,
-                              label: isDisliked ? tr('Remove dislike') : tr('Dislike'),
-                              active: isDisliked,
-                              count: dislikeCount,
-                              onTap: onDislike!,
-                            ),
-                          _Action(
-                            icon: isSaved
-                                ? Icons.bookmark
-                                : Icons.bookmark_border,
-                            label: isSaved ? tr('Unsave') : tr('Save'),
-                            active: isSaved,
-                            onTap: onSave,
-                          ),
-                          Builder(
-                            builder: (buttonContext) => _Action(
-                              icon: Icons.ios_share,
-                              label: tr('Share'),
-                              onTap: () => shareArticle(buttonContext, a),
-                            ),
-                          ),
-                        ],
-                      ),
                           ),
                         ),
                       ),
@@ -479,7 +500,8 @@ class ImmersiveArticleView extends StatelessWidget {
                               ),
                             ),
                             if (summary.isNotEmpty ||
-                                a.whyItMatters.isNotEmpty) ...[
+                                a.whyItMatters.isNotEmpty ||
+                                commentWithSummary) ...[
                               SizedBox(height: space(10, 6, 4)),
                               Expanded(
                                 child: _SummaryAndWhy(
@@ -488,6 +510,17 @@ class ImmersiveArticleView extends StatelessWidget {
                                   gap: space(14, 8, 4),
                                   dark: dark,
                                   colors: colors,
+                                  trailing: commentWithSummary
+                                      ? _CommentAction(
+                                          articleId: a.id,
+                                          style: a.whyItMatters.isNotEmpty
+                                              ? _CommentStyle.box
+                                              : _CommentStyle.row,
+                                        )
+                                      : null,
+                                  ownRowHeight: a.whyItMatters.isNotEmpty
+                                      ? _CommentAction.boxHeight
+                                      : _CommentAction.boxButton,
                                 ),
                               ),
                             ],
@@ -514,6 +547,12 @@ class ImmersiveArticleView extends StatelessWidget {
                         accent: dark
                             ? ImmersiveArticleView.accent
                             : colors.accent,
+                        trailing: commentInStatusRow
+                            ? _CommentAction(
+                                articleId: a.id,
+                                style: _CommentStyle.inline,
+                              )
+                            : null,
                       ),
                     ],
                     // Once the next story is loaded the swipe needs no caption.
@@ -584,39 +623,71 @@ class _StoryStatusRow extends StatelessWidget {
   final double verticalPadding;
   final bool dark;
   final Color accent;
+
+  /// Sits at the end of the row, outside the tap that opens the chronology.
+  final Widget? trailing;
+
+  /// The height of the row's icon and text, before its padding.
+  static const double _textRowHeight = 19;
   const _StoryStatusRow({
     required this.article,
     required this.dark,
     required this.accent,
     this.verticalPadding = 9,
+    this.trailing,
   });
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: () => showStoryTimeline(context, article),
-    child: Padding(
-      padding: EdgeInsets.symmetric(vertical: verticalPadding),
-      child: Row(
-        children: [
-          Icon(Icons.timeline, color: accent, size: 19),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              trf('Story so far · {n} developments', {'n': '${article.eventCount}'}),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: accent,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-              ),
+  Widget build(BuildContext context) => Row(
+    children: [
+      // The whole stretch up to the trailing button opens the chronology, and
+      // the arrow follows the words rather than sitting at the far edge.
+      Expanded(
+        child: InkWell(
+          onTap: () => showStoryTimeline(context, article),
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: verticalPadding),
+            child: Row(
+              children: [
+                Icon(Icons.timeline, color: accent, size: 19),
+                const SizedBox(width: 10),
+                Flexible(
+                  // The words are never cut: when the button and large text leave less
+                  // room than the line needs, the line is set a little smaller instead.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      trf('Story so far · {n} developments', {'n': '${article.eventCount}'}),
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 2),
+                Icon(Icons.chevron_right, color: accent, size: 18),
+              ],
             ),
           ),
-          // No bell here: a story is followed from its chronology's header.
-          Icon(Icons.chevron_right, color: accent, size: 18),
-        ],
+        ),
       ),
-    ),
+      if (trailing != null) ...[
+        const SizedBox(width: 8),
+        // The button is taller than the row's text, and the row keeps the height
+        // it always had: the button is centred on it and extends a little past
+        // it, into the margin below, rather than making the row — and so the
+        // story — taller.
+        SizedBox(
+          width: _CommentAction.boxWidth,
+          height: _textRowHeight + 2 * verticalPadding,
+          child: OverflowBox(maxHeight: double.infinity, child: trailing!),
+        ),
+      ],
+    ],
   );
 }
 
@@ -1205,13 +1276,26 @@ class _SummaryAndWhy extends StatelessWidget {
   final bool dark;
   final AppColorScheme colors;
 
+  /// The comment button, set beside the box and sharing its row: the points get
+  /// the width it leaves, and the row is never shorter than the button.
+  final Widget? trailing;
+
+  /// The height of the row the button gets of its own, when there are no points to share
+  /// a row with it.
+  final double ownRowHeight;
+
   const _SummaryAndWhy({
     required this.summary,
     required this.points,
     required this.dark,
     required this.colors,
     this.gap = 14,
+    this.trailing,
+    this.ownRowHeight = 52,
   });
+
+  /// Between the points and the button.
+  static const double _trailingGap = 8;
 
   static const int _maxPoints = 2;
 
@@ -1230,6 +1314,15 @@ class _SummaryAndWhy extends StatelessWidget {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final room = constraints.maxHeight;
+        // The points have the row less the button.
+        final whyWidth = trailing == null
+            ? width
+            : width - _CommentAction.boxWidth - _trailingGap;
+        double whyHeight(List<String> box, double size) {
+          final h = _WhyItMatters.heightFor(box, size, whyWidth, base, scaler);
+          return trailing == null ? h : math.max(h, _CommentAction.boxHeight);
+        }
+
         double summaryHeight(double size) => _FittedSummary.heightFor(
           summary,
           size,
@@ -1241,13 +1334,7 @@ class _SummaryAndWhy extends StatelessWidget {
         // Whether the whole summary and [box] fit, both set at [size].
         bool fits(double size, List<String> box) =>
             (summary.isEmpty ? 0.0 : summaryHeight(size) + gap) +
-                _WhyItMatters.heightFor(
-                  box,
-                  _WhyItMatters.sizeBeside(size),
-                  width,
-                  base,
-                  scaler,
-                ) <=
+                whyHeight(box, _WhyItMatters.sizeBeside(size)) <=
             room;
 
         // Every point if any size down to [_keepBoxMinSize] holds them all
@@ -1265,21 +1352,22 @@ class _SummaryAndWhy extends StatelessWidget {
             }
           }
         }
+        // With no room for the points, the button still has its place: on a row
+        // of its own under the summary, whose room it comes out of.
+        final buttonRow = shown.isEmpty && trailing != null
+            ? ownRowHeight
+            : 0.0;
         if (shown.isEmpty) {
           while (size > _FittedSummary.minFontSize &&
-              summaryHeight(size) > room) {
+              summaryHeight(size) > room - buttonRow) {
             size -= 0.5;
           }
         }
+        // The box's height as it is measured to fit above: at the width the
+        // points have (less the comment button, where there is one).
         final boxHeight = shown.isEmpty
             ? 0.0
-            : _WhyItMatters.heightFor(
-                shown,
-                _WhyItMatters.sizeBeside(size),
-                width,
-                base,
-                scaler,
-              );
+            : whyHeight(shown, _WhyItMatters.sizeBeside(size));
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1293,13 +1381,34 @@ class _SummaryAndWhy extends StatelessWidget {
               ),
             if (shown.isNotEmpty) ...[
               if (summary.isNotEmpty) SizedBox(height: gap),
-              _WhyItMatters(
-                points: shown,
-                height: boxHeight.isFinite ? boxHeight : null,
-                fontSize: _WhyItMatters.sizeBeside(size),
-                dark: dark,
-                colors: colors,
-              ),
+              if (trailing == null)
+                _WhyItMatters(
+                  points: shown,
+                  height: boxHeight.isFinite ? boxHeight : null,
+                  fontSize: _WhyItMatters.sizeBeside(size),
+                  dark: dark,
+                  colors: colors,
+                )
+              else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: _WhyItMatters(
+                        points: shown,
+                        height: boxHeight.isFinite ? boxHeight : null,
+                        fontSize: _WhyItMatters.sizeBeside(size),
+                        dark: dark,
+                        colors: colors,
+                      ),
+                    ),
+                    const SizedBox(width: _trailingGap),
+                    trailing!,
+                  ],
+                ),
+            ] else if (trailing != null) ...[
+              if (summary.isEmpty) const Spacer(),
+              Align(alignment: Alignment.centerRight, child: trailing),
             ],
           ],
         );
@@ -1761,6 +1870,248 @@ class _Action extends StatelessWidget {
           : Icon(icon, size: 19),
     );
   }
+}
+
+/// Where the comment button is drawn, and so how.
+enum _CommentStyle {
+  /// A small round button at the end of the "Story so far" row.
+  inline,
+
+  /// A box beside "Why it matters", sharing that row with it: the bubble with
+  /// the count under it.
+  box,
+
+  /// The same round button on a row of its own at the right, for a story with
+  /// no "Why it matters": one row of the button's own height, the badge on its
+  /// corner rather than above it, so the summary keeps as much room as it can.
+  row,
+}
+
+/// The comment button: opens the story's comments, with how many there are.
+///
+/// Asks for its own count as it is built; the repository gathers every story's
+/// request on the screen into one. After the sheet closes it asks again, so
+/// the number shows what the reader just posted or deleted.
+class _CommentAction extends StatefulWidget {
+  final String articleId;
+  final _CommentStyle style;
+  const _CommentAction({required this.articleId, required this.style});
+
+  /// How wide the area beside "Why it matters" is, and so how much of that row
+  /// it takes from the points: the round button and the badge overhanging it.
+  static const double boxWidth = 52;
+
+  /// How tall that area is: the row beside it is never shorter.
+  static const double boxHeight = 52;
+
+  /// The round button's diameter beside "Why it matters".
+  static const double boxButton = 44;
+
+  /// The button as drawn, a little smaller than the room set aside for it.
+  static const double boxDiameter = 38;
+
+  /// The button on the "Story so far" row.
+  static const double inlineDiameter = 28;
+
+  @override
+  State<_CommentAction> createState() => _CommentActionState();
+}
+
+class _CommentActionState extends State<_CommentAction> {
+  int _count = 0;
+  StreamSubscription<({String articleId, int count})>? _changes;
+  void Function()? _stopWatching;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _follow();
+  }
+
+  @override
+  void didUpdateWidget(_CommentAction old) {
+    super.didUpdateWidget(old);
+    if (old.articleId != widget.articleId) {
+      _stopWatching?.call();
+      _load();
+      _follow();
+    }
+  }
+
+  /// The count follows what other readers do: it goes up as comments are posted on this story,
+  /// on whichever screen the story is open.
+  void _follow() {
+    final id = widget.articleId;
+    _changes?.cancel();
+    _changes = CommentRepository.shared.countChanges.listen((change) {
+      if (mounted && change.articleId == widget.articleId) {
+        setState(() => _count = change.count);
+      }
+    });
+    _stopWatching = CommentLiveCounts.shared.watch(id);
+  }
+
+  @override
+  void dispose() {
+    _changes?.cancel();
+    _stopWatching?.call();
+    super.dispose();
+  }
+
+  Future<void> _load({bool refresh = false}) async {
+    final id = widget.articleId;
+    final count = await CommentRepository.shared.countFor(id, refresh: refresh);
+    if (mounted && id == widget.articleId) setState(() => _count = count);
+  }
+
+  Future<void> _open() async {
+    // Signed in, with a name to put on the comments, or no sheet: the reader is
+    // asked to do whichever of the two is missing.
+    if (!await ensureCanComment(context) || !context.mounted) return;
+    await showCommentsSheet(context, widget.articleId);
+    if (mounted) _load(refresh: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = _count;
+    final label = count > 0 ? 'Comments ($count)' : 'Comments';
+    // The accent in either theme, as the "Story so far" line beside it is set.
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final tint = dark ? ImmersiveArticleView.accent : AppColors.accentLight;
+    switch (widget.style) {
+      case _CommentStyle.inline:
+        return Semantics(
+          button: true,
+          label: label,
+          // The same size as beside "Why it matters", set on the row's centre
+          // line: moved down it hung below the page, under the bottom menu.
+          child: Transform.translate(
+            offset: Offset.zero,
+            child: _RoundCommentButton(
+              tint: tint,
+              dark: dark,
+              count: count,
+              // Smaller than beside "Why it matters": the row it sits in is
+              // 27pt tall on a short screen, and a larger button reached into
+              // the story above it or down under the bottom menu.
+              diameter: _CommentAction.inlineDiameter,
+              iconSize: 16,
+              areaWidth: _CommentAction.inlineDiameter + 8,
+              onTap: _open,
+            ),
+          ),
+        );
+      case _CommentStyle.box:
+      case _CommentStyle.row:
+        return Semantics(
+          button: true,
+          label: label,
+          child: _RoundCommentButton(
+            tint: tint,
+            dark: dark,
+            count: count,
+            diameter: _CommentAction.boxDiameter,
+            iconSize: 19,
+            areaWidth: _CommentAction.boxWidth,
+            areaHeight: widget.style == _CommentStyle.row
+                ? _CommentAction.boxButton
+                : _CommentAction.boxHeight,
+            onTap: _open,
+          ),
+        );
+    }
+  }
+}
+
+/// A round, softly tinted button with the comment bubble in it and the count as
+/// a badge on its corner. The same button wherever it is set — beside "Why it
+/// matters" or on the "Story so far" row — at the size each place has room for.
+class _RoundCommentButton extends StatelessWidget {
+  final Color tint;
+  final bool dark;
+  final int count;
+  final double diameter;
+  final double iconSize;
+
+  /// The room the button and the badge overhanging it take.
+  final double areaWidth;
+  final double? areaHeight;
+  final VoidCallback onTap;
+
+  const _RoundCommentButton({
+    required this.tint,
+    required this.dark,
+    required this.count,
+    required this.diameter,
+    required this.iconSize,
+    required this.areaWidth,
+    required this.onTap,
+    this.areaHeight,
+  });
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: areaWidth,
+    height: areaHeight ?? diameter,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 0,
+          bottom: 0,
+          child: Material(
+            color: tint.withValues(alpha: 0.14),
+            shape: CircleBorder(
+              side: BorderSide(color: tint.withValues(alpha: 0.45)),
+            ),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(
+                width: diameter,
+                height: diameter,
+                child: Icon(
+                  Icons.mode_comment_outlined,
+                  size: iconSize,
+                  color: tint,
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (count > 0)
+          Positioned(
+            top: areaHeight == null ? -8 : 0,
+            right: 0,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: tint,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1.5,
+                  ),
+                  child: Text(
+                    compactCount(count),
+                    style: TextStyle(
+                      color: dark ? Colors.black87 : Colors.white,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// A total short enough for a button: 999, 1.2K, 12K, 1.2M.

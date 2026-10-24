@@ -1,0 +1,191 @@
+import 'dart:async';
+
+import '../../../core/constants/api_constants.dart';
+import '../../../core/network/api_client.dart';
+import '../domain/comment.dart';
+
+/// Comments on news articles (`/api/Comments`). An article is identified by its
+/// feed id, so nothing here needs the article itself.
+class CommentRepository {
+  final ApiClient _client;
+
+  CommentRepository(this._client);
+
+  /// The one the app uses: the client holds no state of its own, the session
+  /// lives in `TokenStorage`.
+  static final shared = CommentRepository(
+    const ApiClient(baseUrl: kBaseUrl, timeout: Duration(seconds: 30)),
+  );
+
+  static const _base = '/api/Comments';
+  static const pageSize = 20;
+
+  Future<CommentPage> getComments(
+    String articleId, {
+    CommentSort sort = CommentSort.top,
+    int page = 1,
+  }) async {
+    final data =
+        await _client.get(
+              '$_base/article/${Uri.encodeComponent(articleId)}'
+              '?sort=${sort.apiValue}&page=$page&pageSize=$pageSize',
+            )
+            as Map<String, dynamic>;
+    return CommentPage.fromJson(data);
+  }
+
+  Future<CommentPage> getReplies(int commentId, {int page = 1}) async {
+    final data =
+        await _client.get(
+              '$_base/$commentId/replies?page=$page&pageSize=$pageSize',
+            )
+            as Map<String, dynamic>;
+    return CommentPage.fromJson(data);
+  }
+
+  /// Posts a comment, or a reply when [replyToCommentId] is given.
+  Future<Comment> add(
+    String articleId,
+    String body, {
+    int? replyToCommentId,
+  }) async {
+    final data =
+        await _client.post('$_base/article/${Uri.encodeComponent(articleId)}', {
+              'body': body,
+              'replyToCommentId': replyToCommentId,
+            })
+            as Map<String, dynamic>;
+    return Comment.fromJson(data);
+  }
+
+  Future<Comment> edit(int commentId, String body) async {
+    final data =
+        await _client.put('$_base/$commentId', {'body': body})
+            as Map<String, dynamic>;
+    return Comment.fromJson(data);
+  }
+
+  Future<void> delete(int commentId) => _client.delete('$_base/$commentId');
+
+  /// Likes or unlikes; returns the comment's new like count.
+  Future<int> setLiked(int commentId, bool liked) async {
+    final data =
+        (liked
+                ? await _client.post('$_base/$commentId/like', const {})
+                : await _client.delete('$_base/$commentId/like'))
+            as Map<String, dynamic>;
+    return (data['likeCount'] as num?)?.toInt() ?? 0;
+  }
+
+  /// Dislikes or removes the dislike; returns the comment's like count, which
+  /// a dislike may have lowered by taking back the reader's like.
+  Future<int> setDisliked(int commentId, bool disliked) async {
+    final data =
+        (disliked
+                ? await _client.post('$_base/$commentId/dislike', const {})
+                : await _client.delete('$_base/$commentId/dislike'))
+            as Map<String, dynamic>;
+    return (data['likeCount'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<void> report(int commentId, String reason, {String? note}) =>
+      _client.post('$_base/$commentId/report', {
+        'reason': reason,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      });
+
+  // ── Counts for the button on the photograph ─────────────────────────────
+  //
+  // Every story on screen asks for its own count as it is built. They are
+  // gathered for a frame and sent as one request, the way the API wants them:
+  // it answers up to 50 ids at once, and a page of the feed is that many.
+  static const _maxCountIds = 50;
+  final _counts = <String, int>{};
+  final _waiting = <String, List<Completer<int>>>{};
+  final _changes = StreamController<({String articleId, int count})>.broadcast();
+
+  /// A known count that changed: someone posted or removed a comment on a story whose count is
+  /// on screen. The button beside the story listens, so it updates without a reload.
+  Stream<({String articleId, int count})> get countChanges => _changes.stream;
+
+  /// What is known of [articleId]'s count right now, or null when it has not been read yet.
+  int? knownCount(String articleId) => _counts[articleId];
+
+  /// Moves a known count by [delta] (never below zero). Does nothing for a count not yet read: it
+  /// arrives complete when it is.
+  void adjustCount(String articleId, int delta) {
+    final known = _counts[articleId];
+    if (known == null) return;
+    setCount(articleId, known + delta);
+  }
+
+  /// Sets [articleId]'s count and tells whoever is showing it.
+  void setCount(String articleId, int count) {
+    final next = count < 0 ? 0 : count;
+    if (_counts[articleId] == next) return;
+    _counts[articleId] = next;
+    if (!_changes.isClosed) _changes.add((articleId: articleId, count: next));
+  }
+
+  /// Reads [articleId]'s count again from the server and announces it if it changed.
+  Future<void> refreshCount(String articleId) async {
+    final before = _counts[articleId];
+    _counts.remove(articleId);
+    final fresh = await countFor(articleId);
+    if (fresh != before && !_changes.isClosed) {
+      _changes.add((articleId: articleId, count: fresh));
+    }
+  }
+  bool _flushScheduled = false;
+
+  /// How many comments [articleId] has, including replies. Zero when the
+  /// request fails: the button then shows no number, which is also what it
+  /// shows for an article nobody has commented on.
+  ///
+  /// [refresh] asks again even when the count is known — after the reader has
+  /// added or removed comments, so the button shows what they just did.
+  Future<int> countFor(String articleId, {bool refresh = false}) {
+    if (refresh) _counts.remove(articleId);
+    final known = _counts[articleId];
+    if (known != null) return Future.value(known);
+    final completer = Completer<int>();
+    _waiting.putIfAbsent(articleId, () => []).add(completer);
+    // Every story built in this frame has asked by the time the microtask
+    // runs, so one request covers them all — and, unlike a timer, nothing is
+    // left pending when a screen goes away.
+    if (!_flushScheduled) {
+      _flushScheduled = true;
+      scheduleMicrotask(_sendCounts);
+    }
+    return completer.future;
+  }
+
+  Future<void> _sendCounts() async {
+    _flushScheduled = false;
+    final batch = Map.of(_waiting);
+    _waiting.clear();
+    final ids = batch.keys.toList();
+    for (var i = 0; i < ids.length; i += _maxCountIds) {
+      final chunk = ids.skip(i).take(_maxCountIds).toList();
+      Map<String, dynamic> data = const {};
+      try {
+        data =
+            await _client.get(
+                  '$_base/counts?ids=${chunk.map(Uri.encodeComponent).join(',')}',
+                )
+                as Map<String, dynamic>;
+        for (final id in chunk) {
+          _counts[id] = (data[id] as num?)?.toInt() ?? 0;
+        }
+      } catch (_) {
+        // Not remembered: the next story to ask tries again.
+      }
+      for (final id in chunk) {
+        final value = (data[id] as num?)?.toInt() ?? 0;
+        for (final c in batch[id]!) {
+          c.complete(value);
+        }
+      }
+    }
+  }
+}
