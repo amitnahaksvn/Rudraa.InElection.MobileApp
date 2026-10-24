@@ -219,6 +219,58 @@ class PushNotifications {
     return PushToggleResult.done;
   }
 
+  /// Asks for the system permission if it has not been answered yet, and
+  /// returns whether alerts are allowed. Used by features that join a topic
+  /// of their own, such as following a story.
+  static Future<bool> ensurePermission() async {
+    if (!_ready) return false;
+    try {
+      final messaging = FirebaseMessaging.instance;
+      var settings = await messaging.getNotificationSettings();
+      if (settings.authorizationStatus == AuthorizationStatus.notDetermined) {
+        settings = await messaging.requestPermission(
+          alert: true,
+          sound: false,
+          badge: false,
+        );
+      }
+      if (!_allowed(settings.authorizationStatus)) return false;
+      await messaging.setAutoInitEnabled(true);
+      return true;
+    } catch (error) {
+      debugPrint('Could not read the notification permission: $error');
+      return false;
+    }
+  }
+
+  /// Joins [topic]; false when Firebase is not running or the call fails.
+  static Future<bool> joinTopic(String topic) async {
+    if (!_ready) return false;
+    try {
+      final messaging = FirebaseMessaging.instance;
+      if (!kIsWeb && Platform.isIOS) await _awaitApnsToken(messaging);
+      await messaging.subscribeToTopic(topic).timeout(_topicCallTimeout);
+      return true;
+    } catch (error) {
+      debugPrint('Could not join $topic: $error');
+      return false;
+    }
+  }
+
+  /// Leaves [topic]; false when Firebase is not running or the call fails.
+  static Future<bool> leaveTopic(String topic) async {
+    if (!_ready) return false;
+    try {
+      await FirebaseMessaging.instance
+          .unsubscribeFromTopic(topic)
+          .timeout(_topicCallTimeout);
+      return true;
+    } catch (error) {
+      debugPrint('Could not leave $topic: $error');
+      return false;
+    }
+  }
+
   /// Settles every switch first, then joins or leaves the topics. A topic
   /// call needs the network and can stall, so it must not keep a later switch
   /// showing as unavailable.

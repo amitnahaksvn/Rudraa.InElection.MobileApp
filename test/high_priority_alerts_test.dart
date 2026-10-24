@@ -57,6 +57,12 @@ Future<void> _pumpYou(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
+  // Below the reading lists; built only once scrolled to.
+  await tester.scrollUntilVisible(
+    find.byKey(_summarySwitch),
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
   await tester.ensureVisible(find.byKey(_switch));
   await tester.pumpAndSettle();
 }

@@ -19,6 +19,7 @@ import 'features/profile/data/profile_repository.dart';
 import 'features/profile/presentation/cubit/profile_cubit.dart';
 import 'features/news/data/repositories/news_interaction_repository.dart';
 import 'features/news/data/repositories/news_repository.dart';
+import 'features/news/data/story_follows.dart';
 import 'features/news/presentation/deep_link_listener.dart';
 import 'features/news/presentation/pages/news_feed_page.dart';
 import 'features/reels/presentation/bloc/reel_bloc.dart';
@@ -136,10 +137,17 @@ class _AuthGate extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
       listenWhen: (previous, current) =>
-          previous.status == AuthStatus.authenticated &&
-          current.status == AuthStatus.unauthenticated,
+          previous.status != current.status &&
+          (previous.status == AuthStatus.authenticated ||
+              current.status == AuthStatus.authenticated),
       listener: (context, state) {
-        context.read<ReelBloc>().add(const ReelInteractionsRequested());
+        if (state.status == AuthStatus.authenticated) {
+          // A guest's follows join the account; the account's reach this
+          // device.
+          StoryFollows.sync();
+        } else {
+          context.read<ReelBloc>().add(const ReelInteractionsRequested());
+        }
       },
       child: OnboardingStorage.onboardingComplete
           ? const NewsFeedPage()

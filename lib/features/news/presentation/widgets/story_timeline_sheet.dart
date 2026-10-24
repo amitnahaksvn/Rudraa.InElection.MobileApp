@@ -8,6 +8,7 @@ import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
 import '../pages/article_page.dart';
 import '../pages/story_pager_page.dart';
+import 'follow_story_button.dart';
 import 'source_avatars.dart';
 import 'story_mark.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -263,6 +264,13 @@ class _StoryTimelineState extends State<_StoryTimeline> {
                 ),
               ),
             ),
+            if (widget.article.incidentId != null) ...[
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: FollowStoryButton(article: widget.article),
+              ),
+            ],
             IconButton(
               tooltip: tr('Close timeline'),
               visualDensity: VisualDensity.compact,

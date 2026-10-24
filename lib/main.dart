@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -6,6 +8,7 @@ import 'core/notifications/push_notifications.dart';
 import 'core/storage/token_storage.dart';
 import 'core/storage/onboarding_storage.dart';
 import 'app.dart';
+import 'features/news/data/story_follows.dart';
 import 'core/branding/app_version.dart';
 import 'core/storage/theme_storage.dart';
 
@@ -18,6 +21,8 @@ void main() async {
   Intl.defaultLocale = OnboardingStorage.languageCode;
   await ThemeStorage.init();
   await PushNotifications.init();
+  await StoryFollows.init();
+  unawaited(StoryFollows.sync());
   await AppVersion.init();
   WidgetsBinding.instance.addObserver(PushLifecycleObserver());
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);

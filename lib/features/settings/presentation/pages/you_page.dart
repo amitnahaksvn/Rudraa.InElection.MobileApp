@@ -11,6 +11,8 @@ import '../../../../core/constants/api_constants.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/storage/onboarding_storage.dart';
 import '../../../onboarding/presentation/pages/region_page.dart';
+import '../../../news/data/story_follows.dart';
+import '../../../news/presentation/pages/followed_stories_page.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/source_link.dart';
@@ -40,6 +42,7 @@ class YouPage extends StatelessWidget {
   static const _showLanguagePicker = true;
 
   static const Key deleteAccountKey = ValueKey('deleteAccount');
+  static const Key followedStoriesKey = ValueKey('followedStories');
   static const Key versionKey = ValueKey('appVersion');
 
   @override
@@ -121,6 +124,28 @@ class YouPage extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+
+                const SizedBox(height: 10),
+                _Group(
+                  colors: colors,
+                  children: [
+                    ValueListenableBuilder(
+                      valueListenable: StoryFollows.follows,
+                      builder: (context, follows, _) => _Tile(
+                        key: YouPage.followedStoriesKey,
+                        icon: Icons.notifications_active_rounded,
+                        title: tr('Followed stories'),
+                        trailingText: '${follows.length}',
+                        colors: colors,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const FollowedStoriesPage(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
 
                 _SectionLabel(l.t('settings.title'), colors),
@@ -813,6 +838,7 @@ class _Tile extends StatelessWidget {
   final VoidCallback onTap;
 
   const _Tile({
+    super.key,
     required this.icon,
     required this.title,
     this.trailingText,
