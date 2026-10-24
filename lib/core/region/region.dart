@@ -1,5 +1,3 @@
-import 'dart:ui' show PlatformDispatcher;
-
 import 'package:timezone/data/latest_10y.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -29,12 +27,11 @@ class Region {
     return null;
   }
 
-  /// The country to start the picker on: the saved one, else the device's
-  /// region, else India.
+  /// The country to start the picker on: the saved one, else India, where
+  /// nearly every reader is (a device set to US English is not a reader in
+  /// the US).
   static Country initialCountry() =>
-      country(OnboardingStorage.countryCode) ??
-      country(PlatformDispatcher.instance.locale.countryCode) ??
-      country('IN')!;
+      country(OnboardingStorage.countryCode) ?? country('IN')!;
 
   /// [zone]'s offset from UTC at [at] (now by default), daylight saving
   /// included.

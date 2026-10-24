@@ -81,6 +81,14 @@ void main() {
       expect(Region.suggestedZone(Region.country('IN')!), 'Asia/Kolkata');
     });
 
+    test('the picker starts on India until another country is saved', () async {
+      SharedPreferences.setMockInitialValues({});
+      await OnboardingStorage.init();
+      expect(Region.initialCountry().code, 'IN');
+      await OnboardingStorage.setRegion('GB', 'Europe/London');
+      expect(Region.initialCountry().code, 'GB');
+    });
+
     test('high-priority alerts join the topic of the chosen zone', () async {
       SharedPreferences.setMockInitialValues({});
       await OnboardingStorage.init();
