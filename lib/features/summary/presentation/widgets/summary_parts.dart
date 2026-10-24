@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/branding/app_brand.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/news_summary.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// The summary screens' palette, in the app's current theme.
 ///
@@ -180,7 +181,7 @@ String dayRange(
   final to =
       endLabel ??
       DateFormat(withYear || !sameYear ? 'd MMM y' : 'd MMM').format(end);
-  return '$from – $to';
+  return '$from – ${tr(to)}';
 }
 
 /// "22 – 28 SEP 2026", or "12 OCT – TODAY" / "12 – 14 OCT" while the week is
@@ -229,7 +230,9 @@ class SummaryBrand extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            kind == SummaryKind.week ? 'Weekly Politics' : 'Daily Politics',
+            kind == SummaryKind.week
+                ? tr('Weekly Politics')
+                : tr('Daily Politics'),
             style: summarySans(
               12.5,
               color: SummaryColors.inkSoft,
@@ -280,7 +283,7 @@ class SummaryTags extends StatelessWidget {
             borderRadius: BorderRadius.circular(40),
           ),
           child: Text(
-            tag,
+            tr(tag),
             style: summarySans(
               size,
               color: AppColors.onAccentDark,

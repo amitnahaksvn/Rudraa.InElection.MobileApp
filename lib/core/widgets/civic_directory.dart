@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'civic_widgets.dart';
 import '../theme/app_typography.dart';
+import '../localization/app_localizations.dart';
 
 typedef CivicLoader<T> =
     Future<List<T>> Function(
@@ -133,10 +134,13 @@ class _CivicDirectoryState<T> extends State<CivicDirectory<T>> {
             constraints: const BoxConstraints(maxWidth: 840),
             child: Column(
               children: [
-                CivicHeader(title: widget.title, subtitle: widget.subtitle),
+                CivicHeader(
+                  title: tr(widget.title),
+                  subtitle: tr(widget.subtitle),
+                ),
                 if (widget.searchScope != null) widget.searchScope!,
                 CivicSearch(
-                  hint: widget.searchHint,
+                  hint: tr(widget.searchHint),
                   controller: _search,
                   onChanged: _searchChanged,
                   onSubmitted: (_) {
@@ -146,7 +150,7 @@ class _CivicDirectoryState<T> extends State<CivicDirectory<T>> {
                 ),
                 if (widget.filters.length > 1)
                   CivicFilters(
-                    options: widget.filters,
+                    options: widget.filters.map((k, v) => MapEntry(k, tr(v))),
                     selected: _filter,
                     onSelected: _filterChanged,
                   ),
@@ -156,14 +160,14 @@ class _CivicDirectoryState<T> extends State<CivicDirectory<T>> {
                       ? const Center(child: CircularProgressIndicator())
                       : _error != null && _items.isEmpty
                       ? CivicMessage(
-                          title: 'Could not load records',
-                          message: 'Check your connection and try again.',
+                          title: tr('Could not load records'),
+                          message: tr('Check your connection and try again.'),
                           onRetry: _fetch,
                         )
                       : _items.isEmpty
                       ? CivicMessage(
-                          title: 'No matching records',
-                          message: widget.emptyMessage,
+                          title: tr('No matching records'),
+                          message: tr(widget.emptyMessage),
                         )
                       : RefreshIndicator(
                           onRefresh: _fetch,
@@ -176,7 +180,8 @@ class _CivicDirectoryState<T> extends State<CivicDirectory<T>> {
                                 const SizedBox(height: 8),
                               ],
                               Text(
-                                '${_items.length} records shown${_more ? ' • more available' : ''}',
+                                trf('{n} records shown', {'n': '${_items.length}'}) +
+                                    (_more ? tr(' • more available') : ''),
                                 style: AppTypography.caption(c.inkSoft),
                               ),
                               const SizedBox(height: 12),
@@ -190,10 +195,10 @@ class _CivicDirectoryState<T> extends State<CivicDirectory<T>> {
                                   ),
                                 ),
                               if (_error != null)
-                                const Padding(
+                                Padding(
                                   padding: EdgeInsets.all(12),
                                   child: Text(
-                                    'Could not load more records. Please try again.',
+                                    tr('Could not load more records. Please try again.'),
                                   ),
                                 ),
                               if (_more)
@@ -203,10 +208,10 @@ class _CivicDirectoryState<T> extends State<CivicDirectory<T>> {
                                       : () => _fetch(append: true),
                                   child: Text(
                                     _loadingMore
-                                        ? 'Loading…'
+                                        ? tr('Loading…')
                                         : _error != null
-                                        ? 'Try again'
-                                        : 'Load more',
+                                        ? tr('Try again')
+                                        : tr('Load more'),
                                   ),
                                 ),
                             ],

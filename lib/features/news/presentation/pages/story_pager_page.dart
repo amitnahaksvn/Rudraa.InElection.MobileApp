@@ -5,6 +5,7 @@ import '../../domain/entities/news_article.dart';
 import '../widgets/immersive_article_view.dart';
 import '../widgets/sourced_article_view.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// One incident's developments, read one after another.
 ///
@@ -167,7 +168,7 @@ class _StoryPagerPageState extends State<StoryPagerPage> {
             top: MediaQuery.paddingOf(context).top + 16,
             left: 18,
             child: IconButton(
-              tooltip: 'Back to the chronology',
+              tooltip: tr('Back to the chronology'),
               onPressed: () => Navigator.of(context).maybePop(),
               style: IconButton.styleFrom(
                 backgroundColor: Colors.black45,
@@ -298,7 +299,7 @@ class _Rail extends StatelessWidget {
     child: Row(
       children: [
         _Step(
-          label: 'Earlier',
+          label: tr('Earlier'),
           icon: Icons.chevron_left,
           enabled: hasEarlier && !loading,
           onTap: onEarlier,
@@ -315,7 +316,7 @@ class _Rail extends StatelessWidget {
           ),
         const Spacer(),
         _Step(
-          label: 'Later',
+          label: tr('Later'),
           icon: Icons.chevron_right,
           enabled: hasLater,
           onTap: onLater,

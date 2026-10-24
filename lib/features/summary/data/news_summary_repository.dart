@@ -1,3 +1,4 @@
+import '../../../core/localization/news_language.dart';
 import '../../../core/network/api_client.dart';
 import '../domain/news_summary.dart';
 
@@ -20,7 +21,11 @@ class NewsSummaryRepository {
       if (before != null) 'before=${Uri.encodeQueryComponent(before)}',
     ];
     final data =
-        await _client.get('/api/NewsSummaries/${kind.path}?${params.join('&')}')
+        await _client.get(
+              withNewsLanguage(
+                '/api/NewsSummaries/${kind.path}?${params.join('&')}',
+              ),
+            )
             as Map<String, dynamic>;
     return SummaryPage.fromJson(data);
   }

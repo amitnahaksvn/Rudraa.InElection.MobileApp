@@ -1,4 +1,5 @@
 import '../../../../core/constants/api_constants.dart';
+import '../../../../core/localization/news_language.dart';
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/news_article.dart';
 
@@ -20,7 +21,9 @@ class NewsRepository {
       if (before != null) 'before=${Uri.encodeQueryComponent(before)}',
     ];
     final data =
-        await _client.get('/api/NewsFeed?${params.join('&')}')
+        await _client.get(
+              withNewsLanguage('/api/NewsFeed?${params.join('&')}'),
+            )
             as Map<String, dynamic>;
     final page = NewsFeedPage.fromJson(data);
     return NewsFeedPage(
@@ -31,6 +34,7 @@ class NewsRepository {
           .where(
             (article) =>
                 article.newsFeed &&
+                hasHeadline(article.title) &&
                 article.hasFetchableImage &&
                 article.impact != ArticleImpact.low,
           )
@@ -43,7 +47,9 @@ class NewsRepository {
   Future<NewsArticle> getArticle(String articleId) async {
     final data =
         await _client.get(
-              '/api/NewsFeed/articles/${Uri.encodeComponent(articleId)}',
+              withNewsLanguage(
+                '/api/NewsFeed/articles/${Uri.encodeComponent(articleId)}',
+              ),
             )
             as Map<String, dynamic>;
     return NewsArticle.fromJson(data);
@@ -57,10 +63,17 @@ class NewsRepository {
         : '?before=${Uri.encodeQueryComponent(before)}';
     final data =
         await _client.get(
-              '/api/NewsFeed/incidents/${Uri.encodeComponent(incidentId)}$query',
+              withNewsLanguage(
+                '/api/NewsFeed/incidents/${Uri.encodeComponent(incidentId)}$query',
+              ),
             )
             as Map<String, dynamic>;
-    return StoryTimeline.fromJson(data);
+    final timeline = StoryTimeline.fromJson(data);
+    return StoryTimeline(
+      description: timeline.description,
+      items: timeline.items.where((a) => hasHeadline(a.title)).toList(),
+      nextCursor: timeline.nextCursor,
+    );
   }
 
   /// The publisher directory continues to come from the ingestion service.

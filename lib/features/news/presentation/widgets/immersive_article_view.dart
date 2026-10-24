@@ -11,6 +11,7 @@ import '../article_actions.dart';
 import '../pages/article_web_page.dart';
 import 'story_mark.dart';
 import 'story_timeline_sheet.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// One photo-led, vertically paged article — the whole of it.
 ///
@@ -216,7 +217,7 @@ class ImmersiveArticleView extends StatelessWidget {
                             icon: isLiked
                                 ? Icons.thumb_up
                                 : Icons.thumb_up_outlined,
-                            label: isLiked ? 'Unlike' : 'Like',
+                            label: isLiked ? tr('Unlike') : tr('Like'),
                             active: isLiked,
                             count: likeCount,
                             onTap: onLike,
@@ -226,7 +227,7 @@ class ImmersiveArticleView extends StatelessWidget {
                               icon: isDisliked
                                   ? Icons.thumb_down
                                   : Icons.thumb_down_outlined,
-                              label: isDisliked ? 'Remove dislike' : 'Dislike',
+                              label: isDisliked ? tr('Remove dislike') : tr('Dislike'),
                               active: isDisliked,
                               count: dislikeCount,
                               onTap: onDislike!,
@@ -235,14 +236,14 @@ class ImmersiveArticleView extends StatelessWidget {
                             icon: isSaved
                                 ? Icons.bookmark
                                 : Icons.bookmark_border,
-                            label: isSaved ? 'Unsave' : 'Save',
+                            label: isSaved ? tr('Unsave') : tr('Save'),
                             active: isSaved,
                             onTap: onSave,
                           ),
                           Builder(
                             builder: (buttonContext) => _Action(
                               icon: Icons.ios_share,
-                              label: 'Share',
+                              label: tr('Share'),
                               onTap: () => shareArticle(buttonContext, a),
                             ),
                           ),
@@ -445,10 +446,10 @@ class ImmersiveArticleView extends StatelessWidget {
                               ),
                               Text(
                                 loadingMore
-                                    ? 'Loading more stories…'
+                                    ? tr('Loading more stories…')
                                     : onNext == null
-                                    ? 'You’re up to date'
-                                    : 'Load more stories',
+                                    ? tr('You’re up to date')
+                                    : tr('Load more stories'),
                                 style: const TextStyle(fontSize: 11),
                               ),
                             ],
@@ -508,7 +509,7 @@ class _StoryStatusRow extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Story so far · ${article.eventCount} developments',
+              trf('Story so far · {n} developments', {'n': '${article.eventCount}'}),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -581,7 +582,7 @@ class _CriticalBadge extends StatelessWidget {
         children: [
           const Icon(Icons.bolt, size: 15, color: Colors.white),
           Text(
-            'Critical',
+            tr('Critical'),
             style: GoogleFonts.inter(
               color: Colors.white,
               fontSize: 12,
@@ -619,7 +620,7 @@ class _GoodNewsBadge extends StatelessWidget {
             color: StoryMark.lightGreen,
           ),
           Text(
-            'Good news',
+            tr('Good news'),
             style: GoogleFonts.inter(
               color: StoryMark.lightGreen,
               fontSize: 12,
@@ -715,7 +716,7 @@ class _TrendingMarkState extends State<_TrendingMark>
         ? const [_TrendingMark.lightOrange, _TrendingMark.lightRed]
         : const [_TrendingMark.orange, _TrendingMark.red];
     return Semantics(
-      label: 'Trending',
+      label: tr('Trending'),
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -736,7 +737,7 @@ class _TrendingMarkState extends State<_TrendingMark>
           ),
           const SizedBox(width: 6),
           Text(
-            'Trending',
+            tr('Trending'),
             style: GoogleFonts.inter(
               color: dark ? _TrendingMark.lightOrange : _TrendingMark.red,
               fontSize: 12.5,
@@ -1160,7 +1161,7 @@ class _WhyItMatters extends StatefulWidget {
   static double sizeBeside(double summarySize) => summarySize - 1;
 
   /// Read out ahead of the points; never drawn.
-  static const String title = 'Why it matters';
+  static String get title => tr('Why it matters');
 
   static const double _rail = 20;
   static const double _railGap = 12;
@@ -1753,7 +1754,7 @@ class _PhotoMissing extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     key: articlePhotoMissingKey,
-    label: 'Photo unavailable',
+    label: tr('Photo unavailable'),
     child: const Center(
       child: Icon(
         Icons.image_not_supported_outlined,

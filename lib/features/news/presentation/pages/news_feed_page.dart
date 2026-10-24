@@ -17,6 +17,7 @@ import '../deep_link_listener.dart';
 import '../widgets/immersive_article_view.dart';
 import 'news_search_page.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Whether the feed's header offers search. Hidden for now; the search page
 /// itself is kept so it can come back by flipping this.
@@ -418,7 +419,7 @@ class _EmptyFeed extends StatelessWidget {
               failed
                   ? "Couldn't load the news feed"
                   : hasMore
-                  ? 'No main-feed stories in this batch'
+                  ? tr('No main-feed stories in this batch')
                   : "You’re all caught up",
               textAlign: TextAlign.center,
               style: AppTypography.bodyMed(colors.inkSoft, size: 15),
@@ -426,10 +427,10 @@ class _EmptyFeed extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               failed
-                  ? 'Check your connection and try again.'
+                  ? tr('Check your connection and try again.')
                   : hasMore
-                  ? 'Load more to find earlier stories.'
-                  : 'New stories will appear here when they’re ready.',
+                  ? tr('Load more to find earlier stories.')
+                  : tr('New stories will appear here when they’re ready.'),
               textAlign: TextAlign.center,
               style: AppTypography.body(colors.inkFaint, size: 13),
             ),
@@ -451,7 +452,7 @@ class _EmptyFeed extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  !failed && hasMore ? 'Load more stories' : 'Retry',
+                  !failed && hasMore ? tr('Load more stories') : tr('Retry'),
                   style: AppTypography.bodyMed(colors.onAccent, size: 14),
                 ),
               ),

@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 // News-feed domain models.
 //
@@ -77,11 +78,11 @@ enum ArticleImpact {
   };
 
   String get label => switch (this) {
-    critical => 'Critical priority',
-    high => 'High priority',
-    medium => 'Medium priority',
-    low => 'Low priority',
-    unknown => 'Priority not rated',
+    critical => tr('Critical priority'),
+    high => tr('High priority'),
+    medium => tr('Medium priority'),
+    low => tr('Low priority'),
+    unknown => tr('Priority not rated'),
   };
 
   /// Whether this is breaking news, the band alerts go out for at once.
@@ -254,10 +255,10 @@ class NewsArticle {
 String newsTimeAgo(DateTime? dt) {
   if (dt == null) return '';
   final diff = DateTime.now().toUtc().difference(dt.toUtc());
-  if (diff.isNegative || diff.inMinutes < 1) return 'just now';
-  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-  if (diff.inHours < 24) return '${diff.inHours}h ago';
-  if (diff.inDays < 7) return '${diff.inDays}d ago';
+  if (diff.isNegative || diff.inMinutes < 1) return tr('just now');
+  if (diff.inMinutes < 60) return trf('{n}m ago', {'n': '${diff.inMinutes}'});
+  if (diff.inHours < 24) return trf('{n}h ago', {'n': '${diff.inHours}'});
+  if (diff.inDays < 7) return trf('{n}d ago', {'n': '${diff.inDays}'});
   return DateFormat('d MMM').format(dt.toLocal());
 }
 

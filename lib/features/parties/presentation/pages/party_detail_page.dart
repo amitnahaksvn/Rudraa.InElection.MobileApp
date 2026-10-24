@@ -12,6 +12,7 @@ import '../../../candidates/presentation/pages/person_profile_page.dart';
 import '../../data/repositories/party_repository.dart';
 import '../../domain/entities/party.dart';
 import '../../domain/entities/party_detail.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Opens a leader's full profile (bio, party roles, electoral history).
 void _openLeaderProfile(
@@ -100,18 +101,18 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
       if (symbol?.trim().isNotEmpty == true)
         _Fact(
           Icons.how_to_vote_outlined,
-          'Election symbol',
+          tr('Election symbol'),
           symbol!,
           imageUrl: d?.electionSymbolImageUrl ?? p.electionSymbolImageUrl,
         ),
       if (d?.currentPresident?.trim().isNotEmpty == true)
         _Fact(
           Icons.person_outline_rounded,
-          'Party president',
+          tr('Party president'),
           d!.currentPresident!,
         ),
       if (position?.trim().isNotEmpty == true)
-        _Fact(Icons.balance_rounded, 'Political position', position!),
+        _Fact(Icons.balance_rounded, tr('Political position'), position!),
     ];
     final ideologies = d?.ideologies ?? const <String>[];
     final ls = d?.lokSabhaSeatsCurrentCount ?? p.lokSabhaSeatsCurrentCount;
@@ -163,10 +164,10 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
                           _Notice(
                             colors: c,
                             text:
-                                'The party profile could not load. Showing available summary information.',
+                                tr('The party profile could not load. Showing available summary information.'),
                             action: TextButton(
                               onPressed: _load,
-                              child: const Text('Retry profile'),
+                              child: Text(tr('Retry profile')),
                             ),
                           ),
                         ],
@@ -174,7 +175,7 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
                           _Reveal(
                             order: 1,
                             children: [
-                              _Label('Ideology', c, accent),
+                              _Label(tr('Ideology'), c, accent),
                               _IdeologyRows(
                                 ideologies: ideologies,
                                 partyColor: accent,
@@ -186,7 +187,7 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
                           _Reveal(
                             order: 2,
                             children: [
-                              _Label('About', c, accent),
+                              _Label(tr('About'), c, accent),
                               _About(
                                 text: about!.trim(),
                                 partyColor: accent,
@@ -198,7 +199,7 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
                           _Reveal(
                             order: 3,
                             children: [
-                              _Label('Key facts', c, accent),
+                              _Label(tr('Key facts'), c, accent),
                               _Facts(
                                 facts: facts,
                                 partyColor: accent,
@@ -207,11 +208,11 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
                             ],
                           ),
                         if (leaders.isNotEmpty) ...[
-                          _Label('Leadership', c, accent),
+                          _Label(tr('Leadership'), c, accent),
                           Padding(
                             padding: const EdgeInsets.only(bottom: 14),
                             child: Text(
-                              'Current roles first, followed by seniority and recent service.',
+                              tr('Current roles first, followed by seniority and recent service.'),
                               style: GoogleFonts.publicSans(
                                 color: c.inkSoft,
                                 fontSize: 13,
@@ -226,7 +227,7 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
                         ],
                         // The address last, where people look for it.
                         if (d?.headquarters?.trim().isNotEmpty == true) ...[
-                          _Label('Headquarters', c, accent),
+                          _Label(tr('Headquarters'), c, accent),
                           _Address(
                             text: d!.headquarters!.trim(),
                             partyColor: accent,
@@ -321,7 +322,7 @@ class _PinnedHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   IconButton(
-                    tooltip: 'Back',
+                    tooltip: tr('Back'),
                     onPressed: () => Navigator.of(context).maybePop(),
                     style: IconButton.styleFrom(
                       backgroundColor: Colors.black.withValues(alpha: 0.35),
@@ -479,12 +480,12 @@ class _Hero extends StatelessWidget {
     final cover = detail?.coverImageUrl ?? party.coverImageUrl;
     final hasCover = cover?.trim().isNotEmpty == true;
     final ruling = detail?.isRulingAtCentre ?? party.isRulingAtCentre;
-    final meta = [abbr, ?recognition, if (founded != null) 'Est. $founded'];
+    final meta = [abbr, ?recognition, if (founded != null) trf('Est. {year}', {'year': '$founded'})];
     final top = MediaQuery.paddingOf(context).top;
     final watermark = abbr.replaceAll(RegExp(r'[^A-Za-z]'), '');
 
     final back = IconButton(
-      tooltip: 'Back',
+      tooltip: tr('Back'),
       onPressed: () => Navigator.of(context).maybePop(),
       style: IconButton.styleFrom(
         backgroundColor: Colors.black.withValues(alpha: 0.35),
@@ -659,7 +660,7 @@ class _Hero extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'Ruling at centre',
+                                  tr('Ruling at centre'),
                                   style: GoogleFonts.publicSans(
                                     color: c.accent,
                                     fontSize: 12.5,
@@ -672,7 +673,7 @@ class _Hero extends StatelessWidget {
                         if (website?.trim().isNotEmpty == true)
                           SourceLink(
                             source: website!,
-                            label: 'Official website',
+                            label: tr('Official website'),
                           ),
                       ],
                     ),
@@ -704,12 +705,12 @@ class _Hero extends StatelessWidget {
   static String? _shortRecognition(String? s) {
     if (s == null) return null;
     final t = s.toLowerCase();
-    if (t.contains('national')) return 'National party';
+    if (t.contains('national')) return tr('National party');
     if (t.contains('unrecognised') || t.contains('unrecognized')) {
-      return 'Unrecognised';
+      return tr('Unrecognised');
     }
-    if (t.contains('state')) return 'State party';
-    if (t.contains('registered')) return 'Registered';
+    if (t.contains('state')) return tr('State party');
+    if (t.contains('registered')) return tr('Registered');
     return s;
   }
 }
@@ -734,7 +735,7 @@ class _Parliament extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Label('In Parliament', c, partyColor),
+        _Label(tr('In Parliament'), c, partyColor),
         _Panel(
           partyColor: partyColor,
           colors: c,
@@ -744,7 +745,7 @@ class _Parliament extends StatelessWidget {
             children: [
               Expanded(
                 child: _Chamber(
-                  name: 'Lok Sabha',
+                  name: tr('Lok Sabha'),
                   total: _lokSabhaSeats,
                   seats: lokSabha,
                   rows: 12,
@@ -755,7 +756,7 @@ class _Parliament extends StatelessWidget {
               const SizedBox(width: 16),
               Expanded(
                 child: _Chamber(
-                  name: 'Rajya Sabha',
+                  name: tr('Rajya Sabha'),
                   total: _rajyaSabhaSeats,
                   seats: rajyaSabha,
                   rows: 8,
@@ -793,16 +794,16 @@ class _Chamber extends StatelessWidget {
     final c = colors;
     final share = seats == null ? null : seats! / total * 100;
     final shareText = share == null
-        ? 'Not recorded'
+        ? tr('Not recorded')
         : seats == 0
-        ? 'No seats'
+        ? tr('No seats')
         : share >= 1
-        ? '${share.round()}% of $total'
-        : 'Under 1% of $total';
+        ? trf('{pct}% of {total}', {'pct': '${share.round()}', 'total': '$total'})
+        : trf('Under 1% of {total}', {'total': '$total'});
     return Semantics(
       label: seats == null
-          ? '$name seats not recorded'
-          : '$name: $seats of $total seats',
+          ? trf('{house} seats not recorded', {'house': name})
+          : trf('{house}: {n} of {total} seats', {'house': name, 'n': '$seats', 'total': '$total'}),
       child: ExcludeSemantics(
         child: Column(
           children: [
@@ -1248,7 +1249,7 @@ class _AboutState extends State<_About> {
                     size: 18,
                   ),
                   label: Text(
-                    _open ? 'Show less' : 'Read more',
+                    _open ? tr('Show less') : tr('Read more'),
                     style: GoogleFonts.publicSans(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -1500,8 +1501,8 @@ class _LeadershipState extends State<_Leadership> {
                   ),
                   label: Text(
                     _showAll
-                        ? 'Show fewer leaders'
-                        : 'Show all ${groups.length} leaders',
+                        ? tr('Show fewer leaders')
+                        : trf('Show all {n} leaders', {'n': '${groups.length}'}),
                     style: GoogleFonts.publicSans(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -1670,7 +1671,7 @@ class _LeaderPortrait extends StatelessWidget {
                           border: Border.all(color: c.bg, width: 2),
                         ),
                         child: Text(
-                          'Current',
+                          tr('Current'),
                           style: GoogleFonts.publicSans(
                             fontSize: 10.5,
                             color: c.onAccent,

@@ -9,6 +9,7 @@ import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import '../../../../core/utils/keyboard.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 class OtpPage extends StatefulWidget {
   final String phoneNumber;
@@ -71,7 +72,7 @@ class _OtpPageState extends State<OtpPage> {
         }
         if (state.status == AuthStatus.error) {
           _controller.clear();
-          showLoginError(context, state.errorMessage ?? 'Verification failed');
+          showLoginError(context, state.errorMessage ?? tr('Verification failed'));
         }
       },
       child: LoginBackground(
@@ -119,7 +120,7 @@ class _OtpPageState extends State<OtpPage> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Verify your number',
+              tr('Verify your number'),
               style: GoogleFonts.inter(
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
@@ -137,7 +138,7 @@ class _OtpPageState extends State<OtpPage> {
                   height: 1.5,
                 ),
                 children: [
-                  const TextSpan(text: 'OTP sent to '),
+                  TextSpan(text: tr('OTP sent to ')),
                   TextSpan(
                     text: formatIndianPhone(widget.phoneNumber),
                     style: GoogleFonts.inter(
@@ -152,7 +153,7 @@ class _OtpPageState extends State<OtpPage> {
                       child: Padding(
                         padding: const EdgeInsets.only(left: 8),
                         child: Text(
-                          'Edit',
+                          tr('Edit'),
                           style: GoogleFonts.inter(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -178,7 +179,7 @@ class _OtpPageState extends State<OtpPage> {
                           color: lc.textFaint,
                         ),
                         children: [
-                          const TextSpan(text: 'Resend OTP in '),
+                          TextSpan(text: tr('Resend OTP in ')),
                           TextSpan(
                             text:
                                 '${(_secondsLeft ~/ 60).toString().padLeft(1, '0')}:${(_secondsLeft % 60).toString().padLeft(2, '0')}',
@@ -194,7 +195,7 @@ class _OtpPageState extends State<OtpPage> {
                   : GestureDetector(
                       onTap: () => _resend(context),
                       child: Text(
-                        'Resend OTP',
+                        tr('Resend OTP'),
                         style: GoogleFonts.inter(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -346,7 +347,7 @@ class _VerifyButton extends StatelessWidget {
           builder: (context, value, _) {
             final ready = value.text.length >= 4;
             return LoginPrimaryButton(
-              label: 'Verify & Sign in',
+              label: tr('Verify & Sign in'),
               loading: loading,
               enabled: ready,
               onTap: onTap,

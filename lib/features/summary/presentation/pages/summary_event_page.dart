@@ -14,6 +14,7 @@ import '../../../reels/presentation/bloc/reel_bloc.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../domain/news_summary.dart';
 import '../widgets/summary_parts.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// The whole of one summary event: what happened, its key points, the leaders
 /// it names and the events around it.
@@ -156,7 +157,7 @@ class SummaryEventPage extends StatelessWidget {
                         const SizedBox(height: 22),
                         _SectionTitle(
                           icon: Icons.groups_rounded,
-                          title: 'Related Leaders',
+                          title: tr('Related Leaders'),
                         ),
                         const SizedBox(height: 12),
                         SizedBox(
@@ -178,7 +179,7 @@ class SummaryEventPage extends StatelessWidget {
                         const SizedBox(height: 18),
                         _SectionTitle(
                           icon: Icons.account_balance_rounded,
-                          title: 'Related Events',
+                          title: tr('Related Events'),
                         ),
                         const SizedBox(height: 12),
                         SizedBox(
@@ -218,8 +219,8 @@ class SummaryEventPage extends StatelessWidget {
                           icon: const Icon(Icons.article_outlined),
                           label: Text(
                             event.source.isEmpty
-                                ? 'Read the full report'
-                                : 'Read the full report · ${event.source}',
+                                ? tr('Read the full report')
+                                : trf('Read the full report · {source}', {'source': event.source}),
                             style: summarySans(
                               15,
                               weight: FontWeight.w700,
@@ -280,13 +281,13 @@ class _Bar extends StatelessWidget {
             children: [
               _action(
                 liked ? Icons.thumb_up : Icons.thumb_up_outlined,
-                liked ? 'Unlike' : 'Like',
+                liked ? tr('Unlike') : tr('Like'),
                 () => interactWithArticle(context, article, save: false),
                 active: liked,
               ),
               _action(
                 disliked ? Icons.thumb_down : Icons.thumb_down_outlined,
-                disliked ? 'Remove dislike' : 'Dislike',
+                disliked ? tr('Remove dislike') : tr('Dislike'),
                 () => interactWithArticle(
                   context,
                   article,
@@ -297,7 +298,7 @@ class _Bar extends StatelessWidget {
               ),
               _action(
                 saved ? Icons.bookmark : Icons.bookmark_border,
-                saved ? 'Unsave' : 'Save',
+                saved ? tr('Unsave') : tr('Save'),
                 () => interactWithArticle(context, article, save: true),
                 active: saved,
               ),
@@ -314,13 +315,13 @@ class _Bar extends StatelessWidget {
     child: Row(
       children: [
         IconButton(
-          tooltip: 'Back',
+          tooltip: tr('Back'),
           onPressed: () => Navigator.of(context).maybePop(),
           icon: Icon(Icons.arrow_back_rounded, color: SummaryColors.icon),
         ),
         Expanded(
           child: Text(
-            'Event Details',
+            tr('Event Details'),
             style: summarySans(17, weight: FontWeight.w600, height: 1.1),
           ),
         ),
@@ -328,7 +329,7 @@ class _Bar extends StatelessWidget {
         Builder(
           builder: (buttonContext) => _action(
             Icons.ios_share_rounded,
-            'Share',
+            tr('Share'),
             () => shareArticle(buttonContext, article),
           ),
         ),
@@ -382,7 +383,7 @@ class _Source extends StatelessWidget {
       if (event.location != null) event.location!,
       if (event.source.isNotEmpty)
         event.sourceCount > 1
-            ? '${event.source} and ${event.sourceCount - 1} more'
+            ? trf('{source} and {n} more', {'source': event.source, 'n': '${event.sourceCount - 1}'})
             : event.source,
     ];
     if (parts.isEmpty) return const SizedBox.shrink();
@@ -425,8 +426,8 @@ class _KeyPoints extends StatelessWidget {
       children: [
         _SectionTitle(
           icon: Icons.description_outlined,
-          title: 'Key Points',
-          trailing: days > 1 ? 'In the news $days days' : null,
+          title: tr('Key Points'),
+          trailing: days > 1 ? trf('In the news {n} days', {'n': '$days'}) : null,
         ),
         const SizedBox(height: 10),
         for (final point in points)

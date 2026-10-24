@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../utils/keyboard.dart';
+import '../localization/app_localizations.dart';
 
 AppColorScheme civicColors(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
@@ -28,7 +29,7 @@ class CivicHeader extends StatelessWidget {
             children: [
               if (back)
                 IconButton(
-                  tooltip: 'Back',
+                  tooltip: tr('Back'),
                   onPressed: () => Navigator.of(context).maybePop(),
                   icon: const Icon(Icons.arrow_back_rounded),
                 ),
@@ -139,7 +140,7 @@ class CivicSearch extends StatelessWidget {
                 builder: (context, value, _) => value.text.isEmpty
                     ? const SizedBox.shrink()
                     : IconButton(
-                        tooltip: 'Clear search',
+                        tooltip: tr('Clear search'),
                         icon: const Icon(Icons.close_rounded, size: 20),
                         onPressed: () {
                           controller!.clear();
@@ -347,7 +348,7 @@ class CivicMessage extends StatelessWidget {
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('Try again'),
+              label: Text(tr('Try again')),
             ),
           ],
         ],

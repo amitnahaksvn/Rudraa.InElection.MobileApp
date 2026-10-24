@@ -61,7 +61,17 @@ class _InElectionAppState extends State<InElectionApp> {
           create: (_) => ProfileCubit(ProfileRepository(apiClient))..load(),
         ),
       ],
-      child: BlocBuilder<LocaleCubit, Locale>(
+      // The news comes in the chosen language too, so a change reloads the
+      // feed; everything else fetches afresh when it is next opened.
+      child: BlocConsumer<LocaleCubit, Locale>(
+        listener: (context, locale) {
+          context.read<ReelBloc>().add(const ReelNewsRequested());
+          // Labels read through tr() do not depend on Localizations, so
+          // nothing would ask them to rebuild: rebuild every widget once.
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => relabelAll(context),
+          );
+        },
         builder: (context, locale) {
           return BlocBuilder<ReelBloc, ReelState>(
             buildWhen: (prev, curr) => prev.themeMode != curr.themeMode,

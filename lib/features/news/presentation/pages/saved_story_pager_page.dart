@@ -4,6 +4,7 @@ import '../../../../core/widgets/civic_widgets.dart';
 import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
 import '../widgets/sourced_article_view.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// The reader's saved (or liked) stories, read in the app one after another.
 ///
@@ -94,7 +95,7 @@ class _SavedStoryPagerPageState extends State<SavedStoryPagerPage> {
             top: MediaQuery.paddingOf(context).top + 4,
             left: 6,
             child: IconButton(
-              tooltip: 'Back',
+              tooltip: tr('Back'),
               onPressed: () => Navigator.of(context).maybePop(),
               style: IconButton.styleFrom(
                 backgroundColor: Colors.black45,

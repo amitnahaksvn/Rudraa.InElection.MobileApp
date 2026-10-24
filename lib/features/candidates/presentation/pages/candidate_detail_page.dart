@@ -13,6 +13,7 @@ import '../../../../core/widgets/detail_widgets.dart';
 import '../../data/repositories/candidate_repository.dart';
 import '../../domain/entities/candidate_detail.dart';
 import '../../domain/entities/person_profile.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Full profile of one candidature: identity, contest result and all the
 /// affidavit-derived data (criminal record, finances, income, education,
@@ -72,8 +73,8 @@ class _CandidateDetailPageState extends State<CandidateDetailPage> {
           );
         } else if (snap.hasError) {
           body = CivicMessage(
-            title: 'Candidate could not load',
-            message: 'Check your connection and try again.',
+            title: tr('Candidate could not load'),
+            message: tr('Check your connection and try again.'),
             onRetry: () => setState(() {
               _future = _repo.getCandidate(widget.candidateId);
             }),
@@ -90,7 +91,7 @@ class _CandidateDetailPageState extends State<CandidateDetailPage> {
         return DetailScaffold(
           // The candidate's name, which stays in view once the page scrolls.
           title:
-              snap.data?.personName ?? widget.previewName ?? 'Candidate record',
+              snap.data?.personName ?? widget.previewName ?? tr('Candidate record'),
           colors: colors,
           accent: accent,
           body: CivicViewport(child: body),
@@ -118,7 +119,7 @@ class _CandidateBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = candidate;
-    final tabs = ['Overview', 'Declarations', if (_showSources) 'Sources'];
+    final tabs = [tr('Overview'), tr('Declarations'), if (_showSources) tr('Sources')];
     return DefaultTabController(
       length: tabs.length,
       child: NestedScrollView(
@@ -170,7 +171,7 @@ class _CandidateBody extends StatelessWidget {
               key: const PageStorageKey('candidate-declarations'),
               children: [
                 _SectionTitle(
-                  'Assets & liabilities',
+                  tr('Assets & liabilities'),
                   Icons.account_balance_wallet_rounded,
                   colors,
                   accent,
@@ -178,7 +179,7 @@ class _CandidateBody extends StatelessWidget {
                 _FinancialSection(candidate: c, accent: accent, colors: colors),
                 const SizedBox(height: 24),
                 _SectionTitle(
-                  'Recorded criminal cases',
+                  tr('Recorded criminal cases'),
                   Icons.gavel_rounded,
                   colors,
                   accent,
@@ -187,7 +188,7 @@ class _CandidateBody extends StatelessWidget {
                 if (c.incomeRecords.isNotEmpty) ...[
                   const SizedBox(height: 24),
                   _SectionTitle(
-                    'Income tax declarations',
+                    tr('Income tax declarations'),
                     Icons.receipt_long_rounded,
                     colors,
                     accent,
@@ -197,7 +198,7 @@ class _CandidateBody extends StatelessWidget {
                 if (c.expenses.isNotEmpty) ...[
                   const SizedBox(height: 24),
                   _SectionTitle(
-                    'Election expenses',
+                    tr('Election expenses'),
                     Icons.payments_rounded,
                     colors,
                     accent,
@@ -213,7 +214,7 @@ class _CandidateBody extends StatelessWidget {
                   _AffidavitSection(candidate: c, colors: colors),
                   if (c.notes?.trim().isNotEmpty == true) ...[
                     const SizedBox(height: 24),
-                    SectionHeader('Record notes', colors),
+                    SectionHeader(tr('Record notes'), colors),
                     Text(c.notes!, style: AppTypography.body(colors.inkSoft)),
                   ],
                 ],
@@ -307,7 +308,7 @@ class _OverviewTabState extends State<_OverviewTab>
         return ProfileTabBody(
           children: [
             _SectionTitle(
-              'Election result',
+              tr('Election result'),
               Icons.how_to_vote_rounded,
               colors,
               accent,
@@ -320,7 +321,7 @@ class _OverviewTabState extends State<_OverviewTab>
             ] else
               const SizedBox(height: 24),
             _SectionTitle(
-              'About the candidate',
+              tr('About the candidate'),
               Icons.person_rounded,
               colors,
               accent,
@@ -336,28 +337,28 @@ class _OverviewTabState extends State<_OverviewTab>
                     facts: [
                       (
                         Icons.cake_rounded,
-                        'Age at nomination',
+                        tr('Age at nomination'),
                         c.ageAtNomination == null
-                            ? 'Not recorded'
-                            : '${c.ageAtNomination} years',
+                            ? tr('Not recorded')
+                            : trf('{n} years', {'n': '${c.ageAtNomination}'}),
                       ),
                       (
                         Icons.school_rounded,
-                        'Highest education',
-                        c.highestEducation ?? 'Not recorded',
+                        tr('Highest education'),
+                        c.highestEducation ?? tr('Not recorded'),
                       ),
                       if (c.occupation != null)
-                        (Icons.work_rounded, 'Occupation', c.occupation!),
+                        (Icons.work_rounded, tr('Occupation'), c.occupation!),
                       if (c.gender != null)
-                        (Icons.wc_rounded, 'Gender', c.gender!),
+                        (Icons.wc_rounded, tr('Gender'), c.gender!),
                       if (p?.dateOfBirth != null)
                         (
                           Icons.event_rounded,
-                          'Born',
+                          tr('Born'),
                           '${p!.dateOfBirth!.year}',
                         ),
                       if (p?.birthPlace?.trim().isNotEmpty == true)
-                        (Icons.place_rounded, 'Birthplace', p!.birthPlace!),
+                        (Icons.place_rounded, tr('Birthplace'), p!.birthPlace!),
                     ],
                   ),
                   for (final text in words) ...[
@@ -384,7 +385,7 @@ class _OverviewTabState extends State<_OverviewTab>
                         shape: const StadiumBorder(),
                       ),
                       icon: const Icon(Icons.person_outline),
-                      label: const Text('View public profile'),
+                      label: Text(tr('View public profile')),
                     ),
                   ],
                 ],
@@ -393,7 +394,7 @@ class _OverviewTabState extends State<_OverviewTab>
             const SizedBox(height: 24),
             if (c.education.isNotEmpty) ...[
               _SectionTitle(
-                'Education history',
+                tr('Education history'),
                 Icons.school_rounded,
                 colors,
                 accent,
@@ -409,7 +410,7 @@ class _OverviewTabState extends State<_OverviewTab>
               }),
             if (c.contacts.isNotEmpty) ...[
               _SectionTitle(
-                'Public contacts',
+                tr('Public contacts'),
                 Icons.alternate_email_rounded,
                 colors,
                 accent,
@@ -447,7 +448,7 @@ class _OverviewTabState extends State<_OverviewTab>
                     _future = widget.repository.getPerson(c.personId);
                   }),
                   icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: const Text('Load the rest of the profile'),
+                  label: Text(tr('Load the rest of the profile')),
                 ),
               ),
           ],
@@ -558,7 +559,7 @@ class _SectionTitle extends StatelessWidget {
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            text.toUpperCase(),
+            tr(text).toUpperCase(),
             style: GoogleFonts.publicSans(
               color: colors.accent,
               fontSize: 12,
@@ -739,17 +740,17 @@ class _Hero extends StatelessWidget {
         c.voteSharePercent == null
             ? '—'
             : '${c.voteSharePercent!.toStringAsFixed(1)}%',
-        'Vote share',
+        tr('Vote share'),
         null as Color?,
       ),
       (
         c.totalAssets == null ? '—' : inrCompact(c.totalAssets),
-        'Declared assets',
+        tr('Declared assets'),
         null as Color?,
       ),
       (
         cases == null ? '—' : '$cases',
-        'Declared cases',
+        tr('Declared cases'),
         // A declared case stands out; none does not.
         cases != null && cases > 0 ? colors.disputed : null,
       ),
@@ -832,7 +833,7 @@ class _Hero extends StatelessWidget {
                   if (c.aliasName?.trim().isNotEmpty == true) ...[
                     const SizedBox(height: 5),
                     Text(
-                      'Also known as ${c.aliasName}',
+                      trf('Also known as {name}', {'name': '${c.aliasName}'}),
                       style: AppTypography.caption(colors.inkSoft),
                     ),
                   ],
@@ -870,9 +871,9 @@ class _Hero extends StatelessWidget {
                     ? Icons.check_circle_outline
                     : Icons.how_to_vote_outlined,
               ),
-              Pill('${c.electionYear} election', colors.inkSoft),
-              if (c.isSittingMember) Pill('Sitting member', colors.inkSoft),
-              if (c.isReContesting) Pill('Recontesting', colors.inkSoft),
+              Pill(trf('{year} election', {'year': '${c.electionYear}'}), colors.inkSoft),
+              if (c.isSittingMember) Pill(tr('Sitting member'), colors.inkSoft),
+              if (c.isReContesting) Pill(tr('Recontesting'), colors.inkSoft),
             ],
           ),
           const SizedBox(height: 14),
@@ -947,12 +948,12 @@ class _ContestSection extends StatelessWidget {
     final c = candidate;
     final stats = [
       (
-        'Votes received',
-        c.votesReceived == null ? 'Not recorded' : inrGroup(c.votesReceived),
+        tr('Votes received'),
+        c.votesReceived == null ? tr('Not recorded') : inrGroup(c.votesReceived),
       ),
-      if (c.rankPosition != null) ('Position in contest', '#${c.rankPosition}'),
+      if (c.rankPosition != null) (tr('Position in contest'), '#${c.rankPosition}'),
       if (c.marginVotes != null)
-        ('Recorded margin', '${inrGroup(c.marginVotes)} votes'),
+        (tr('Recorded margin'), trf('{n} votes', {'n': inrGroup(c.marginVotes)})),
     ];
     final ring = _ShareRing(
       percent: c.voteSharePercent,
@@ -1007,13 +1008,13 @@ class _ContestSection extends StatelessWidget {
           ],
           if (c.constituencyType != null)
             ProfileField(
-              label: 'Seat type',
+              label: tr('Seat type'),
               value: c.constituencyType!,
               colors: colors,
             ),
           if (c.symbolName != null)
             ProfileField(
-              label: 'Election symbol',
+              label: tr('Election symbol'),
               value: c.symbolName!,
               colors: colors,
             ),
@@ -1038,8 +1039,8 @@ class _ShareRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     label: percent == null
-        ? 'Vote share not recorded'
-        : 'Recorded vote share ${percent!.toStringAsFixed(1)} percent',
+        ? tr('Vote share not recorded')
+        : trf('Recorded vote share {pct} percent', {'pct': percent!.toStringAsFixed(1)}),
     child: ExcludeSemantics(
       child: SizedBox(
         width: 104,
@@ -1067,7 +1068,7 @@ class _ShareRing extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     percent == null
-                        ? 'Not recorded'
+                        ? tr('Not recorded')
                         : '${percent!.toStringAsFixed(1)}%',
                     maxLines: 1,
                     style: AppTypography.headline(
@@ -1079,7 +1080,7 @@ class _ShareRing extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    'Vote share',
+                    tr('Vote share'),
                     maxLines: 1,
                     style: AppTypography.caption(colors.inkSoft),
                   ),
@@ -1142,10 +1143,10 @@ class _CriminalSection extends StatelessWidget {
             Expanded(
               child: Text(
                 candidate.criminalCaseCount == null
-                    ? 'No source has stated how many cases this candidate declared. That is not the same as none.'
+                    ? tr('No source has stated how many cases this candidate declared. That is not the same as none.')
                     : candidate.criminalCaseCount! > 0
-                    ? '${candidate.criminalCaseCount} cases declared; case-level details are not available.'
-                    : 'No case details are available in this record. Check the original affidavit for the declaration.',
+                    ? trf('{n} cases declared; case-level details are not available.', {'n': '${candidate.criminalCaseCount}'})
+                    : tr('No case details are available in this record. Check the original affidavit for the declaration.'),
                 style: AppTypography.bodyMed(colors.inkSoft, size: 13.5),
               ),
             ),
@@ -1190,11 +1191,11 @@ class _CriminalCaseCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  item.description ?? item.caseNumber ?? 'Criminal case',
+                  item.description ?? item.caseNumber ?? tr('Criminal case'),
                   style: AppTypography.bodyMed(colors.ink, size: 13.5),
                 ),
               ),
-              if (serious) Pill('Serious', colors.disputed),
+              if (serious) Pill(tr('Serious'), colors.disputed),
             ],
           ),
           const SizedBox(height: 8),
@@ -1203,7 +1204,7 @@ class _CriminalCaseCard extends StatelessWidget {
             runSpacing: 6,
             children: [
               Pill(item.status, colors.info),
-              if (item.chargesFramed) Pill('Charges framed', colors.disputed),
+              if (item.chargesFramed) Pill(tr('Charges framed'), colors.disputed),
               for (final ch in item.charges) Pill(ch.label, colors.inkSoft),
             ],
           ),
@@ -1221,7 +1222,7 @@ class _CriminalCaseCard extends StatelessWidget {
           if (item.sentenceDetails != null) ...[
             const SizedBox(height: 6),
             Text(
-              'Sentence: ${item.sentenceDetails}',
+              trf('Sentence: {details}', {'details': '${item.sentenceDetails}'}),
               style: AppTypography.body(colors.inkSoft, size: 12.5),
             ),
           ],
@@ -1255,18 +1256,18 @@ class _FinancialSection extends StatelessWidget {
               colors: colors,
               icon: Icons.account_balance_wallet_rounded,
               tone: colors.accent,
-              label: 'Declared assets',
+              label: tr('Declared assets'),
               value: candidate.totalAssets == null
-                  ? 'Not recorded'
+                  ? tr('Not recorded')
                   : inrCompact(candidate.totalAssets),
             ),
             _FigureTile(
               colors: colors,
               icon: Icons.credit_card_rounded,
               tone: colors.disputed,
-              label: 'Declared liabilities',
+              label: tr('Declared liabilities'),
               value: candidate.totalLiabilities == null
-                  ? 'Not recorded'
+                  ? tr('Not recorded')
                   : inrCompact(candidate.totalLiabilities),
             ),
           ]),
@@ -1276,13 +1277,13 @@ class _FinancialSection extends StatelessWidget {
               colors: colors,
               icon: Icons.savings_rounded,
               tone: colors.verified,
-              label: 'Net worth',
+              label: tr('Net worth'),
               value: inrCompact(candidate.netWorth),
             ),
           ],
           const SizedBox(height: 12),
           Text(
-            'An itemised financial declaration is not available in this record.',
+            tr('An itemised financial declaration is not available in this record.'),
             style: AppTypography.caption(colors.inkSoft),
           ),
         ],
@@ -1295,18 +1296,18 @@ class _FinancialSection extends StatelessWidget {
             colors: colors,
             icon: Icons.account_balance_wallet_rounded,
             tone: colors.accent,
-            label: 'Declared assets',
+            label: tr('Declared assets'),
             value: f.totalAssets == null
-                ? 'Not recorded'
+                ? tr('Not recorded')
                 : inrCompact(f.totalAssets),
           ),
           _FigureTile(
             colors: colors,
             icon: Icons.credit_card_rounded,
             tone: colors.disputed,
-            label: 'Declared liabilities',
+            label: tr('Declared liabilities'),
             value: f.totalLiabilities == null
-                ? 'Not recorded'
+                ? tr('Not recorded')
                 : inrCompact(f.totalLiabilities),
           ),
         ]),
@@ -1316,7 +1317,7 @@ class _FinancialSection extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Declaration as of ${_fmtDate(f.asOnDate!)}',
+                trf('Declaration as of {date}', {'date': _fmtDate(f.asOnDate!)}),
                 style: AppTypography.caption(colors.inkSoft),
               ),
             ),
@@ -1341,60 +1342,60 @@ class _FinancialSection extends StatelessWidget {
                 key: const PageStorageKey('candidate-financial-details'),
                 tilePadding: EdgeInsets.zero,
                 title: Text(
-                  'Detailed amounts',
+                  tr('Detailed amounts'),
                   style: AppTypography.bodyMed(colors.accent, size: 14),
                 ),
                 iconColor: colors.accent,
                 collapsedIconColor: colors.accent,
                 children: [
                   ProfileField(
-                    label: 'Total assets',
+                    label: tr('Total assets'),
                     value: inrFull(f.totalAssets),
                     colors: colors,
                   ),
                   if (f.movableAssets != null)
                     ProfileField(
-                      label: 'Movable assets',
+                      label: tr('Movable assets'),
                       value: inrFull(f.movableAssets),
                       colors: colors,
                     ),
                   if (f.immovableAssets != null)
                     ProfileField(
-                      label: 'Immovable assets',
+                      label: tr('Immovable assets'),
                       value: inrFull(f.immovableAssets),
                       colors: colors,
                     ),
                   if (f.selfAssets != null)
                     ProfileField(
-                      label: 'Self',
+                      label: tr('Self'),
                       value: inrFull(f.selfAssets),
                       colors: colors,
                     ),
                   if (f.spouseAssets != null)
                     ProfileField(
-                      label: 'Spouse',
+                      label: tr('Spouse'),
                       value: inrFull(f.spouseAssets),
                       colors: colors,
                     ),
                   if (f.dependentAssets != null)
                     ProfileField(
-                      label: 'Dependants',
+                      label: tr('Dependants'),
                       value: inrFull(f.dependentAssets),
                       colors: colors,
                     ),
                   if (f.hufAssets != null)
                     ProfileField(
-                      label: 'Hindu undivided family',
+                      label: tr('Hindu undivided family'),
                       value: inrFull(f.hufAssets),
                       colors: colors,
                     ),
                   ProfileField(
-                    label: 'Total liabilities',
+                    label: tr('Total liabilities'),
                     value: inrFull(f.totalLiabilities),
                     colors: colors,
                   ),
                   ProfileField(
-                    label: 'Net worth',
+                    label: tr('Net worth'),
                     value: inrFull(f.netWorth),
                     colors: colors,
                   ),
@@ -1406,7 +1407,7 @@ class _FinancialSection extends StatelessWidget {
         if (f.assets.isNotEmpty) ...[
           const SizedBox(height: 10),
           _LineItemsCard(
-            title: 'Assets (${f.assets.length})',
+            title: trf('Assets ({n})', {'n': '${f.assets.length}'}),
             colors: colors,
             rows: [
               for (final a in f.assets)
@@ -1424,7 +1425,7 @@ class _FinancialSection extends StatelessWidget {
         if (f.liabilities.isNotEmpty) ...[
           const SizedBox(height: 10),
           _LineItemsCard(
-            title: 'Liabilities (${f.liabilities.length})',
+            title: trf('Liabilities ({n})', {'n': '${f.liabilities.length}'}),
             colors: colors,
             amountColor: colors.disputed,
             rows: [
@@ -1553,8 +1554,8 @@ class _IncomeSection extends StatelessWidget {
                           ),
                           Text(
                             [
-                              if (r.itrFiled) 'ITR filed' else 'ITR not filed',
-                              if (r.panQuoted) 'PAN quoted',
+                              if (r.itrFiled) tr('ITR filed') else tr('ITR not filed'),
+                              if (r.panQuoted) tr('PAN quoted'),
                               if (r.incomeSource != null) r.incomeSource!,
                             ].join(' · '),
                             style: GoogleFonts.inter(
@@ -1661,13 +1662,13 @@ class _ExpenseSection extends StatelessWidget {
       children: [
         for (final e in candidate.expenses) ...[
           ProfileField(
-            label: 'Declared spend',
+            label: tr('Declared spend'),
             value: inrFull(e.declaredExpenseInr),
             colors: colors,
             dense: true,
           ),
           ProfileField(
-            label: 'Legal ceiling',
+            label: tr('Legal ceiling'),
             value: inrFull(e.expenseLimitInr),
             colors: colors,
             dense: true,
@@ -1751,22 +1752,22 @@ class _AffidavitSection extends StatelessWidget {
     final a = candidate.affidavit;
     final links = <String, String>{
       if (a?.originalPdfUrl?.trim().isNotEmpty == true)
-        'Original affidavit': a!.originalPdfUrl!,
+        tr('Original affidavit'): a!.originalPdfUrl!,
       if (a?.readablePdfUrl?.trim().isNotEmpty == true)
-        'Readable affidavit': a!.readablePdfUrl!,
+        tr('Readable affidavit'): a!.readablePdfUrl!,
       if (a?.sourceUrl?.trim().isNotEmpty == true)
-        'Affidavit source': a!.sourceUrl!,
+        tr('Affidavit source'): a!.sourceUrl!,
       if (candidate.sourceUrl?.trim().isNotEmpty == true)
-        'Candidate record source': candidate.sourceUrl!,
+        tr('Candidate record source'): candidate.sourceUrl!,
       if (candidate.financials?.sourceUrl?.trim().isNotEmpty == true)
-        'Financial declaration source': candidate.financials!.sourceUrl!,
+        tr('Financial declaration source'): candidate.financials!.sourceUrl!,
       if (candidate.wikipediaUrl?.trim().isNotEmpty == true)
-        'Wikipedia profile': candidate.wikipediaUrl!,
+        tr('Wikipedia profile'): candidate.wikipediaUrl!,
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader('Source & affidavit', colors),
+        SectionHeader(tr('Source & affidavit'), colors),
         InfoCard(
           colors: colors,
           child: Column(
@@ -1786,10 +1787,10 @@ class _AffidavitSection extends StatelessWidget {
                   Expanded(
                     child: Text(
                       a == null
-                          ? 'Affidavit not available'
+                          ? tr('Affidavit not available')
                           : a.isVerified
-                          ? 'Marked as verified'
-                          : 'Verification not confirmed',
+                          ? tr('Marked as verified')
+                          : tr('Verification not confirmed'),
                       style: AppTypography.bodyMed(colors.ink, size: 16),
                     ),
                   ),
@@ -1797,24 +1798,24 @@ class _AffidavitSection extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Use the original documents to check the recorded figures and declarations.',
+                tr('Use the original documents to check the recorded figures and declarations.'),
                 style: AppTypography.body(colors.inkSoft, size: 13),
               ),
               if (a?.sourceName != null)
                 ProfileField(
-                  label: 'Source',
+                  label: tr('Source'),
                   value: a!.sourceName!,
                   colors: colors,
                 ),
               if (a?.filingDate != null)
                 ProfileField(
-                  label: 'Filed',
+                  label: tr('Filed'),
                   value: _fmtDate(a!.filingDate!),
                   colors: colors,
                 ),
               if (a?.verifiedOn != null)
                 ProfileField(
-                  label: 'Verified on',
+                  label: tr('Verified on'),
                   value: _fmtDate(a!.verifiedOn!),
                   colors: colors,
                 ),
@@ -1829,7 +1830,7 @@ class _AffidavitSection extends StatelessWidget {
         const SizedBox(height: 16),
         if (links.isEmpty)
           Text(
-            'No document links have been recorded yet.',
+            tr('No document links have been recorded yet.'),
             style: AppTypography.body(colors.inkSoft, size: 14),
           ),
         for (final entry in links.entries)

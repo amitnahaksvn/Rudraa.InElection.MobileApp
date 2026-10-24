@@ -15,6 +15,7 @@ import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import 'otp_page.dart';
 import '../../../../core/utils/keyboard.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 class PhonePage extends StatefulWidget {
   const PhonePage({super.key});
@@ -102,7 +103,7 @@ class _PhonePageState extends State<PhonePage> {
               });
         }
         if (state.status == AuthStatus.error) {
-          showLoginError(context, state.errorMessage ?? 'Something went wrong');
+          showLoginError(context, state.errorMessage ?? tr('Something went wrong'));
         }
       },
       child: LoginBackground(
@@ -120,7 +121,7 @@ class _PhonePageState extends State<PhonePage> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: IconButton(
-                        tooltip: 'Back to reading',
+                        tooltip: tr('Back to reading'),
                         onPressed: () => Navigator.of(context).pop(false),
                         icon: Icon(Icons.close, color: lc.text),
                       ),
@@ -129,7 +130,7 @@ class _PhonePageState extends State<PhonePage> {
                     const Center(child: _BrandHero()),
                     const SizedBox(height: 26),
                     Text(
-                      'Sign in to $kAppName',
+                      trf('Sign in to {app}', {'app': kAppName}),
                       textAlign: TextAlign.center,
                       style: GoogleFonts.lora(
                         fontSize: 28,
@@ -141,31 +142,31 @@ class _PhonePageState extends State<PhonePage> {
                     const SizedBox(height: 18),
                     // Always one line: on a narrow phone the row scales down
                     // rather than wrapping.
-                    const FittedBox(
+                    FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _Benefit(
                             icon: Icons.balance_rounded,
-                            label: 'Every side',
+                            label: tr('Every side'),
                           ),
                           SizedBox(width: 6),
                           _Benefit(
                             icon: Icons.timeline_rounded,
-                            label: 'Timelines',
+                            label: tr('Timelines'),
                           ),
                           SizedBox(width: 6),
                           _Benefit(
                             icon: Icons.map_outlined,
-                            label: 'Election map',
+                            label: tr('Election map'),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 34),
                     Text(
-                      'Mobile number',
+                      tr('Mobile number'),
                       style: GoogleFonts.publicSans(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -189,7 +190,7 @@ class _PhonePageState extends State<PhonePage> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            "We'll text you a 6-digit code to confirm it's you.",
+                            tr("We'll text you a 6-digit code to confirm it's you."),
                             style: GoogleFonts.publicSans(
                               fontSize: 12.5,
                               color: lc.textFaint,
@@ -213,11 +214,11 @@ class _PhonePageState extends State<PhonePage> {
                           height: 1.5,
                         ),
                         children: [
-                          const TextSpan(
-                            text: 'By continuing, you agree to our ',
+                          TextSpan(
+                            text: tr('By continuing, you agree to our '),
                           ),
                           TextSpan(
-                            text: 'Terms of Service',
+                            text: tr('Terms of Service'),
                             recognizer: _openTerms,
                             style: GoogleFonts.publicSans(
                               fontWeight: FontWeight.w600,
@@ -226,9 +227,9 @@ class _PhonePageState extends State<PhonePage> {
                               decorationColor: lc.textSoft,
                             ),
                           ),
-                          const TextSpan(text: ' and '),
+                          TextSpan(text: tr(' and ')),
                           TextSpan(
-                            text: 'Privacy Policy',
+                            text: tr('Privacy Policy'),
                             recognizer: _openPrivacy,
                             style: GoogleFonts.publicSans(
                               fontWeight: FontWeight.w600,
@@ -237,8 +238,8 @@ class _PhonePageState extends State<PhonePage> {
                               decorationColor: lc.textSoft,
                             ),
                           ),
-                          const TextSpan(
-                            text: '. Message & data rates may apply.',
+                          TextSpan(
+                            text: tr('. Message & data rates may apply.'),
                           ),
                         ],
                       ),
@@ -250,7 +251,7 @@ class _PhonePageState extends State<PhonePage> {
                         child: TextButton(
                           onPressed: () => Navigator.of(context).pop(false),
                           child: Text(
-                            'Continue as guest',
+                            tr('Continue as guest'),
                             style: GoogleFonts.publicSans(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
@@ -441,7 +442,7 @@ class _NextButton extends StatelessWidget {
       builder: (context, state) {
         final loading = state.status == AuthStatus.loading;
         return LoginPrimaryButton(
-          label: 'Send OTP',
+          label: tr('Send OTP'),
           loading: loading,
           enabled: enabled,
           onTap: onTap,
@@ -474,7 +475,7 @@ class _ConfirmNumberDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'You entered the phone number:',
+              tr('You entered the phone number:'),
               style: GoogleFonts.publicSans(
                 fontSize: 14,
                 color: lc.textSoft,
@@ -493,7 +494,7 @@ class _ConfirmNumberDialog extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              'Is this OK, or would you like to edit the number?',
+              tr('Is this OK, or would you like to edit the number?'),
               style: GoogleFonts.publicSans(
                 fontSize: 13.5,
                 color: lc.textSoft,
@@ -505,13 +506,13 @@ class _ConfirmNumberDialog extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 _DialogAction(
-                  label: 'Edit',
+                  label: tr('Edit'),
                   color: lc.textSoft,
                   onTap: () => Navigator.of(context).pop(false),
                 ),
                 const SizedBox(width: 4),
                 _DialogAction(
-                  label: 'OK',
+                  label: tr('OK'),
                   color: lc.accent,
                   onTap: () => Navigator.of(context).pop(true),
                 ),

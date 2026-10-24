@@ -10,6 +10,7 @@ import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
 import 'immersive_article_view.dart';
 import 'source_avatars.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// One development, read in whichever outlet's words the reader picks.
 ///
@@ -120,7 +121,7 @@ class _SourcedArticleViewState extends State<SourcedArticleView> {
       if (!mounted || _inFlightId != source.id) return;
       setState(() => _loadingId = null);
       if (quiet) return;
-      final name = source.name.isEmpty ? 'This source' : source.name;
+      final name = source.name.isEmpty ? tr('This source') : source.name;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("$name's report couldn't be opened.")),
       );
@@ -195,7 +196,7 @@ class SourceSwitcher extends StatelessWidget {
       child: Row(
         children: [
           Text(
-            'Sources',
+            tr('Sources'),
             style: TextStyle(
               color: civicColors(context).inkSoft,
               fontSize: 11.5,
@@ -216,14 +217,14 @@ class SourceSwitcher extends StatelessWidget {
                   final selected = source.id == selectedId;
                   final loading = source.id == loadingId;
                   final name = source.name.isEmpty
-                      ? (source.host ?? 'Source')
+                      ? (source.host ?? tr('Source'))
                       : source.name;
                   return Tooltip(
                     message: name,
                     child: Semantics(
                       button: true,
                       selected: selected,
-                      label: 'Read $name',
+                      label: trf('Read {source}', {'source': name}),
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () => onSelect(source),

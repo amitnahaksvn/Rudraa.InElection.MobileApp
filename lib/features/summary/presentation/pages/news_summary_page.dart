@@ -23,6 +23,7 @@ import '../../data/news_summary_repository.dart';
 import '../../domain/news_summary.dart';
 import '../widgets/summary_parts.dart';
 import 'summary_event_page.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 /// Daily or weekly politics, one period to a screen.
 ///
@@ -206,8 +207,9 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(
-            'The ${kind == SummaryKind.week ? 'weekly' : 'daily'} summary '
-            'couldn’t be loaded.',
+            kind == SummaryKind.week
+                ? tr('The weekly summary couldn’t be loaded.')
+                : tr('The daily summary couldn’t be loaded.'),
           ),
         ),
       );
@@ -340,8 +342,8 @@ class _Problem extends StatelessWidget {
         const SizedBox(height: 14),
         Text(
           empty
-              ? 'No summary is ready yet.'
-              : 'The summary couldn’t be loaded.',
+              ? tr('No summary is ready yet.')
+              : tr('The summary couldn’t be loaded.'),
           textAlign: TextAlign.center,
           style: summarySans(16, weight: FontWeight.w600),
         ),
@@ -353,7 +355,7 @@ class _Problem extends StatelessWidget {
               foregroundColor: SummaryColors.onAccent,
             ),
             onPressed: onRetry,
-            child: const Text('Try again'),
+            child: Text(tr('Try again')),
           ),
         ],
       ],
@@ -525,7 +527,7 @@ class _KindToggle extends StatelessWidget {
                                   height: 1.2,
                                 ),
                                 child: Text(
-                                  k == SummaryKind.day ? 'Daily' : 'Weekly',
+                                  k == SummaryKind.day ? tr('Daily') : tr('Weekly'),
                                 ),
                               ),
                             ),
@@ -556,10 +558,34 @@ String dayTitle(DateTime day, {DateTime? now}) {
     today.month,
     today.day,
   ).difference(DateTime(day.year, day.month, day.day)).inDays;
-  if (days == 0) return 'Today';
-  if (days == 1) return 'Yesterday';
-  if (days > 1 && days <= 7) return 'Last ${DateFormat('EEEE').format(day)}';
+  if (days == 0) return tr('Today');
+  if (days == 1) return tr('Yesterday');
+  if (days > 1 && days <= 7) {
+    return trf('Last {day}', {'day': DateFormat('EEEE').format(day)});
+  }
   return DateFormat('d MMMM').format(day);
+}
+
+/// The heading over a day's top stories: "Top stories today", "Top stories
+/// last Thursday", or "Top stories on 25 September" for an older day. Whole
+/// phrases, so each language can order them its own way.
+String topStoriesTitle(DateTime day, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  final days = DateTime(
+    today.year,
+    today.month,
+    today.day,
+  ).difference(DateTime(day.year, day.month, day.day)).inDays;
+  if (days == 0) return tr('Top stories today');
+  if (days == 1) return tr('Top stories yesterday');
+  if (days > 1 && days <= 7) {
+    return trf('Top stories last {day}', {
+      'day': DateFormat('EEEE').format(day),
+    });
+  }
+  return trf('Top stories on {date}', {
+    'date': DateFormat('d MMMM').format(day),
+  });
 }
 
 /// The ISO week of the year [date] falls in.
@@ -576,7 +602,9 @@ int _isoWeek(DateTime date) {
 /// Oct", or just "This Week · 12 Oct" on its first day.
 String _weekTitle(SummaryPeriod period, {DateTime? now}) {
   final name = periodName(period, now: now);
-  final label = name == 'The Week' ? 'Week ${_isoWeek(period.start)}' : name;
+  final label = name == 'The Week'
+      ? trf('Week {n}', {'n': '${_isoWeek(period.start)}'})
+      : tr(name);
   final range = dayRange(
     period.start,
     period.end,
@@ -649,8 +677,6 @@ class _Cover extends StatelessWidget {
     final size = MediaQuery.sizeOf(context);
     final week = period.kind == SummaryKind.week;
     final name = week ? _weekTitle(period) : dayTitle(period.start);
-    // A day old enough to go by its date ("25 September") rather than a name.
-    final dated = !week && RegExp(r'^\d').hasMatch(name);
     // Modest, so the overview under it has the room.
     final titleSize = (size.width * 0.05).clamp(17.0, 21.0);
     final title = summarySerif(titleSize).copyWith(height: 1.12);
@@ -671,7 +697,7 @@ class _Cover extends StatelessWidget {
                 TextSpan(
                   children: [
                     TextSpan(text: name, style: gold),
-                    TextSpan(text: ' Highlights', style: title),
+                    TextSpan(text: tr(' Highlights'), style: title),
                   ],
                 ),
                 maxLines: 1,
@@ -698,10 +724,12 @@ class _Cover extends StatelessWidget {
               text: period.overview.trim().isNotEmpty
                   ? period.overview
                   : week
-                  ? 'A week of major developments across Parliament, '
-                        'states, policy and key political events.'
-                  : 'A quick look at the most important political '
-                        'developments from across India.',
+                  ? tr(
+                      'A week of major developments across Parliament, states, policy and key political events.',
+                    )
+                  : tr(
+                      'A quick look at the most important political developments from across India.',
+                    ),
               storyFor: period.eventForOverviewLine,
               // The cover is page 0 of the stories that follow it.
               onOpenStory: (event) => onOpenEvent(event + 1),
@@ -731,10 +759,8 @@ class _Cover extends StatelessWidget {
             // The day, as the title names it: "today", "last Thursday", or
             // "on 25 September".
             title: week
-                ? 'Top highlights of the week'
-                : dated
-                ? 'Top stories on $name'
-                : 'Top stories ${name.toLowerCase()}',
+                ? tr('Top highlights of the week')
+                : topStoriesTitle(period.start),
             onOpenEvent: onOpenEvent,
           ),
           const SizedBox(height: 12),
@@ -976,7 +1002,7 @@ class _OverviewText extends StatelessWidget {
           // Over the card's own colour, so the press shows.
           return Semantics(
             button: true,
-            label: 'Open story: ${points[i]}',
+            label: trf('Open story: {story}', {'story': points[i]}),
             excludeSemantics: true,
             child: Material(
               type: MaterialType.transparency,
@@ -1029,7 +1055,7 @@ class _Stats extends StatelessWidget {
                 _categoryMark(c.category).$1,
                 _categoryMark(c.category).$2,
                 c.count,
-                c.category,
+                tr(c.category),
                 // "Other" is the rest of the events, not a category to open.
                 c.category == 'Other'
                     ? null
@@ -1049,28 +1075,28 @@ class _Stats extends StatelessWidget {
               Icons.event_note_rounded,
               SummaryColors.blue,
               stats.keyEvents,
-              'Key events',
+              tr('Key events'),
               null,
             ),
             (
               Icons.groups_rounded,
               SummaryColors.coral,
               stats.leaders,
-              'Leaders',
+              tr('Leaders'),
               null,
             ),
             (
               Icons.trending_up_rounded,
               SummaryColors.green,
               stats.developing,
-              'Developing',
+              tr('Developing'),
               null,
             ),
             (
               Icons.article_rounded,
               const Color(0xFF9B8CF2),
               stats.storiesAnalysed,
-              'Stories',
+              tr('Stories'),
               null,
             ),
           ];
@@ -1412,7 +1438,7 @@ class _ViewAll extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'View all $count stories',
+    label: trf('View all {n} stories', {'n': '$count'}),
     excludeSemantics: true,
     child: Material(
       color: SummaryColors.accent,
@@ -1426,7 +1452,7 @@ class _ViewAll extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'View all $count',
+                trf('View all {n}', {'n': '$count'}),
                 style: summarySans(
                   13,
                   weight: FontWeight.w700,
@@ -1829,7 +1855,7 @@ class _EventSlideState extends State<_EventSlide> {
                                         const SizedBox(width: 6),
                                         Flexible(
                                           child: Text(
-                                            tag.toUpperCase(),
+                                            tr(tag).toUpperCase(),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: summarySans(
@@ -1862,7 +1888,7 @@ class _EventSlideState extends State<_EventSlide> {
                           Expanded(
                             child: Semantics(
                               button: true,
-                              label: 'Read at $outlet',
+                              label: trf('Read at {source}', {'source': outlet}),
                               child: InkWell(
                                 onTap: openSource,
                                 child: Column(
@@ -1963,7 +1989,7 @@ class _EventSlideState extends State<_EventSlide> {
                       child: Row(
                         children: [
                           IconButton(
-                            tooltip: 'Back to the summary',
+                            tooltip: tr('Back to the summary'),
                             onPressed: onClose,
                             icon: Icon(
                               Icons.arrow_back_rounded,
@@ -2015,7 +2041,7 @@ class _WhyItMatters extends StatelessWidget {
           Icon(Icons.bar_chart_rounded, size: 20, color: SummaryColors.gold),
           const SizedBox(width: 8),
           Text(
-            'Why it matters',
+            tr('Why it matters'),
             style: summarySans(15.5, weight: FontWeight.w700, height: 1.2),
           ),
         ],
@@ -2084,7 +2110,7 @@ class _EventActions extends StatelessWidget {
     final share = Builder(
       builder: (buttonContext) => _button(
         Icons.ios_share,
-        'Share',
+        tr('Share'),
         () => shareArticle(buttonContext, article),
       ),
     );
@@ -2110,13 +2136,13 @@ class _EventActions extends StatelessWidget {
                   children: [
                     _button(
                       liked ? Icons.thumb_up : Icons.thumb_up_outlined,
-                      liked ? 'Unlike' : 'Like',
+                      liked ? tr('Unlike') : tr('Like'),
                       () => interactWithArticle(context, article, save: false),
                       active: liked,
                     ),
                     _button(
                       disliked ? Icons.thumb_down : Icons.thumb_down_outlined,
-                      disliked ? 'Remove dislike' : 'Dislike',
+                      disliked ? tr('Remove dislike') : tr('Dislike'),
                       () => interactWithArticle(
                         context,
                         article,
@@ -2127,7 +2153,7 @@ class _EventActions extends StatelessWidget {
                     ),
                     _button(
                       saved ? Icons.bookmark : Icons.bookmark_border,
-                      saved ? 'Unsave' : 'Save',
+                      saved ? tr('Unsave') : tr('Save'),
                       () => interactWithArticle(context, article, save: true),
                       active: saved,
                     ),
