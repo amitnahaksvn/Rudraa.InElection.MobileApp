@@ -33,7 +33,7 @@ class _WelcomePageState extends State<WelcomePage> {
     (
       title: tr('Every story,\nin a swipe.'),
       body: tr(
-        'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Critical.',
+        'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Breaking.',
       ),
     ),
     (
@@ -188,7 +188,10 @@ class _WelcomePageState extends State<WelcomePage> {
                 child: Column(
                   children: [
                     Semantics(
-                      label: trf('Introduction {n} of {total}', {'n': '${_index + 1}', 'total': '${_slides.length}'}),
+                      label: trf('Introduction {n} of {total}', {
+                        'n': '${_index + 1}',
+                        'total': '${_slides.length}',
+                      }),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: List.generate(
@@ -345,7 +348,7 @@ class _FeedIllustration extends StatelessWidget {
                     tab(tr('For You'), selected: true),
                     tab(AppLocalizations.current.t('feed.tabFollowing')),
                     tab(tr('Good News')),
-                    tab(tr('Critical')),
+                    tab(tr('Breaking')),
                   ],
                 ),
               ),
@@ -353,14 +356,23 @@ class _FeedIllustration extends StatelessWidget {
             // The badge a story carries on its photograph.
             Positioned(
               left: 12,
-              bottom: 128,
+              bottom: 158,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [Color(0xFFF03E3E), Color(0xFFB01515)],
                   ),
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.35),
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x80F03E3E),
+                      blurRadius: 10,
+                      spreadRadius: 1,
+                    ),
+                  ],
                 ),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(8, 4, 11, 4),
@@ -374,7 +386,7 @@ class _FeedIllustration extends StatelessWidget {
                         color: Colors.white,
                       ),
                       Text(
-                        tr('Critical'),
+                        tr('Breaking'),
                         style: GoogleFonts.inter(
                           color: Colors.white,
                           fontSize: 11.5,
@@ -389,7 +401,7 @@ class _FeedIllustration extends StatelessWidget {
             // Like, save and share.
             Positioned(
               right: 10,
-              bottom: 132,
+              bottom: 162,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.55),
@@ -401,9 +413,21 @@ class _FeedIllustration extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     spacing: 9,
                     children: [
-                      Icon(Icons.thumb_up_outlined, size: 14, color: Colors.white),
-                      Icon(Icons.bookmark_border_rounded, size: 15, color: Colors.white),
-                      Icon(Icons.ios_share_rounded, size: 14, color: Colors.white),
+                      Icon(
+                        Icons.thumb_up_outlined,
+                        size: 14,
+                        color: Colors.white,
+                      ),
+                      Icon(
+                        Icons.bookmark_border_rounded,
+                        size: 15,
+                        color: Colors.white,
+                      ),
+                      Icon(
+                        Icons.ios_share_rounded,
+                        size: 14,
+                        color: Colors.white,
+                      ),
                     ],
                   ),
                 ),
@@ -414,7 +438,7 @@ class _FeedIllustration extends StatelessWidget {
               left: 0,
               right: 0,
               bottom: 0,
-              height: 120,
+              height: 150,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: c.surface,
@@ -431,7 +455,9 @@ class _FeedIllustration extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          tr('Monsoon session opens with key bills on the agenda'),
+                          tr(
+                            'Monsoon session opens with key bills on the agenda',
+                          ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.lora(
@@ -443,7 +469,9 @@ class _FeedIllustration extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          tr('Parliament meets today. Here is what is being debated and what it means for you.'),
+                          tr(
+                            'Parliament meets today. Here is what is being debated and what it means for you.',
+                          ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.publicSans(
@@ -451,6 +479,37 @@ class _FeedIllustration extends StatelessWidget {
                             fontSize: 11.5,
                             height: 1.35,
                           ),
+                        ),
+                        const SizedBox(height: 6),
+                        // The way into the story's history, and the comments.
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.timeline_rounded,
+                              color: c.accent,
+                              size: 15,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  trf('Story so far · {n} developments', {
+                                    'n': '8',
+                                  }),
+                                  maxLines: 1,
+                                  style: GoogleFonts.publicSans(
+                                    color: c.accent,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const _MockCommentButton(size: 26),
+                          ],
                         ),
                       ],
                     ),
@@ -463,11 +522,7 @@ class _FeedIllustration extends StatelessWidget {
       ),
     );
     return Column(
-      children: [
-        mock,
-        const SizedBox(height: 10),
-        const _SwipeCue(),
-      ],
+      children: [mock, const SizedBox(height: 10), const _SwipeCue()],
     );
   }
 }
@@ -512,10 +567,17 @@ class _SwipeCueState extends State<_SwipeCue>
         AnimatedBuilder(
           animation: _controller,
           builder: (context, child) => Transform.translate(
-            offset: Offset(0, -5 * Curves.easeInOut.transform(_controller.value)),
+            offset: Offset(
+              0,
+              -5 * Curves.easeInOut.transform(_controller.value),
+            ),
             child: child,
           ),
-          child: Icon(Icons.keyboard_arrow_up_rounded, color: c.accent, size: 28),
+          child: Icon(
+            Icons.keyboard_arrow_up_rounded,
+            color: c.accent,
+            size: 28,
+          ),
         ),
         const SizedBox(width: 6),
         Flexible(
@@ -658,10 +720,74 @@ class _SummaryIllustration extends StatelessWidget {
                 ),
               ),
               Icon(Icons.chevron_right_rounded, color: c.accent, size: 20),
+              const SizedBox(width: 8),
+              const _MockCommentButton(size: 28),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The comment button as the feed draws it: a round outline with the chat
+/// bubble in it and the count on a small dot at its lower right.
+class _MockCommentButton extends StatelessWidget {
+  final double size;
+  const _MockCommentButton({required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = civicColors(context);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: c.accent, width: 1.5),
+              ),
+              child: Icon(
+                Icons.chat_bubble_outline_rounded,
+                size: size * 0.47,
+                color: c.accent,
+              ),
+            ),
+          ),
+          Positioned(
+            right: -5,
+            bottom: -4,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: c.accent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
+                child: Center(
+                  widthFactor: 1,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Text(
+                      '12',
+                      style: GoogleFonts.publicSans(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        height: 1.1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

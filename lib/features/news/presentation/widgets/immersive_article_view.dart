@@ -156,6 +156,9 @@ class ImmersiveArticleView extends StatelessWidget {
   /// Marks the "Why it matters" box, shown after the summary.
   static const Key whyItMattersKey = ValueKey('articleWhyItMatters');
 
+  /// The comment button's circle, for tests to find.
+  static const Key commentButtonKey = ValueKey('articleCommentButton');
+
   @override
   Widget build(BuildContext context) {
     final a = article;
@@ -567,6 +570,10 @@ class ImmersiveArticleView extends StatelessWidget {
                       ),
                     ),
                     ?sourcesBar,
+                    // Room between the last line of "Why it matters" and the
+                    // rule under it, which the points used to run up against.
+                    if (footer != null || a.hasTimeline)
+                      SizedBox(height: space(12, 8, 4)),
                     if (footer != null) ...[
                       Divider(
                         color: dark ? Colors.white24 : colors.border,
@@ -585,10 +592,16 @@ class ImmersiveArticleView extends StatelessWidget {
                         accent: dark
                             ? ImmersiveArticleView.accent
                             : colors.accent,
+                        // Set a little below the row's centre line, as far as
+                        // the screen has room: on a short one it would hang
+                        // under the bottom menu.
                         trailing: commentInStatusRow
-                            ? _CommentAction(
-                                articleId: a.id,
-                                style: _CommentStyle.inline,
+                            ? Transform.translate(
+                                offset: Offset(0, space(10, 4, 2)),
+                                child: _CommentAction(
+                                  articleId: a.id,
+                                  style: _CommentStyle.inline,
+                                ),
                               )
                             : null,
                       ),
@@ -724,7 +737,11 @@ class _StoryStatusRow extends StatelessWidget {
         SizedBox(
           width: _CommentAction.boxWidth,
           height: _textRowHeight + 2 * verticalPadding,
-          child: OverflowBox(maxHeight: double.infinity, child: trailing!),
+          child: OverflowBox(
+            maxHeight: double.infinity,
+            alignment: Alignment.centerRight,
+            child: trailing!,
+          ),
         ),
       ],
     ],
@@ -815,7 +832,7 @@ class _CriticalBadgeState extends State<_CriticalBadge>
         ? const Color(0xFF37B24D)
         : const Color(0xFFF03E3E);
     return Semantics(
-      label: tr('Critical'),
+      label: tr('Breaking'),
       excludeSemantics: true,
       // The halo swells and settles; the icon and text stay still.
       child: AnimatedBuilder(
@@ -858,7 +875,7 @@ class _CriticalBadgeState extends State<_CriticalBadge>
                   color: Colors.white,
                 ),
               Text(
-                tr('Critical'),
+                tr('Breaking'),
                 style: GoogleFonts.inter(
                   color: Colors.white,
                   fontSize: 12,
@@ -2108,12 +2125,20 @@ class _CommentActionState extends State<_CommentAction> {
   int _count = 0;
   StreamSubscription<({String articleId, int count})>? _changes;
   void Function()? _stopWatching;
+  Timer? _poll;
+
+  /// How often the count is read again while the story is on screen, for the
+  /// time the live connection is down or has missed a comment.
+  static const _pollEvery = Duration(seconds: 20);
 
   @override
   void initState() {
     super.initState();
     _load();
     _follow();
+    _poll = Timer.periodic(_pollEvery, (_) {
+      if (mounted) _load(refresh: true);
+    });
   }
 
   @override
@@ -2141,6 +2166,7 @@ class _CommentActionState extends State<_CommentAction> {
 
   @override
   void dispose() {
+    _poll?.cancel();
     _changes?.cancel();
     _stopWatching?.call();
     super.dispose();
@@ -2157,7 +2183,10 @@ class _CommentActionState extends State<_CommentAction> {
     // asked to do whichever of the two is missing.
     if (!await ensureCanComment(context) || !context.mounted) return;
     await showCommentsSheet(context, widget.articleId);
-    if (mounted) _load(refresh: true);
+    // The count has followed what the reader did while the sheet was open, so
+    // it is read from there, not asked for again: the server's answer can lag
+    // the comment just posted and would put the old number back.
+    if (mounted) _load();
   }
 
   @override
@@ -2172,22 +2201,12 @@ class _CommentActionState extends State<_CommentAction> {
         return Semantics(
           button: true,
           label: label,
-          // The same size as beside "Why it matters", set on the row's centre
-          // line: moved down it hung below the page, under the bottom menu.
-          child: Transform.translate(
-            offset: Offset.zero,
-            child: _RoundCommentButton(
-              tint: tint,
-              dark: dark,
-              count: count,
-              // Smaller than beside "Why it matters": the row it sits in is
-              // 27pt tall on a short screen, and a larger button reached into
-              // the story above it or down under the bottom menu.
-              diameter: _CommentAction.inlineDiameter,
-              iconSize: 16,
-              areaWidth: _CommentAction.inlineDiameter + 8,
-              onTap: _open,
-            ),
+          child: _CommentBubble(
+            tint: tint,
+            dark: dark,
+            count: count,
+            size: 34,
+            onTap: _open,
           ),
         );
       case _CommentStyle.box:
@@ -2195,21 +2214,114 @@ class _CommentActionState extends State<_CommentAction> {
         return Semantics(
           button: true,
           label: label,
-          child: _RoundCommentButton(
-            tint: tint,
-            dark: dark,
-            count: count,
-            diameter: _CommentAction.boxDiameter,
-            iconSize: 19,
-            areaWidth: _CommentAction.boxWidth,
-            areaHeight: widget.style == _CommentStyle.row
+          child: SizedBox(
+            width: _CommentAction.boxWidth,
+            height: widget.style == _CommentStyle.row
                 ? _CommentAction.boxButton
                 : _CommentAction.boxHeight,
-            onTap: _open,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: _CommentBubble(
+                tint: tint,
+                dark: dark,
+                count: count,
+                size: 34,
+                onTap: _open,
+              ),
+            ),
           ),
         );
     }
   }
+}
+
+/// The comment button: a round, outlined button with the chat bubble in it and
+/// the count as a small filled dot on its lower right. Nothing but the bubble
+/// while nobody has commented.
+class _CommentBubble extends StatelessWidget {
+  final Color tint;
+  final bool dark;
+  final int count;
+  final double size;
+  final VoidCallback onTap;
+
+  const _CommentBubble({
+    required this.tint,
+    required this.dark,
+    required this.count,
+    required this.size,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: InkResponse(
+            onTap: onTap,
+            radius: size * 0.7,
+            child: DecoratedBox(
+              key: ImmersiveArticleView.commentButtonKey,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: tint, width: 1.5),
+              ),
+              child: ExcludeSemantics(
+                child: Center(
+                  child: Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    size: 16,
+                    color: tint,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (count > 0)
+          Positioned(
+            right: -6,
+            bottom: -5,
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: tint,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: 16,
+                      minHeight: 16,
+                    ),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          compactCount(count),
+                          style: TextStyle(
+                            color: dark ? Colors.black87 : Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            height: 1.1,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// A round, softly tinted button with the comment bubble in it and the count as
@@ -2260,7 +2372,7 @@ class _RoundCommentButton extends StatelessWidget {
                 width: diameter,
                 height: diameter,
                 child: Icon(
-                  Icons.mode_comment_outlined,
+                  Icons.chat_bubble_outline_rounded,
                   size: iconSize,
                   color: tint,
                 ),

@@ -568,6 +568,8 @@ class CommentsCubit extends Cubit<CommentsState> with WidgetsBindingObserver {
     try {
       await _repo.delete(comment.id);
       _gone.add(comment.id);
+      // The button behind the sheet counts one fewer, replies included.
+      unawaited(_repo.refreshCount(articleId));
       if (isClosed) return;
       final parentId = comment.parentCommentId;
       if (parentId == null) {

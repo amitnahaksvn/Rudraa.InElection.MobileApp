@@ -50,7 +50,9 @@ Future<void> showStoryTimeline(
             right: 0,
             bottom: 0,
             height: MediaQuery.sizeOf(context).height,
-            child: const AppBackdrop(child: SizedBox.expand()),
+            // Quiet: the timeline is dense with text, so the skyline sits
+            // fainter here than on the feed.
+            child: const AppBackdrop(quiet: true, child: SizedBox.expand()),
           ),
           Column(
             mainAxisSize: MainAxisSize.min,
@@ -65,10 +67,7 @@ Future<void> showStoryTimeline(
                 ),
               ),
               Expanded(
-                child: _StoryTimeline(
-                  article: article,
-                  repository: repository,
-                ),
+                child: _StoryTimeline(article: article, repository: repository),
               ),
             ],
           ),
@@ -280,7 +279,10 @@ class _StoryTimelineState extends State<_StoryTimeline> {
                     final scaler = MediaQuery.textScalerOf(context);
                     while (size > 16) {
                       final painter = TextPainter(
-                        text: TextSpan(text: name, style: base.merge(style(size))),
+                        text: TextSpan(
+                          text: name,
+                          style: base.merge(style(size)),
+                        ),
                         textDirection: Directionality.of(context),
                         textScaler: scaler,
                         maxLines: 4,
@@ -436,89 +438,140 @@ class _TimelineEntry extends StatelessWidget {
     // at a glance.
     bullet: Semantics(
       label: article.impact.label,
-      child: _PriorityBubble(
-        impact: article.impact,
-        incident: article.storyKind == 'incident',
-        size: compact ? 13 : 18,
-      ),
+      // Where the reader is, the bubble is a map pin in the same colour.
+      child: current
+          ? SizedBox(
+              height: 18,
+              child: OverflowBox(
+                maxHeight: 26,
+                child: Icon(
+                  Icons.location_on_rounded,
+                  size: 26,
+                  color: priorityColor(context, article.impact),
+                ),
+              ),
+            )
+          : _PriorityBubble(
+              impact: article.impact,
+              incident: article.storyKind == 'incident',
+              size: compact ? 13 : 18,
+            ),
     ),
     last: last,
     bottomPadding: compact ? 15 : 22,
     child: InkWell(
       onTap: () => onOpen(article),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // The time takes the place the Incident/Event label held.
-          // The label named a distinction the reader had not asked
-          // about, above a headline that already says what happened;
-          // when each entry landed is the useful thing to know while
-          // reading down a chronology.
-          //
-          // Good news is said here, in green: the bubble already carries the
-          // priority, and a second colour on it would read as a fifth band.
-          Text.rich(
-            TextSpan(
-              text:
-                  '${newsTimeAgo(article.displayTime)}${current ? tr(' · You’re here') : ''}',
+      borderRadius: BorderRadius.circular(14),
+      // The development being read sits on a faint wash of the app's teal,
+      // so the eye finds it on a long rail without a loud colour.
+      child: Container(
+        width: double.infinity,
+        padding: current ? const EdgeInsets.fromLTRB(10, 8, 10, 8) : null,
+        decoration: current
+            ? BoxDecoration(
+                color: _accent(context).withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(14),
+              )
+            : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // The time takes the place the Incident/Event label held.
+            // The label named a distinction the reader had not asked
+            // about, above a headline that already says what happened;
+            // when each entry landed is the useful thing to know while
+            // reading down a chronology.
+            //
+            // Good news is said here, in green: the bubble already carries the
+            // priority, and a second colour on it would read as a fifth band.
+            Row(
               children: [
-                if (article.isGoodNews) ...[
-                  const TextSpan(text: ' · '),
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Icon(
-                      Icons.wb_sunny_outlined,
-                      size: compact ? 11 : 12,
-                      color: _goodNewsColor(context),
-                    ),
-                  ),
+                Text.rich(
                   TextSpan(
-                    text: tr(' Good news'),
-                    style: TextStyle(
-                      color: _goodNewsColor(context),
-                      fontWeight: FontWeight.w600,
+                    text: newsTimeAgo(article.displayTime),
+                    children: [
+                      if (article.isGoodNews) ...[
+                        const TextSpan(text: ' · '),
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Icon(
+                            Icons.wb_sunny_outlined,
+                            size: compact ? 11 : 12,
+                            color: _goodNewsColor(context),
+                          ),
+                        ),
+                        TextSpan(
+                          text: tr(' Good news'),
+                          style: TextStyle(
+                            color: _goodNewsColor(context),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  key: article.isGoodNews ? goodNewsKey : null,
+                  style: TextStyle(
+                    color: compact
+                        ? _accent(context).withValues(alpha: 0.7)
+                        : _accent(context),
+                    fontSize: compact ? 10 : 11,
+                    height: 1.5,
+                  ),
+                ),
+                if (current) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _accent(context),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      tr('You’re here'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        height: 1.4,
+                      ),
                     ),
                   ),
                 ],
               ],
             ),
-            key: article.isGoodNews ? goodNewsKey : null,
-            style: TextStyle(
-              color: compact
-                  ? _accent(context).withValues(alpha: 0.7)
-                  : _accent(context),
-              fontSize: compact ? 10 : 11,
-              height: 1.5,
-            ),
-          ),
-          SizedBox(height: compact ? 4 : 7),
-          Text(
-            article.title,
-            style: TextStyle(
-              color: compact
-                  ? civicColors(context).inkSoft
-                  : civicColors(context).ink,
-              fontSize: compact ? 12.5 : 14.5,
-              height: 1.35,
-            ),
-          ),
-          SizedBox(height: compact ? 6 : 9),
-          if (article.sources.isNotEmpty)
-            SourceAvatars(
-              sources: article.sources,
-              size: compact ? 18 : 22,
-              countColor: civicColors(context).inkSoft,
-              onSourceTap: (source) => onSource(article, source),
-            )
-          else
+            SizedBox(height: compact ? 4 : 7),
             Text(
-              article.source,
+              article.title,
               style: TextStyle(
-                color: civicColors(context).inkSoft,
-                fontSize: compact ? 10 : 11,
+                color: compact
+                    ? civicColors(context).inkSoft
+                    : civicColors(context).ink,
+                fontSize: compact ? 12.5 : 14.5,
+                height: 1.35,
               ),
             ),
-        ],
+            SizedBox(height: compact ? 6 : 9),
+            if (article.sources.isNotEmpty)
+              SourceAvatars(
+                sources: article.sources,
+                size: compact ? 18 : 22,
+                countColor: civicColors(context).inkSoft,
+                onSourceTap: (source) => onSource(article, source),
+              )
+            else
+              Text(
+                article.source,
+                style: TextStyle(
+                  color: civicColors(context).inkSoft,
+                  fontSize: compact ? 10 : 11,
+                ),
+              ),
+          ],
+        ),
       ),
     ),
   );
@@ -590,10 +643,10 @@ class _PriorityLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bands = [
-      (ArticleImpact.critical, tr('Critical')),
-      (ArticleImpact.high, tr('High')),
-      (ArticleImpact.medium, tr('Medium')),
-      (ArticleImpact.low, tr('Low')),
+      (ArticleImpact.critical, tr('Breaking')),
+      (ArticleImpact.high, tr('Major')),
+      (ArticleImpact.medium, tr('Notable')),
+      (ArticleImpact.low, tr('Minor')),
     ];
     return ExcludeSemantics(
       child: Wrap(
@@ -690,7 +743,9 @@ class _MinorEventsState extends State<_MinorEvents> {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Text(
-            count == 1 ? tr('1 more event') : trf('{n} more events', {'n': '$count'}),
+            count == 1
+                ? tr('1 more event')
+                : trf('{n} more events', {'n': '$count'}),
             style: TextStyle(
               color: _accent(context).withValues(alpha: 0.85),
               fontSize: 12,

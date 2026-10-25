@@ -20,7 +20,8 @@ const Map<String, String> kOdiaStrings = {
   '{source} and {n} more': '{source} ଓ ଆଉ {n}ଟି',
   'Key Points': 'ମୁଖ୍ୟ କଥା',
   'In the news {n} days': '{n} ଦିନ ହେଲା ଖବରରେ',
-  'The weekly summary couldn’t be loaded.': 'ସାପ୍ତାହିକ ସାରାଂଶ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।',
+  'The weekly summary couldn’t be loaded.':
+      'ସାପ୍ତାହିକ ସାରାଂଶ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।',
   'The daily summary couldn’t be loaded.': 'ଦୈନିକ ସାରାଂଶ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।',
   'No summary is ready yet.': 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ସାରାଂଶ ପ୍ରସ୍ତୁତ ନାହିଁ।',
   'The summary couldn’t be loaded.': 'ସାରାଂଶ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।',
@@ -36,8 +37,10 @@ const Map<String, String> kOdiaStrings = {
   'Top stories on {date}': '{date}ର ମୁଖ୍ୟ ଖବର',
   'Week {n}': 'ସପ୍ତାହ {n}',
   ' Highlights': 'ର ମୁଖ୍ୟାଂଶ',
-  'A week of major developments across Parliament, states, policy and key political events.': 'ସଂସଦ, ରାଜ୍ୟ, ନୀତି ଓ ପ୍ରମୁଖ ରାଜନୈତିକ ଘଟଣାରେ ଭରା ଏକ ସପ୍ତାହ।',
-  'A quick look at the most important political developments from across India.': 'ସାରା ଭାରତର ସବୁଠୁ ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ରାଜନୈତିକ ଘଟଣା ଉପରେ ଏକ ନଜର।',
+  'A week of major developments across Parliament, states, policy and key political events.':
+      'ସଂସଦ, ରାଜ୍ୟ, ନୀତି ଓ ପ୍ରମୁଖ ରାଜନୈତିକ ଘଟଣାରେ ଭରା ଏକ ସପ୍ତାହ।',
+  'A quick look at the most important political developments from across India.':
+      'ସାରା ଭାରତର ସବୁଠୁ ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ରାଜନୈତିକ ଘଟଣା ଉପରେ ଏକ ନଜର।',
   'Top highlights of the week': 'ସପ୍ତାହର ମୁଖ୍ୟାଂଶ',
   'Open story: {story}': 'ଖବର ଖୋଲନ୍ତୁ: {story}',
   'Key events': 'ମୁଖ୍ୟ ଘଟଣା',
@@ -52,13 +55,17 @@ const Map<String, String> kOdiaStrings = {
   'Weekly Politics': 'ସାପ୍ତାହିକ ରାଜନୀତି',
   'Daily Politics': 'ଦୈନିକ ରାଜନୀତି',
   'Choose your language': 'ଆପଣଙ୍କ ଭାଷା ବାଛନ୍ତୁ',
-  'Pick the language you read most comfortably. You can change it later in Settings.': 'ଯେଉଁ ଭାଷାରେ ଆପଣ ସହଜରେ ପଢ଼ନ୍ତି ତାହା ବାଛନ୍ତୁ। ପରେ ସେଟିଂସରେ ଏହା ବଦଳାଇପାରିବେ।',
+  'Pick the language you read most comfortably. You can change it later in Settings.':
+      'ଯେଉଁ ଭାଷାରେ ଆପଣ ସହଜରେ ପଢ଼ନ୍ତି ତାହା ବାଛନ୍ତୁ। ପରେ ସେଟିଂସରେ ଏହା ବଦଳାଇପାରିବେ।',
   "India's news,\none story at a time.": 'ଭାରତର ଖବର,\nଗୋଟିଏ ପରେ ଗୋଟିଏ।',
-  'Swipe up through the stories shaping the country. Open any one to go beyond the headline.': 'ଦେଶକୁ ଗଢ଼ୁଥିବା ଖବରଗୁଡ଼ିକୁ ଉପରକୁ ସ୍ୱାଇପ୍ କରି ଦେଖନ୍ତୁ। ଶିରୋନାମାରୁ ଆଗକୁ ଜାଣିବାକୁ ଯେକୌଣସି ଖବର ଖୋଲନ୍ତୁ।',
+  'Swipe up through the stories shaping the country. Open any one to go beyond the headline.':
+      'ଦେଶକୁ ଗଢ଼ୁଥିବା ଖବରଗୁଡ଼ିକୁ ଉପରକୁ ସ୍ୱାଇପ୍ କରି ଦେଖନ୍ତୁ। ଶିରୋନାମାରୁ ଆଗକୁ ଜାଣିବାକୁ ଯେକୌଣସି ଖବର ଖୋଲନ୍ତୁ।',
   'Every story\nhas a history.': 'ପ୍ରତ୍ୟେକ ଖବରର\nଏକ ଇତିହାସ ଅଛି।',
-  'Tap “Story so far” to follow a story from the incident that started it to where it stands today, with every source that reported it.': '“ଏପର୍ଯ୍ୟନ୍ତର କାହାଣୀ”ରେ ଟ୍ୟାପ୍ କରି ଏକ ଖବରକୁ ତାର ଆରମ୍ଭରୁ ଆଜି ପର୍ଯ୍ୟନ୍ତ, ତାକୁ ରିପୋର୍ଟ କରିଥିବା ପ୍ରତ୍ୟେକ ସୂତ୍ର ସହ ଅନୁସରଣ କରନ୍ତୁ।',
+  'Tap “Story so far” to follow a story from the incident that started it to where it stands today, with every source that reported it.':
+      '“ଏପର୍ଯ୍ୟନ୍ତର କାହାଣୀ”ରେ ଟ୍ୟାପ୍ କରି ଏକ ଖବରକୁ ତାର ଆରମ୍ଭରୁ ଆଜି ପର୍ଯ୍ୟନ୍ତ, ତାକୁ ରିପୋର୍ଟ କରିଥିବା ପ୍ରତ୍ୟେକ ସୂତ୍ର ସହ ଅନୁସରଣ କରନ୍ତୁ।',
   'Know who\nrepresents you.': 'ଜାଣନ୍ତୁ କିଏ\nଆପଣଙ୍କ ପ୍ରତିନିଧି।',
-  'Explore parties, candidates and election results across India, drawn from public records.': 'ସାର୍ବଜନୀନ ରେକର୍ଡ ଆଧାରରେ ସାରା ଭାରତର ଦଳ, ପ୍ରାର୍ଥୀ ଓ ନିର୍ବାଚନ ଫଳାଫଳ ଦେଖନ୍ତୁ।',
+  'Explore parties, candidates and election results across India, drawn from public records.':
+      'ସାର୍ବଜନୀନ ରେକର୍ଡ ଆଧାରରେ ସାରା ଭାରତର ଦଳ, ପ୍ରାର୍ଥୀ ଓ ନିର୍ବାଚନ ଫଳାଫଳ ଦେଖନ୍ତୁ।',
   'Skip': 'ଛାଡ଼ନ୍ତୁ',
   'Introduction {n} of {total}': 'ପରିଚୟ {total}ରୁ {n}',
   'Start reading': 'ପଢ଼ିବା ଆରମ୍ଭ କରନ୍ତୁ',
@@ -84,13 +91,15 @@ const Map<String, String> kOdiaStrings = {
   'Election symbol': 'ନିର୍ବାଚନ ପ୍ରତୀକ',
   'Party president': 'ଦଳ ସଭାପତି',
   'Political position': 'ରାଜନୈତିକ ଆଭିମୁଖ୍ୟ',
-  'The party profile could not load. Showing available summary information.': 'ଦଳର ପ୍ରୋଫାଇଲ୍ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଉପଲବ୍ଧ ସାରାଂଶ ତଥ୍ୟ ଦେଖାଯାଉଛି।',
+  'The party profile could not load. Showing available summary information.':
+      'ଦଳର ପ୍ରୋଫାଇଲ୍ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଉପଲବ୍ଧ ସାରାଂଶ ତଥ୍ୟ ଦେଖାଯାଉଛି।',
   'Retry profile': 'ପ୍ରୋଫାଇଲ୍ ପୁଣି ଲୋଡ୍ କରନ୍ତୁ',
   'Ideology': 'ବିଚାରଧାରା',
   'About': 'ପରିଚୟ',
   'Key facts': 'ମୁଖ୍ୟ ତଥ୍ୟ',
   'Leadership': 'ନେତୃତ୍ୱ',
-  'Current roles first, followed by seniority and recent service.': 'ପ୍ରଥମେ ବର୍ତ୍ତମାନର ପଦ, ତାପରେ ବରିଷ୍ଠତା ଓ ସାମ୍ପ୍ରତିକ ସେବା ଅନୁସାରେ।',
+  'Current roles first, followed by seniority and recent service.':
+      'ପ୍ରଥମେ ବର୍ତ୍ତମାନର ପଦ, ତାପରେ ବରିଷ୍ଠତା ଓ ସାମ୍ପ୍ରତିକ ସେବା ଅନୁସାରେ।',
   'Headquarters': 'ମୁଖ୍ୟାଳୟ',
   'Est. {year}': 'ପ୍ରତିଷ୍ଠା {year}',
   'Ruling at centre': 'କେନ୍ଦ୍ରରେ ଶାସକ',
@@ -113,43 +122,57 @@ const Map<String, String> kOdiaStrings = {
   'Show fewer leaders': 'କମ୍ ନେତା ଦେଖାନ୍ତୁ',
   'Show all {n} leaders': 'ସମସ୍ତ {n} ଜଣ ନେତା ଦେଖାନ୍ତୁ',
   'Current': 'ବର୍ତ୍ତମାନ',
-  'Check your connection and try again.': 'ଆପଣଙ୍କ ଇଣ୍ଟରନେଟ୍ ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Check your connection and try again.':
+      'ଆପଣଙ୍କ ଇଣ୍ଟରନେଟ୍ ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'Retry': 'ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ',
   'No parties found': 'କୌଣସି ଦଳ ମିଳିଲା ନାହିଁ',
   'Try another filter.': 'ଅନ୍ୟ ଏକ ଫିଲ୍ଟର ଚେଷ୍ଟା କରନ୍ତୁ।',
-  'Nothing matches “{query}”. Try a name, abbreviation or ideology.': '“{query}” ସହ କିଛି ମେଳ ଖାଉନାହିଁ। ନାମ, ସଂକ୍ଷିପ୍ତ ରୂପ ବା ବିଚାରଧାରା ଚେଷ୍ଟା କରନ୍ତୁ।',
-  'The ideas, people and seats behind each party.': 'ପ୍ରତ୍ୟେକ ଦଳ ପଛର ବିଚାର, ଲୋକ ଓ ଆସନ।',
+  'Nothing matches “{query}”. Try a name, abbreviation or ideology.':
+      '“{query}” ସହ କିଛି ମେଳ ଖାଉନାହିଁ। ନାମ, ସଂକ୍ଷିପ୍ତ ରୂପ ବା ବିଚାରଧାରା ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'The ideas, people and seats behind each party.':
+      'ପ୍ରତ୍ୟେକ ଦଳ ପଛର ବିଚାର, ଲୋକ ଓ ଆସନ।',
   'Search by name or ideology': 'ନାମ ବା ବିଚାରଧାରାରେ ଖୋଜନ୍ତୁ',
   'Clear search': 'ଖୋଜା ସଫା କରନ୍ତୁ',
   'Most seats': 'ସର୍ବାଧିକ ଆସନ',
-  'Sorted by Lok Sabha seats. Tap to sort by name.': 'ଲୋକସଭା ଆସନ ଅନୁସାରେ ସଜା। ନାମ ଅନୁସାରେ ସଜାଇବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ।',
-  'Sorted by name. Tap to sort by Lok Sabha seats.': 'ନାମ ଅନୁସାରେ ସଜା। ଲୋକସଭା ଆସନ ଅନୁସାରେ ସଜାଇବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ।',
+  'Sorted by Lok Sabha seats. Tap to sort by name.':
+      'ଲୋକସଭା ଆସନ ଅନୁସାରେ ସଜା। ନାମ ଅନୁସାରେ ସଜାଇବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ।',
+  'Sorted by name. Tap to sort by Lok Sabha seats.':
+      'ନାମ ଅନୁସାରେ ସଜା। ଲୋକସଭା ଆସନ ଅନୁସାରେ ସଜାଇବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ।',
   'No seats in Parliament': 'ସଂସଦରେ କୌଣସି ଆସନ ନାହିଁ',
   'Est.': 'ପ୍ରତିଷ୍ଠା',
-  'Failed to load parties. Please try again.': 'ଦଳଗୁଡ଼ିକ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Failed to load parties. Please try again.':
+      'ଦଳଗୁଡ଼ିକ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'Read the full story on {app}': 'ସମ୍ପୂର୍ଣ୍ଣ ଖବର {app}ରେ ପଢ଼ନ୍ତୁ',
   'Keep this story for later': 'ଏହି ଖବରକୁ ପରେ ପାଇଁ ରଖନ୍ତୁ',
   'Dislike this story': 'ଏହି ଖବର ନାପସନ୍ଦ କରନ୍ତୁ',
   'Like this story': 'ଏହି ଖବର ପସନ୍ଦ କରନ୍ତୁ',
-  'Sign in to keep your likes and saved articles across devices. Reading and sharing are always open.': 'ଆପଣଙ୍କ ପସନ୍ଦ ଓ ସେଭ୍ କରିଥିବା ଲେଖା ସବୁ ଡିଭାଇସରେ ରଖିବାକୁ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ। ପଢ଼ିବା ଓ ସେୟାର କରିବା ସବୁବେଳେ ଖୋଲା।',
+  'Sign in to keep your likes and saved articles across devices. Reading and sharing are always open.':
+      'ଆପଣଙ୍କ ପସନ୍ଦ ଓ ସେଭ୍ କରିଥିବା ଲେଖା ସବୁ ଡିଭାଇସରେ ରଖିବାକୁ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ। ପଢ଼ିବା ଓ ସେୟାର କରିବା ସବୁବେଳେ ଖୋଲା।',
   'Continue to sign in': 'ସାଇନ୍ ଇନ୍ ଜାରି ରଖନ୍ତୁ',
   'Keep reading': 'ପଢ଼ିବା ଜାରି ରଖନ୍ତୁ',
-  'Could not open sharing. Please try again.': 'ସେୟାର ଖୋଲିପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Could not open sharing. Please try again.':
+      'ସେୟାର ଖୋଲିପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'Saved': 'ସେଭ୍ ହୋଇଛି',
   'Liked': 'ପସନ୍ଦ କରାଯାଇଛି',
   'Disliked': 'ନାପସନ୍ଦ କରାଯାଇଛି',
   'Session expired': 'ସେସନ୍ ଶେଷ ହୋଇଛି',
   'Sign in to see your list': 'ଆପଣଙ୍କ ତାଲିକା ଦେଖିବାକୁ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ',
-  'Sign in again to access your saved, liked and disliked articles.': 'ଆପଣଙ୍କ ସେଭ୍, ପସନ୍ଦ ଓ ନାପସନ୍ଦ ଲେଖା ଦେଖିବାକୁ ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
-  'Your saved, liked and disliked articles stay with your account, on every device.': 'ଆପଣଙ୍କ ସେଭ୍, ପସନ୍ଦ ଓ ନାପସନ୍ଦ ଲେଖା ଆପଣଙ୍କ ଆକାଉଣ୍ଟ ସହ ପ୍ରତ୍ୟେକ ଡିଭାଇସରେ ରହେ।',
+  'Sign in again to access your saved, liked and disliked articles.':
+      'ଆପଣଙ୍କ ସେଭ୍, ପସନ୍ଦ ଓ ନାପସନ୍ଦ ଲେଖା ଦେଖିବାକୁ ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
+  'Your saved, liked and disliked articles stay with your account, on every device.':
+      'ଆପଣଙ୍କ ସେଭ୍, ପସନ୍ଦ ଓ ନାପସନ୍ଦ ଲେଖା ଆପଣଙ୍କ ଆକାଉଣ୍ଟ ସହ ପ୍ରତ୍ୟେକ ଡିଭାଇସରେ ରହେ।',
   'Sign in': 'ସାଇନ୍ ଇନ୍ କରନ୍ତୁ',
-  'Your session has expired. Sign in again to see your list.': 'ଆପଣଙ୍କ ସେସନ୍ ଶେଷ ହୋଇଛି। ଆପଣଙ୍କ ତାଲିକା ଦେଖିବାକୁ ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
+  'Your session has expired. Sign in again to see your list.':
+      'ଆପଣଙ୍କ ସେସନ୍ ଶେଷ ହୋଇଛି। ଆପଣଙ୍କ ତାଲିକା ଦେଖିବାକୁ ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
   'Nothing saved yet': 'ଏପର୍ଯ୍ୟନ୍ତ କିଛି ସେଭ୍ ହୋଇନାହିଁ',
   'Nothing liked yet': 'ଏପର୍ଯ୍ୟନ୍ତ କିଛି ପସନ୍ଦ ହୋଇନାହିଁ',
   'Nothing disliked yet': 'ଏପର୍ଯ୍ୟନ୍ତ କିଛି ନାପସନ୍ଦ ହୋଇନାହିଁ',
-  'Tap the bookmark on any story and it will wait for you here.': 'ଯେକୌଣସି ଖବରରେ ବୁକମାର୍କ ଟ୍ୟାପ୍ କଲେ, ତାହା ଏଠାରେ ଆପଣଙ୍କ ପାଇଁ ରହିବ।',
-  'Tap the thumbs-up on any story and it will show up here.': 'ଯେକୌଣସି ଖବରରେ ଥମ୍ବସ୍-ଅପ୍ ଟ୍ୟାପ୍ କଲେ, ତାହା ଏଠାରେ ଦେଖାଯିବ।',
-  'Tap the thumbs-down on any story and it will show up here.': 'ଯେକୌଣସି ଖବରରେ ଥମ୍ବସ୍-ଡାଉନ୍ ଟ୍ୟାପ୍ କଲେ, ତାହା ଏଠାରେ ଦେଖାଯିବ।',
+  'Tap the bookmark on any story and it will wait for you here.':
+      'ଯେକୌଣସି ଖବରରେ ବୁକମାର୍କ ଟ୍ୟାପ୍ କଲେ, ତାହା ଏଠାରେ ଆପଣଙ୍କ ପାଇଁ ରହିବ।',
+  'Tap the thumbs-up on any story and it will show up here.':
+      'ଯେକୌଣସି ଖବରରେ ଥମ୍ବସ୍-ଅପ୍ ଟ୍ୟାପ୍ କଲେ, ତାହା ଏଠାରେ ଦେଖାଯିବ।',
+  'Tap the thumbs-down on any story and it will show up here.':
+      'ଯେକୌଣସି ଖବରରେ ଥମ୍ବସ୍-ଡାଉନ୍ ଟ୍ୟାପ୍ କଲେ, ତାହା ଏଠାରେ ଦେଖାଯିବ।',
   'Browse stories': 'ଖବର ଦେଖନ୍ତୁ',
   'This week': 'ଏହି ସପ୍ତାହ',
   'Earlier': 'ପୂର୍ବରୁ',
@@ -166,26 +189,26 @@ const Map<String, String> kOdiaStrings = {
   'Open in browser': 'ବ୍ରାଉଜରରେ ଖୋଲନ୍ତୁ',
   'No main-feed stories in this batch': 'ଏହି ଥର ମୁଖ୍ୟ ଫିଡର କୌଣସି ଖବର ନାହିଁ',
   'Load more to find earlier stories.': 'ପୁରୁଣା ଖବର ପାଇଁ ଅଧିକ ଲୋଡ୍ କରନ୍ତୁ।',
-  'New stories will appear here when they’re ready.': 'ନୂଆ ଖବର ପ୍ରସ୍ତୁତ ହେଲେ ଏଠାରେ ଦେଖାଯିବ।',
+  'New stories will appear here when they’re ready.':
+      'ନୂଆ ଖବର ପ୍ରସ୍ତୁତ ହେଲେ ଏଠାରେ ଦେଖାଯିବ।',
   'Load more stories': 'ଅଧିକ ଖବର ଲୋଡ୍ କରନ୍ତୁ',
-  'It may have been withdrawn, or your connection dropped.': 'ଏହା ହୁଏତ ପ୍ରତ୍ୟାହାର ହୋଇଛି, କିମ୍ବା ଆପଣଙ୍କ ସଂଯୋଗ ବିଚ୍ଛିନ୍ନ ହୋଇଛି।',
+  'It may have been withdrawn, or your connection dropped.':
+      'ଏହା ହୁଏତ ପ୍ରତ୍ୟାହାର ହୋଇଛି, କିମ୍ବା ଆପଣଙ୍କ ସଂଯୋଗ ବିଚ୍ଛିନ୍ନ ହୋଇଛି।',
   'Loading more stories…': 'ଅଧିକ ଖବର ଲୋଡ୍ ହେଉଛି…',
   'You’re up to date': 'ଆପଣ ସବୁ ଦେଖିସାରିଛନ୍ତି',
   'Story so far · {n} developments': 'ଏପର୍ଯ୍ୟନ୍ତର କାହାଣୀ · {n}ଟି ଘଟଣାକ୍ରମ',
-  'Critical': 'ଗୁରୁତର',
   'Good news': 'ଭଲ ଖବର',
   'Trending': 'ଟ୍ରେଣ୍ଡିଂ',
   'Photo unavailable': 'ଫଟୋ ଉପଲବ୍ଧ ନାହିଁ',
   'The story behind this article': 'ଏହି ଲେଖା ପଛର କାହାଣୀ',
   'Close timeline': 'ଟାଇମଲାଇନ୍ ବନ୍ଦ କରନ୍ତୁ',
-  'The timeline couldn’t load. Please try again.': 'ଟାଇମଲାଇନ୍ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'The timeline couldn’t load. Please try again.':
+      'ଟାଇମଲାଇନ୍ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'Earlier developments': 'ପୂର୍ବର ଘଟଣାକ୍ରମ',
-  'No linked reports are available yet.': 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ସମ୍ପୃକ୍ତ ରିପୋର୍ଟ ଉପଲବ୍ଧ ନାହିଁ।',
-  ' · You’re here': ' · ଆପଣ ଏଠାରେ ଅଛନ୍ତି',
+  'No linked reports are available yet.':
+      'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ସମ୍ପୃକ୍ତ ରିପୋର୍ଟ ଉପଲବ୍ଧ ନାହିଁ।',
+  'You’re here': 'ଆପଣ ଏଠାରେ ଅଛନ୍ତି',
   ' Good news': ' ଭଲ ଖବର',
-  'High': 'ଉଚ୍ଚ',
-  'Medium': 'ମଧ୍ୟମ',
-  'Low': 'କମ୍',
   '1 more event': 'ଆଉ 1ଟି ଘଟଣା',
   '{n} more events': 'ଆଉ {n}ଟି ଘଟଣା',
   'Source': 'ସୂତ୍ର',
@@ -194,42 +217,57 @@ const Map<String, String> kOdiaStrings = {
   '{n} sources': '{n}ଟି ସୂତ୍ର',
   'This source': 'ଏହି ସୂତ୍ର',
   'Sources': 'ସୂତ୍ର',
-  'Critical priority': 'ଗୁରୁତର ପ୍ରାଥମିକତା',
-  'High priority': 'ଉଚ୍ଚ ପ୍ରାଥମିକତା',
-  'Medium priority': 'ମଧ୍ୟମ ପ୍ରାଥମିକତା',
-  'Low priority': 'କମ୍ ପ୍ରାଥମିକତା',
+  'Breaking': 'ବ୍ରେକିଙ୍ଗ',
+  'Major': 'ପ୍ରମୁଖ',
+  'Notable': 'ଉଲ୍ଲେଖନୀୟ',
+  'Minor': 'ସାମାନ୍ୟ',
   'Priority not rated': 'ପ୍ରାଥମିକତା ସ୍ଥିର ହୋଇନାହିଁ',
   'just now': 'ଏହିକ୍ଷଣି',
   '{n}m ago': '{n} ମି. ପୂର୍ବେ',
   '{n}h ago': '{n} ଘଣ୍ଟା ପୂର୍ବେ',
   '{n}d ago': '{n} ଦିନ ପୂର୍ବେ',
-  'Your account changed. Please sign in again.': 'ଆପଣଙ୍କ ଆକାଉଣ୍ଟ ବଦଳିଛି। ଦୟାକରି ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
-  'You signed in to a different account. Reopen your profile before editing.': 'ଆପଣ ଅନ୍ୟ ଆକାଉଣ୍ଟରେ ସାଇନ୍ ଇନ୍ କରିଛନ୍ତି। ସମ୍ପାଦନା ପୂର୍ବରୁ ପ୍ରୋଫାଇଲ୍ ପୁଣି ଖୋଲନ୍ତୁ।',
-  'Your session has expired. Sign in again to save your profile.': 'ଆପଣଙ୍କ ସେସନ୍ ଶେଷ ହୋଇଛି। ପ୍ରୋଫାଇଲ୍ ସେଭ୍ କରିବାକୁ ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
-  'Could not save your profile. Your changes are still here. Please try again.': 'ପ୍ରୋଫାଇଲ୍ ସେଭ୍ ହୋଇପାରିଲା ନାହିଁ। ଆପଣଙ୍କ ପରିବର୍ତ୍ତନ ଏଠାରେ ଅଛି। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
-  'First name, last name and date of birth are required.': 'ପ୍ରଥମ ନାମ, ଶେଷ ନାମ ଓ ଜନ୍ମ ତାରିଖ ଆବଶ୍ୟକ।',
+  'Your account changed. Please sign in again.':
+      'ଆପଣଙ୍କ ଆକାଉଣ୍ଟ ବଦଳିଛି। ଦୟାକରି ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
+  'You signed in to a different account. Reopen your profile before editing.':
+      'ଆପଣ ଅନ୍ୟ ଆକାଉଣ୍ଟରେ ସାଇନ୍ ଇନ୍ କରିଛନ୍ତି। ସମ୍ପାଦନା ପୂର୍ବରୁ ପ୍ରୋଫାଇଲ୍ ପୁଣି ଖୋଲନ୍ତୁ।',
+  'Your session has expired. Sign in again to save your profile.':
+      'ଆପଣଙ୍କ ସେସନ୍ ଶେଷ ହୋଇଛି। ପ୍ରୋଫାଇଲ୍ ସେଭ୍ କରିବାକୁ ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
+  'Could not save your profile. Your changes are still here. Please try again.':
+      'ପ୍ରୋଫାଇଲ୍ ସେଭ୍ ହୋଇପାରିଲା ନାହିଁ। ଆପଣଙ୍କ ପରିବର୍ତ୍ତନ ଏଠାରେ ଅଛି। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'First name, last name and date of birth are required.':
+      'ପ୍ରଥମ ନାମ, ଶେଷ ନାମ ଓ ଜନ୍ମ ତାରିଖ ଆବଶ୍ୟକ।',
   'First name is required': 'ପ୍ରଥମ ନାମ ଆବଶ୍ୟକ',
   'Last name is required': 'ଶେଷ ନାମ ଆବଶ୍ୟକ',
   'Select date of birth': 'ଜନ୍ମ ତାରିଖ ବାଛନ୍ତୁ',
   'Date of birth is required': 'ଜନ୍ମ ତାରିଖ ଆବଶ୍ୟକ',
   'Saving…': 'ସେଭ୍ ହେଉଛି…',
-  'No general election result for this state': 'ଏହି ରାଜ୍ୟର କୌଣସି ସାଧାରଣ ନିର୍ବାଚନ ଫଳାଫଳ ନାହିଁ',
-  'State-by-state results for {year} aren’t available yet': '{year}ର ରାଜ୍ୟୱାରୀ ଫଳାଫଳ ଏପର୍ଯ୍ୟନ୍ତ ଉପଲବ୍ଧ ନାହିଁ',
+  'No general election result for this state':
+      'ଏହି ରାଜ୍ୟର କୌଣସି ସାଧାରଣ ନିର୍ବାଚନ ଫଳାଫଳ ନାହିଁ',
+  'State-by-state results for {year} aren’t available yet':
+      '{year}ର ରାଜ୍ୟୱାରୀ ଫଳାଫଳ ଏପର୍ଯ୍ୟନ୍ତ ଉପଲବ୍ଧ ନାହିଁ',
   'How to read this map': 'ଏହି ମାନଚିତ୍ର କିପରି ପଢ଼ିବେ',
-  'Pick a year on the timeline to travel through every Lok Sabha general election.': 'ପ୍ରତ୍ୟେକ ଲୋକସଭା ସାଧାରଣ ନିର୍ବାଚନ ଦେଖିବାକୁ ଟାଇମଲାଇନରେ ଏକ ବର୍ଷ ବାଛନ୍ତୁ।',
-  'Each state is coloured by the party that won the most of its Lok Sabha seats that year. Tap a state for its full result.': 'ପ୍ରତ୍ୟେକ ରାଜ୍ୟକୁ ସେହି ବର୍ଷ ସର୍ବାଧିକ ଲୋକସଭା ଆସନ ଜିତିଥିବା ଦଳର ରଙ୍ଗରେ ଦେଖାଯାଇଛି। ସମ୍ପୂର୍ଣ୍ଣ ଫଳାଫଳ ପାଇଁ ରାଜ୍ୟରେ ଟ୍ୟାପ୍ କରନ୍ତୁ।',
-  'Where state-by-state results for a year aren’t recorded yet, the map stays grey — the national result below still applies.': 'ଯେଉଁ ବର୍ଷର ରାଜ୍ୟୱାରୀ ଫଳାଫଳ ଏପର୍ଯ୍ୟନ୍ତ ରେକର୍ଡ ହୋଇନାହିଁ, ସେଠାରେ ମାନଚିତ୍ର ଧୂସର ରହେ — ତଳେ ଥିବା ଜାତୀୟ ଫଳାଫଳ ତଥାପି ଲାଗୁ।',
-  'Overall results count the seats with a recorded party result. Percentages are shares of those seats.': 'ସମୁଦାୟ ଫଳାଫଳରେ ଦଳୀୟ ଫଳାଫଳ ରେକର୍ଡ ହୋଇଥିବା ଆସନ ଗଣାଯାଏ। ଶତକଡ଼ା ସେହି ଆସନର ଅଂଶ।',
-  'Prime Ministers and their terms are from the public record.': 'ପ୍ରଧାନମନ୍ତ୍ରୀ ଓ ସେମାନଙ୍କ କାର୍ଯ୍ୟକାଳ ସାର୍ବଜନୀନ ରେକର୍ଡରୁ ନିଆଯାଇଛି।',
+  'Pick a year on the timeline to travel through every Lok Sabha general election.':
+      'ପ୍ରତ୍ୟେକ ଲୋକସଭା ସାଧାରଣ ନିର୍ବାଚନ ଦେଖିବାକୁ ଟାଇମଲାଇନରେ ଏକ ବର୍ଷ ବାଛନ୍ତୁ।',
+  'Each state is coloured by the party that won the most of its Lok Sabha seats that year. Tap a state for its full result.':
+      'ପ୍ରତ୍ୟେକ ରାଜ୍ୟକୁ ସେହି ବର୍ଷ ସର୍ବାଧିକ ଲୋକସଭା ଆସନ ଜିତିଥିବା ଦଳର ରଙ୍ଗରେ ଦେଖାଯାଇଛି। ସମ୍ପୂର୍ଣ୍ଣ ଫଳାଫଳ ପାଇଁ ରାଜ୍ୟରେ ଟ୍ୟାପ୍ କରନ୍ତୁ।',
+  'Where state-by-state results for a year aren’t recorded yet, the map stays grey — the national result below still applies.':
+      'ଯେଉଁ ବର୍ଷର ରାଜ୍ୟୱାରୀ ଫଳାଫଳ ଏପର୍ଯ୍ୟନ୍ତ ରେକର୍ଡ ହୋଇନାହିଁ, ସେଠାରେ ମାନଚିତ୍ର ଧୂସର ରହେ — ତଳେ ଥିବା ଜାତୀୟ ଫଳାଫଳ ତଥାପି ଲାଗୁ।',
+  'Overall results count the seats with a recorded party result. Percentages are shares of those seats.':
+      'ସମୁଦାୟ ଫଳାଫଳରେ ଦଳୀୟ ଫଳାଫଳ ରେକର୍ଡ ହୋଇଥିବା ଆସନ ଗଣାଯାଏ। ଶତକଡ଼ା ସେହି ଆସନର ଅଂଶ।',
+  'Prime Ministers and their terms are from the public record.':
+      'ପ୍ରଧାନମନ୍ତ୍ରୀ ଓ ସେମାନଙ୍କ କାର୍ଯ୍ୟକାଳ ସାର୍ବଜନୀନ ରେକର୍ଡରୁ ନିଆଯାଇଛି।',
   'India Political Time Machine': 'ଭାରତର ରାଜନୈତିକ ଟାଇମ୍ ମେସିନ୍',
-  'See how India voted over the years. Tap a state for details.': 'ବର୍ଷ ବର୍ଷ ଧରି ଭାରତ କିପରି ଭୋଟ ଦେଇଛି ଦେଖନ୍ତୁ। ବିବରଣୀ ପାଇଁ ରାଜ୍ୟରେ ଟ୍ୟାପ୍ କରନ୍ତୁ।',
-  'Election year {year}. {n} elections.': 'ନିର୍ବାଚନ ବର୍ଷ {year}। {n}ଟି ନିର୍ବାଚନ।',
+  'See how India voted over the years. Tap a state for details.':
+      'ବର୍ଷ ବର୍ଷ ଧରି ଭାରତ କିପରି ଭୋଟ ଦେଇଛି ଦେଖନ୍ତୁ। ବିବରଣୀ ପାଇଁ ରାଜ୍ୟରେ ଟ୍ୟାପ୍ କରନ୍ତୁ।',
+  'Election year {year}. {n} elections.':
+      'ନିର୍ବାଚନ ବର୍ଷ {year}। {n}ଟି ନିର୍ବାଚନ।',
   'Previous election': 'ପୂର୍ବ ନିର୍ବାଚନ',
   'Next election': 'ପରବର୍ତ୍ତୀ ନିର୍ବାଚନ',
   'No election or result': 'କୌଣସି ନିର୍ବାଚନ ବା ଫଳାଫଳ ନାହିଁ',
   'Overall Results ({year})': 'ସମୁଦାୟ ଫଳାଫଳ ({year})',
   '{n} seats': '{n}ଟି ଆସନ',
-  'No national result recorded for {year}.': '{year} ପାଇଁ କୌଣସି ଜାତୀୟ ଫଳାଫଳ ରେକର୍ଡ ହୋଇନାହିଁ।',
+  'No national result recorded for {year}.':
+      '{year} ପାଇଁ କୌଣସି ଜାତୀୟ ଫଳାଫଳ ରେକର୍ଡ ହୋଇନାହିଁ।',
   'Others ({n})': 'ଅନ୍ୟାନ୍ୟ ({n})',
   'present': 'ବର୍ତ୍ତମାନ',
   '{nth} Lok Sabha Election': '{n}ତମ ଲୋକସଭା ନିର୍ବାଚନ',
@@ -242,52 +280,67 @@ const Map<String, String> kOdiaStrings = {
   'RESULT': 'ଫଳାଫଳ',
   '{pct}% vote': '{pct}% ଭୋଟ',
   'Largest party: {party}': 'ସବୁଠୁ ବଡ଼ ଦଳ: {party}',
-  '{n} Lok Sabha seats · bars show seats won': '{n}ଟି ଲୋକସଭା ଆସନ · ବାର୍ ଜିତିଥିବା ଆସନ ଦେଖାଏ',
+  '{n} Lok Sabha seats · bars show seats won':
+      '{n}ଟି ଲୋକସଭା ଆସନ · ବାର୍ ଜିତିଥିବା ଆସନ ଦେଖାଏ',
   'Bars show seats won': 'ବାର୍ ଜିତିଥିବା ଆସନ ଦେଖାଏ',
   '1 seat': '1ଟି ଆସନ',
   'India General Elections': 'ଭାରତର ସାଧାରଣ ନିର୍ବାଚନ',
-  'Your guide to Lok Sabha contests and results.': 'ଲୋକସଭା ପ୍ରତିଦ୍ୱନ୍ଦ୍ୱିତା ଓ ଫଳାଫଳର ଆପଣଙ୍କ ଗାଇଡ୍।',
+  'Your guide to Lok Sabha contests and results.':
+      'ଲୋକସଭା ପ୍ରତିଦ୍ୱନ୍ଦ୍ୱିତା ଓ ଫଳାଫଳର ଆପଣଙ୍କ ଗାଇଡ୍।',
   'Search a general election or year': 'ସାଧାରଣ ନିର୍ବାଚନ ବା ବର୍ଷ ଖୋଜନ୍ତୁ',
   'Elections could not load': 'ନିର୍ବାଚନ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ',
   'No contests found': 'କୌଣସି ପ୍ରତିଦ୍ୱନ୍ଦ୍ୱିତା ମିଳିଲା ନାହିଁ',
-  'Try another election name or year.': 'ଅନ୍ୟ ନିର୍ବାଚନ ନାମ ବା ବର୍ଷ ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Try another election name or year.':
+      'ଅନ୍ୟ ନିର୍ବାଚନ ନାମ ବା ବର୍ଷ ଚେଷ୍ଟା କରନ୍ତୁ।',
   '{n} contests, {years}': '{n}ଟି ପ୍ରତିଦ୍ୱନ୍ଦ୍ୱିତା, {years}',
   'Lok Sabha map': 'ଲୋକସଭା ମାନଚିତ୍ର',
   '{nth} Lok Sabha': '{n}ତମ ଲୋକସଭା',
   'Assembly': 'ବିଧାନସଭା',
   'India': 'ଭାରତ',
   'Party results not yet recorded': 'ଦଳୀୟ ଫଳାଫଳ ଏପର୍ଯ୍ୟନ୍ତ ରେକର୍ଡ ହୋଇନାହିଁ',
-  'No seats in recorded party results': 'ରେକର୍ଡ ହୋଇଥିବା ଦଳୀୟ ଫଳାଫଳରେ କୌଣସି ଆସନ ନାହିଁ',
+  'No seats in recorded party results':
+      'ରେକର୍ଡ ହୋଇଥିବା ଦଳୀୟ ଫଳାଫଳରେ କୌଣସି ଆସନ ନାହିଁ',
   'View candidates ({n})': 'ପ୍ରାର୍ଥୀ ଦେଖନ୍ତୁ ({n})',
   'Show on map': 'ମାନଚିତ୍ରରେ ଦେଖାନ୍ତୁ',
   'Party results ({n})': 'ଦଳୀୟ ଫଳାଫଳ ({n})',
-  'Recorded seat distribution. Expand party results for the full breakdown.': 'ରେକର୍ଡ ହୋଇଥିବା ଆସନ ବଣ୍ଟନ। ସମ୍ପୂର୍ଣ୍ଣ ବିବରଣୀ ପାଇଁ ଦଳୀୟ ଫଳାଫଳ ଖୋଲନ୍ତୁ।',
+  'Recorded seat distribution. Expand party results for the full breakdown.':
+      'ରେକର୍ଡ ହୋଇଥିବା ଆସନ ବଣ୍ଟନ। ସମ୍ପୂର୍ଣ୍ଣ ବିବରଣୀ ପାଇଁ ଦଳୀୟ ଫଳାଫଳ ଖୋଲନ୍ତୁ।',
   'seats in recorded results': 'ରେକର୍ଡ ଫଳାଫଳରେ ଆସନ',
-  'Party results ({n}) · {seats} seats in recorded results': 'ଦଳୀୟ ଫଳାଫଳ ({n}) · ରେକର୍ଡ ଫଳାଫଳରେ {seats}ଟି ଆସନ',
+  'Party results ({n}) · {seats} seats in recorded results':
+      'ଦଳୀୟ ଫଳାଫଳ ({n}) · ରେକର୍ଡ ଫଳାଫଳରେ {seats}ଟି ଆସନ',
   'Explore': 'ଅନୁସନ୍ଧାନ',
-  'Know who represents you. Understand what your vote decides.': "ଜାଣନ୍ତୁ କିଏ ଆପଣଙ୍କ ପ୍ରତିନିଧି। ବୁଝନ୍ତୁ ଆପଣଙ୍କ ଭୋଟ କ'ଣ ସ୍ଥିର କରେ।",
+  'Know who represents you. Understand what your vote decides.':
+      "ଜାଣନ୍ତୁ କିଏ ଆପଣଙ୍କ ପ୍ରତିନିଧି। ବୁଝନ୍ତୁ ଆପଣଙ୍କ ଭୋଟ କ'ଣ ସ୍ଥିର କରେ।",
   'This week in Indian politics': 'ଏହି ସପ୍ତାହର ଭାରତୀୟ ରାଜନୀତି',
-  'The top ten events, the leaders and what it means': 'ଦଶଟି ପ୍ରମୁଖ ଘଟଣା, ନେତା ଓ ତାର ଅର୍ଥ',
+  'The top ten events, the leaders and what it means':
+      'ଦଶଟି ପ୍ରମୁଖ ଘଟଣା, ନେତା ଓ ତାର ଅର୍ଥ',
   'Open the summary': 'ସାରାଂଶ ଖୋଲନ୍ତୁ',
-  'Explore the vote that shapes the Lok Sabha': 'ଲୋକସଭାକୁ ଗଢ଼ୁଥିବା ଭୋଟକୁ ଜାଣନ୍ତୁ',
+  'Explore the vote that shapes the Lok Sabha':
+      'ଲୋକସଭାକୁ ଗଢ଼ୁଥିବା ଭୋଟକୁ ଜାଣନ୍ତୁ',
   'Explore results': 'ଫଳାଫଳ ଦେଖନ୍ତୁ',
   'Know your representatives': 'ଆପଣଙ୍କ ପ୍ରତିନିଧିଙ୍କୁ ଜାଣନ୍ତୁ',
-  'The ideas, symbols and people behind each party': 'ପ୍ରତ୍ୟେକ ଦଳ ପଛର ବିଚାର, ପ୍ରତୀକ ଓ ଲୋକ',
+  'The ideas, symbols and people behind each party':
+      'ପ୍ରତ୍ୟେକ ଦଳ ପଛର ବିଚାର, ପ୍ରତୀକ ଓ ଲୋକ',
   'Meet the people seeking your vote': 'ଆପଣଙ୍କ ଭୋଟ ମାଗୁଥିବା ଲୋକଙ୍କୁ ଜାଣନ୍ତୁ',
   'From promises to everyday life': 'ପ୍ରତିଶ୍ରୁତିରୁ ଦୈନନ୍ଦିନ ଜୀବନ ପର୍ଯ୍ୟନ୍ତ',
   'Manifesto tracker': 'ଇସ୍ତାହାର ଟ୍ରାକର୍',
-  'Follow promises and recorded progress': 'ପ୍ରତିଶ୍ରୁତି ଓ ରେକର୍ଡ ହୋଇଥିବା ପ୍ରଗତି ଅନୁସରଣ କରନ୍ତୁ',
+  'Follow promises and recorded progress':
+      'ପ୍ରତିଶ୍ରୁତି ଓ ରେକର୍ଡ ହୋଇଥିବା ପ୍ରଗତି ଅନୁସରଣ କରନ୍ତୁ',
   'Government schemes': 'ସରକାରୀ ଯୋଜନା',
   'Find benefits and how to apply': 'ସୁବିଧା ଓ ଆବେଦନ ପ୍ରଣାଳୀ ଜାଣନ୍ତୁ',
   'Follow the money': 'ଟଙ୍କାର ହିସାବ',
   'Political funding': 'ରାଜନୈତିକ ଅନୁଦାନ',
-  'Trace contributions to political parties': 'ରାଜନୈତିକ ଦଳକୁ ମିଳିଥିବା ଅନୁଦାନ ଅନୁସରଣ କରନ୍ତୁ',
+  'Trace contributions to political parties':
+      'ରାଜନୈତିକ ଦଳକୁ ମିଳିଥିବା ଅନୁଦାନ ଅନୁସରଣ କରନ୍ତୁ',
   'Write a few words first.': 'ପ୍ରଥମେ କିଛି ଶବ୍ଦ ଲେଖନ୍ତୁ।',
   'That doesn’t look like an email address.': 'ଏହା ଇମେଲ୍ ଠିକଣା ପରି ଲାଗୁନାହିଁ।',
-  'Your message couldn’t be sent. Check your connection and try again.': 'ଆପଣଙ୍କ ବାର୍ତ୍ତା ପଠାଯାଇପାରିଲା ନାହିଁ। ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
-  'No mail app is set up. Write to {email}.': 'କୌଣସି ମେଲ୍ ଆପ୍ ସେଟ୍ ହୋଇନାହିଁ। {email}କୁ ଲେଖନ୍ତୁ।',
+  'Your message couldn’t be sent. Check your connection and try again.':
+      'ଆପଣଙ୍କ ବାର୍ତ୍ତା ପଠାଯାଇପାରିଲା ନାହିଁ। ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'No mail app is set up. Write to {email}.':
+      'କୌଣସି ମେଲ୍ ଆପ୍ ସେଟ୍ ହୋଇନାହିଁ। {email}କୁ ଲେଖନ୍ତୁ।',
   'Feedback & contact': 'ମତାମତ ଓ ଯୋଗାଯୋଗ',
-  'Tell us what you think of {app}, report something that’s wrong, or suggest what we should add. We read every message.': "{app} ବିଷୟରେ ଆପଣଙ୍କ ମତ କୁହନ୍ତୁ, କିଛି ଭୁଲ ଥିଲେ ଜଣାନ୍ତୁ, କିମ୍ବା କ'ଣ ଯୋଡ଼ିବା ଉଚିତ ପରାମର୍ଶ ଦିଅନ୍ତୁ। ଆମେ ପ୍ରତ୍ୟେକ ବାର୍ତ୍ତା ପଢ଼ୁ।",
+  'Tell us what you think of {app}, report something that’s wrong, or suggest what we should add. We read every message.':
+      "{app} ବିଷୟରେ ଆପଣଙ୍କ ମତ କୁହନ୍ତୁ, କିଛି ଭୁଲ ଥିଲେ ଜଣାନ୍ତୁ, କିମ୍ବା କ'ଣ ଯୋଡ଼ିବା ଉଚିତ ପରାମର୍ଶ ଦିଅନ୍ତୁ। ଆମେ ପ୍ରତ୍ୟେକ ବାର୍ତ୍ତା ପଢ଼ୁ।",
   'Write to us': 'ଆମକୁ ଲେଖନ୍ତୁ',
   'What’s it about?': 'ଏହା କେଉଁ ବିଷୟରେ?',
   'Your message': 'ଆପଣଙ୍କ ବାର୍ତ୍ତା',
@@ -296,7 +349,8 @@ const Map<String, String> kOdiaStrings = {
   'Sending…': 'ପଠାଯାଉଛି…',
   'Send': 'ପଠାନ୍ତୁ',
   'Thanks — we’ve got it': 'ଧନ୍ୟବାଦ — ଆମେ ପାଇଗଲୁ',
-  'Your message is with the {app} team. If you left an email, we’ll reply there.': 'ଆପଣଙ୍କ ବାର୍ତ୍ତା {app} ଦଳ ପାଖରେ ପହଞ୍ଚିଛି। ଯଦି ଇମେଲ୍ ଦେଇଥାନ୍ତି, ଆମେ ସେଠାରେ ଉତ୍ତର ଦେବୁ।',
+  'Your message is with the {app} team. If you left an email, we’ll reply there.':
+      'ଆପଣଙ୍କ ବାର୍ତ୍ତା {app} ଦଳ ପାଖରେ ପହଞ୍ଚିଛି। ଯଦି ଇମେଲ୍ ଦେଇଥାନ୍ତି, ଆମେ ସେଠାରେ ଉତ୍ତର ଦେବୁ।',
   'Send another message': 'ଆଉ ଏକ ବାର୍ତ୍ତା ପଠାନ୍ତୁ',
   'Email us': 'ଆମକୁ ଇମେଲ୍ କରନ୍ତୁ',
   'Signed in — your account': 'ସାଇନ୍ ଇନ୍ — ଆପଣଙ୍କ ଆକାଉଣ୍ଟ',
@@ -309,16 +363,19 @@ const Map<String, String> kOdiaStrings = {
   'Every side': 'ପ୍ରତ୍ୟେକ ପକ୍ଷ',
   'Timelines': 'ଟାଇମଲାଇନ୍',
   'Mobile number': 'ମୋବାଇଲ୍ ନମ୍ବର',
-  "We'll text you a 6-digit code to confirm it's you.": 'ଆପଣ ବୋଲି ନିଶ୍ଚିତ କରିବାକୁ ଆମେ 6 ଅଙ୍କର କୋଡ୍ ପଠାଇବୁ।',
+  "We'll text you a 6-digit code to confirm it's you.":
+      'ଆପଣ ବୋଲି ନିଶ୍ଚିତ କରିବାକୁ ଆମେ 6 ଅଙ୍କର କୋଡ୍ ପଠାଇବୁ।',
   'By continuing, you agree to our ': 'ଆଗକୁ ବଢ଼ି, ଆପଣ ଆମର ',
   'Terms of Service': 'ସେବା ସର୍ତ୍ତାବଳୀ',
   ' and ': ' ଓ ',
   'Privacy Policy': 'ଗୋପନୀୟତା ନୀତି',
-  '. Message & data rates may apply.': ' ସହ ସହମତ। ବାର୍ତ୍ତା ଓ ଡାଟା ଶୁଳ୍କ ଲାଗିପାରେ।',
+  '. Message & data rates may apply.':
+      ' ସହ ସହମତ। ବାର୍ତ୍ତା ଓ ଡାଟା ଶୁଳ୍କ ଲାଗିପାରେ।',
   'Continue as guest': 'ଅତିଥି ଭାବେ ଜାରି ରଖନ୍ତୁ',
   'Send OTP': 'OTP ପଠାନ୍ତୁ',
   'You entered the phone number:': 'ଆପଣ ଏହି ଫୋନ୍ ନମ୍ବର ଦେଇଛନ୍ତି:',
-  'Is this OK, or would you like to edit the number?': 'ଏହା ଠିକ୍ କି, ନା ନମ୍ବର ବଦଳାଇବାକୁ ଚାହାଁନ୍ତି?',
+  'Is this OK, or would you like to edit the number?':
+      'ଏହା ଠିକ୍ କି, ନା ନମ୍ବର ବଦଳାଇବାକୁ ଚାହାଁନ୍ତି?',
   'Edit': 'ବଦଳାନ୍ତୁ',
   'OK': 'ଠିକ୍ ଅଛି',
   'Verification failed': 'ଯାଞ୍ଚ ବିଫଳ',
@@ -327,8 +384,10 @@ const Map<String, String> kOdiaStrings = {
   'Resend OTP in ': 'OTP ପୁଣି ପଠାନ୍ତୁ ',
   'Resend OTP': 'OTP ପୁଣି ପଠାନ୍ତୁ',
   'Verify & Sign in': 'ଯାଞ୍ଚ କରି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ',
-  'Too many attempts. Please wait a few minutes and try again.': 'ବହୁତ ଅଧିକ ଚେଷ୍ଟା। କିଛି ମିନିଟ୍ ଅପେକ୍ଷା କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
-  'Could not send OTP. Check the number and try again.': 'OTP ପଠାଯାଇପାରିଲା ନାହିଁ। ନମ୍ବର ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Too many attempts. Please wait a few minutes and try again.':
+      'ବହୁତ ଅଧିକ ଚେଷ୍ଟା। କିଛି ମିନିଟ୍ ଅପେକ୍ଷା କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Could not send OTP. Check the number and try again.':
+      'OTP ପଠାଯାଇପାରିଲା ନାହିଁ। ନମ୍ବର ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'Invalid OTP. Please try again.': 'ଭୁଲ OTP। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'Screen mode': 'ସ୍କ୍ରିନ୍ ମୋଡ୍',
   'System': 'ସିଷ୍ଟମ୍',
@@ -338,55 +397,73 @@ const Map<String, String> kOdiaStrings = {
   'Privacy policy': 'ଗୋପନୀୟତା ନୀତି',
   'Delete account': 'ଆକାଉଣ୍ଟ ବିଲୋପ କରନ୍ତୁ',
   'Delete your account?': 'ଆପଣଙ୍କ ଆକାଉଣ୍ଟ ବିଲୋପ କରିବେ?',
-  'This permanently deletes your profile, phone number, liked and saved stories. It cannot be undone. You can keep reading without an account.': 'ଏହା ଆପଣଙ୍କ ପ୍ରୋଫାଇଲ୍, ଫୋନ୍ ନମ୍ବର, ପସନ୍ଦ ଓ ସେଭ୍ ଖବର ସ୍ଥାୟୀ ଭାବେ ବିଲୋପ କରିବ। ଏହାକୁ ଫେରାଯାଇପାରିବ ନାହିଁ। ଆକାଉଣ୍ଟ ବିନା ପଢ଼ିବା ଜାରି ରଖିପାରିବେ।',
+  'This permanently deletes your profile, phone number, liked and saved stories. It cannot be undone. You can keep reading without an account.':
+      'ଏହା ଆପଣଙ୍କ ପ୍ରୋଫାଇଲ୍, ଫୋନ୍ ନମ୍ବର, ପସନ୍ଦ ଓ ସେଭ୍ ଖବର ସ୍ଥାୟୀ ଭାବେ ବିଲୋପ କରିବ। ଏହାକୁ ଫେରାଯାଇପାରିବ ନାହିଁ। ଆକାଉଣ୍ଟ ବିନା ପଢ଼ିବା ଜାରି ରଖିପାରିବେ।',
   'Cancel': 'ବାତିଲ୍ କରନ୍ତୁ',
-  'Could not delete your account. Please try again.': 'ଆକାଉଣ୍ଟ ବିଲୋପ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Could not delete your account. Please try again.':
+      'ଆକାଉଣ୍ଟ ବିଲୋପ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'Your account has been deleted.': 'ଆପଣଙ୍କ ଆକାଉଣ୍ଟ ବିଲୋପ ହୋଇଛି।',
   'Follow your device appearance': 'ଡିଭାଇସ୍ ସେଟିଂ ଅନୁସାରେ',
   'SIGNED OUT': 'ସାଇନ୍ ଆଉଟ୍',
   'GUEST': 'ଅତିଥି',
   'Your session expired': 'ଆପଣଙ୍କ ସେସନ୍ ଶେଷ ହୋଇଛି',
   'Make {app} yours': '{app}କୁ ନିଜର କରନ୍ତୁ',
-  'Sign in again to get back your profile, saved articles and likes.': 'ଆପଣଙ୍କ ପ୍ରୋଫାଇଲ୍, ସେଭ୍ ଲେଖା ଓ ପସନ୍ଦ ଫେରି ପାଇବାକୁ ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
-  'Save the stories that matter, like what you agree with, and pick up where you left off on any device.': 'ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ଖବର ସେଭ୍ କରନ୍ତୁ, ଯାହା ସହ ସହମତ ତାହା ପସନ୍ଦ କରନ୍ତୁ, ଏବଂ ଯେକୌଣସି ଡିଭାଇସରେ ଯେଉଁଠି ଛାଡ଼ିଥିଲେ ସେଠୁ ଆରମ୍ଭ କରନ୍ତୁ।',
+  'Sign in again to get back your profile, saved articles and likes.':
+      'ଆପଣଙ୍କ ପ୍ରୋଫାଇଲ୍, ସେଭ୍ ଲେଖା ଓ ପସନ୍ଦ ଫେରି ପାଇବାକୁ ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
+  'Save the stories that matter, like what you agree with, and pick up where you left off on any device.':
+      'ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ଖବର ସେଭ୍ କରନ୍ତୁ, ଯାହା ସହ ସହମତ ତାହା ପସନ୍ଦ କରନ୍ତୁ, ଏବଂ ଯେକୌଣସି ଡିଭାଇସରେ ଯେଉଁଠି ଛାଡ଼ିଥିଲେ ସେଠୁ ଆରମ୍ଭ କରନ୍ତୁ।',
   'Sign in again': 'ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ',
   'Signed in': 'ସାଇନ୍ ଇନ୍ ହୋଇଛି',
   'Loading your profile…': 'ଆପଣଙ୍କ ପ୍ରୋଫାଇଲ୍ ଲୋଡ୍ ହେଉଛି…',
-  'Could not load your profile. Please try again.': 'ପ୍ରୋଫାଇଲ୍ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
-  'Save articles, like stories and manage your profile.': 'ଲେଖା ସେଭ୍ କରନ୍ତୁ, ଖବର ପସନ୍ଦ କରନ୍ତୁ ଓ ପ୍ରୋଫାଇଲ୍ ପରିଚାଳନା କରନ୍ତୁ।',
-  'Could not update alerts. Check your connection and try again.': 'ଆଲର୍ଟ ଅପଡେଟ୍ ହୋଇପାରିଲା ନାହିଁ। ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Could not load your profile. Please try again.':
+      'ପ୍ରୋଫାଇଲ୍ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Save articles, like stories and manage your profile.':
+      'ଲେଖା ସେଭ୍ କରନ୍ତୁ, ଖବର ପସନ୍ଦ କରନ୍ତୁ ଓ ପ୍ରୋଫାଇଲ୍ ପରିଚାଳନା କରନ୍ତୁ।',
+  'Could not update alerts. Check your connection and try again.':
+      'ଆଲର୍ଟ ଅପଡେଟ୍ ହୋଇପାରିଲା ନାହିଁ। ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'Notifications are off': 'ବିଜ୍ଞପ୍ତି ବନ୍ଦ ଅଛି',
-  'Notifications for {app} are turned off in your device settings. Turn them on there, then switch alerts on here.': 'ଆପଣଙ୍କ ଡିଭାଇସ୍ ସେଟିଂସରେ {app}ର ବିଜ୍ଞପ୍ତି ବନ୍ଦ ଅଛି। ସେଠାରେ ଚାଲୁ କରି, ତାପରେ ଏଠାରେ ଆଲର୍ଟ ଚାଲୁ କରନ୍ତୁ।',
+  'Notifications for {app} are turned off in your device settings. Turn them on there, then switch alerts on here.':
+      'ଆପଣଙ୍କ ଡିଭାଇସ୍ ସେଟିଂସରେ {app}ର ବିଜ୍ଞପ୍ତି ବନ୍ଦ ଅଛି। ସେଠାରେ ଚାଲୁ କରି, ତାପରେ ଏଠାରେ ଆଲର୍ଟ ଚାଲୁ କରନ୍ତୁ।',
   'Not available right now': 'ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ ନାହିଁ',
   'Blocked in device settings': 'ଡିଭାଇସ୍ ସେଟିଂସରେ ଅବରୋଧିତ',
   'Every evening, and the week on Sundays': 'ପ୍ରତି ସନ୍ଧ୍ୟା, ଓ ରବିବାର ସପ୍ତାହର',
-  'Only critical breaking news': 'କେବଳ ଗୁରୁତର ବ୍ରେକିଂ ଖବର',
+  'Only breaking news': 'କେବଳ ବ୍ରେକିଂ ଖବର',
   'Daily & weekly summary': 'ଦୈନିକ ଓ ସାପ୍ତାହିକ ସାରାଂଶ',
   'High-priority alerts': 'ଉଚ୍ଚ ପ୍ରାଥମିକତା ଆଲର୍ଟ',
   'Version {v}': 'ସଂସ୍କରଣ {v}',
   'Terms & Data Sources': 'ସର୍ତ୍ତାବଳୀ ଓ ତଥ୍ୟ ସୂତ୍ର',
   'Read with context': 'ପ୍ରସଙ୍ଗ ସହ ପଢ଼ନ୍ତୁ',
-  '{app} brings public election records and news together. It is an independent information service and does not represent any government entity. It is not affiliated with, endorsed by or acting for the Election Commission of India or any government body, and is not an official record or an endorsement of any party or candidate.': '{app} ସାର୍ବଜନୀନ ନିର୍ବାଚନ ରେକର୍ଡ ଓ ଖବରକୁ ଏକାଠି ଆଣେ। ଏହା ଏକ ସ୍ୱାଧୀନ ସୂଚନା ସେବା ଏବଂ କୌଣସି ସରକାରୀ ସଂସ୍ଥାର ପ୍ରତିନିଧିତ୍ୱ କରେ ନାହିଁ। ଏହା ଭାରତ ନିର୍ବାଚନ ଆୟୋଗ ବା କୌଣସି ସରକାରୀ ସଂସ୍ଥା ସହ ସମ୍ବନ୍ଧିତ, ସମର୍ଥିତ ବା ସେମାନଙ୍କ ପକ୍ଷରୁ କାର୍ଯ୍ୟରତ ନୁହେଁ, ଏବଂ ଏହା ଆଧିକାରିକ ରେକର୍ଡ କିମ୍ବା କୌଣସି ଦଳ ବା ପ୍ରାର୍ଥୀଙ୍କ ସମର୍ଥନ ନୁହେଁ।',
+  '{app} brings public election records and news together. It is an independent information service and does not represent any government entity. It is not affiliated with, endorsed by or acting for the Election Commission of India or any government body, and is not an official record or an endorsement of any party or candidate.':
+      '{app} ସାର୍ବଜନୀନ ନିର୍ବାଚନ ରେକର୍ଡ ଓ ଖବରକୁ ଏକାଠି ଆଣେ। ଏହା ଏକ ସ୍ୱାଧୀନ ସୂଚନା ସେବା ଏବଂ କୌଣସି ସରକାରୀ ସଂସ୍ଥାର ପ୍ରତିନିଧିତ୍ୱ କରେ ନାହିଁ। ଏହା ଭାରତ ନିର୍ବାଚନ ଆୟୋଗ ବା କୌଣସି ସରକାରୀ ସଂସ୍ଥା ସହ ସମ୍ବନ୍ଧିତ, ସମର୍ଥିତ ବା ସେମାନଙ୍କ ପକ୍ଷରୁ କାର୍ଯ୍ୟରତ ନୁହେଁ, ଏବଂ ଏହା ଆଧିକାରିକ ରେକର୍ଡ କିମ୍ବା କୌଣସି ଦଳ ବା ପ୍ରାର୍ଥୀଙ୍କ ସମର୍ଥନ ନୁହେଁ।',
   'Using this information': 'ଏହି ତଥ୍ୟର ବ୍ୟବହାର',
-  'Records may be incomplete or out of date. Check the credited source for the full record. A pending criminal case is an allegation, not a conviction.': 'ରେକର୍ଡ ଅସମ୍ପୂର୍ଣ୍ଣ ବା ପୁରୁଣା ହୋଇପାରେ। ସମ୍ପୂର୍ଣ୍ଣ ରେକର୍ଡ ପାଇଁ ଉଲ୍ଲେଖିତ ସୂତ୍ର ଦେଖନ୍ତୁ। ବିଚାରାଧୀନ ଅପରାଧିକ ମାମଲା ଏକ ଅଭିଯୋଗ, ଦୋଷସାବ୍ୟସ୍ତ ନୁହେଁ।',
+  'Records may be incomplete or out of date. Check the credited source for the full record. A pending criminal case is an allegation, not a conviction.':
+      'ରେକର୍ଡ ଅସମ୍ପୂର୍ଣ୍ଣ ବା ପୁରୁଣା ହୋଇପାରେ। ସମ୍ପୂର୍ଣ୍ଣ ରେକର୍ଡ ପାଇଁ ଉଲ୍ଲେଖିତ ସୂତ୍ର ଦେଖନ୍ତୁ। ବିଚାରାଧୀନ ଅପରାଧିକ ମାମଲା ଏକ ଅଭିଯୋଗ, ଦୋଷସାବ୍ୟସ୍ତ ନୁହେଁ।',
   'Election and public records': 'ନିର୍ବାଚନ ଓ ସାର୍ବଜନୀନ ରେକର୍ଡ',
-  'Sources include the Election Commission of India, nomination affidavits, Parliament and state assembly portals, MyNeta / ADR and PRS Legislative Research. Government information also draws on official releases.': 'ସୂତ୍ରରେ ଭାରତ ନିର୍ବାଚନ ଆୟୋଗ, ନାମାଙ୍କନ ଶପଥପତ୍ର, ସଂସଦ ଓ ରାଜ୍ୟ ବିଧାନସଭା ପୋର୍ଟାଲ, MyNeta / ADR ଓ PRS Legislative Research ଅନ୍ତର୍ଭୁକ୍ତ। ସରକାରୀ ତଥ୍ୟ ଆଧିକାରିକ ବିଜ୍ଞପ୍ତି ଉପରେ ମଧ୍ୟ ଆଧାରିତ।',
+  'Sources include the Election Commission of India, nomination affidavits, Parliament and state assembly portals, MyNeta / ADR and PRS Legislative Research. Government information also draws on official releases.':
+      'ସୂତ୍ରରେ ଭାରତ ନିର୍ବାଚନ ଆୟୋଗ, ନାମାଙ୍କନ ଶପଥପତ୍ର, ସଂସଦ ଓ ରାଜ୍ୟ ବିଧାନସଭା ପୋର୍ଟାଲ, MyNeta / ADR ଓ PRS Legislative Research ଅନ୍ତର୍ଭୁକ୍ତ। ସରକାରୀ ତଥ୍ୟ ଆଧିକାରିକ ବିଜ୍ଞପ୍ତି ଉପରେ ମଧ୍ୟ ଆଧାରିତ।',
   'Profiles and photographs': 'ପ୍ରୋଫାଇଲ୍ ଓ ଫଟୋ',
-  'Biographical information and imagery draw on official party websites, Wikidata and Wikipedia. These are reference sources, not substitutes for election filings.': 'ଜୀବନୀ ତଥ୍ୟ ଓ ଚିତ୍ର ଆଧିକାରିକ ଦଳ ୱେବସାଇଟ୍, ୱିକିଡାଟା ଓ ୱିକିପିଡ଼ିଆରୁ ନିଆଯାଇଛି। ଏଗୁଡ଼ିକ ସନ୍ଦର୍ଭ ସୂତ୍ର, ନିର୍ବାଚନୀ ଦସ୍ତାବିଜର ବିକଳ୍ପ ନୁହେଁ।',
+  'Biographical information and imagery draw on official party websites, Wikidata and Wikipedia. These are reference sources, not substitutes for election filings.':
+      'ଜୀବନୀ ତଥ୍ୟ ଓ ଚିତ୍ର ଆଧିକାରିକ ଦଳ ୱେବସାଇଟ୍, ୱିକିଡାଟା ଓ ୱିକିପିଡ଼ିଆରୁ ନିଆଯାଇଛି। ଏଗୁଡ଼ିକ ସନ୍ଦର୍ଭ ସୂତ୍ର, ନିର୍ବାଚନୀ ଦସ୍ତାବିଜର ବିକଳ୍ପ ନୁହେଁ।',
   'News and summaries': 'ଖବର ଓ ସାରାଂଶ',
-  'Publishers are credited with their reports and retain rights to their reporting. Machine-generated summaries may omit context; use the source controls to read the original coverage.': 'ପ୍ରକାଶକଙ୍କୁ ସେମାନଙ୍କ ରିପୋର୍ଟର ଶ୍ରେୟ ଦିଆଯାଏ ଏବଂ ଅଧିକାର ସେମାନଙ୍କ ପାଖରେ ରହେ। ମେସିନ୍ ତିଆରି ସାରାଂଶରେ ପ୍ରସଙ୍ଗ ବାଦ ପଡ଼ିପାରେ; ମୂଳ ଖବର ପଢ଼ିବାକୁ ସୂତ୍ର ବିକଳ୍ପ ବ୍ୟବହାର କରନ୍ତୁ।',
+  'Publishers are credited with their reports and retain rights to their reporting. Machine-generated summaries may omit context; use the source controls to read the original coverage.':
+      'ପ୍ରକାଶକଙ୍କୁ ସେମାନଙ୍କ ରିପୋର୍ଟର ଶ୍ରେୟ ଦିଆଯାଏ ଏବଂ ଅଧିକାର ସେମାନଙ୍କ ପାଖରେ ରହେ। ମେସିନ୍ ତିଆରି ସାରାଂଶରେ ପ୍ରସଙ୍ଗ ବାଦ ପଡ଼ିପାରେ; ମୂଳ ଖବର ପଢ଼ିବାକୁ ସୂତ୍ର ବିକଳ୍ପ ବ୍ୟବହାର କରନ୍ତୁ।',
   'Official sources': 'ଆଧିକାରିକ ସୂତ୍ର',
-  'Election results, affidavits and parliamentary information come from these official sources. Check them for the authoritative record.': 'ନିର୍ବାଚନ ଫଳାଫଳ, ଶପଥପତ୍ର ଓ ସଂସଦୀୟ ତଥ୍ୟ ଏହି ଆଧିକାରିକ ସୂତ୍ରରୁ ଆସେ। ପ୍ରାମାଣିକ ରେକର୍ଡ ପାଇଁ ଏଗୁଡ଼ିକ ଦେଖନ୍ତୁ।',
+  'Election results, affidavits and parliamentary information come from these official sources. Check them for the authoritative record.':
+      'ନିର୍ବାଚନ ଫଳାଫଳ, ଶପଥପତ୍ର ଓ ସଂସଦୀୟ ତଥ୍ୟ ଏହି ଆଧିକାରିକ ସୂତ୍ରରୁ ଆସେ। ପ୍ରାମାଣିକ ରେକର୍ଡ ପାଇଁ ଏଗୁଡ଼ିକ ଦେଖନ୍ତୁ।',
   'Profile': 'ପ୍ରୋଫାଇଲ୍',
-  'Please check your connection and try again.': 'ଦୟାକରି ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Please check your connection and try again.':
+      'ଦୟାକରି ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'View portrait of {name}': '{name}ଙ୍କ ଚିତ୍ର ଦେଖନ୍ତୁ',
   'Tap portrait to enlarge': 'ବଡ଼ କରିବାକୁ ଚିତ୍ରରେ ଟ୍ୟାପ୍ କରନ୍ତୁ',
   'Contests': 'ପ୍ରତିଦ୍ୱନ୍ଦ୍ୱିତା',
   'Wins': 'ବିଜୟ',
   'Strike rate': 'ସଫଳତା ହାର',
-  'Official office contacts only, as published in the members directory.': 'କେବଳ ଆଧିକାରିକ କାର୍ଯ୍ୟାଳୟ ଯୋଗାଯୋଗ, ସଦସ୍ୟ ନିର୍ଦ୍ଦେଶିକାରେ ପ୍ରକାଶିତ ଅନୁସାରେ।',
-  'No contests on record yet': 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ପ୍ରତିଦ୍ୱନ୍ଦ୍ୱିତା ରେକର୍ଡ ହୋଇନାହିଁ',
-  'Affidavit and candidature data will appear here once ingested.': 'ଶପଥପତ୍ର ଓ ପ୍ରାର୍ଥୀତ୍ୱ ତଥ୍ୟ ଯୋଡ଼ାହେବା ପରେ ଏଠାରେ ଦେଖାଯିବ।',
+  'Official office contacts only, as published in the members directory.':
+      'କେବଳ ଆଧିକାରିକ କାର୍ଯ୍ୟାଳୟ ଯୋଗାଯୋଗ, ସଦସ୍ୟ ନିର୍ଦ୍ଦେଶିକାରେ ପ୍ରକାଶିତ ଅନୁସାରେ।',
+  'No contests on record yet':
+      'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ପ୍ରତିଦ୍ୱନ୍ଦ୍ୱିତା ରେକର୍ଡ ହୋଇନାହିଁ',
+  'Affidavit and candidature data will appear here once ingested.':
+      'ଶପଥପତ୍ର ଓ ପ୍ରାର୍ଥୀତ୍ୱ ତଥ୍ୟ ଯୋଡ଼ାହେବା ପରେ ଏଠାରେ ଦେଖାଯିବ।',
   'Verified': 'ଯାଞ୍ଚିତ',
   'Unverified': 'ଅଯାଞ୍ଚିତ',
   'Attendance by session': 'ଅଧିବେଶନ ଅନୁସାରେ ଉପସ୍ଥିତି',
@@ -427,16 +504,20 @@ const Map<String, String> kOdiaStrings = {
   'Seat type': 'ଆସନ ପ୍ରକାର',
   'Vote share not recorded': 'ଭୋଟ ଅଂଶ ରେକର୍ଡ ହୋଇନାହିଁ',
   'Recorded vote share {pct} percent': 'ରେକର୍ଡ ଭୋଟ ଅଂଶ {pct} ପ୍ରତିଶତ',
-  'No source has stated how many cases this candidate declared. That is not the same as none.': 'ଏହି ପ୍ରାର୍ଥୀ କେତେ ମାମଲା ଘୋଷଣା କରିଛନ୍ତି କୌଣସି ସୂତ୍ର କହିନାହିଁ। ଏହାର ଅର୍ଥ ଶୂନ ନୁହେଁ।',
-  '{n} cases declared; case-level details are not available.': '{n}ଟି ମାମଲା ଘୋଷିତ; ମାମଲା ବିବରଣୀ ଉପଲବ୍ଧ ନାହିଁ।',
-  'No case details are available in this record. Check the original affidavit for the declaration.': 'ଏହି ରେକର୍ଡରେ ମାମଲା ବିବରଣୀ ଉପଲବ୍ଧ ନାହିଁ। ଘୋଷଣା ପାଇଁ ମୂଳ ଶପଥପତ୍ର ଦେଖନ୍ତୁ।',
+  'No source has stated how many cases this candidate declared. That is not the same as none.':
+      'ଏହି ପ୍ରାର୍ଥୀ କେତେ ମାମଲା ଘୋଷଣା କରିଛନ୍ତି କୌଣସି ସୂତ୍ର କହିନାହିଁ। ଏହାର ଅର୍ଥ ଶୂନ ନୁହେଁ।',
+  '{n} cases declared; case-level details are not available.':
+      '{n}ଟି ମାମଲା ଘୋଷିତ; ମାମଲା ବିବରଣୀ ଉପଲବ୍ଧ ନାହିଁ।',
+  'No case details are available in this record. Check the original affidavit for the declaration.':
+      'ଏହି ରେକର୍ଡରେ ମାମଲା ବିବରଣୀ ଉପଲବ୍ଧ ନାହିଁ। ଘୋଷଣା ପାଇଁ ମୂଳ ଶପଥପତ୍ର ଦେଖନ୍ତୁ।',
   'Criminal case': 'ଅପରାଧିକ ମାମଲା',
   'Serious': 'ଗମ୍ଭୀର',
   'Charges framed': 'ଅଭିଯୋଗ ଗଠିତ',
   'Sentence: {details}': 'ଦଣ୍ଡ: {details}',
   'Declared liabilities': 'ଘୋଷିତ ଦାୟିତ୍ୱ',
   'Net worth': 'ନିଟ୍ ସମ୍ପତ୍ତି',
-  'An itemised financial declaration is not available in this record.': 'ଏହି ରେକର୍ଡରେ ବିସ୍ତୃତ ଆର୍ଥିକ ଘୋଷଣା ଉପଲବ୍ଧ ନାହିଁ।',
+  'An itemised financial declaration is not available in this record.':
+      'ଏହି ରେକର୍ଡରେ ବିସ୍ତୃତ ଆର୍ଥିକ ଘୋଷଣା ଉପଲବ୍ଧ ନାହିଁ।',
   'Declaration as of {date}': '{date} ସୁଦ୍ଧା ଘୋଷଣା',
   'Detailed amounts': 'ବିସ୍ତୃତ ରାଶି',
   'Total assets': 'ମୋଟ ସମ୍ପତ୍ତି',
@@ -464,17 +545,22 @@ const Map<String, String> kOdiaStrings = {
   'Affidavit not available': 'ଶପଥପତ୍ର ଉପଲବ୍ଧ ନାହିଁ',
   'Marked as verified': 'ଯାଞ୍ଚିତ ଭାବେ ଚିହ୍ନିତ',
   'Verification not confirmed': 'ଯାଞ୍ଚ ନିଶ୍ଚିତ ହୋଇନାହିଁ',
-  'Use the original documents to check the recorded figures and declarations.': 'ରେକର୍ଡ ହୋଇଥିବା ତଥ୍ୟ ଓ ଘୋଷଣା ଯାଞ୍ଚ ପାଇଁ ମୂଳ ଦସ୍ତାବିଜ ବ୍ୟବହାର କରନ୍ତୁ।',
+  'Use the original documents to check the recorded figures and declarations.':
+      'ରେକର୍ଡ ହୋଇଥିବା ତଥ୍ୟ ଓ ଘୋଷଣା ଯାଞ୍ଚ ପାଇଁ ମୂଳ ଦସ୍ତାବିଜ ବ୍ୟବହାର କରନ୍ତୁ।',
   'Filed': 'ଦାଖଲ',
   'Verified on': 'ଯାଞ୍ଚ ତାରିଖ',
-  'No document links have been recorded yet.': 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଦସ୍ତାବିଜ ଲିଙ୍କ ରେକର୍ଡ ହୋଇନାହିଁ।',
+  'No document links have been recorded yet.':
+      'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଦସ୍ତାବିଜ ଲିଙ୍କ ରେକର୍ଡ ହୋଇନାହିଁ।',
   'Across all elections': 'ସମସ୍ତ ନିର୍ବାଚନରେ',
   'Within this election': 'ଏହି ନିର୍ବାଚନରେ',
   'Back to this election': 'ଏହି ନିର୍ବାଚନକୁ ଫେରନ୍ତୁ',
   'Search all elections': 'ସମସ୍ତ ନିର୍ବାଚନରେ ଖୋଜନ୍ତୁ',
-  'Know the person, the contest and the declared record.': 'ବ୍ୟକ୍ତି, ପ୍ରତିଦ୍ୱନ୍ଦ୍ୱିତା ଓ ଘୋଷିତ ରେକର୍ଡ ଜାଣନ୍ତୁ।',
-  'Try another name, constituency or result filter.': 'ଅନ୍ୟ ନାମ, ନିର୍ବାଚନମଣ୍ଡଳୀ ବା ଫଳାଫଳ ଫିଲ୍ଟର ଚେଷ୍ଟା କରନ୍ତୁ।',
-  'No matches in this election. Try another name or search all elections.': 'ଏହି ନିର୍ବାଚନରେ କିଛି ମେଳ ନାହିଁ। ଅନ୍ୟ ନାମ ଚେଷ୍ଟା କରନ୍ତୁ ବା ସମସ୍ତ ନିର୍ବାଚନରେ ଖୋଜନ୍ତୁ।',
+  'Know the person, the contest and the declared record.':
+      'ବ୍ୟକ୍ତି, ପ୍ରତିଦ୍ୱନ୍ଦ୍ୱିତା ଓ ଘୋଷିତ ରେକର୍ଡ ଜାଣନ୍ତୁ।',
+  'Try another name, constituency or result filter.':
+      'ଅନ୍ୟ ନାମ, ନିର୍ବାଚନମଣ୍ଡଳୀ ବା ଫଳାଫଳ ଫିଲ୍ଟର ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'No matches in this election. Try another name or search all elections.':
+      'ଏହି ନିର୍ବାଚନରେ କିଛି ମେଳ ନାହିଁ। ଅନ୍ୟ ନାମ ଚେଷ୍ଟା କରନ୍ତୁ ବା ସମସ୍ତ ନିର୍ବାଚନରେ ଖୋଜନ୍ତୁ।',
   'Open public profile': 'ସାର୍ବଜନୀନ ପ୍ରୋଫାଇଲ୍ ଖୋଲନ୍ତୁ',
   'Assets not recorded': 'ସମ୍ପତ୍ତି ରେକର୍ଡ ହୋଇନାହିଁ',
   'Cases not recorded': 'ମାମଲା ରେକର୍ଡ ହୋଇନାହିଁ',
@@ -501,25 +587,32 @@ const Map<String, String> kOdiaStrings = {
   'L': 'ଲକ୍ଷ',
   'Lost deposit': 'ଜମାନତ ଜବତ',
   'By-election': 'ଉପନିର୍ବାଚନ',
-  'Alerts are on. Change them anytime in Settings.': 'ଆଲର୍ଟ ଚାଲୁ ଅଛି। ଯେକୌଣସି ସମୟରେ ସେଟିଂସରେ ବଦଳାନ୍ତୁ।',
-  'Could not turn on alerts. Try again from You > Settings.': 'ଆଲର୍ଟ ଚାଲୁ ହୋଇପାରିଲା ନାହିଁ। ‘ଆପଣ’ > ସେଟିଂସରୁ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Alerts are on. Change them anytime in Settings.':
+      'ଆଲର୍ଟ ଚାଲୁ ଅଛି। ଯେକୌଣସି ସମୟରେ ସେଟିଂସରେ ବଦଳାନ୍ତୁ।',
+  'Could not turn on alerts. Try again from You > Settings.':
+      'ଆଲର୍ଟ ଚାଲୁ ହୋଇପାରିଲା ନାହିଁ। ‘ଆପଣ’ > ସେଟିଂସରୁ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'Stay ahead of the news': 'ଖବରରେ ଆଗରେ ରୁହନ୍ତୁ',
-  'Get a notification only when it matters.': 'ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ହେଲେ ହିଁ ବିଜ୍ଞପ୍ତି ପାଆନ୍ତୁ।',
+  'Get a notification only when it matters.':
+      'ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ହେଲେ ହିଁ ବିଜ୍ଞପ୍ତି ପାଆନ୍ତୁ।',
   'Breaking election news': 'ବ୍ରେକିଂ ନିର୍ବାଚନ ଖବର',
-  'Only critical breaking stories.': 'କେବଳ ଗୁରୁତର ବ୍ରେକିଂ ଖବର।',
+  'Only breaking stories.': 'କେବଳ ବ୍ରେକିଂ ଖବର।',
   'Daily and weekly summary': 'ଦୈନିକ ଓ ସାପ୍ତାହିକ ସାରାଂଶ',
-  'The day in one read each evening, and the week on Sunday.': 'ପ୍ରତି ସନ୍ଧ୍ୟାରେ ଦିନସାରା ଖବର ଏକାଠି, ଓ ରବିବାର ସପ୍ତାହସାରା।',
+  'The day in one read each evening, and the week on Sunday.':
+      'ପ୍ରତି ସନ୍ଧ୍ୟାରେ ଦିନସାରା ଖବର ଏକାଠି, ଓ ରବିବାର ସପ୍ତାହସାରା।',
   'Turn on alerts': 'ଆଲର୍ଟ ଚାଲୁ କରନ୍ତୁ',
   'Not now': 'ବର୍ତ୍ତମାନ ନୁହେଁ',
-  'You can change this anytime in You > Settings.': 'ଏହାକୁ ଯେକୌଣସି ସମୟରେ ‘ଆପଣ’ > ସେଟିଂସରେ ବଦଳାଇପାରିବେ।',
+  'You can change this anytime in You > Settings.':
+      'ଏହାକୁ ଯେକୌଣସି ସମୟରେ ‘ଆପଣ’ > ସେଟିଂସରେ ବଦଳାଇପାରିବେ।',
   'Could not load records': 'ରେକର୍ଡ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ',
   'No matching records': 'ମେଳ ଖାଉଥିବା କୌଣସି ରେକର୍ଡ ନାହିଁ',
   '{n} records shown': '{n}ଟି ରେକର୍ଡ ଦେଖାଯାଇଛି',
   ' • more available': ' • ଅଧିକ ଉପଲବ୍ଧ',
-  'Could not load more records. Please try again.': 'ଅଧିକ ରେକର୍ଡ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Could not load more records. Please try again.':
+      'ଅଧିକ ରେକର୍ଡ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'Loading…': 'ଲୋଡ୍ ହେଉଛି…',
   'Load more': 'ଅଧିକ ଲୋଡ୍ କରନ୍ତୁ',
-  'Could not open this source. Please try again.': 'ଏହି ସୂତ୍ର ଖୋଲିପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Could not open this source. Please try again.':
+      'ଏହି ସୂତ୍ର ଖୋଲିପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'Parliament': 'ସଂସଦ',
   'States': 'ରାଜ୍ୟ',
   'Elections': 'ନିର୍ବାଚନ',
@@ -566,15 +659,21 @@ const Map<String, String> kOdiaStrings = {
   'Scheduled': 'ନିର୍ଦ୍ଧାରିତ',
   'View source': 'ସୂତ୍ର ଦେଖନ୍ତୁ',
   'Step {n} of {total}': 'ପଦକ୍ଷେପ {n} / {total}',
-  'The app and the news will be in this language. You can change it later in Settings.': 'ଆପ୍ ଓ ଖବର ଏହି ଭାଷାରେ ରହିବ। ପରେ ସେଟିଂସରେ ଏହା ବଦଳାଇପାରିବେ।',
+  'The app and the news will be in this language. You can change it later in Settings.':
+      'ଆପ୍ ଓ ଖବର ଏହି ଭାଷାରେ ରହିବ। ପରେ ସେଟିଂସରେ ଏହା ବଦଳାଇପାରିବେ।',
   'Continue': 'ଜାରି ରଖନ୍ତୁ',
   'Where are you reading from?': 'ଆପଣ କେଉଁଠୁ ପଢ଼ୁଛନ୍ତି?',
-  'Alerts follow your time zone: no high-priority alerts between 9 PM and 6 AM your time.': 'ଆଲର୍ଟ ଆପଣଙ୍କ ସମୟ ମଣ୍ଡଳ ଅନୁସାରେ ଆସେ: ଆପଣଙ୍କ ସମୟରେ ରାତି 9ରୁ ସକାଳ 6 ମଧ୍ୟରେ କୌଣସି ଉଚ୍ଚ ପ୍ରାଥମିକତା ଆଲର୍ଟ ନାହିଁ।',
+  'Alerts follow your time zone: no high-priority alerts between 9 PM and 6 AM your time.':
+      'ଆଲର୍ଟ ଆପଣଙ୍କ ସମୟ ମଣ୍ଡଳ ଅନୁସାରେ ଆସେ: ଆପଣଙ୍କ ସମୟରେ ରାତି 9ରୁ ସକାଳ 6 ମଧ୍ୟରେ କୌଣସି ଉଚ୍ଚ ପ୍ରାଥମିକତା ଆଲର୍ଟ ନାହିଁ।',
   'You can change this later in Settings.': 'ପରେ ସେଟିଂସରେ ଏହା ବଦଳାଇପାରିବେ।',
-  'Notifications are off for this app. You can turn them on later in You > Settings.': 'ଏହି ଆପ୍‌ର ବିଜ୍ଞପ୍ତି ବନ୍ଦ ଅଛି। ପରେ ‘ଆପଣ’ > ସେଟିଂସରେ ଚାଲୁ କରିପାରିବେ।',
-  'Choose what to be told about. You can change this anytime in You > Settings.': 'ଆପଣଙ୍କୁ କେଉଁ ବିଷୟରେ ଜଣାଯିବ ବାଛନ୍ତୁ। ଯେକୌଣସି ସମୟରେ ‘ଆପଣ’ > ସେଟିଂସରେ ବଦଳାଇପାରିବେ।',
-  'Alerts are not available on this device right now. You can turn them on later in You > Settings.': 'ଏହି ଡିଭାଇସରେ ବର୍ତ୍ତମାନ ଆଲର୍ଟ ଉପଲବ୍ଧ ନାହିଁ। ପରେ ‘ଆପଣ’ > ସେଟିଂସରେ ଚାଲୁ କରିପାରିବେ।',
-  'Critical stories at any hour; other major stories between 6 AM and 9 PM your time.': 'ଗୁରୁତର ଖବର ଯେକୌଣସି ସମୟରେ; ଅନ୍ୟ ପ୍ରମୁଖ ଖବର ଆପଣଙ୍କ ସମୟରେ ସକାଳ 6ରୁ ରାତି 9 ମଧ୍ୟରେ।',
+  'Notifications are off for this app. You can turn them on later in You > Settings.':
+      'ଏହି ଆପ୍‌ର ବିଜ୍ଞପ୍ତି ବନ୍ଦ ଅଛି। ପରେ ‘ଆପଣ’ > ସେଟିଂସରେ ଚାଲୁ କରିପାରିବେ।',
+  'Choose what to be told about. You can change this anytime in You > Settings.':
+      'ଆପଣଙ୍କୁ କେଉଁ ବିଷୟରେ ଜଣାଯିବ ବାଛନ୍ତୁ। ଯେକୌଣସି ସମୟରେ ‘ଆପଣ’ > ସେଟିଂସରେ ବଦଳାଇପାରିବେ।',
+  'Alerts are not available on this device right now. You can turn them on later in You > Settings.':
+      'ଏହି ଡିଭାଇସରେ ବର୍ତ୍ତମାନ ଆଲର୍ଟ ଉପଲବ୍ଧ ନାହିଁ। ପରେ ‘ଆପଣ’ > ସେଟିଂସରେ ଚାଲୁ କରିପାରିବେ।',
+  'Breaking stories at any hour; other major stories between 6 AM and 9 PM your time.':
+      'ବ୍ରେକିଙ୍ଗ ଖବର ଯେକୌଣସି ସମୟରେ; ଅନ୍ୟ ପ୍ରମୁଖ ଖବର ଆପଣଙ୍କ ସମୟରେ ସକାଳ 6ରୁ ରାତି 9 ମଧ୍ୟରେ।',
   'Country & time zone': 'ଦେଶ ଓ ସମୟ ମଣ୍ଡଳ',
   'COUNTRY': 'ଦେଶ',
   'TIME ZONE': 'ସମୟ ମଣ୍ଡଳ',
@@ -586,23 +685,33 @@ const Map<String, String> kOdiaStrings = {
   'Unfollow': 'ଅନଫଲୋ',
   'Followed stories': 'ଫଲୋ କରୁଥିବା କାହାଣୀ',
   'No followed stories yet': 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି କାହାଣୀ ଫଲୋ କରିନାହାଁନ୍ତି',
-  'Tap the bell on a story so far, and you will be notified of every major development.': '‘ଏପର୍ଯ୍ୟନ୍ତର କାହାଣୀ’ରେ ଘଣ୍ଟି ଟ୍ୟାପ୍ କରନ୍ତୁ, ପ୍ରତ୍ୟେକ ପ୍ରମୁଖ ଘଟଣାକ୍ରମର ବିଜ୍ଞପ୍ତି ପାଇବେ।',
+  'Tap the bell on a story so far, and you will be notified of every major development.':
+      '‘ଏପର୍ଯ୍ୟନ୍ତର କାହାଣୀ’ରେ ଘଣ୍ଟି ଟ୍ୟାପ୍ କରନ୍ତୁ, ପ୍ରତ୍ୟେକ ପ୍ରମୁଖ ଘଟଣାକ୍ରମର ବିଜ୍ଞପ୍ତି ପାଇବେ।',
   'Following since {date}': '{date}ରୁ ଫଲୋ କରୁଛନ୍ତି',
-  'You will no longer get updates on this story.': 'ଆପଣ ଆଉ ଏହି କାହାଣୀର ଅପଡେଟ୍ ପାଇବେ ନାହିଁ।',
-  'Following. You will be notified of every major development in this story.': 'ଫଲୋ କରୁଛନ୍ତି। ଏହି କାହାଣୀର ପ୍ରତ୍ୟେକ ପ୍ରମୁଖ ଘଟଣାକ୍ରମର ବିଜ୍ଞପ୍ତି ପାଇବେ।',
-  'Following. Turn on notifications for this app in your device settings to get its updates.': 'ଫଲୋ କରୁଛନ୍ତି। ଅପଡେଟ୍ ପାଇବାକୁ ଡିଭାଇସ୍ ସେଟିଂସରେ ଏହି ଆପ୍‌ର ବିଜ୍ଞପ୍ତି ଚାଲୁ କରନ୍ତୁ।',
+  'You will no longer get updates on this story.':
+      'ଆପଣ ଆଉ ଏହି କାହାଣୀର ଅପଡେଟ୍ ପାଇବେ ନାହିଁ।',
+  'Following. You will be notified of every major development in this story.':
+      'ଫଲୋ କରୁଛନ୍ତି। ଏହି କାହାଣୀର ପ୍ରତ୍ୟେକ ପ୍ରମୁଖ ଘଟଣାକ୍ରମର ବିଜ୍ଞପ୍ତି ପାଇବେ।',
+  'Following. Turn on notifications for this app in your device settings to get its updates.':
+      'ଫଲୋ କରୁଛନ୍ତି। ଅପଡେଟ୍ ପାଇବାକୁ ଡିଭାଇସ୍ ସେଟିଂସରେ ଏହି ଆପ୍‌ର ବିଜ୍ଞପ୍ତି ଚାଲୁ କରନ୍ତୁ।',
   'Update required': 'ଅପଡେଟ୍ ଆବଶ୍ୟକ',
   'A new version is available': 'ନୂଆ ସଂସ୍କରଣ ଉପଲବ୍ଧ',
-  'This version is no longer supported. Update to keep reading.': 'ଏହି ସଂସ୍କରଣ ଆଉ ସମର୍ଥିତ ନୁହେଁ। ପଢ଼ିବା ଜାରି ରଖିବାକୁ ଅପଡେଟ୍ କରନ୍ତୁ।',
-  'Update for the latest features and fixes.': 'ନୂଆ ସୁବିଧା ଓ ସଂଶୋଧନ ପାଇଁ ଅପଡେଟ୍ କରନ୍ତୁ।',
-  'Version {version} has the latest features and fixes.': 'ସଂସ୍କରଣ {version}ରେ ନୂଆ ସୁବିଧା ଓ ସଂଶୋଧନ ଅଛି।',
+  'This version is no longer supported. Update to keep reading.':
+      'ଏହି ସଂସ୍କରଣ ଆଉ ସମର୍ଥିତ ନୁହେଁ। ପଢ଼ିବା ଜାରି ରଖିବାକୁ ଅପଡେଟ୍ କରନ୍ତୁ।',
+  'Update for the latest features and fixes.':
+      'ନୂଆ ସୁବିଧା ଓ ସଂଶୋଧନ ପାଇଁ ଅପଡେଟ୍ କରନ୍ତୁ।',
+  'Version {version} has the latest features and fixes.':
+      'ସଂସ୍କରଣ {version}ରେ ନୂଆ ସୁବିଧା ଓ ସଂଶୋଧନ ଅଛି।',
   'Update now': 'ଏବେ ଅପଡେଟ୍ କରନ୍ତୁ',
   'Join the conversation': 'ଆଲୋଚନାରେ ଯୋଗ ଦିଅନ୍ତୁ',
-  'Sign in to read and write comments on this story. Reading the news and sharing are always open.': 'ଏହି ଖବରରେ ମନ୍ତବ୍ୟ ପଢ଼ିବା ଓ ଲେଖିବାକୁ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ। ଖବର ପଢ଼ିବା ଓ ସେୟାର କରିବା ସବୁବେଳେ ଖୋଲା।',
+  'Sign in to read and write comments on this story. Reading the news and sharing are always open.':
+      'ଏହି ଖବରରେ ମନ୍ତବ୍ୟ ପଢ଼ିବା ଓ ଲେଖିବାକୁ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ। ଖବର ପଢ଼ିବା ଓ ସେୟାର କରିବା ସବୁବେଳେ ଖୋଲା।',
   'Complete your profile': 'ଆପଣଙ୍କ ପ୍ରୋଫାଇଲ୍ ପୂରଣ କରନ୍ତୁ',
-  'Your name appears beside your comments. Add your first name, last name and date of birth to continue.': 'ଆପଣଙ୍କ ମନ୍ତବ୍ୟ ପାଖରେ ଆପଣଙ୍କ ନାମ ଦେଖାଯାଏ। ଆଗକୁ ବଢ଼ିବାକୁ ପ୍ରଥମ ନାମ, ଶେଷ ନାମ ଓ ଜନ୍ମ ତାରିଖ ଯୋଡ଼ନ୍ତୁ।',
+  'Your name appears beside your comments. Add your first name, last name and date of birth to continue.':
+      'ଆପଣଙ୍କ ମନ୍ତବ୍ୟ ପାଖରେ ଆପଣଙ୍କ ନାମ ଦେଖାଯାଏ। ଆଗକୁ ବଢ଼ିବାକୁ ପ୍ରଥମ ନାମ, ଶେଷ ନାମ ଓ ଜନ୍ମ ତାରିଖ ଯୋଡ଼ନ୍ତୁ।',
   'Complete profile': 'ପ୍ରୋଫାଇଲ୍ ପୂରଣ କରନ୍ତୁ',
-  'Couldn’t translate this comment. Try again.': 'ଏହି ମନ୍ତବ୍ୟ ଅନୁବାଦ ହୋଇପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Couldn’t translate this comment. Try again.':
+      'ଏହି ମନ୍ତବ୍ୟ ଅନୁବାଦ ହୋଇପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'Translating…': 'ଅନୁବାଦ ହେଉଛି…',
   'Already in your language': 'ପୂର୍ବରୁ ଆପଣଙ୍କ ଭାଷାରେ ଅଛି',
   'Show original': 'ମୂଳ ଦେଖାନ୍ତୁ',
@@ -644,19 +753,25 @@ const Map<String, String> kOdiaStrings = {
   'Add a reply…': 'ଉତ୍ତର ଲେଖନ୍ତୁ…',
   'Post': 'ପୋଷ୍ଟ କରନ୍ତୁ',
   'Thanks — we’ll take a look.': 'ଧନ୍ୟବାଦ — ଆମେ ଦେଖିବୁ।',
-  'Couldn’t load comments. Check your connection.': 'ମନ୍ତବ୍ୟ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଆପଣଙ୍କ ସଂଯୋଗ ଯାଞ୍ଚ କରନ୍ତୁ।',
-  'You’re commenting too fast. Try again in a minute.': 'ଆପଣ ବହୁତ ଶୀଘ୍ର ମନ୍ତବ୍ୟ କରୁଛନ୍ତି। ଏକ ମିନିଟ୍ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Couldn’t load comments. Check your connection.':
+      'ମନ୍ତବ୍ୟ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଆପଣଙ୍କ ସଂଯୋଗ ଯାଞ୍ଚ କରନ୍ତୁ।',
+  'You’re commenting too fast. Try again in a minute.':
+      'ଆପଣ ବହୁତ ଶୀଘ୍ର ମନ୍ତବ୍ୟ କରୁଛନ୍ତି। ଏକ ମିନିଟ୍ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'Please sign in again to comment.': 'ମନ୍ତବ୍ୟ ପାଇଁ ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
   'You can’t do that.': 'ଆପଣ ଏହା କରିପାରିବେ ନାହିଁ।',
   'That comment is no longer there.': 'ସେହି ମନ୍ତବ୍ୟ ଆଉ ନାହିଁ।',
-  'Something went wrong. Please try again.': 'କିଛି ଭୁଲ ହୋଇଗଲା। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Something went wrong. Please try again.':
+      'କିଛି ଭୁଲ ହୋଇଗଲା। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
   'For You': 'ଆପଣଙ୍କ ପାଇଁ',
   'Good News': 'ଭଲ ଖବର',
   'Follow a story to see it here': 'ଏଠାରେ ଦେଖିବାକୁ ଗୋଟିଏ ଖବର ଫଲୋ କରନ୍ତୁ',
-  'No new updates on the stories you follow': 'ଆପଣ ଫଲୋ କରୁଥିବା ଖବରରେ ନୂଆ ଅପଡେଟ୍ ନାହିଁ',
-  'Tap the bell on any story to follow it. Its new developments appear in this tab.': 'ଯେକୌଣସି ଖବର ଫଲୋ କରିବାକୁ ତାହାର ଘଣ୍ଟି ଦବାନ୍ତୁ। ଏହାର ନୂଆ ଘଟଣାକ୍ରମ ଏହି ଟ୍ୟାବରେ ଦେଖାଯିବ।',
+  'No new updates on the stories you follow':
+      'ଆପଣ ଫଲୋ କରୁଥିବା ଖବରରେ ନୂଆ ଅପଡେଟ୍ ନାହିଁ',
+  'Tap the bell on any story to follow it. Its new developments appear in this tab.':
+      'ଯେକୌଣସି ଖବର ଫଲୋ କରିବାକୁ ତାହାର ଘଣ୍ଟି ଦବାନ୍ତୁ। ଏହାର ନୂଆ ଘଟଣାକ୍ରମ ଏହି ଟ୍ୟାବରେ ଦେଖାଯିବ।',
   'No good news yet': 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଭଲ ଖବର ନାହିଁ',
-  'Stories that are good for people appear here as they come in.': 'ଲୋକଙ୍କ ପାଇଁ ଭଲ ଖବର ଆସିବା ମାତ୍ରେ ଏଠାରେ ଦେଖାଯିବ।',
+  'Stories that are good for people appear here as they come in.':
+      'ଲୋକଙ୍କ ପାଇଁ ଭଲ ଖବର ଆସିବା ମାତ୍ରେ ଏଠାରେ ଦେଖାଯିବ।',
   'Couldn’t load the news feed': 'ଖବର ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ',
   'You’re all caught up': 'ଆପଣ ସବୁ ଦେଖିସାରିଛନ୍ତି',
   'President': 'ସଭାପତି',
@@ -688,23 +803,32 @@ const Map<String, String> kOdiaStrings = {
   'Treasurer': 'କୋଷାଧ୍ୟକ୍ଷ',
   'Spokesperson': 'ମୁଖପାତ୍ର',
   'Independent': 'ନିର୍ଦ୍ଦଳୀୟ',
-  'No critical stories right now': 'ଏବେ କୌଣସି ଗୁରୁତର ଖବର ନାହିଁ',
-  'Stories marked critical appear here as they come in.': 'ଗୁରୁତର ଭାବେ ଚିହ୍ନିତ ଖବର ଆସିବା ମାତ୍ରେ ଏଠାରେ ଦେଖାଯିବ।',
+  'No breaking stories right now': 'ଏବେ କୌଣସି ବ୍ରେକିଙ୍ଗ ଖବର ନାହିଁ',
+  'Stories marked breaking appear here as they come in.':
+      'ବ୍ରେକିଙ୍ଗ ଭାବେ ଚିହ୍ନିତ ଖବର ଆସିବା ମାତ୍ରେ ଏଠାରେ ଦେଖାଯିବ।',
   'Every story,\nin a swipe.': 'ପ୍ରତ୍ୟେକ ଖବର,\nଗୋଟିଏ ସ୍ୱାଇପ୍‌ରେ।',
   'Catch up\nin minutes.': 'କିଛି ମିନିଟରେ\nସବୁ ଜାଣନ୍ତୁ।',
-  'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.': 'ପ୍ରତି ସନ୍ଧ୍ୟାରେ ଦିନଟି ଗୋଟିଏ ପଢ଼ାରେ, ଆଉ ରବିବାର ସପ୍ତାହଟି। ଯେକୌଣସି ଖବରକୁ ଆରମ୍ଭରୁ ଜାଣିବାକୁ “ଏପର୍ଯ୍ୟନ୍ତର କାହାଣୀ” ଟ୍ୟାପ୍ କରନ୍ତୁ।',
+  'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':
+      'ପ୍ରତି ସନ୍ଧ୍ୟାରେ ଦିନଟି ଗୋଟିଏ ପଢ଼ାରେ, ଆଉ ରବିବାର ସପ୍ତାହଟି। ଯେକୌଣସି ଖବରକୁ ଆରମ୍ଭରୁ ଜାଣିବାକୁ “ଏପର୍ଯ୍ୟନ୍ତର କାହାଣୀ” ଟ୍ୟାପ୍ କରନ୍ତୁ।',
   'Breaking alerts': 'ବ୍ରେକିଂ ଆଲର୍ଟ',
   'Never miss what matters.': 'କୌଣସି ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ଖବର ଛାଡ଼ନ୍ତୁ ନାହିଁ।',
-  'Monsoon session opens with key bills on the agenda': 'ବର୍ଷା ଅଧିବେଶନ ଆରମ୍ଭ, ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ବିଲ୍ ଏଜେଣ୍ଡାରେ',
-  'Parliament meets today. Here is what is being debated and what it means for you.': 'ସଂସଦ ଆଜି ବସୁଛି। କ’ଣ ଆଲୋଚନା ହେଉଛି ଏବଂ ଏହା ଆପଣଙ୍କ ପାଇଁ କ’ଣ ମାନେ, ଜାଣନ୍ତୁ।',
-  'New metro line opens, cutting commute times': 'ନୂଆ ମେଟ୍ରୋ ଲାଇନ୍ ଆରମ୍ଭ, ଯାତ୍ରା ସମୟ କମିଲା',
-  'Fuel prices hold steady as crude oil eases': 'ଅଶୋଧିତ ତେଲ ସସ୍ତା, ଇନ୍ଧନ ଦର ସ୍ଥିର',
-  'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Critical.': 'ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ଖବରର ଛୋଟ, ସ୍ପଷ୍ଟ ସାରାଂଶ। ପରବର୍ତ୍ତୀ ଖବର ପାଇଁ ଉପରକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ, ଏବଂ ଆପଣଙ୍କ ପାଇଁ, ଫଲୋଇଂ, ଭଲ ଖବର ଓ ଗୁରୁତର ମଧ୍ୟରେ ବଦଳାନ୍ତୁ।',
+  'Monsoon session opens with key bills on the agenda':
+      'ବର୍ଷା ଅଧିବେଶନ ଆରମ୍ଭ, ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ବିଲ୍ ଏଜେଣ୍ଡାରେ',
+  'Parliament meets today. Here is what is being debated and what it means for you.':
+      'ସଂସଦ ଆଜି ବସୁଛି। କ’ଣ ଆଲୋଚନା ହେଉଛି ଏବଂ ଏହା ଆପଣଙ୍କ ପାଇଁ କ’ଣ ମାନେ, ଜାଣନ୍ତୁ।',
+  'New metro line opens, cutting commute times':
+      'ନୂଆ ମେଟ୍ରୋ ଲାଇନ୍ ଆରମ୍ଭ, ଯାତ୍ରା ସମୟ କମିଲା',
+  'Fuel prices hold steady as crude oil eases':
+      'ଅଶୋଧିତ ତେଲ ସସ୍ତା, ଇନ୍ଧନ ଦର ସ୍ଥିର',
+  'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Breaking.':
+      'ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ଖବରର ଛୋଟ, ସ୍ପଷ୍ଟ ସାରାଂଶ। ପରବର୍ତ୍ତୀ ଖବର ପାଇଁ ଉପରକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ, ଏବଂ ଆପଣଙ୍କ ପାଇଁ, ଫଲୋଇଂ, ଭଲ ଖବର ଓ ବ୍ରେକିଙ୍ଗ ମଧ୍ୟରେ ବଦଳାନ୍ତୁ।',
   'How alerts work': 'ଆଲର୍ଟ କିପରି କାମ କରେ',
   'Straight to the story': 'ସିଧା ଖବରକୁ',
-  'Tap an alert and the full story opens, with every source that reported it.': 'ଆଲର୍ଟ ଟ୍ୟାପ୍ କଲେ ପୂର୍ଣ୍ଣ ଖବର ଖୋଲିବ, ଏହାକୁ ରିପୋର୍ଟ କରିଥିବା ପ୍ରତ୍ୟେକ ସୂତ୍ର ସହିତ।',
+  'Tap an alert and the full story opens, with every source that reported it.':
+      'ଆଲର୍ଟ ଟ୍ୟାପ୍ କଲେ ପୂର୍ଣ୍ଣ ଖବର ଖୋଲିବ, ଏହାକୁ ରିପୋର୍ଟ କରିଥିବା ପ୍ରତ୍ୟେକ ସୂତ୍ର ସହିତ।',
   'In your language': 'ଆପଣଙ୍କ ଭାଷାରେ',
   'Alerts come in the language you chose.': 'ଆଲର୍ଟ ଆପଣ ବାଛିଥିବା ଭାଷାରେ ଆସେ।',
   'Always your call': 'ନିଷ୍ପତ୍ତି ସର୍ବଦା ଆପଣଙ୍କର',
-  'Turn any alert off, or all of them, in You > Settings.': 'ଯେକୌଣସି ଆଲର୍ଟ, କିମ୍ବା ସବୁ, ‘ଆପଣ’ > ସେଟିଂସରେ ବନ୍ଦ କରନ୍ତୁ।',
+  'Turn any alert off, or all of them, in You > Settings.':
+      'ଯେକୌଣସି ଆଲର୍ଟ, କିମ୍ବା ସବୁ, ‘ଆପଣ’ > ସେଟିଂସରେ ବନ୍ଦ କରନ୍ତୁ।',
 };

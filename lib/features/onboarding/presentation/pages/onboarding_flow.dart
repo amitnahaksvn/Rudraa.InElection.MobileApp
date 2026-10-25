@@ -462,7 +462,7 @@ class _AlertsStepState extends State<_AlertsStep> {
             icon: Icons.bolt_rounded,
             title: tr('Breaking alerts'),
             body: tr(
-              'Critical stories at any hour; other major stories between 6 AM and 9 PM your time.',
+              'Breaking stories at any hour; other major stories between 6 AM and 9 PM your time.',
             ),
             value: _wanted[AlertTopic.highPriority]!,
             enabled: available,
@@ -558,7 +558,9 @@ class _AlertDetails extends StatelessWidget {
         point(
           Icons.touch_app_outlined,
           tr('Straight to the story'),
-          tr('Tap an alert and the full story opens, with every source that reported it.'),
+          tr(
+            'Tap an alert and the full story opens, with every source that reported it.',
+          ),
         ),
         point(
           Icons.translate_rounded,

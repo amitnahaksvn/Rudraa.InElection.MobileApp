@@ -136,7 +136,9 @@ void main() {
 
               // The comment button: on screen, over no line of the story, and
               // nothing in the story below its panel or scrolling.
-              final bubbleFinder = find.byIcon(Icons.mode_comment_outlined);
+              final bubbleFinder = find.byKey(
+                ImmersiveArticleView.commentButtonKey,
+              );
               if (bubbleFinder.evaluate().length == 1) {
                 final bubble = tester.getRect(bubbleFinder);
                 final page = Offset.zero & pageOf(screen);
@@ -146,9 +148,10 @@ void main() {
                 }
                 final panel = find.byKey(ImmersiveArticleView.storyPanelKey);
                 final panelRect = tester.getRect(panel);
-                for (final element in find
-                    .descendant(of: panel, matching: find.byType(RichText))
-                    .evaluate()) {
+                for (final element
+                    in find
+                        .descendant(of: panel, matching: find.byType(RichText))
+                        .evaluate()) {
                   final paragraph = element.renderObject! as RenderParagraph;
                   if (paragraph.text.style?.fontFamily == 'MaterialIcons') {
                     continue;
@@ -160,8 +163,14 @@ void main() {
                     ),
                   );
                   final line = paragraph.text.toPlainText();
+                  // The count set inside the button is the button's own.
+                  if (RegExp(r'^(\+|[\d.,]+[kKmM]?)$').hasMatch(line)) {
+                    continue;
+                  }
                   if (rect.overlaps(bubble)) {
-                    problems.add('${story.id}: under the comment button: "$line"');
+                    problems.add(
+                      '${story.id}: under the comment button: "$line"',
+                    );
                   }
                   if (rect.bottom > panelRect.bottom + 0.5) {
                     problems.add('${story.id}: below the story: "$line"');
