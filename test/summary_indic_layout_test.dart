@@ -120,23 +120,13 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
-            // Into the first story from the overview, then through the rest.
+            // Every story is set the same way: swipe on through them all.
             final period = SummaryPage.fromJson(
               jsonDecode(
                     File('test/fixtures/day_$code.json').readAsStringSync(),
                   )
                   as Map<String, dynamic>,
             ).items.single;
-            final first = period.overview.split('|').first.trim();
-            final line = find.textContaining(
-              first.substring(0, first.length ~/ 2),
-            );
-            if (line.evaluate().isEmpty) {
-              // The overview gave way to a short screen's room: nothing to open.
-              return;
-            }
-            await tester.tap(line.first);
-            await tester.pumpAndSettle();
             for (var i = 0; i < period.events.length; i++) {
               final error = tester.takeException();
               expect(error, isNull, reason: 'story $i: $error');
@@ -145,41 +135,16 @@ void main() {
                 findsNothing,
                 reason: 'story $i scrolls',
               );
-              // Everything on screen: each summary whole, and why it matters
-              // wherever the event says, however long the story and small
-              // the phone.
-              final shown = period.events
-                  .where((e) => find.text(e.summary).evaluate().isNotEmpty)
-                  .toList();
-              expect(shown, isNotEmpty, reason: 'step $i shows no story');
-              for (final event in shown) {
-                expect(
-                  tester.widget<Text>(find.text(event.summary).first).maxLines,
-                  isNull,
-                  reason: 'step $i: ${event.eventId} summary is cut',
-                );
-              }
-              // The date at the far end of its row, whatever the tag beside
-              // it: the right edge of the story's panel less its 20pt padding.
-              for (final event in shown) {
-                final date = find.text(eventDate(event.date).toUpperCase());
-                if (date.evaluate().isEmpty) continue;
-                expect(
-                  tester.getRect(date.first).right,
-                  moreOrLessEquals(pageOf(screen).width - 20, epsilon: 1),
-                  reason: 'step $i: ${event.eventId} date is not at the edge',
-                );
-              }
+              // The story's headline is on screen, whatever the script and
+              // however small the phone.
               expect(
-                find.text(tr('Why it matters')),
-                findsNWidgets(
-                  shown.where((e) => e.whyItMatters.isNotEmpty).length,
-                ),
-                reason: 'step $i hides why it matters',
+                find.text(period.events[i].headline),
+                findsOneWidget,
+                reason: 'story $i shows no headline',
               );
               await tester.drag(
-                find.byType(PageView).first,
-                const Offset(0, -400),
+                find.byType(PageView).at(1),
+                const Offset(-400, 0),
               );
               await tester.pumpAndSettle();
             }
@@ -246,21 +211,20 @@ void main() {
   Finder type(String name) =>
       find.byWidgetPredicate((w) => w.runtimeType.toString() == name);
 
-  testWidgets('A phone with room keeps the top stories under the overview', (
+  testWidgets('The cover leads with the top story on a phone with room', (
     tester,
   ) async {
     await open(tester, 'te', androids['412x915 (Galaxy S Ultra), gestures']!);
-    expect(type('_Highlights'), findsOneWidget);
-    expect(type('_Stats'), findsOneWidget);
+    expect(type('_StoryText'), findsOneWidget);
+    expect(type('_StorySegments'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'On the smallest phone the counts give way, the top stories stay',
-    (tester) async {
-      await open(tester, 'or', androids['360x640, buttons']!);
-      expect(type('_Highlights'), findsOneWidget);
-      expect(type('_Stats'), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('The cover keeps the top story on the smallest phone', (
+    tester,
+  ) async {
+    await open(tester, 'or', androids['360x640, buttons']!);
+    expect(type('_StoryText'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

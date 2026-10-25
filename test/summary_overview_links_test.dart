@@ -110,7 +110,7 @@ void main() {
     expect(period.eventForOverviewLine('India.'), null);
   });
 
-  testWidgets('A tap on an overview line opens the story it names', (
+  testWidgets('A swipe reaches the next story, one at a time, with the same layout', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 880);
@@ -124,39 +124,33 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // The lines that name a story are links, and say so.
-    expect(find.bySemanticsLabel(RegExp('^Open story: ')), findsNWidgets(3));
-    expect(find.textContaining('did not carry'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('Open story: A story the day did not carry.'),
-      findsNothing,
-    );
-
-    await tester.tap(find.textContaining('Free Trade Agreement').first);
+    final stories = find.byType(PageView).at(1);
+    // The segments along the top, lit up to the story on screen.
+    List<bool> lit() => tester
+        .widgetList<Container>(
+          find.descendant(
+            of: find.byWidgetPredicate(
+              (w) => w.runtimeType.toString() == '_StorySegments',
+            ),
+            matching: find.byType(Container),
+          ),
+        )
+        .map((c) => (c.decoration as BoxDecoration).color == Colors.white)
+        .toList();
+    expect(lit(), [true, false, false]);
+    await tester.drag(stories, const Offset(-300, 0));
     await tester.pumpAndSettle();
-    // The third of the day's three stories.
-    expect(find.text('3 / 3'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('"View all" says how many stories it opens, and opens them', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(400, 880);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.dark(),
-        home: NewsSummaryPage(repository: _Summaries()),
-      ),
-    );
+    expect(lit(), [true, true, false]);
+    await tester.drag(stories, const Offset(-300, 0));
     await tester.pumpAndSettle();
-    expect(find.text('View all 3'), findsOneWidget);
-    await tester.tap(find.text('View all 3'));
+    expect(lit(), [true, true, true]);
+    // And back again, to the first.
+    await tester.drag(stories, const Offset(300, 0));
     await tester.pumpAndSettle();
-    expect(find.text('1 / 3'), findsOneWidget);
+    expect(lit(), [true, true, false]);
+    await tester.drag(stories, const Offset(300, 0));
+    await tester.pumpAndSettle();
+    expect(lit(), [true, false, false]);
   });
 
   // The overview's lines are the events' headlines in the reader's language,
