@@ -20,7 +20,10 @@ class RegionPage extends StatefulWidget {
   static String summary() {
     final country = Region.country(OnboardingStorage.countryCode);
     final offset = Region.offsetLabel(Region.alertOffset());
-    return country == null ? offset : '${tr(country.name)} · $offset';
+    // Not chosen: alerts follow the device's own clock.
+    return country == null
+        ? '${tr('Automatic')} · $offset'
+        : '${tr(country.name)} · $offset';
   }
 
   @override

@@ -55,30 +55,34 @@ class LanguagePickerSheet extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
-                  child: Text(l.t('settings.chooseLanguage'),
-                      style: AppTypography.headline(colors.ink, size: 19)),
+                  child: Text(
+                    l.t('settings.chooseLanguage'),
+                    style: AppTypography.headline(colors.ink, size: 19),
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                  child: Text(l.t('settings.languageHint'),
-                      style: AppTypography.caption(colors.inkSoft)),
+                  child: Text(
+                    l.t('settings.languageHint'),
+                    style: AppTypography.caption(colors.inkSoft),
+                  ),
                 ),
                 Flexible(
                   child: ListView.separated(
                     shrinkWrap: true,
-                    itemCount: kAppLanguages.length,
+                    itemCount: OnboardingStorage.languages.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, i) {
-                      final lang = kAppLanguages[i];
+                      final lang = OnboardingStorage.languages[i];
                       final selected = lang.code == locale.languageCode;
                       return _LanguageRow(
                         language: lang,
                         selected: selected,
                         colors: colors,
                         onTap: () async {
-                          await context
-                              .read<LocaleCubit>()
-                              .setLanguage(lang.code);
+                          await context.read<LocaleCubit>().setLanguage(
+                            lang.code,
+                          );
                           if (context.mounted) Navigator.of(context).pop();
                         },
                       );
@@ -128,12 +132,16 @@ class _LanguageRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(language.nativeName,
-                      style: AppTypography.bodyMed(colors.ink, size: 15.5)),
+                  Text(
+                    language.nativeName,
+                    style: AppTypography.bodyMed(colors.ink, size: 15.5),
+                  ),
                   if (showSubtitle) ...[
                     const SizedBox(height: 1),
-                    Text(language.englishName,
-                        style: AppTypography.caption(colors.inkFaint)),
+                    Text(
+                      language.englishName,
+                      style: AppTypography.caption(colors.inkFaint),
+                    ),
                   ],
                 ],
               ),

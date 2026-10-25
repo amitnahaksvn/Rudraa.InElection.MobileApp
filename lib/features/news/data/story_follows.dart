@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/notifications/push_notifications.dart';
+import '../../../core/storage/onboarding_storage.dart';
 import '../../../core/storage/token_storage.dart';
 import '../domain/entities/news_article.dart';
 
@@ -80,10 +81,17 @@ enum FollowResult {
 class StoryFollows {
   static const _followsKey = 'followed_stories';
   static const _pendingUnfollowsKey = 'followed_stories_pending_unfollows';
+
+  /// The language suffix the followed stories' topics were last joined with.
+  /// Absent on an install from before language topics, which joined the plain
+  /// `story-{id}`.
+  static const _joinedSuffixKey = 'followed_stories_topic_suffix';
   static const _base = '/api/StoryFollows';
 
-  /// Must match the API's `PushNotifications:StoryTopicPrefix`.
-  static String topicOf(String incidentId) => 'story-$incidentId';
+  /// Must match the API's `PushNotifications:StoryTopicPrefix`, and its
+  /// language topics: `story-{id}-hi` for a Hindi reader.
+  static String topicOf(String incidentId, {AppLanguage? language}) =>
+      'story-$incidentId${PushNotifications.languageSuffix(language)}';
 
   /// The followed stories by incident id, for anything that shows them.
   static final ValueNotifier<Map<String, FollowedStory>> follows =
@@ -97,6 +105,7 @@ class StoryFollows {
   static ApiClient client = const ApiClient(timeout: Duration(seconds: 20));
 
   static Future<void> init() async {
+    PushNotifications.addLanguageListener(_moveToLanguage);
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_followsKey);
     final list = raw == null
@@ -178,9 +187,29 @@ class StoryFollows {
     }
     if (follows.value.isEmpty) return;
     if (!await PushNotifications.ensurePermission()) return;
+    final prefs = await SharedPreferences.getInstance();
+    final joined = prefs.getString(_joinedSuffixKey) ?? '';
+    final suffix = PushNotifications.languageSuffix();
     for (final id in follows.value.keys) {
+      // Never on two languages' topics of one story: each update would arrive twice.
+      if (joined != suffix)
+        await PushNotifications.leaveTopic('story-$id$joined');
       await PushNotifications.joinTopic(topicOf(id));
     }
+    await prefs.setString(_joinedSuffixKey, suffix);
+  }
+
+  /// Leaves each followed story's topic in [previous] and joins it in the
+  /// reader's language now, so its updates arrive in that language and once.
+  static Future<void> _moveToLanguage(AppLanguage previous) async {
+    if (follows.value.isEmpty) return;
+    if (!await PushNotifications.ensurePermission()) return;
+    for (final id in follows.value.keys) {
+      await PushNotifications.leaveTopic(topicOf(id, language: previous));
+      await PushNotifications.joinTopic(topicOf(id));
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_joinedSuffixKey, PushNotifications.languageSuffix());
   }
 
   static Future<void> _post(FollowedStory story) async {

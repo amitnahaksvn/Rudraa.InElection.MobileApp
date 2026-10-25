@@ -235,7 +235,10 @@ class CommentsCubit extends Cubit<CommentsState> with WidgetsBindingObserver {
       // keeps their place, and the comment waits behind the "N new comments" button.
       if (state.items.isEmpty && !state.loading && !state.failed) {
         emit(state.copyWith(items: [comment]));
-      } else if (_atTop && state.pending.isEmpty && !state.loading && !state.failed) {
+      } else if (_atTop &&
+          state.pending.isEmpty &&
+          !state.loading &&
+          !state.failed) {
         emit(
           state.copyWith(
             items: [comment, ...state.items],
@@ -665,7 +668,7 @@ class CommentsCubit extends Cubit<CommentsState> with WidgetsBindingObserver {
     try {
       await _repo.report(comment.id, reason);
       if (!isClosed) {
-        emit(state.copyWith(notice: 'Thanks — we\'ll take a look.'));
+        emit(state.copyWith(notice: 'Thanks — we’ll take a look.'));
       }
     } catch (e) {
       if (!isClosed) emit(state.copyWith(notice: commentErrorMessage(e)));
@@ -706,7 +709,7 @@ class CommentsCubit extends Cubit<CommentsState> with WidgetsBindingObserver {
     );
   }
 
-  static const _loadFailed = 'Couldn\'t load comments. Check your connection.';
+  static const _loadFailed = 'Couldn’t load comments. Check your connection.';
 }
 
 /// What to tell the reader about a failed request. The API's own words are
@@ -714,10 +717,10 @@ class CommentsCubit extends Cubit<CommentsState> with WidgetsBindingObserver {
 String commentErrorMessage(Object error) {
   if (error is ApiException) {
     if (error.statusCode == 429) {
-      return 'You\'re commenting too fast. Try again in a minute.';
+      return 'You’re commenting too fast. Try again in a minute.';
     }
     if (error.statusCode == 401) return 'Please sign in again to comment.';
-    if (error.statusCode == 403) return 'You can\'t do that.';
+    if (error.statusCode == 403) return 'You can’t do that.';
     if (error.statusCode == 404) return 'That comment is no longer there.';
     final reason = RegExp(
       r'"errors"\s*:\s*\{[^\[]*\[\s*"([^"]+)"',

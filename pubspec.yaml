@@ -56,6 +56,7 @@ dependencies:
   # IANA time zones for the reader's chosen zone (already in the build through
   # flutter_local_notifications).
   timezone: ^0.11.1
+  in_app_update: ^4.2.5
 
 dev_dependencies:
   flutter_test:

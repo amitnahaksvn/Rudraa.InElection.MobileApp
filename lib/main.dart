@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'core/localization/remote_strings.dart';
 import 'core/notifications/push_notifications.dart';
 import 'core/storage/token_storage.dart';
 import 'core/storage/onboarding_storage.dart';
@@ -15,7 +16,10 @@ import 'core/storage/theme_storage.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await TokenStorage.init();
+  // Before the saved language is read: a language the API added is known then.
+  await RemoteStrings.init();
   await OnboardingStorage.init();
+  unawaited(RemoteStrings.refresh(OnboardingStorage.languageCode));
   // Month and weekday names follow the reader's language.
   await initializeDateFormatting();
   Intl.defaultLocale = OnboardingStorage.languageCode;

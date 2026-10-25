@@ -17,6 +17,9 @@ class AppVersion {
       ? _name
       : '$_name ($_build)';
 
+  /// "1.0.11", or empty before [init] or when the platform can't say.
+  static String get name => _name;
+
   static Future<void> init() async {
     try {
       final info = await PackageInfo.fromPlatform();

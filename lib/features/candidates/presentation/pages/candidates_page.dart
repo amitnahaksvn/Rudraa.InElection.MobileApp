@@ -440,15 +440,7 @@ class _Declared extends StatelessWidget {
 /// The API says `Pending` for a seat whose winner the source never named. On an election that
 /// was held years ago that reads as counting still under way, when what it means is that nobody
 /// published the outcome — so it is spelled out rather than shown raw.
-String _resultLabel(String result) => switch (result.toLowerCase()) {
-  'pending' => tr('Result not recorded'),
-  'won' => tr('Won'),
-  'lost' => tr('Lost'),
-  'runnerup' => tr('Runner-up'),
-  'forfeiteddeposit' => tr('Forfeited deposit'),
-  'disqualified' => tr('Disqualified'),
-  _ => result,
-};
+String _resultLabel(String result) => localResult(result);
 
 Color _resultColor(String result, AppColorScheme colors) {
   switch (result.toLowerCase()) {
@@ -830,10 +822,18 @@ class _ContestRow extends StatelessWidget {
               '${c.electionYear}',
               style: AppTypography.headline(colors.ink, size: 16),
             ),
-            if (note.isNotEmpty)
+            // The election type alone is one word ("Assembly", "विधानसभा")
+            // that the narrow column can't wrap: shrunk to fit, never cut.
+            if (note.isNotEmpty && !showSeat)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(note, style: AppTypography.caption(colors.inkSoft)),
+              )
+            else if (note.isNotEmpty)
               Text(
                 note,
-                maxLines: 1,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.caption(colors.inkSoft),
               ),
@@ -936,11 +936,13 @@ class _ElectionGroup extends StatelessWidget {
                 style: AppTypography.headline(colors.ink, size: 16),
               ),
               if (showType)
-                Text(
-                  _electionTypeShort(first.electionType),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.caption(colors.inkSoft),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    _electionTypeShort(first.electionType),
+                    style: AppTypography.caption(colors.inkSoft),
+                  ),
                 ),
             ],
           ),

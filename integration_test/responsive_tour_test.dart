@@ -8,6 +8,8 @@
 // Screenshots land in build/screenshots/<DEVICE>_<screen>.png. Layout errors
 // (overflows above all) are collected per screen and printed as
 // `LAYOUT <screen>: …` rather than failing the run, so one run reports them all.
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -144,6 +146,8 @@ void main() {
 
     await tester.pumpWidget(const InElectionApp());
     await wait(tester, 1);
+    // Android draws to a surface a screenshot can't read until it is converted.
+    if (Platform.isAndroid) await binding.convertFlutterSurfaceToImage();
     debugPrint('TOUR: screen ${size(tester)}');
 
     await step('feed', () async {

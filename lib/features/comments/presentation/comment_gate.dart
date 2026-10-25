@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/storage/token_storage.dart';
 import '../../auth/presentation/pages/phone_page.dart';
 import '../../profile/presentation/cubit/profile_cubit.dart';
@@ -18,10 +19,11 @@ Future<bool> ensureCanComment(BuildContext context) async {
     final proceed = await _ask(
       context,
       icon: Icons.login,
-      title: 'Join the conversation',
-      body:
-          'Sign in to read and write comments on this story. Reading the news and sharing are always open.',
-      action: 'Continue to sign in',
+      title: tr('Join the conversation'),
+      body: tr(
+        'Sign in to read and write comments on this story. Reading the news and sharing are always open.',
+      ),
+      action: tr('Continue to sign in'),
     );
     if (proceed != true || !context.mounted) return false;
     final signedIn = await Navigator.of(
@@ -48,10 +50,11 @@ Future<bool> ensureCanComment(BuildContext context) async {
   final complete = await _ask(
     context,
     icon: Icons.person_outline,
-    title: 'Complete your profile',
-    body:
-        'Your name appears beside your comments. Add your first name, last name and date of birth to continue.',
-    action: 'Complete profile',
+    title: tr('Complete your profile'),
+    body: tr(
+      'Your name appears beside your comments. Add your first name, last name and date of birth to continue.',
+    ),
+    action: tr('Complete profile'),
   );
   if (complete != true || !context.mounted) return false;
   await Navigator.of(
@@ -87,7 +90,7 @@ Future<bool?> _ask(
           ),
           TextButton(
             onPressed: () => Navigator.pop(sheet, false),
-            child: const Text('Not now'),
+            child: Text(tr('Not now')),
           ),
         ],
       ),

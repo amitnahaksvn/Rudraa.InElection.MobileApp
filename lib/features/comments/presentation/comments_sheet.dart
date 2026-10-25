@@ -12,6 +12,8 @@ import '../data/comment_repository.dart';
 import '../data/comments_realtime.dart';
 import '../../profile/presentation/cubit/profile_cubit.dart';
 import '../domain/comment.dart';
+import '../../../core/localization/app_localizations.dart';
+import 'comment_translation.dart';
 import 'comments_cubit.dart';
 
 /// The most a comment may hold; the API refuses more.
@@ -76,7 +78,7 @@ class _CommentsSheet extends StatelessWidget {
               listener: (context, state) {
                 ScaffoldMessenger.of(context)
                   ..hideCurrentSnackBar()
-                  ..showSnackBar(SnackBar(content: Text(state.notice!)));
+                  ..showSnackBar(SnackBar(content: Text(tr(state.notice!))));
                 context.read<CommentsCubit>().clearNotice();
               },
               child: Column(
@@ -131,7 +133,7 @@ class _Header extends StatelessWidget {
               Expanded(
                 child: Center(
                   child: Text(
-                    'Comments',
+                    tr('Comments'),
                     style: TextStyle(
                       color: colors.ink,
                       fontSize: 16,
@@ -145,7 +147,7 @@ class _Header extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: PopupMenuButton<CommentSort>(
-                    tooltip: 'Sort comments',
+                    tooltip: tr('Sort comments'),
                     initialValue: sort,
                     position: PopupMenuPosition.under,
                     onSelected: (s) {
@@ -155,7 +157,7 @@ class _Header extends StatelessWidget {
                     },
                     itemBuilder: (_) => [
                       for (final s in CommentSort.values)
-                        PopupMenuItem(value: s, child: Text(s.label)),
+                        PopupMenuItem(value: s, child: Text(tr(s.label))),
                     ],
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
@@ -163,7 +165,7 @@ class _Header extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            sort.label,
+                            tr(sort.label),
                             style: TextStyle(
                               color: colors.accent,
                               fontSize: 13,
@@ -205,21 +207,18 @@ class _CommentList extends StatelessWidget {
         if (state.failed) {
           return _Message(
             colors: colors,
-            title: 'Couldn\'t load comments',
-            body: 'Check your connection and try again.',
-            action: TextButton(
-              onPressed: cubit.load,
-              child: const Text('Retry'),
-            ),
+            title: tr('Couldn’t load comments'),
+            body: tr('Check your connection and try again.'),
+            action: TextButton(onPressed: cubit.load, child: Text(tr('Retry'))),
           );
         }
         if (state.items.isEmpty) {
           return _Message(
             colors: colors,
-            title: 'No comments yet',
+            title: tr('No comments yet'),
             body: state.isClosed
-                ? 'Comments are turned off for this story.'
-                : 'Start the conversation.',
+                ? tr('Comments are turned off for this story.')
+                : tr('Start the conversation.'),
           );
         }
         final pending = state.pending.length;
@@ -330,7 +329,11 @@ class _FreshComment extends StatelessWidget {
           color: colors.accent,
           borderRadius: BorderRadius.circular(999),
           boxShadow: const [
-            BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2)),
+            BoxShadow(
+              color: Color(0x33000000),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
           ],
         ),
         child: Padding(
@@ -338,10 +341,16 @@ class _FreshComment extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.mode_comment_outlined, size: 14, color: colors.onAccent),
+              Icon(
+                Icons.mode_comment_outlined,
+                size: 14,
+                color: colors.onAccent,
+              ),
               const SizedBox(width: 6),
               Text(
-                count == 1 ? 'New comment' : '$count new comments',
+                count == 1
+                    ? tr('New comment')
+                    : trf('{n} new comments', {'n': '$count'}),
                 style: TextStyle(
                   color: colors.onAccent,
                   fontSize: 12.5,
@@ -435,21 +444,25 @@ class _Thread extends StatelessWidget {
                 else if (!r.expanded)
                   _ReplyLink(
                     colors: colors,
-                    label:
-                        'View ${_plural(comment.replyCount, 'reply', 'replies')}',
+                    label: comment.replyCount == 1
+                        ? tr('View 1 reply')
+                        : trf('View {n} replies', {
+                            'n': '${comment.replyCount}',
+                          }),
                     onTap: () => cubit.toggleReplies(comment),
                   )
                 else ...[
                   if (r.hasMore && remaining > 0)
                     _ReplyLink(
                       colors: colors,
-                      label:
-                          'View ${_plural(remaining, 'more reply', 'more replies')}',
+                      label: remaining == 1
+                          ? tr('View 1 more reply')
+                          : trf('View {n} more replies', {'n': '$remaining'}),
                       onTap: () => cubit.loadMoreReplies(comment),
                     ),
                   _ReplyLink(
                     colors: colors,
-                    label: 'Hide replies',
+                    label: tr('Hide replies'),
                     onTap: () => cubit.toggleReplies(comment),
                   ),
                 ],
@@ -459,9 +472,6 @@ class _Thread extends StatelessWidget {
       ],
     );
   }
-
-  static String _plural(int n, String one, String many) =>
-      '$n ${n == 1 ? one : many}';
 }
 
 class _ReplyLink extends StatelessWidget {
@@ -519,7 +529,12 @@ class _CommentTile extends StatelessWidget {
       child: Padding(
         // Tighter on a reply, and under a comment: the "Reply" word and the replies link below
         // each bring their own tap padding, which together left a wide gap.
-        padding: EdgeInsets.fromLTRB(small ? 0 : 16, small ? 6 : 8, 12, small ? 4 : 2),
+        padding: EdgeInsets.fromLTRB(
+          small ? 0 : 16,
+          small ? 6 : 8,
+          12,
+          small ? 4 : 2,
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -552,30 +567,28 @@ class _CommentTile extends StatelessWidget {
                         const SizedBox(width: 8),
                         Icon(Icons.push_pin, size: 12, color: colors.inkFaint),
                         const SizedBox(width: 2),
-                        Text('Pinned', style: faint),
+                        Text(tr('Pinned'), style: faint),
                       ],
                     ],
                   ),
                   const SizedBox(height: 3),
-                  Text.rich(
-                    TextSpan(
-                      style: TextStyle(
-                        color: colors.ink,
-                        fontSize: 14,
-                        height: 1.35,
-                      ),
-                      children: [
-                        if (c.replyToName != null)
-                          TextSpan(
+                  TranslatableCommentText(
+                    comment: c,
+                    colors: colors,
+                    style: TextStyle(
+                      color: colors.ink,
+                      fontSize: 14,
+                      height: 1.35,
+                    ),
+                    prefix: c.replyToName == null
+                        ? null
+                        : TextSpan(
                             text: '@${c.replyToName} ',
                             style: TextStyle(
                               color: colors.accent,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                        TextSpan(text: c.body),
-                      ],
-                    ),
                   ),
                   const SizedBox(height: 2),
                   Row(
@@ -595,7 +608,7 @@ class _CommentTile extends StatelessWidget {
                               right: 16,
                             ),
                             child: Text(
-                              'Reply',
+                              tr('Reply'),
                               style: faint.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
@@ -605,14 +618,14 @@ class _CommentTile extends StatelessWidget {
                       if (c.isEdited)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
-                          child: Text('Edited', style: faint),
+                          child: Text(tr('Edited'), style: faint),
                         ),
                       if (c.isHidden)
                         Flexible(
                           child: Padding(
                             padding: const EdgeInsets.only(top: 2),
                             child: Text(
-                              'Under review — only you see this',
+                              tr('Under review — only you see this'),
                               overflow: TextOverflow.ellipsis,
                               style: faint,
                             ),
@@ -703,24 +716,24 @@ Future<void> _showOptions(BuildContext context, Comment c) async {
         children: [
           ListTile(
             leading: const Icon(Icons.copy),
-            title: const Text('Copy'),
+            title: Text(tr('Copy')),
             onTap: () => Navigator.pop(sheet, 'copy'),
           ),
           if (c.isMine) ...[
             ListTile(
               leading: const Icon(Icons.edit_outlined),
-              title: const Text('Edit'),
+              title: Text(tr('Edit')),
               onTap: () => Navigator.pop(sheet, 'edit'),
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline),
-              title: const Text('Delete'),
+              title: Text(tr('Delete')),
               onTap: () => Navigator.pop(sheet, 'delete'),
             ),
           ] else
             ListTile(
               leading: const Icon(Icons.flag_outlined),
-              title: const Text('Report'),
+              title: Text(tr('Report')),
               onTap: () => Navigator.pop(sheet, 'report'),
             ),
         ],
@@ -732,24 +745,24 @@ Future<void> _showOptions(BuildContext context, Comment c) async {
     case 'copy':
       await Clipboard.setData(ClipboardData(text: c.body));
     case 'edit':
-      final text = await _askText(context, 'Edit comment', c.body);
+      final text = await _askText(context, tr('Edit comment'), c.body);
       if (text != null) await cubit.edit(c, text);
     case 'delete':
       final sure = await showDialog<bool>(
         context: context,
         builder: (d) => AlertDialog(
-          title: const Text('Delete comment?'),
+          title: Text(tr('Delete comment?')),
           content: c.isReply
               ? null
-              : const Text('Its replies will be removed too.'),
+              : Text(tr('Its replies will be removed too.')),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(d, false),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             TextButton(
               onPressed: () => Navigator.pop(d, true),
-              child: const Text('Delete'),
+              child: Text(tr('Delete')),
             ),
           ],
         ),
@@ -764,16 +777,16 @@ Future<void> _showOptions(BuildContext context, Comment c) async {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 8),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
-                    'Why are you reporting this?',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                    tr('Why are you reporting this?'),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
                 for (final e in commentReportReasons.entries)
                   ListTile(
-                    title: Text(e.value),
+                    title: Text(tr(e.value)),
                     onTap: () => Navigator.pop(sheet, e.key),
                   ),
               ],
@@ -801,11 +814,11 @@ Future<String?> _askText(BuildContext context, String title, String initial) {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(d),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         TextButton(
           onPressed: () => Navigator.pop(d, controller.text),
-          child: const Text('Save'),
+          child: Text(tr('Save')),
         ),
       ],
     ),
@@ -894,7 +907,7 @@ class _ComposerState extends State<_Composer> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Text(
-            'Comments are turned off for this story.',
+            tr('Comments are turned off for this story.'),
             textAlign: TextAlign.center,
             style: TextStyle(color: colors.inkSoft),
           ),
@@ -914,7 +927,7 @@ class _ComposerState extends State<_Composer> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: () => _guarded(context, () {}),
-                  child: const Text('Sign in to join the conversation'),
+                  child: Text(tr('Sign in to join the conversation')),
                 ),
               ),
             );
@@ -987,7 +1000,9 @@ class _ComposerState extends State<_Composer> {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        'Replying to ${state.replyingTo!.authorName}',
+                                        trf('Replying to {name}', {
+                                          'name': state.replyingTo!.authorName,
+                                        }),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
@@ -1007,7 +1022,7 @@ class _ComposerState extends State<_Composer> {
                                         child: Icon(
                                           Icons.close,
                                           size: 16,
-                                          semanticLabel: 'Cancel reply',
+                                          semanticLabel: tr('Cancel reply'),
                                           color: colors.inkFaint,
                                         ),
                                       ),
@@ -1034,8 +1049,8 @@ class _ComposerState extends State<_Composer> {
                                     ),
                                     decoration: InputDecoration(
                                       hintText: state.replyingTo == null
-                                          ? 'Add a comment…'
-                                          : 'Add a reply…',
+                                          ? tr('Add a comment…')
+                                          : tr('Add a reply…'),
                                       hintStyle: TextStyle(
                                         color: colors.inkFaint,
                                       ),
@@ -1085,9 +1100,9 @@ class _ComposerState extends State<_Composer> {
                                         ),
                                         foregroundColor: colors.accent,
                                       ),
-                                      child: const Text(
-                                        'Post',
-                                        style: TextStyle(
+                                      child: Text(
+                                        tr('Post'),
+                                        style: const TextStyle(
                                           fontWeight: FontWeight.w700,
                                           fontSize: 14,
                                         ),

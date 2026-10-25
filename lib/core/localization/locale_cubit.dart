@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import 'app_localizations.dart';
+import 'remote_strings.dart';
+import '../notifications/push_notifications.dart';
 
 import '../storage/onboarding_storage.dart';
 
@@ -20,7 +24,11 @@ class LocaleCubit extends Cubit<Locale> {
   String get languageCode => state.languageCode;
 
   Future<void> setLanguage(String code) async {
+    final previous = OnboardingStorage.language;
     await OnboardingStorage.setLanguage(code);
+    // Its labels as the API last corrected them, and its alerts in it.
+    unawaited(RemoteStrings.refresh(OnboardingStorage.languageCode));
+    unawaited(PushNotifications.languageChanged(previous));
     final next = Locale(OnboardingStorage.languageCode);
     Intl.defaultLocale = next.languageCode;
     AppLocalizations.current = AppLocalizations(next);

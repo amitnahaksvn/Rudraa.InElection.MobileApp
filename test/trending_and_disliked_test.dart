@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:in_election/features/news/domain/entities/feed_tab.dart';
 import 'package:in_election/core/network/api_client.dart';
 import 'package:in_election/core/storage/token_storage.dart';
 import 'package:in_election/core/theme/app_colors.dart';
@@ -28,8 +29,12 @@ const _story = NewsArticle(
 class _Feed extends NewsRepository {
   _Feed() : super(client: const ApiClient());
   @override
-  Future<NewsFeedPage> getFeed({String? before, int limit = 25}) async =>
-      const NewsFeedPage(items: []);
+  Future<NewsFeedPage> getFeed({
+    String? before,
+    int limit = 25,
+    FeedTab tab = FeedTab.forYou,
+    Iterable<String> following = const [],
+  }) async => const NewsFeedPage(items: []);
 }
 
 class _Disliked extends NewsInteractionRepository {

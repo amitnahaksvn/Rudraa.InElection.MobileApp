@@ -306,13 +306,18 @@ class _PinnedHeader extends StatelessWidget {
               ColoredBox(color: partyColor.withValues(alpha: 0.5)),
             DecoratedBox(
               decoration: BoxDecoration(
+                // Solid behind the name: a cover that carries the party's name
+                // in its artwork would otherwise show it a second time,
+                // overlapping the header's own.
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
                     Colors.black.withValues(alpha: 0.2),
-                    c.bg.withValues(alpha: 0.92),
+                    c.bg.withValues(alpha: 0.9),
+                    c.bg,
                   ],
+                  stops: const [0, 0.38, 0.55],
                 ),
                 border: Border(bottom: BorderSide(color: c.border)),
               ),
@@ -1543,7 +1548,7 @@ class _LeaderGroup {
     final seen = <String>{};
     final out = <String>[];
     for (final r in roles) {
-      final label = _humanizeRole(r.role);
+      final label = localRole(r.role);
       if (seen.add(label.toLowerCase())) out.add(label);
     }
     return out;
@@ -1572,17 +1577,6 @@ List<_LeaderGroup> _groupLeaders(List<PartyLeader> leaders) {
         }),
       ),
   ];
-}
-
-/// Turns an API role token into a readable label, e.g. "ParliamentaryLeader" →
-/// "Parliamentary Leader", "NotableLeader" → "Notable Leader". Splits camelCase
-/// word boundaries while leaving existing casing (and acronyms) intact.
-String _humanizeRole(String role) {
-  final spaced = role
-      .replaceAllMapped(RegExp(r'(?<=[a-z])(?=[A-Z])'), (_) => ' ')
-      .trim();
-  if (spaced.isEmpty) return role;
-  return spaced[0].toUpperCase() + spaced.substring(1);
 }
 
 class _LeaderPortrait extends StatelessWidget {
@@ -1700,7 +1694,9 @@ class _LeaderPortrait extends StatelessWidget {
               Text(
                 role,
                 textAlign: TextAlign.center,
-                maxLines: 2,
+                // Two roles side by side run to three lines on a narrow
+                // column, and further in Hindi, Telugu or Odia.
+                maxLines: 4,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.publicSans(
                   color: c.inkSoft,

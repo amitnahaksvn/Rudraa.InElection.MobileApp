@@ -10,6 +10,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../../firebase_options.dart';
 import '../region/region.dart';
 import '../storage/notification_storage.dart';
+import '../storage/onboarding_storage.dart';
 
 export '../storage/notification_storage.dart' show AlertTopic;
 
@@ -322,11 +323,51 @@ class PushNotifications {
   /// High-priority alerts are one topic per UTC offset, named for the
   /// reader's time zone as it is today (`high-priority-news-p0530`): the API
   /// keeps each offset's high alerts back from 9 PM to 6 AM on that offset's
-  /// clock. Summaries are one topic for everyone.
-  static String topicName(AlertTopic topic, {DateTime? at}) =>
-      topic == AlertTopic.highPriority
-      ? '${topic.topic}-${Region.topicKey(Region.alertOffset(at: at))}'
-      : topic.topic;
+  /// clock. Summaries are one topic for everyone. Either ends in the reader's
+  /// language when the API sends alerts in it ([languageSuffix]).
+  static String topicName(
+    AlertTopic topic, {
+    DateTime? at,
+    AppLanguage? language,
+  }) =>
+      (topic == AlertTopic.highPriority
+          ? '${topic.topic}-${Region.topicKey(Region.alertOffset(at: at))}'
+          : topic.topic) +
+      languageSuffix(language);
+
+  /// What a topic name ends in for [language] (the reader's, by default):
+  /// `-hi`, `-te`, `-or` where the API sends alerts in that language (it sends
+  /// each alert to every topic's language topics, translated), and nothing for
+  /// English or a language whose alerts are English. Must match the API's
+  /// `AlertLanguages`.
+  static String languageSuffix([AppLanguage? language]) {
+    final l = language ?? OnboardingStorage.language;
+    return l.code == kDefaultLanguage.code || !l.alerts ? '' : '-${l.code}';
+  }
+
+  static final List<Future<void> Function(AppLanguage previous)>
+  _languageListeners = [];
+
+  /// Called with the language that was in use whenever the reader changes it,
+  /// for topics kept elsewhere (followed stories).
+  static void addLanguageListener(
+    Future<void> Function(AppLanguage previous) listener,
+  ) => _languageListeners.add(listener);
+
+  /// Moves every topic to the new language's: the switches' topics through
+  /// the usual sync, which leaves the topic this install was on when its name
+  /// changes, and the followed stories' through their listener.
+  static Future<void> languageChanged(AppLanguage previous) async {
+    if (languageSuffix(previous) == languageSuffix()) return;
+    if (_ready) await _syncAll();
+    for (final listener in _languageListeners) {
+      try {
+        await listener(previous);
+      } catch (error) {
+        debugPrint('Could not move topics to the new language: $error');
+      }
+    }
+  }
 
   /// Joins [topic]'s topic, first leaving the one this install was on if it
   /// has changed: a new time zone, a daylight-saving shift, or the plain topic

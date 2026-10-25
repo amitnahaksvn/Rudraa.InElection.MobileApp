@@ -62,8 +62,8 @@ void main() {
         SystemChrome.latestStyle?.statusBarIconBrightness,
         Brightness.dark,
       );
-      // Skip every onboarding step: language, intro, region, alerts.
-      for (var i = 0; i < 4; i++) {
+      // Skip every onboarding step: language, intro, alerts.
+      for (var i = 0; i < 3; i++) {
         await tester.tap(find.text('Skip').first);
         await tester.pumpAndSettle();
       }

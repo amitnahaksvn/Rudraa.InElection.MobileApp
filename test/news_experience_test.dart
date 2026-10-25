@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:in_election/features/news/domain/entities/feed_tab.dart';
 import 'package:in_election/core/network/api_client.dart';
 import 'package:in_election/core/storage/token_storage.dart';
 import 'package:in_election/core/storage/onboarding_storage.dart';
@@ -130,7 +131,7 @@ class FakeFeed extends NewsRepository {
       ];
 
   @override
-  Future<model.NewsFeedPage> getFeed({String? before, int limit = 25}) async {
+  Future<model.NewsFeedPage> getFeed({String? before, int limit = 25, FeedTab tab = FeedTab.forYou, Iterable<String> following = const []}) async {
     final page = pages[calls.clamp(0, pages.length - 1)];
     calls++;
     return model.NewsFeedPage(items: page);

@@ -64,7 +64,8 @@ class _PersonProfilePageState extends State<PersonProfilePage> {
                     fallback: colors.accent,
                   )
                 : colors.accent);
-        final title = snap.data?.fullName ?? widget.previewName ?? tr('Profile');
+        final title =
+            snap.data?.fullName ?? widget.previewName ?? tr('Profile');
 
         Widget body;
         if (snap.connectionState == ConnectionState.waiting) {
@@ -317,19 +318,19 @@ class PersonProfileSections extends StatelessWidget {
                   const SizedBox(height: 12),
                   if (p.educationSummary != null)
                     KeyValueRow(
-                      label: 'Education',
+                      label: tr('Education'),
                       value: p.educationSummary!,
                       colors: colors,
                     ),
                   if (p.professionSummary != null)
                     KeyValueRow(
-                      label: 'Occupation',
+                      label: tr('Occupation'),
                       value: _titleCase(p.professionSummary!),
                       colors: colors,
                     ),
                   if (p.birthPlace != null)
                     KeyValueRow(
-                      label: 'Birthplace',
+                      label: tr('Birthplace'),
                       value: p.birthPlace!,
                       colors: colors,
                     ),
@@ -410,7 +411,9 @@ class PersonProfileSections extends StatelessWidget {
                 if (p.contacts.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(
-                    tr('Official office contacts only, as published in the members directory.'),
+                    tr(
+                      'Official office contacts only, as published in the members directory.',
+                    ),
                     style: AppTypography.body(colors.inkFaint, size: 11.5),
                   ),
                 ],
@@ -469,8 +472,9 @@ class PersonProfileSections extends StatelessWidget {
             EmptyState(
               icon: Icons.how_to_vote_outlined,
               message: tr('No contests on record yet'),
-              sub:
-                  tr('Affidavit and candidature data will appear here once ingested.'),
+              sub: tr(
+                'Affidavit and candidature data will appear here once ingested.',
+              ),
               colors: colors,
             )
           else
@@ -494,8 +498,8 @@ class _RoleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = partyBrandColor(role.partyColors, fallback: colors.accent);
     final roleLabel = role.stateName != null
-        ? '${role.role} · ${localName(role.stateName!)}'
-        : role.role;
+        ? '${localRole(role.role)} · ${localName(role.stateName!)}'
+        : localRole(role.role);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -584,7 +588,7 @@ class ContestTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   [contest.constituencyName, contest.partyLabel].join(' · '),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.robotoMono(
                     fontSize: 11,
@@ -599,7 +603,7 @@ class ContestTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Pill(
-                contest.result,
+                localResult(contest.result),
                 resultColor,
                 icon: contest.isWinner ? Icons.emoji_events_outlined : null,
               ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../news/domain/entities/feed_tab.dart';
 
 class ReelTopBar extends StatelessWidget {
   final bool isDark;
@@ -9,6 +10,11 @@ class ReelTopBar extends StatelessWidget {
 
   /// Opens the feed's search; no search button when null.
   final VoidCallback? onSearchTap;
+
+  /// The feed tab on screen, and what choosing one does. No tabs when
+  /// [onTabSelected] is null.
+  final FeedTab tab;
+  final ValueChanged<FeedTab>? onTabSelected;
   static const double contentHeight = 88;
 
   const ReelTopBar({
@@ -18,6 +24,8 @@ class ReelTopBar extends StatelessWidget {
     required this.overPhoto,
     this.onSearchTap,
     this.refreshing = false,
+    this.tab = FeedTab.forYou,
+    this.onTabSelected,
   });
 
   /// Whether the feed is reloading behind this bar.
@@ -26,10 +34,11 @@ class ReelTopBar extends StatelessWidget {
   /// One row, not two. The week's summary moved to the bottom menu's middle
   /// button.
   ///
-  /// The app's own name used to take a row of its own above the tab. It told a
-  /// reader looking at the app which app they had open, and it did it over the
-  /// top third of every photograph. The "For you" tab went the same way: with
-  /// no other tab beside it, it named the only feed there is.
+  /// The app's own name used to take a row of its own above the tabs. It told
+  /// a reader looking at the app which app they had open, and it did it over
+  /// the top third of every photograph. The tabs are the row: For You,
+  /// Following, Good News and Top Stories, scrolling sideways where a long
+  /// language does not fit them across.
   @override
   Widget build(BuildContext context) {
     // White only reads against the article photo's dark scrim. While the feed
@@ -40,14 +49,24 @@ class ReelTopBar extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 4, 12, 0),
+        padding: EdgeInsets.fromLTRB(onTabSelected == null ? 22 : 8, 4, 12, 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const Spacer(),
+                if (onTabSelected != null)
+                  Expanded(
+                    child: _FeedTabs(
+                      selected: tab,
+                      chrome: chrome,
+                      indicator: overPhoto ? Colors.white : colors.accent,
+                      onSelected: onTabSelected!,
+                    ),
+                  )
+                else
+                  const Spacer(),
                 if (onSearchTap != null)
                   IconButton(
                     tooltip: tr('Search the feed'),
@@ -69,6 +88,89 @@ class ReelTopBar extends StatelessWidget {
                     )
                   : null,
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The feed's tabs: the chosen one bold and underlined, as on X. All four
+/// always show whole: where the labels are wider than the bar (Telugu on a
+/// small phone) the row is scaled down to fit rather than cut off at the edge.
+class _FeedTabs extends StatelessWidget {
+  final FeedTab selected;
+  final Color chrome;
+  final Color indicator;
+  final ValueChanged<FeedTab> onSelected;
+
+  const _FeedTabs({
+    required this.selected,
+    required this.chrome,
+    required this.indicator,
+    required this.onSelected,
+  });
+
+  static Key keyOf(FeedTab tab) => ValueKey('feedTab-${tab.name}');
+
+  @override
+  Widget build(BuildContext context) {
+    // Over a photograph, a soft shadow keeps the words legible on a bright sky.
+    final shadows = chrome == Colors.white
+        ? const [Shadow(color: Color(0x99000000), blurRadius: 6)]
+        : null;
+    return SizedBox(
+      height: 44,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.bottomLeft,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (final tab in FeedTab.values)
+              Semantics(
+                selected: tab == selected,
+                button: true,
+                child: InkWell(
+                  key: keyOf(tab),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => onSelected(tab),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          tab.label,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: tab == selected
+                                ? chrome
+                                : chrome.withValues(alpha: 0.72),
+                            fontSize: 15,
+                            fontWeight: tab == selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            shadows: shadows,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          height: 3,
+                          width: tab == selected ? 28 : 0,
+                          decoration: BoxDecoration(
+                            color: indicator,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
