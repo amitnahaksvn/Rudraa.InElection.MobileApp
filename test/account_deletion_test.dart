@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:in_election/features/news/domain/entities/feed_tab.dart';
 import 'package:in_election/core/localization/app_localizations.dart';
 import 'package:in_election/core/network/api_client.dart';
 import 'package:in_election/core/storage/theme_storage.dart';
@@ -23,8 +24,12 @@ import 'package:in_election/features/settings/presentation/pages/you_page.dart';
 
 class _EmptyFeed extends NewsRepository {
   @override
-  Future<model.NewsFeedPage> getFeed({String? before, int limit = 25}) async =>
-      const model.NewsFeedPage(items: []);
+  Future<model.NewsFeedPage> getFeed({
+    String? before,
+    int limit = 25,
+    FeedTab tab = FeedTab.forYou,
+    Iterable<String> following = const [],
+  }) async => const model.NewsFeedPage(items: []);
 }
 
 class _NoInteractions extends NewsInteractionRepository {

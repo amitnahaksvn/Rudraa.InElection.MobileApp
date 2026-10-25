@@ -43,6 +43,25 @@ class CommentRepository {
     return CommentPage.fromJson(data);
   }
 
+  /// [commentId]'s text in [language] (`en`, `hi`, `te`, `or`), for the
+  /// "Translate" link. The API translates each comment once per language and
+  /// keeps it, so this is cheap to ask again; kept here too for the session,
+  /// by the text it was asked for, so an edited comment is asked afresh.
+  Future<CommentTranslation> translate(Comment comment, String language) {
+    final key = '${comment.id}|$language|${comment.body}';
+    return _translations[key] ??= _client
+        .get('$_base/${comment.id}/translation?lang=$language')
+        .then(
+          (data) => CommentTranslation.fromJson(data as Map<String, dynamic>),
+        )
+        .catchError((Object error) {
+          _translations.remove(key);
+          throw error;
+        });
+  }
+
+  final Map<String, Future<CommentTranslation>> _translations = {};
+
   /// Posts a comment, or a reply when [replyToCommentId] is given.
   Future<Comment> add(
     String articleId,
@@ -102,7 +121,8 @@ class CommentRepository {
   static const _maxCountIds = 50;
   final _counts = <String, int>{};
   final _waiting = <String, List<Completer<int>>>{};
-  final _changes = StreamController<({String articleId, int count})>.broadcast();
+  final _changes =
+      StreamController<({String articleId, int count})>.broadcast();
 
   /// A known count that changed: someone posted or removed a comment on a story whose count is
   /// on screen. The button beside the story listens, so it updates without a reload.
@@ -136,6 +156,7 @@ class CommentRepository {
       _changes.add((articleId: articleId, count: fresh));
     }
   }
+
   bool _flushScheduled = false;
 
   /// How many comments [articleId] has, including replies. Zero when the

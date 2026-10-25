@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import '../../../news/data/repositories/news_interaction_repository.dart';
+import '../../../news/domain/entities/feed_tab.dart';
 import '../../domain/entities/reel_card.dart';
 
 class ReelState extends Equatable {
@@ -46,6 +47,9 @@ class ReelState extends Equatable {
   /// icon has already been reverted by the time this appears.
   final String? interactionError;
 
+  /// The feed tab on screen.
+  final FeedTab feedTab;
+
   const ReelState({
     required this.cards,
     required this.activeIndex,
@@ -66,6 +70,7 @@ class ReelState extends Equatable {
     this.feedToken = 0,
     this.refreshing = false,
     this.interactionError,
+    this.feedTab = FeedTab.forYou,
   });
 
   factory ReelState.initial(List<ReelCard> cards) => ReelState(
@@ -129,6 +134,7 @@ class ReelState extends Equatable {
     bool? refreshing,
     String? interactionError,
     bool clearInteractionError = false,
+    FeedTab? feedTab,
   }) {
     return ReelState(
       cards: cards ?? this.cards,
@@ -158,6 +164,7 @@ class ReelState extends Equatable {
       interactionError: clearInteractionError
           ? null
           : (interactionError ?? this.interactionError),
+      feedTab: feedTab ?? this.feedTab,
     );
   }
 
@@ -182,5 +189,6 @@ class ReelState extends Equatable {
     feedToken,
     refreshing,
     interactionError,
+    feedTab,
   ];
 }

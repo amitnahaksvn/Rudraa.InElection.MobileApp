@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import '../../../news/domain/entities/news_article.dart';
 import '../../domain/entities/reel_card.dart';
+import '../../../news/domain/entities/feed_tab.dart';
 
 abstract class ReelEvent extends Equatable {
   const ReelEvent();
@@ -155,4 +156,13 @@ class ReelResumed extends ReelEvent {
 /// Clear the transient "couldn't save that" banner after it has been shown.
 class ReelInteractionErrorCleared extends ReelEvent {
   const ReelInteractionErrorCleared();
+}
+
+/// A tab along the top of the feed was chosen: the feed reloads as that tab.
+/// Choosing the tab already on screen reloads it from the top, as Home does.
+class ReelFeedTabChanged extends ReelEvent {
+  final FeedTab tab;
+  const ReelFeedTabChanged(this.tab);
+  @override
+  List<Object?> get props => [tab];
 }

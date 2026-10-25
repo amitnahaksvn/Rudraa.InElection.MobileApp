@@ -1,6 +1,7 @@
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/localization/news_language.dart';
 import '../../../../core/network/api_client.dart';
+import '../../domain/entities/feed_tab.dart';
 import '../../domain/entities/news_article.dart';
 
 /// Reads the curated Cosmos projection through the election API. The feed is
@@ -15,15 +16,26 @@ class NewsRepository {
           client ??
           const ApiClient(baseUrl: kBaseUrl, timeout: Duration(seconds: 30));
 
-  Future<NewsFeedPage> getFeed({String? before, int limit = 25}) async {
+  /// One page of [tab]. [following] is the followed stories' incident ids,
+  /// for [FeedTab.following]: with none there is nothing to ask for.
+  Future<NewsFeedPage> getFeed({
+    String? before,
+    int limit = 25,
+    FeedTab tab = FeedTab.forYou,
+    Iterable<String> following = const [],
+  }) async {
+    final ids = following.take(100).toList();
+    if (tab == FeedTab.following && ids.isEmpty) {
+      return const NewsFeedPage(items: [], nextCursor: null);
+    }
     final params = <String>[
       'limit=$limit',
       if (before != null) 'before=${Uri.encodeQueryComponent(before)}',
+      if (tab.apiValue != null) 'tab=${tab.apiValue}',
+      if (tab == FeedTab.following) 'incidents=${ids.join(',')}',
     ];
     final data =
-        await _client.get(
-              withNewsLanguage('/api/NewsFeed?${params.join('&')}'),
-            )
+        await _client.get(withNewsLanguage('/api/NewsFeed?${params.join('&')}'))
             as Map<String, dynamic>;
     final page = NewsFeedPage.fromJson(data);
     return NewsFeedPage(

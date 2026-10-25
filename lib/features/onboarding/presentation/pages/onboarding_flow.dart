@@ -9,20 +9,19 @@ import '../../../../core/branding/app_logo.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/notifications/push_notifications.dart';
-import '../../../../core/region/region.dart';
 import '../../../../core/storage/notification_storage.dart';
 import '../../../../core/storage/onboarding_storage.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../../news/presentation/pages/news_feed_page.dart';
-import '../widgets/region_picker.dart';
 import 'welcome_page.dart';
 
 /// The steps of onboarding, in order.
-enum OnboardingStep { language, intro, region, alerts }
+enum OnboardingStep { language, intro, alerts }
 
-/// First run: the reader's language, the intro slides, their country and time
-/// zone, and which alerts to get. Every step can be skipped, and skipping one
-/// leaves that preference as it was (English, the device's clock, no alerts).
+/// First run: the reader's language, the intro slides, and which alerts to
+/// get. Every step can be skipped, and skipping one leaves that preference as
+/// it was (English, no alerts). The time zone alerts follow is the device's
+/// own, so it is not asked; Settings can still set another.
 ///
 /// A reader onboarded before the preference steps existed goes through them
 /// once, without the slides ([includeIntro] false).
@@ -42,7 +41,6 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   late final List<OnboardingStep> _steps = [
     OnboardingStep.language,
     if (widget.includeIntro) OnboardingStep.intro,
-    OnboardingStep.region,
     OnboardingStep.alerts,
   ];
   int _index = 0;
@@ -78,7 +76,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         .where((s) => s != OnboardingStep.intro)
         .toList()
         .indexOf(_step);
-    final progress = (step: position + 1, of: _steps.length - (widget.includeIntro ? 1 : 0));
+    final progress = (
+      step: position + 1,
+      of: _steps.length - (widget.includeIntro ? 1 : 0),
+    );
     return AnimatedSwitcher(
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
@@ -91,11 +92,6 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         ),
         OnboardingStep.intro => WelcomePage(
           key: const ValueKey(OnboardingStep.intro),
-          onDone: _next,
-        ),
-        OnboardingStep.region => _RegionStep(
-          key: const ValueKey(OnboardingStep.region),
-          progress: progress,
           onDone: _next,
         ),
         OnboardingStep.alerts => _AlertsStep(
@@ -121,7 +117,6 @@ class _StepFrame extends StatelessWidget {
   final String action;
   final VoidCallback? onAction;
   final VoidCallback? onSkip;
-  final Widget? footnote;
 
   const _StepFrame({
     required this.progress,
@@ -131,7 +126,6 @@ class _StepFrame extends StatelessWidget {
     required this.action,
     required this.onAction,
     required this.onSkip,
-    this.footnote,
   });
 
   @override
@@ -252,10 +246,6 @@ class _StepFrame extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (footnote != null) ...[
-                      const SizedBox(height: 12),
-                      footnote!,
-                    ],
                   ],
                 ),
               ),
@@ -276,7 +266,11 @@ class _LanguageStep extends StatefulWidget {
   final _Progress progress;
   final VoidCallback onDone;
 
-  const _LanguageStep({super.key, required this.progress, required this.onDone});
+  const _LanguageStep({
+    super.key,
+    required this.progress,
+    required this.onDone,
+  });
 
   @override
   State<_LanguageStep> createState() => _LanguageStepState();
@@ -314,7 +308,7 @@ class _LanguageStepState extends State<_LanguageStep> {
       onSkip: widget.onDone,
       body: Column(
         children: [
-          for (final language in kAppLanguages) ...[
+          for (final language in OnboardingStorage.languages) ...[
             Material(
               color: language.code == _selected ? c.accentSoft : c.surface,
               shape: RoundedRectangleBorder(
@@ -378,54 +372,6 @@ class _LanguageStepState extends State<_LanguageStep> {
   }
 }
 
-/// The reader's country and time zone, which decide when alerts may arrive.
-class _RegionStep extends StatefulWidget {
-  final _Progress progress;
-  final VoidCallback onDone;
-
-  const _RegionStep({super.key, required this.progress, required this.onDone});
-
-  @override
-  State<_RegionStep> createState() => _RegionStepState();
-}
-
-class _RegionStepState extends State<_RegionStep> {
-  late Country _country = Region.initialCountry();
-  late String _zone = Region.suggestedZone(_country);
-
-  @override
-  Widget build(BuildContext context) {
-    final c = civicColors(context);
-    return _StepFrame(
-      progress: widget.progress,
-      title: tr('Where are you reading from?'),
-      subtitle: tr(
-        'Alerts follow your time zone: no high-priority alerts between 9 PM and 6 AM your time.',
-      ),
-      action: tr('Continue'),
-      onAction: () async {
-        await OnboardingStorage.setRegion(_country.code, _zone);
-        // Alerts already on move to this zone's topic now.
-        await PushNotifications.refresh();
-        widget.onDone();
-      },
-      onSkip: widget.onDone,
-      body: RegionPicker(
-        country: _country,
-        zone: _zone,
-        onChanged: (r) => setState(() {
-          _country = r.country;
-          _zone = r.zone;
-        }),
-      ),
-      footnote: Text(
-        tr('You can change this later in Settings.'),
-        style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 12.5),
-      ),
-    );
-  }
-}
-
 /// Which alerts to get. Both start on; "Turn on alerts" asks the system for
 /// permission once, and Skip leaves every alert off.
 class _AlertsStep extends StatefulWidget {
@@ -467,7 +413,9 @@ class _AlertsStepState extends State<_AlertsStep> {
       messenger?.showSnackBar(
         SnackBar(
           content: Text(
-            tr('Notifications are off for this app. You can turn them on later in You > Settings.'),
+            tr(
+              'Notifications are off for this app. You can turn them on later in You > Settings.',
+            ),
           ),
         ),
       );
@@ -494,8 +442,12 @@ class _AlertsStepState extends State<_AlertsStep> {
       progress: widget.progress,
       title: tr('Stay ahead of the news'),
       subtitle: available
-          ? tr('Choose what to be told about. You can change this anytime in You > Settings.')
-          : tr('Alerts are not available on this device right now. You can turn them on later in You > Settings.'),
+          ? tr(
+              'Choose what to be told about. You can change this anytime in You > Settings.',
+            )
+          : tr(
+              'Alerts are not available on this device right now. You can turn them on later in You > Settings.',
+            ),
       action: available && any ? tr('Turn on alerts') : tr('Start reading'),
       onAction: widget.busy || _working
           ? null
@@ -522,7 +474,9 @@ class _AlertsStepState extends State<_AlertsStep> {
             key: _AlertsStep.summaryKey,
             icon: Icons.wb_twilight_rounded,
             title: tr('Daily and weekly summary'),
-            body: tr('The day in one read each evening, and the week on Sunday.'),
+            body: tr(
+              'The day in one read each evening, and the week on Sunday.',
+            ),
             value: _wanted[AlertTopic.summaries]!,
             enabled: available,
             onChanged: (v) => setState(() => _wanted[AlertTopic.summaries] = v),

@@ -11,6 +11,8 @@ import '../../../reels/presentation/bloc/reel_bloc.dart';
 import '../../../reels/presentation/bloc/reel_event.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../../reels/presentation/widgets/reel_top_bar.dart';
+import '../../data/story_follows.dart';
+import '../../domain/entities/feed_tab.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
 import '../deep_link_listener.dart';
@@ -202,6 +204,9 @@ class _NewsFeedPageState extends State<NewsFeedPage>
                     onSearchTap: kFeedSearchEnabled
                         ? () => _openSearch(state, colors)
                         : null,
+                    tab: state.feedTab,
+                    onTabSelected: (tab) =>
+                        context.read<ReelBloc>().add(ReelFeedTabChanged(tab)),
                   ),
                 ),
               ],
@@ -236,6 +241,7 @@ class _NewsFeedPageState extends State<NewsFeedPage>
                   height: constraints.maxHeight,
                   child: _EmptyFeed(
                     colors: colors,
+                    tab: state.feedTab,
                     loading: state.loading || state.loadingMore,
                     failed: state.loadFailed,
                     hasMore: state.hasMore,
@@ -384,12 +390,14 @@ class _UserPostPage extends StatelessWidget {
 /// nothing to display.
 class _EmptyFeed extends StatelessWidget {
   final AppColorScheme colors;
+  final FeedTab tab;
   final bool loading;
   final bool failed;
   final bool hasMore;
 
   const _EmptyFeed({
     required this.colors,
+    this.tab = FeedTab.forYou,
     required this.loading,
     required this.failed,
     required this.hasMore,
@@ -403,6 +411,57 @@ class _EmptyFeed extends StatelessWidget {
       );
     }
 
+    // A tab with nothing in it is not an error: say what fills it.
+    if (!failed && !hasMore && tab != FeedTab.forYou) {
+      final (icon, title, body) = switch (tab) {
+        FeedTab.following => (
+          Icons.notifications_none_rounded,
+          StoryFollows.follows.value.isEmpty
+              ? tr('Follow a story to see it here')
+              : tr('No new updates on the stories you follow'),
+          tr(
+            'Tap the bell on any story to follow it. Its new developments appear in this tab.',
+          ),
+        ),
+        FeedTab.goodNews => (
+          Icons.wb_sunny_outlined,
+          tr('No good news yet'),
+          tr('Stories that are good for people appear here as they come in.'),
+        ),
+        _ => (
+          Icons.bolt_rounded,
+          tr('No top stories yet'),
+          tr('The most important stories appear here as they come in.'),
+        ),
+      };
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 36,
+                color: colors.inkFaint.withValues(alpha: 0.7),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: AppTypography.bodyMed(colors.inkSoft, size: 15),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                body,
+                textAlign: TextAlign.center,
+                style: AppTypography.body(colors.inkFaint, size: 13),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -417,10 +476,10 @@ class _EmptyFeed extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               failed
-                  ? "Couldn't load the news feed"
+                  ? tr('Couldn’t load the news feed')
                   : hasMore
                   ? tr('No main-feed stories in this batch')
-                  : "You’re all caught up",
+                  : tr('You’re all caught up'),
               textAlign: TextAlign.center,
               style: AppTypography.bodyMed(colors.inkSoft, size: 15),
             ),

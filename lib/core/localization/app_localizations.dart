@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../storage/onboarding_storage.dart';
 import 'app_strings.dart';
+import 'remote_strings.dart';
 
 /// Minimal in-house localization. We deliberately avoid the codegen-based
 /// `flutter gen-l10n` pipeline here — the app only needs a flat key→string
@@ -23,25 +25,27 @@ class AppLocalizations {
   static const LocalizationsDelegate<AppLocalizations> delegate =
       _AppLocalizationsDelegate();
 
-  /// Locales we ship: the languages the news is translated into. Order
-  /// matches the pickers ([kAppLanguages]).
-  static const List<Locale> supportedLocales = [
-    Locale('en'),
-    Locale('hi'),
-    Locale('te'),
-    Locale('or'),
+  /// The locales offered: the languages on the pickers, in their order
+  /// ([OnboardingStorage.languages]), which the API can add to.
+  static List<Locale> get supportedLocales => [
+    for (final language in OnboardingStorage.languages) Locale(language.code),
   ];
 
   /// The active strings, for code that has no [BuildContext] (a time label
   /// built in a model). Widgets use `context.tr` so they rebuild on a change.
   static AppLocalizations current = const AppLocalizations(Locale('en'));
 
-  /// Look up [key] for the active locale, falling back to English (and finally
-  /// to the key itself so a missing string is obvious in the UI rather than
-  /// crashing).
+  /// Look up [key] for the active locale: the API's correction first (see
+  /// [RemoteStrings]), then the table the app ships, then English, and finally
+  /// the key itself so a missing string is obvious in the UI rather than
+  /// crashing.
   String t(String key) {
-    final table = kTranslations[locale.languageCode];
-    return table?[key] ?? kTranslations['en']![key] ?? key;
+    final code = locale.languageCode;
+    return RemoteStrings.lookup(code, key) ??
+        kTranslations[code]?[key] ??
+        RemoteStrings.lookup('en', key) ??
+        kTranslations['en']![key] ??
+        key;
   }
 
   /// Convenience for interpolation: `l.f('schemes.matched', {'n': '3'})`.
@@ -57,9 +61,8 @@ class _AppLocalizationsDelegate
   const _AppLocalizationsDelegate();
 
   @override
-  bool isSupported(Locale locale) =>
-      AppLocalizations.supportedLocales
-          .any((l) => l.languageCode == locale.languageCode);
+  // Any language: one the API adds has its labels from there.
+  bool isSupported(Locale locale) => true;
 
   @override
   // Synchronous, so a language change shows on the very next frame.

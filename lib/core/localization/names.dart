@@ -192,3 +192,58 @@ String localElectionName(String english, {String? languageCode}) {
   }
   return name;
 }
+
+/// Turns an API role token into a readable label, e.g. "ParliamentaryLeader" →
+/// "Parliamentary Leader", "NotableLeader" → "Notable Leader". Splits camelCase
+/// word boundaries while leaving existing casing (and acronyms) intact.
+String humanizeRole(String role) {
+  final spaced = role
+      .replaceAllMapped(RegExp(r'(?<=[a-z])(?=[A-Z])'), (_) => ' ')
+      .trim();
+  if (spaced.isEmpty) return role;
+  return spaced[0].toUpperCase() + spaced.substring(1);
+}
+
+/// A party role ("President", "NotableLeader", "Founder and first President")
+/// as the reader sees it: in their language for the roles parties name most,
+/// readable English for the rest. The API keeps roles in English because the
+/// leaders are ordered by them.
+String localRole(String role) {
+  final label = humanizeRole(role);
+  return switch (label.toLowerCase()) {
+    'president' => tr('President'),
+    'national president' => tr('National President'),
+    'working president' => tr('Working President'),
+    'vice president' => tr('Vice President'),
+    'founder' => tr('Founder'),
+    'co-founder' => tr('Co-founder'),
+    'founder-president' ||
+    'founder and president' => tr('Founder and President'),
+    'founding president' ||
+    'first president' ||
+    'founder and first president' => tr('First President'),
+    'founding leader' || 'founding figure' => tr('Founding leader'),
+    'founding member' => tr('Founding member'),
+    'notable leader' => tr('Notable Leader'),
+    'member' => tr('Member'),
+    'general secretary' => tr('General Secretary'),
+    'national general secretary' => tr('National General Secretary'),
+    'founding general secretary' ||
+    'first general secretary' => tr('First General Secretary'),
+    'founder and general secretary' => tr('Founder and General Secretary'),
+    'chairperson' || 'chairman' => tr('Chairperson'),
+    'founder and chairperson' ||
+    'founder and chairman' => tr('Founder and Chairperson'),
+    'chief' || 'party chief' => tr('Party Chief'),
+    'convener' || 'convenor' => tr('Convenor'),
+    'national convener' || 'national convenor' => tr('National Convenor'),
+    'parliamentary leader' => tr('Parliamentary Leader'),
+    'lok sabha leader' => tr('Leader in the Lok Sabha'),
+    'rajya sabha leader' => tr('Leader in the Rajya Sabha'),
+    'prime minister' => tr('Prime Minister'),
+    'chief minister' => tr('Chief Minister'),
+    'treasurer' => tr('Treasurer'),
+    'spokesperson' => tr('Spokesperson'),
+    _ => label,
+  };
+}

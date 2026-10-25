@@ -5,6 +5,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/theme_storage.dart';
 import '../../../news/data/repositories/news_interaction_repository.dart';
 import '../../../news/data/repositories/news_repository.dart';
+import '../../../news/data/story_follows.dart';
 import '../../../news/domain/entities/news_article.dart';
 import '../../../news/domain/news_clusterer.dart';
 import '../../domain/entities/news_card.dart';
@@ -100,6 +101,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     on<ReelHomeReselected>(_onHomeReselected);
     on<ReelResumed>(_onResumed);
     on<ReelInteractionErrorCleared>(_onInteractionErrorCleared);
+    on<ReelFeedTabChanged>(_onFeedTabChanged);
     TokenStorage.changes.addListener(_accountChanged);
     add(const ReelNewsRequested());
     add(const ReelInteractionsRequested());
@@ -224,10 +226,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
           page.nextCursor != null &&
           seenCursors.length < _maxLoadMoreFetches &&
           seenCursors.add(page.nextCursor!)) {
-        page = await _newsRepo.getFeed(
-          before: page.nextCursor,
-          limit: _pageSize,
-        );
+        page = await _page(before: page.nextCursor);
         if (generation != _generation) return;
       }
       if (generation != _generation) return;
@@ -284,10 +283,50 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   /// couldn't refresh.
   Future<NewsFeedPage> _firstPage() async {
     try {
-      return await _newsRepo.getFeed(limit: _pageSize);
+      return await _page();
     } catch (_) {
-      return _newsRepo.getFeed(limit: _pageSize);
+      return _page();
     }
+  }
+
+  /// A page of the tab on screen, after [before].
+  Future<NewsFeedPage> _page({String? before}) => _newsRepo.getFeed(
+    before: before,
+    limit: _pageSize,
+    tab: state.feedTab,
+    following: StoryFollows.follows.value.keys,
+  );
+
+  /// Shows [ReelFeedTabChanged.tab]: the screen empties to its spinner and the
+  /// tab's first page loads, as on first launch, so a story from the old tab
+  /// is never left showing under the new tab's name.
+  Future<void> _onFeedTabChanged(
+    ReelFeedTabChanged event,
+    Emitter<ReelState> emit,
+  ) async {
+    if (event.tab == state.feedTab) {
+      add(const ReelHomeReselected());
+      return;
+    }
+    // Drops whatever the old tab still had in flight.
+    _generation++;
+    _refreshing = false;
+    _loadingMore = false;
+    _clusterer = NewsClusterer();
+    _cursor = null;
+    _hasMore = true;
+    emit(
+      state.copyWith(
+        feedTab: event.tab,
+        cards: const [],
+        activeIndex: 0,
+        loading: true,
+        loadFailed: false,
+        hasMore: true,
+        feedToken: state.feedToken + 1,
+      ),
+    );
+    add(const ReelNewsRequested());
   }
 
   Future<void> _onNewsLoadMore(
@@ -305,7 +344,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       var fetches = 0;
       while (_hasMore && _cursor != null && fetches < _maxLoadMoreFetches) {
         fetches++;
-        final page = await _newsRepo.getFeed(before: _cursor, limit: _pageSize);
+        final page = await _page(before: _cursor);
         // A reload landed while this was in flight; this page belongs to a feed
         // that no longer exists. Appending it would duplicate stories.
         if (generation != _generation) return;

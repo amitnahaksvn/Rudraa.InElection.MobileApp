@@ -3,25 +3,47 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// A language a user can pick for the app.
 ///
-/// Both the app's own labels and the news itself come in these languages: the
-/// ingestion pipeline translates every story into Hindi, Telugu and Odia, and
-/// the app's string tables carry the same set. [code] follows ISO 639-1, which
-/// is also what the API's `?lang=` takes.
+/// The app's own labels come in every offered language. [news] and [alerts]
+/// say whether the news and the push alerts do too: the ingestion pipeline
+/// translates every story into Hindi, Telugu and Odia, and a language added
+/// later from the API (see [RemoteStrings]) may have labels before its news is
+/// translated, when its readers get the news in English. [code] follows
+/// ISO 639-1, which is also what the API's `?lang=` takes.
 class AppLanguage {
   final String code;
   final String nativeName;
   final String englishName;
+  final bool news;
+  final bool alerts;
 
   const AppLanguage({
     required this.code,
     required this.nativeName,
     required this.englishName,
+    this.news = true,
+    this.alerts = true,
   });
+
+  factory AppLanguage.fromJson(Map<String, dynamic> json) => AppLanguage(
+    code: json['code'] as String,
+    nativeName: json['nativeName'] as String? ?? json['code'] as String,
+    englishName: json['englishName'] as String? ?? json['code'] as String,
+    news: json['news'] as bool? ?? false,
+    alerts: json['alerts'] as bool? ?? false,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'code': code,
+    'nativeName': nativeName,
+    'englishName': englishName,
+    'news': news,
+    'alerts': alerts,
+  };
 }
 
-/// The languages offered on the pickers: English first, then the languages the
-/// news is translated into. Add one here only once the pipeline translates into
-/// it and its string table is filled in.
+/// The languages the app ships with: English first, then the languages the
+/// news is translated into. What the pickers offer is [OnboardingStorage.languages],
+/// which the API can add to or hold back without a release.
 const List<AppLanguage> kAppLanguages = [
   AppLanguage(code: 'en', nativeName: 'English', englishName: 'English'),
   AppLanguage(code: 'hi', nativeName: 'हिन्दी', englishName: 'Hindi'),
@@ -29,8 +51,11 @@ const List<AppLanguage> kAppLanguages = [
   AppLanguage(code: 'or', nativeName: 'ଓଡ଼ିଆ', englishName: 'Odia'),
 ];
 
-const AppLanguage kDefaultLanguage =
-    AppLanguage(code: 'en', nativeName: 'English', englishName: 'English');
+const AppLanguage kDefaultLanguage = AppLanguage(
+  code: 'en',
+  nativeName: 'English',
+  englishName: 'English',
+);
 
 /// Persists first-run onboarding state (whether the user has finished the
 /// welcome screens) and the reader's preferences: language, country and time
@@ -52,6 +77,23 @@ class OnboardingStorage {
   /// Whether the intro slides were seen, by this reader before the preference
   /// steps existed or in this onboarding.
   static bool _introSeen = false;
+
+  static List<AppLanguage> _languages = kAppLanguages;
+
+  /// The languages the pickers offer: the API's list (cached), else the shipped
+  /// ones. English is always first.
+  static List<AppLanguage> get languages => _languages;
+
+  /// Replaces the offered languages with the API's. The chosen language is kept
+  /// while it is still offered, and becomes English when it no longer is.
+  static void setLanguages(List<AppLanguage> languages) {
+    final list = [
+      kDefaultLanguage,
+      ...languages.where((l) => l.code != kDefaultLanguage.code),
+    ];
+    _languages = list;
+    _language = languageFor(_language.code);
+  }
 
   static AppLanguage _language = kDefaultLanguage;
   static bool _languageChosen = false;
@@ -77,7 +119,7 @@ class OnboardingStorage {
 
   /// The offered language for [code], or English for anything else, including
   /// a language an older build offered that is no longer translated.
-  static AppLanguage languageFor(String? code) => kAppLanguages.firstWhere(
+  static AppLanguage languageFor(String? code) => _languages.firstWhere(
     (l) => l.code == code,
     orElse: () => kDefaultLanguage,
   );

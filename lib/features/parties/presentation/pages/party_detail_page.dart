@@ -1543,7 +1543,7 @@ class _LeaderGroup {
     final seen = <String>{};
     final out = <String>[];
     for (final r in roles) {
-      final label = _humanizeRole(r.role);
+      final label = localRole(r.role);
       if (seen.add(label.toLowerCase())) out.add(label);
     }
     return out;
@@ -1572,17 +1572,6 @@ List<_LeaderGroup> _groupLeaders(List<PartyLeader> leaders) {
         }),
       ),
   ];
-}
-
-/// Turns an API role token into a readable label, e.g. "ParliamentaryLeader" →
-/// "Parliamentary Leader", "NotableLeader" → "Notable Leader". Splits camelCase
-/// word boundaries while leaving existing casing (and acronyms) intact.
-String _humanizeRole(String role) {
-  final spaced = role
-      .replaceAllMapped(RegExp(r'(?<=[a-z])(?=[A-Z])'), (_) => ' ')
-      .trim();
-  if (spaced.isEmpty) return role;
-  return spaced[0].toUpperCase() + spaced.substring(1);
 }
 
 class _LeaderPortrait extends StatelessWidget {

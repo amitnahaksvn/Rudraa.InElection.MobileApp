@@ -5,10 +5,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/localization/app_localizations.dart';
 import 'core/localization/locale_cubit.dart';
+import 'core/localization/remote_strings.dart';
 import 'core/navigation/app_shell.dart';
 import 'core/network/api_client.dart';
 import 'core/storage/onboarding_storage.dart';
 import 'core/theme/app_theme.dart';
+import 'core/update/app_update.dart';
 import 'core/widgets/civic_widgets.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
@@ -44,6 +46,24 @@ class _InElectionAppState extends State<InElectionApp> {
   /// Tells the bottom menu which tab the route stack is in. One per app, so a
   /// rebuilt app starts from its own, empty stack.
   final tabObserver = AppTabObserver();
+
+  @override
+  void initState() {
+    super.initState();
+    RemoteStrings.changes.addListener(_relabel);
+  }
+
+  @override
+  void dispose() {
+    RemoteStrings.changes.removeListener(_relabel);
+    super.dispose();
+  }
+
+  /// Labels the API corrected (or a language it added) show at once.
+  void _relabel() {
+    if (mounted) setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) => relabelAll(context));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +126,12 @@ class _InElectionAppState extends State<InElectionApp> {
                 theme: AppTheme.light(),
                 darkTheme: AppTheme.dark(),
                 themeMode: reelState.themeMode,
-                locale: locale,
+                // The labels follow [locale] whatever it is; Material's own
+                // (date pickers, text selection) fall back to English for a
+                // language the API added that Flutter has no translations for.
+                locale: GlobalMaterialLocalizations.delegate.isSupported(locale)
+                    ? locale
+                    : const Locale('en'),
                 supportedLocales: AppLocalizations.supportedLocales,
                 localizationsDelegates: const [
                   AppLocalizations.delegate,
@@ -118,7 +143,10 @@ class _InElectionAppState extends State<InElectionApp> {
                   navigatorKey: navigatorKey,
                   child: AlertsPromptHost(
                     navigatorKey: navigatorKey,
-                    child: const _AuthGate(),
+                    child: AppUpdateHost(
+                      navigatorKey: navigatorKey,
+                      child: const _AuthGate(),
+                    ),
                   ),
                 ),
               );

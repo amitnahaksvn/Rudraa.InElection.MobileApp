@@ -1,3 +1,4 @@
+import 'features/news/domain/entities/feed_tab.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,7 +13,7 @@ import 'features/reels/presentation/bloc/reel_bloc.dart';
 import 'features/onboarding/presentation/pages/welcome_page.dart';
 class PreviewRepository extends NewsRepository {
   @override
-  Future<model.NewsFeedPage> getFeed({String? before, int limit = 25}) async => model.NewsFeedPage.fromJson(jsonDecode(fixture));
+  Future<model.NewsFeedPage> getFeed({String? before, int limit = 25, FeedTab tab = FeedTab.forYou, Iterable<String> following = const []}) async => model.NewsFeedPage.fromJson(jsonDecode(fixture));
 }
 void main() { runApp(BlocProvider(create: (_) => ReelBloc(PreviewRepository(), NewsInteractionRepository(const ApiClient())),
   child: MaterialApp(debugShowCheckedModeBanner: false, theme: AppTheme.dark(),

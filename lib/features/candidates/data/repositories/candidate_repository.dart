@@ -3,6 +3,7 @@ import '../../domain/entities/candidate_detail.dart';
 import '../../domain/entities/candidate_person.dart';
 import '../../domain/entities/candidate_summary.dart';
 import '../../domain/entities/person_profile.dart';
+import '../../../../core/localization/news_language.dart';
 
 class CandidateRepository {
   final ApiClient _client;
@@ -32,7 +33,9 @@ class CandidateRepository {
     final query = params.isEmpty
         ? ''
         : '?${params.entries.map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}').join('&')}';
-    final data = await _client.get('/api/Candidates$query') as List<dynamic>;
+    final data =
+        await _client.get(withNewsLanguage('/api/Candidates$query'))
+            as List<dynamic>;
     return data
         .map((j) => CandidateSummary.fromJson(j as Map<String, dynamic>))
         .toList();
@@ -56,7 +59,8 @@ class CandidateRepository {
         .map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}')
         .join('&');
     final data =
-        await _client.get('/api/Candidates/people?$query') as List<dynamic>;
+        await _client.get(withNewsLanguage('/api/Candidates/people?$query'))
+            as List<dynamic>;
     return data
         .map((j) => CandidatePerson.fromJson(j as Map<String, dynamic>))
         .toList();
@@ -64,12 +68,15 @@ class CandidateRepository {
 
   Future<CandidateDetail> getCandidate(int id) async {
     final data =
-        await _client.get('/api/Candidates/$id') as Map<String, dynamic>;
+        await _client.get(withNewsLanguage('/api/Candidates/$id'))
+            as Map<String, dynamic>;
     return CandidateDetail.fromJson(data);
   }
 
   Future<PersonProfile> getPerson(int id) async {
-    final data = await _client.get('/api/Persons/$id') as Map<String, dynamic>;
+    final data =
+        await _client.get(withNewsLanguage('/api/Persons/$id'))
+            as Map<String, dynamic>;
     return PersonProfile.fromJson(data);
   }
 }

@@ -133,3 +133,25 @@ const commentReportReasons = <String, String>{
   'misinformation': 'False information',
   'other': 'Something else',
 };
+
+/// A comment as the translator put it into the reader's language.
+/// [isSameLanguage]: it was written in that language already, and [text] is
+/// the comment as written.
+class CommentTranslation {
+  final String text;
+  final String? sourceLanguage;
+  final bool isSameLanguage;
+
+  const CommentTranslation({
+    required this.text,
+    this.sourceLanguage,
+    this.isSameLanguage = false,
+  });
+
+  factory CommentTranslation.fromJson(Map<String, dynamic> json) =>
+      CommentTranslation(
+        text: json['text'] as String? ?? '',
+        sourceLanguage: json['sourceLanguage'] as String?,
+        isSameLanguage: json['isSameLanguage'] as bool? ?? false,
+      );
+}
