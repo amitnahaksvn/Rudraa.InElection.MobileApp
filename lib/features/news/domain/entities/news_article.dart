@@ -67,21 +67,22 @@ enum ArticleImpact {
   low,
   unknown;
 
-  static ArticleImpact parse(String? value) => switch (value?.trim().toLowerCase()) {
-    // "Breaking" predates the four-band vocabulary and still appears on a
-    // handful of records; it belongs at the top, not in the catch-all.
-    'breaking' || 'critical' => ArticleImpact.critical,
-    'high' => ArticleImpact.high,
-    'medium' => ArticleImpact.medium,
-    'low' => ArticleImpact.low,
-    _ => ArticleImpact.unknown,
-  };
+  static ArticleImpact parse(String? value) =>
+      switch (value?.trim().toLowerCase()) {
+        // "Breaking" predates the four-band vocabulary and still appears on a
+        // handful of records; it belongs at the top, not in the catch-all.
+        'breaking' || 'critical' => ArticleImpact.critical,
+        'high' => ArticleImpact.high,
+        'medium' => ArticleImpact.medium,
+        'low' => ArticleImpact.low,
+        _ => ArticleImpact.unknown,
+      };
 
   String get label => switch (this) {
-    critical => tr('Critical priority'),
-    high => tr('High priority'),
-    medium => tr('Medium priority'),
-    low => tr('Low priority'),
+    critical => tr('Breaking'),
+    high => tr('Major'),
+    medium => tr('Notable'),
+    low => tr('Minor'),
     unknown => tr('Priority not rated'),
   };
 
@@ -89,7 +90,8 @@ enum ArticleImpact {
   bool get isCritical => this == ArticleImpact.critical;
 
   /// Whether this is a development a reader should not have to hunt for.
-  bool get isMajor => this == ArticleImpact.critical || this == ArticleImpact.high;
+  bool get isMajor =>
+      this == ArticleImpact.critical || this == ArticleImpact.high;
 }
 
 class NewsArticle {
@@ -238,11 +240,10 @@ class NewsArticle {
     crawledAt: _parseDate(json['crawledAt']),
     isTrending: json['isTrending'] == true,
     isGoodNews: json['goodNews'] == true,
-    whyItMatters:
-        (json['whyItMatters'] as List<dynamic>? ?? const [])
-            .map((e) => e?.toString().trim() ?? '')
-            .where((e) => e.isNotEmpty)
-            .toList(),
+    whyItMatters: (json['whyItMatters'] as List<dynamic>? ?? const [])
+        .map((e) => e?.toString().trim() ?? '')
+        .where((e) => e.isNotEmpty)
+        .toList(),
     sources:
         (json['sources'] as List<dynamic>?)
             ?.map((e) => NewsArticleSource.fromJson(e as Map<String, dynamic>))
@@ -318,9 +319,7 @@ Set<String> _acronymsIn(String text) {
       .split(RegExp(r'[^A-Za-z]+'))
       .where((word) => word.length > 1)
       .toList();
-  final capitalised = words
-      .where((word) => word == word.toUpperCase())
-      .toSet();
+  final capitalised = words.where((word) => word == word.toUpperCase()).toSet();
   // A headline set entirely in capitals is shouting, not abbreviating, and
   // taking its word for it would upper-case the whole tag.
   return capitalised.length > words.length / 2 ? const {} : capitalised;

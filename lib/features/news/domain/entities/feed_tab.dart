@@ -21,6 +21,6 @@ enum FeedTab {
     // Hindi ("फ़ॉलो कर रहे हैं"), too long and odd for a tab.
     FeedTab.following => AppLocalizations.current.t('feed.tabFollowing'),
     FeedTab.goodNews => tr('Good News'),
-    FeedTab.critical => tr('Critical'),
+    FeedTab.critical => tr('Breaking'),
   };
 }

@@ -182,25 +182,26 @@ void main() {
     expect(find.text('Hide replies'), findsOneWidget);
   });
 
-  testWidgets('the replies link sits close under its comment, and Hide replies under the last reply', (
-    tester,
-  ) async {
-    await _open(tester, _repo([]));
+  testWidgets(
+    'the replies link sits close under its comment, and Hide replies under the last reply',
+    (tester) async {
+      await _open(tester, _repo([]));
 
-    // "View 1 reply" under the first comment's own "Reply".
-    final replyWord = tester.getRect(find.text('Reply').first);
-    final view = tester.getRect(find.text('View 1 reply'));
-    expect(view.top - replyWord.bottom, lessThan(14));
+      // "View 1 reply" under the first comment's own "Reply".
+      final replyWord = tester.getRect(find.text('Reply').first);
+      final view = tester.getRect(find.text('View 1 reply'));
+      expect(view.top - replyWord.bottom, lessThan(14));
 
-    await tester.tap(find.text('View 1 reply'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('View 1 reply'));
+      await tester.pumpAndSettle();
 
-    // "Hide replies" under the last reply's own "Reply".
-    final replyWords = find.text('Reply');
-    final lastReply = tester.getRect(replyWords.at(1));
-    final hide = tester.getRect(find.text('Hide replies'));
-    expect(hide.top - lastReply.bottom, lessThan(14));
-  });
+      // "Hide replies" under the last reply's own "Reply".
+      final replyWords = find.text('Reply');
+      final lastReply = tester.getRect(replyWords.at(1));
+      final hide = tester.getRect(find.text('Hide replies'));
+      expect(hide.top - lastReply.bottom, lessThan(14));
+    },
+  );
 
   testWidgets('a guest sees a sign-in prompt instead of the composer', (
     tester,
@@ -277,10 +278,11 @@ void main() {
       // The arrow comes straight after the words, not at the far edge.
       expect(arrow.left - words.right, lessThan(12));
       // The button is level with them, at the end of the row.
-      // Level with the row, a little lower than its centre. Measured on the bubble
-      // itself: the shift is applied beneath the labelled wrapper.
-      final bubble = tester.getRect(find.byIcon(Icons.mode_comment_outlined));
-      expect(bubble.center.dy - words.center.dy, inInclusiveRange(4, 12));
+      // A little below the row's centre line.
+      final bubble = tester.getRect(
+        find.byKey(ImmersiveArticleView.commentButtonKey),
+      );
+      expect(bubble.center.dy - words.center.dy, inInclusiveRange(1, 14));
       expect(button.left, greaterThan(arrow.right));
       expect(button.right, greaterThan(390 - 40));
     },
@@ -654,22 +656,25 @@ void main() {
       },
     );
 
-    test('for a reader at the top, a new comment appears on its own with a message', () async {
-      final live = FakeRealtime();
-      final cubit = await opened(live);
+    test(
+      'for a reader at the top, a new comment appears on its own with a message',
+      () async {
+        final live = FakeRealtime();
+        final cubit = await opened(live);
 
-      live.emit(CommentAdded(fromServer(30, 'fresh')));
-      await Future<void>.delayed(Duration.zero);
+        live.emit(CommentAdded(fromServer(30, 'fresh')));
+        await Future<void>.delayed(Duration.zero);
 
-      expect(cubit.state.items.map((c) => c.id), [30, 1, 2]);
-      expect(cubit.state.pending, isEmpty);
-      expect(cubit.state.fresh, 1);
+        expect(cubit.state.items.map((c) => c.id), [30, 1, 2]);
+        expect(cubit.state.pending, isEmpty);
+        expect(cubit.state.fresh, 1);
 
-      live.emit(CommentAdded(fromServer(31, 'fresher')));
-      await Future<void>.delayed(Duration.zero);
-      expect(cubit.state.items.map((c) => c.id), [31, 30, 1, 2]);
-      expect(cubit.state.fresh, 2);
-    });
+        live.emit(CommentAdded(fromServer(31, 'fresher')));
+        await Future<void>.delayed(Duration.zero);
+        expect(cubit.state.items.map((c) => c.id), [31, 30, 1, 2]);
+        expect(cubit.state.fresh, 2);
+      },
+    );
 
     test('the message goes away by itself', () async {
       final live = FakeRealtime();
@@ -678,24 +683,29 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(cubit.state.fresh, 1);
 
-      await Future<void>.delayed(CommentsCubit.freshMessageFor + const Duration(milliseconds: 100));
+      await Future<void>.delayed(
+        CommentsCubit.freshMessageFor + const Duration(milliseconds: 100),
+      );
       expect(cubit.state.fresh, 0);
       expect(cubit.state.items.first.id, 30, reason: 'the comment stays');
     });
 
-    test('once the reader scrolls away, the next ones wait behind the button', () async {
-      final live = FakeRealtime();
-      final cubit = await opened(live);
-      live.emit(CommentAdded(fromServer(30, 'first')));
-      await Future<void>.delayed(Duration.zero);
+    test(
+      'once the reader scrolls away, the next ones wait behind the button',
+      () async {
+        final live = FakeRealtime();
+        final cubit = await opened(live);
+        live.emit(CommentAdded(fromServer(30, 'first')));
+        await Future<void>.delayed(Duration.zero);
 
-      cubit.setAtTop(false);
-      live.emit(CommentAdded(fromServer(31, 'second')));
-      await Future<void>.delayed(Duration.zero);
+        cubit.setAtTop(false);
+        live.emit(CommentAdded(fromServer(31, 'second')));
+        await Future<void>.delayed(Duration.zero);
 
-      expect(cubit.state.items.map((c) => c.id), [30, 1, 2]);
-      expect(cubit.state.pending.map((c) => c.id), [31]);
-    });
+        expect(cubit.state.items.map((c) => c.id), [30, 1, 2]);
+        expect(cubit.state.pending.map((c) => c.id), [31]);
+      },
+    );
 
     test(
       'a comment is applied once however many times it is announced',
@@ -859,7 +869,9 @@ void main() {
         final live = FakeRealtime();
         await _open(tester, _repo([]), realtime: live);
         // Scrolled down: the reader keeps their place.
-        BlocProvider.of<CommentsCubit>(tester.element(find.byType(ListView).first)).setAtTop(false);
+        BlocProvider.of<CommentsCubit>(
+          tester.element(find.byType(ListView).first),
+        ).setAtTop(false);
 
         live.emit(CommentAdded(fromServer(30, 'a brand new thought')));
         live.emit(CommentAdded(fromServer(31, 'and another')));

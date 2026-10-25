@@ -36,8 +36,10 @@ const Map<String, String> kTeluguStrings = {
   'Top stories on {date}': '{date} ముఖ్య వార్తలు',
   'Week {n}': 'వారం {n}',
   ' Highlights': ' ముఖ్యాంశాలు',
-  'A week of major developments across Parliament, states, policy and key political events.': 'పార్లమెంట్, రాష్ట్రాలు, విధానాలు, కీలక రాజకీయ ఘటనలతో నిండిన వారం.',
-  'A quick look at the most important political developments from across India.': 'దేశవ్యాప్తంగా అత్యంత ముఖ్యమైన రాజకీయ పరిణామాలపై ఓ చూపు.',
+  'A week of major developments across Parliament, states, policy and key political events.':
+      'పార్లమెంట్, రాష్ట్రాలు, విధానాలు, కీలక రాజకీయ ఘటనలతో నిండిన వారం.',
+  'A quick look at the most important political developments from across India.':
+      'దేశవ్యాప్తంగా అత్యంత ముఖ్యమైన రాజకీయ పరిణామాలపై ఓ చూపు.',
   'Top highlights of the week': 'ఈ వారం ముఖ్యాంశాలు',
   'Open story: {story}': 'వార్త తెరవండి: {story}',
   'Key events': 'ముఖ్య ఘటనలు',
@@ -52,13 +54,18 @@ const Map<String, String> kTeluguStrings = {
   'Weekly Politics': 'వారపు రాజకీయాలు',
   'Daily Politics': 'రోజువారీ రాజకీయాలు',
   'Choose your language': 'మీ భాషను ఎంచుకోండి',
-  'Pick the language you read most comfortably. You can change it later in Settings.': 'మీరు సులభంగా చదవగలిగే భాషను ఎంచుకోండి. దీన్ని తర్వాత సెట్టింగ్స్‌లో మార్చవచ్చు.',
+  'Pick the language you read most comfortably. You can change it later in Settings.':
+      'మీరు సులభంగా చదవగలిగే భాషను ఎంచుకోండి. దీన్ని తర్వాత సెట్టింగ్స్‌లో మార్చవచ్చు.',
   "India's news,\none story at a time.": 'భారత వార్తలు,\nఒక్కొక్కటిగా.',
-  'Swipe up through the stories shaping the country. Open any one to go beyond the headline.': 'దేశాన్ని మలుస్తున్న వార్తలను పైకి స్వైప్ చేస్తూ చూడండి. శీర్షికకు మించి తెలుసుకోవడానికి ఏ వార్తనైనా తెరవండి.',
+  'Swipe up through the stories shaping the country. Open any one to go beyond the headline.':
+      'దేశాన్ని మలుస్తున్న వార్తలను పైకి స్వైప్ చేస్తూ చూడండి. శీర్షికకు మించి తెలుసుకోవడానికి ఏ వార్తనైనా తెరవండి.',
   'Every story\nhas a history.': 'ప్రతి వార్తకూ\nఒక చరిత్ర ఉంది.',
-  'Tap “Story so far” to follow a story from the incident that started it to where it stands today, with every source that reported it.': '“ఇప్పటివరకు కథ”పై ట్యాప్ చేసి, ఒక వార్తను అది మొదలైన ఘటన నుంచి ఈరోజు వరకు, దాన్ని నివేదించిన ప్రతి మూలంతో సహా అనుసరించండి.',
-  'Know who\nrepresents you.': 'మిమ్మల్ని ఎవరు\nప్రాతినిధ్యం వహిస్తున్నారో తెలుసుకోండి.',
-  'Explore parties, candidates and election results across India, drawn from public records.': 'ప్రభుత్వ రికార్డుల ఆధారంగా దేశవ్యాప్తంగా పార్టీలు, అభ్యర్థులు, ఎన్నికల ఫలితాలను చూడండి.',
+  'Tap “Story so far” to follow a story from the incident that started it to where it stands today, with every source that reported it.':
+      '“ఇప్పటివరకు కథ”పై ట్యాప్ చేసి, ఒక వార్తను అది మొదలైన ఘటన నుంచి ఈరోజు వరకు, దాన్ని నివేదించిన ప్రతి మూలంతో సహా అనుసరించండి.',
+  'Know who\nrepresents you.':
+      'మిమ్మల్ని ఎవరు\nప్రాతినిధ్యం వహిస్తున్నారో తెలుసుకోండి.',
+  'Explore parties, candidates and election results across India, drawn from public records.':
+      'ప్రభుత్వ రికార్డుల ఆధారంగా దేశవ్యాప్తంగా పార్టీలు, అభ్యర్థులు, ఎన్నికల ఫలితాలను చూడండి.',
   'Skip': 'దాటవేయండి',
   'Introduction {n} of {total}': 'పరిచయం {total}లో {n}',
   'Start reading': 'చదవడం మొదలుపెట్టండి',
@@ -78,19 +85,22 @@ const Map<String, String> kTeluguStrings = {
   'Political Parties': 'రాజకీయ పార్టీలు',
   'Leaders, ideas and seats': 'నాయకులు, భావజాలం, సీట్లు',
   'Candidates': 'అభ్యర్థులు',
-  'Assets, cases and education, as declared': 'ప్రకటించిన ఆస్తులు, కేసులు, విద్య',
+  'Assets, cases and education, as declared':
+      'ప్రకటించిన ఆస్తులు, కేసులు, విద్య',
   'Election map': 'ఎన్నికల పటం',
   'Results across every state': 'ప్రతి రాష్ట్ర ఫలితాలు',
   'Election symbol': 'ఎన్నికల గుర్తు',
   'Party president': 'పార్టీ అధ్యక్షుడు',
   'Political position': 'రాజకీయ వైఖరి',
-  'The party profile could not load. Showing available summary information.': 'పార్టీ ప్రొఫైల్ లోడ్ కాలేదు. అందుబాటులో ఉన్న సారాంశ సమాచారం చూపిస్తున్నాం.',
+  'The party profile could not load. Showing available summary information.':
+      'పార్టీ ప్రొఫైల్ లోడ్ కాలేదు. అందుబాటులో ఉన్న సారాంశ సమాచారం చూపిస్తున్నాం.',
   'Retry profile': 'ప్రొఫైల్ మళ్లీ లోడ్ చేయండి',
   'Ideology': 'భావజాలం',
   'About': 'గురించి',
   'Key facts': 'ముఖ్య వాస్తవాలు',
   'Leadership': 'నాయకత్వం',
-  'Current roles first, followed by seniority and recent service.': 'ముందు ప్రస్తుత పదవులు, తర్వాత సీనియారిటీ, ఇటీవలి సేవ ప్రకారం.',
+  'Current roles first, followed by seniority and recent service.':
+      'ముందు ప్రస్తుత పదవులు, తర్వాత సీనియారిటీ, ఇటీవలి సేవ ప్రకారం.',
   'Headquarters': 'ప్రధాన కార్యాలయం',
   'Est. {year}': 'స్థాపన {year}',
   'Ruling at centre': 'కేంద్రంలో అధికారంలో',
@@ -113,43 +123,57 @@ const Map<String, String> kTeluguStrings = {
   'Show fewer leaders': 'తక్కువ మంది నాయకులను చూపించు',
   'Show all {n} leaders': 'మొత్తం {n} మంది నాయకులను చూపించు',
   'Current': 'ప్రస్తుతం',
-  'Check your connection and try again.': 'మీ ఇంటర్నెట్ కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.',
+  'Check your connection and try again.':
+      'మీ ఇంటర్నెట్ కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.',
   'Retry': 'మళ్లీ ప్రయత్నించండి',
   'No parties found': 'పార్టీలు ఏవీ కనబడలేదు',
   'Try another filter.': 'మరో ఫిల్టర్ ప్రయత్నించండి.',
-  'Nothing matches “{query}”. Try a name, abbreviation or ideology.': '“{query}”కు సరిపోలేది ఏదీ లేదు. పేరు, సంక్షిప్త రూపం లేదా భావజాలం ప్రయత్నించండి.',
-  'The ideas, people and seats behind each party.': 'ప్రతి పార్టీ వెనుక ఉన్న భావజాలం, వ్యక్తులు, సీట్లు.',
+  'Nothing matches “{query}”. Try a name, abbreviation or ideology.':
+      '“{query}”కు సరిపోలేది ఏదీ లేదు. పేరు, సంక్షిప్త రూపం లేదా భావజాలం ప్రయత్నించండి.',
+  'The ideas, people and seats behind each party.':
+      'ప్రతి పార్టీ వెనుక ఉన్న భావజాలం, వ్యక్తులు, సీట్లు.',
   'Search by name or ideology': 'పేరు లేదా భావజాలంతో వెతకండి',
   'Clear search': 'శోధన తొలగించండి',
   'Most seats': 'అత్యధిక సీట్లు',
-  'Sorted by Lok Sabha seats. Tap to sort by name.': 'లోక్‌సభ సీట్ల ప్రకారం క్రమం. పేరు ప్రకారం చూడటానికి ట్యాప్ చేయండి.',
-  'Sorted by name. Tap to sort by Lok Sabha seats.': 'పేరు ప్రకారం క్రమం. లోక్‌సభ సీట్ల ప్రకారం చూడటానికి ట్యాప్ చేయండి.',
+  'Sorted by Lok Sabha seats. Tap to sort by name.':
+      'లోక్‌సభ సీట్ల ప్రకారం క్రమం. పేరు ప్రకారం చూడటానికి ట్యాప్ చేయండి.',
+  'Sorted by name. Tap to sort by Lok Sabha seats.':
+      'పేరు ప్రకారం క్రమం. లోక్‌సభ సీట్ల ప్రకారం చూడటానికి ట్యాప్ చేయండి.',
   'No seats in Parliament': 'పార్లమెంట్‌లో సీట్లు లేవు',
   'Est.': 'స్థాపన',
-  'Failed to load parties. Please try again.': 'పార్టీలు లోడ్ కాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.',
+  'Failed to load parties. Please try again.':
+      'పార్టీలు లోడ్ కాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.',
   'Read the full story on {app}': 'పూర్తి వార్త {app}లో చదవండి',
   'Keep this story for later': 'ఈ వార్తను తర్వాత కోసం ఉంచుకోండి',
   'Dislike this story': 'ఈ వార్తను డిస్‌లైక్ చేయండి',
   'Like this story': 'ఈ వార్తను లైక్ చేయండి',
-  'Sign in to keep your likes and saved articles across devices. Reading and sharing are always open.': 'మీ లైక్‌లు, సేవ్ చేసిన కథనాలు అన్ని పరికరాల్లో ఉండేందుకు సైన్ ఇన్ చేయండి. చదవడం, షేర్ చేయడం ఎప్పుడూ ఉచితమే.',
+  'Sign in to keep your likes and saved articles across devices. Reading and sharing are always open.':
+      'మీ లైక్‌లు, సేవ్ చేసిన కథనాలు అన్ని పరికరాల్లో ఉండేందుకు సైన్ ఇన్ చేయండి. చదవడం, షేర్ చేయడం ఎప్పుడూ ఉచితమే.',
   'Continue to sign in': 'సైన్ ఇన్‌కు కొనసాగండి',
   'Keep reading': 'చదువుతూ ఉండండి',
-  'Could not open sharing. Please try again.': 'షేర్ తెరవలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.',
+  'Could not open sharing. Please try again.':
+      'షేర్ తెరవలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.',
   'Saved': 'సేవ్ చేసినవి',
   'Liked': 'లైక్ చేసినవి',
   'Disliked': 'డిస్‌లైక్ చేసినవి',
   'Session expired': 'సెషన్ ముగిసింది',
   'Sign in to see your list': 'మీ జాబితా చూడటానికి సైన్ ఇన్ చేయండి',
-  'Sign in again to access your saved, liked and disliked articles.': 'మీ సేవ్, లైక్, డిస్‌లైక్ చేసిన కథనాలు చూడటానికి మళ్లీ సైన్ ఇన్ చేయండి.',
-  'Your saved, liked and disliked articles stay with your account, on every device.': 'మీ సేవ్, లైక్, డిస్‌లైక్ చేసిన కథనాలు మీ ఖాతాతో ప్రతి పరికరంలో ఉంటాయి.',
+  'Sign in again to access your saved, liked and disliked articles.':
+      'మీ సేవ్, లైక్, డిస్‌లైక్ చేసిన కథనాలు చూడటానికి మళ్లీ సైన్ ఇన్ చేయండి.',
+  'Your saved, liked and disliked articles stay with your account, on every device.':
+      'మీ సేవ్, లైక్, డిస్‌లైక్ చేసిన కథనాలు మీ ఖాతాతో ప్రతి పరికరంలో ఉంటాయి.',
   'Sign in': 'సైన్ ఇన్ చేయండి',
-  'Your session has expired. Sign in again to see your list.': 'మీ సెషన్ ముగిసింది. మీ జాబితా చూడటానికి మళ్లీ సైన్ ఇన్ చేయండి.',
+  'Your session has expired. Sign in again to see your list.':
+      'మీ సెషన్ ముగిసింది. మీ జాబితా చూడటానికి మళ్లీ సైన్ ఇన్ చేయండి.',
   'Nothing saved yet': 'ఇంకా ఏదీ సేవ్ చేయలేదు',
   'Nothing liked yet': 'ఇంకా ఏదీ లైక్ చేయలేదు',
   'Nothing disliked yet': 'ఇంకా ఏదీ డిస్‌లైక్ చేయలేదు',
-  'Tap the bookmark on any story and it will wait for you here.': 'ఏ వార్తపైనైనా బుక్‌మార్క్ ట్యాప్ చేస్తే, అది ఇక్కడ మీ కోసం ఉంటుంది.',
-  'Tap the thumbs-up on any story and it will show up here.': 'ఏ వార్తపైనైనా థంబ్స్-అప్ ట్యాప్ చేస్తే, అది ఇక్కడ కనిపిస్తుంది.',
-  'Tap the thumbs-down on any story and it will show up here.': 'ఏ వార్తపైనైనా థంబ్స్-డౌన్ ట్యాప్ చేస్తే, అది ఇక్కడ కనిపిస్తుంది.',
+  'Tap the bookmark on any story and it will wait for you here.':
+      'ఏ వార్తపైనైనా బుక్‌మార్క్ ట్యాప్ చేస్తే, అది ఇక్కడ మీ కోసం ఉంటుంది.',
+  'Tap the thumbs-up on any story and it will show up here.':
+      'ఏ వార్తపైనైనా థంబ్స్-అప్ ట్యాప్ చేస్తే, అది ఇక్కడ కనిపిస్తుంది.',
+  'Tap the thumbs-down on any story and it will show up here.':
+      'ఏ వార్తపైనైనా థంబ్స్-డౌన్ ట్యాప్ చేస్తే, అది ఇక్కడ కనిపిస్తుంది.',
   'Browse stories': 'వార్తలు చూడండి',
   'This week': 'ఈ వారం',
   'Earlier': 'ఇంతకుముందు',
@@ -166,26 +190,25 @@ const Map<String, String> kTeluguStrings = {
   'Open in browser': 'బ్రౌజర్‌లో తెరవండి',
   'No main-feed stories in this batch': 'ఈ బ్యాచ్‌లో ప్రధాన ఫీడ్ వార్తలు లేవు',
   'Load more to find earlier stories.': 'పాత వార్తల కోసం మరిన్ని లోడ్ చేయండి.',
-  'New stories will appear here when they’re ready.': 'కొత్త వార్తలు సిద్ధమైనప్పుడు ఇక్కడ కనిపిస్తాయి.',
+  'New stories will appear here when they’re ready.':
+      'కొత్త వార్తలు సిద్ధమైనప్పుడు ఇక్కడ కనిపిస్తాయి.',
   'Load more stories': 'మరిన్ని వార్తలు లోడ్ చేయండి',
-  'It may have been withdrawn, or your connection dropped.': 'ఇది ఉపసంహరించబడి ఉండవచ్చు, లేదా మీ కనెక్షన్ తెగిపోయి ఉండవచ్చు.',
+  'It may have been withdrawn, or your connection dropped.':
+      'ఇది ఉపసంహరించబడి ఉండవచ్చు, లేదా మీ కనెక్షన్ తెగిపోయి ఉండవచ్చు.',
   'Loading more stories…': 'మరిన్ని వార్తలు లోడ్ అవుతున్నాయి…',
   'You’re up to date': 'మీరు అన్నీ చూసేశారు',
   'Story so far · {n} developments': 'ఇప్పటివరకు కథ · {n} పరిణామాలు',
-  'Critical': 'అత్యవసరం',
   'Good news': 'శుభవార్త',
   'Trending': 'ట్రెండింగ్',
   'Photo unavailable': 'ఫోటో అందుబాటులో లేదు',
   'The story behind this article': 'ఈ కథనం వెనుక కథ',
   'Close timeline': 'టైమ్‌లైన్ మూసివేయండి',
-  'The timeline couldn’t load. Please try again.': 'టైమ్‌లైన్ లోడ్ కాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.',
+  'The timeline couldn’t load. Please try again.':
+      'టైమ్‌లైన్ లోడ్ కాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.',
   'Earlier developments': 'ఇంతకుముందు పరిణామాలు',
   'No linked reports are available yet.': 'ఇంకా అనుసంధానించిన నివేదికలు లేవు.',
-  ' · You’re here': ' · మీరు ఇక్కడ ఉన్నారు',
+  'You’re here': 'మీరు ఇక్కడ ఉన్నారు',
   ' Good news': ' శుభవార్త',
-  'High': 'అధిక',
-  'Medium': 'మధ్యస్థ',
-  'Low': 'తక్కువ',
   '1 more event': 'మరో 1 ఘటన',
   '{n} more events': 'మరో {n} ఘటనలు',
   'Source': 'మూలం',
@@ -194,42 +217,57 @@ const Map<String, String> kTeluguStrings = {
   '{n} sources': '{n} మూలాలు',
   'This source': 'ఈ మూలం',
   'Sources': 'మూలాలు',
-  'Critical priority': 'అత్యవసర ప్రాధాన్యత',
-  'High priority': 'అధిక ప్రాధాన్యత',
-  'Medium priority': 'మధ్యస్థ ప్రాధాన్యత',
-  'Low priority': 'తక్కువ ప్రాధాన్యత',
+  'Breaking': 'బ్రేకింగ్',
+  'Major': 'ప్రధాన',
+  'Notable': 'గమనించదగిన',
+  'Minor': 'చిన్న',
   'Priority not rated': 'ప్రాధాన్యత నిర్ణయించలేదు',
   'just now': 'ఇప్పుడే',
   '{n}m ago': '{n} ని. క్రితం',
   '{n}h ago': '{n} గం. క్రితం',
   '{n}d ago': '{n} రోజుల క్రితం',
-  'Your account changed. Please sign in again.': 'మీ ఖాతా మారింది. దయచేసి మళ్లీ సైన్ ఇన్ చేయండి.',
-  'You signed in to a different account. Reopen your profile before editing.': 'మీరు వేరే ఖాతాలో సైన్ ఇన్ చేశారు. సవరించే ముందు మీ ప్రొఫైల్‌ను మళ్లీ తెరవండి.',
-  'Your session has expired. Sign in again to save your profile.': 'మీ సెషన్ ముగిసింది. ప్రొఫైల్ సేవ్ చేయడానికి మళ్లీ సైన్ ఇన్ చేయండి.',
-  'Could not save your profile. Your changes are still here. Please try again.': 'ప్రొఫైల్ సేవ్ కాలేదు. మీ మార్పులు ఇక్కడే ఉన్నాయి. దయచేసి మళ్లీ ప్రయత్నించండి.',
-  'First name, last name and date of birth are required.': 'మొదటి పేరు, ఇంటి పేరు, పుట్టిన తేదీ తప్పనిసరి.',
+  'Your account changed. Please sign in again.':
+      'మీ ఖాతా మారింది. దయచేసి మళ్లీ సైన్ ఇన్ చేయండి.',
+  'You signed in to a different account. Reopen your profile before editing.':
+      'మీరు వేరే ఖాతాలో సైన్ ఇన్ చేశారు. సవరించే ముందు మీ ప్రొఫైల్‌ను మళ్లీ తెరవండి.',
+  'Your session has expired. Sign in again to save your profile.':
+      'మీ సెషన్ ముగిసింది. ప్రొఫైల్ సేవ్ చేయడానికి మళ్లీ సైన్ ఇన్ చేయండి.',
+  'Could not save your profile. Your changes are still here. Please try again.':
+      'ప్రొఫైల్ సేవ్ కాలేదు. మీ మార్పులు ఇక్కడే ఉన్నాయి. దయచేసి మళ్లీ ప్రయత్నించండి.',
+  'First name, last name and date of birth are required.':
+      'మొదటి పేరు, ఇంటి పేరు, పుట్టిన తేదీ తప్పనిసరి.',
   'First name is required': 'మొదటి పేరు తప్పనిసరి',
   'Last name is required': 'ఇంటి పేరు తప్పనిసరి',
   'Select date of birth': 'పుట్టిన తేదీ ఎంచుకోండి',
   'Date of birth is required': 'పుట్టిన తేదీ తప్పనిసరి',
   'Saving…': 'సేవ్ అవుతోంది…',
-  'No general election result for this state': 'ఈ రాష్ట్రానికి సాధారణ ఎన్నికల ఫలితం లేదు',
-  'State-by-state results for {year} aren’t available yet': '{year} రాష్ట్రాల వారీ ఫలితాలు ఇంకా అందుబాటులో లేవు',
+  'No general election result for this state':
+      'ఈ రాష్ట్రానికి సాధారణ ఎన్నికల ఫలితం లేదు',
+  'State-by-state results for {year} aren’t available yet':
+      '{year} రాష్ట్రాల వారీ ఫలితాలు ఇంకా అందుబాటులో లేవు',
   'How to read this map': 'ఈ పటాన్ని ఎలా చదవాలి',
-  'Pick a year on the timeline to travel through every Lok Sabha general election.': 'ప్రతి లోక్‌సభ సాధారణ ఎన్నికను చూడటానికి టైమ్‌లైన్‌లో ఒక సంవత్సరం ఎంచుకోండి.',
-  'Each state is coloured by the party that won the most of its Lok Sabha seats that year. Tap a state for its full result.': 'ప్రతి రాష్ట్రం ఆ సంవత్సరం అత్యధిక లోక్‌సభ సీట్లు గెలిచిన పార్టీ రంగులో ఉంటుంది. పూర్తి ఫలితం కోసం రాష్ట్రంపై ట్యాప్ చేయండి.',
-  'Where state-by-state results for a year aren’t recorded yet, the map stays grey — the national result below still applies.': 'ఒక సంవత్సరానికి రాష్ట్రాల వారీ ఫలితాలు ఇంకా నమోదు కాకపోతే పటం బూడిద రంగులో ఉంటుంది — కింద ఉన్న జాతీయ ఫలితం వర్తిస్తుంది.',
-  'Overall results count the seats with a recorded party result. Percentages are shares of those seats.': 'మొత్తం ఫలితాల్లో పార్టీ ఫలితం నమోదైన సీట్లు మాత్రమే లెక్కిస్తాం. శాతాలు ఆ సీట్లలో వాటాలు.',
-  'Prime Ministers and their terms are from the public record.': 'ప్రధానమంత్రులు, వారి పదవీకాలాలు ప్రభుత్వ రికార్డుల నుంచి తీసుకున్నవి.',
+  'Pick a year on the timeline to travel through every Lok Sabha general election.':
+      'ప్రతి లోక్‌సభ సాధారణ ఎన్నికను చూడటానికి టైమ్‌లైన్‌లో ఒక సంవత్సరం ఎంచుకోండి.',
+  'Each state is coloured by the party that won the most of its Lok Sabha seats that year. Tap a state for its full result.':
+      'ప్రతి రాష్ట్రం ఆ సంవత్సరం అత్యధిక లోక్‌సభ సీట్లు గెలిచిన పార్టీ రంగులో ఉంటుంది. పూర్తి ఫలితం కోసం రాష్ట్రంపై ట్యాప్ చేయండి.',
+  'Where state-by-state results for a year aren’t recorded yet, the map stays grey — the national result below still applies.':
+      'ఒక సంవత్సరానికి రాష్ట్రాల వారీ ఫలితాలు ఇంకా నమోదు కాకపోతే పటం బూడిద రంగులో ఉంటుంది — కింద ఉన్న జాతీయ ఫలితం వర్తిస్తుంది.',
+  'Overall results count the seats with a recorded party result. Percentages are shares of those seats.':
+      'మొత్తం ఫలితాల్లో పార్టీ ఫలితం నమోదైన సీట్లు మాత్రమే లెక్కిస్తాం. శాతాలు ఆ సీట్లలో వాటాలు.',
+  'Prime Ministers and their terms are from the public record.':
+      'ప్రధానమంత్రులు, వారి పదవీకాలాలు ప్రభుత్వ రికార్డుల నుంచి తీసుకున్నవి.',
   'India Political Time Machine': 'భారత రాజకీయ టైమ్ మెషిన్',
-  'See how India voted over the years. Tap a state for details.': 'ఏళ్లుగా భారత్ ఎలా ఓటు వేసిందో చూడండి. వివరాల కోసం రాష్ట్రంపై ట్యాప్ చేయండి.',
-  'Election year {year}. {n} elections.': 'ఎన్నికల సంవత్సరం {year}. {n} ఎన్నికలు.',
+  'See how India voted over the years. Tap a state for details.':
+      'ఏళ్లుగా భారత్ ఎలా ఓటు వేసిందో చూడండి. వివరాల కోసం రాష్ట్రంపై ట్యాప్ చేయండి.',
+  'Election year {year}. {n} elections.':
+      'ఎన్నికల సంవత్సరం {year}. {n} ఎన్నికలు.',
   'Previous election': 'గత ఎన్నిక',
   'Next election': 'తదుపరి ఎన్నిక',
   'No election or result': 'ఎన్నిక లేదా ఫలితం లేదు',
   'Overall Results ({year})': 'మొత్తం ఫలితాలు ({year})',
   '{n} seats': '{n} సీట్లు',
-  'No national result recorded for {year}.': '{year}కు జాతీయ ఫలితం నమోదు కాలేదు.',
+  'No national result recorded for {year}.':
+      '{year}కు జాతీయ ఫలితం నమోదు కాలేదు.',
   'Others ({n})': 'ఇతరులు ({n})',
   'present': 'ప్రస్తుతం',
   '{nth} Lok Sabha Election': '{n}వ లోక్‌సభ ఎన్నిక',
@@ -242,15 +280,18 @@ const Map<String, String> kTeluguStrings = {
   'RESULT': 'ఫలితం',
   '{pct}% vote': '{pct}% ఓట్లు',
   'Largest party: {party}': 'అతిపెద్ద పార్టీ: {party}',
-  '{n} Lok Sabha seats · bars show seats won': '{n} లోక్‌సభ సీట్లు · గెలిచిన సీట్లను బార్‌లు చూపిస్తాయి',
+  '{n} Lok Sabha seats · bars show seats won':
+      '{n} లోక్‌సభ సీట్లు · గెలిచిన సీట్లను బార్‌లు చూపిస్తాయి',
   'Bars show seats won': 'గెలిచిన సీట్లను బార్‌లు చూపిస్తాయి',
   '1 seat': '1 సీటు',
   'India General Elections': 'భారత సాధారణ ఎన్నికలు',
-  'Your guide to Lok Sabha contests and results.': 'లోక్‌సభ పోటీలు, ఫలితాలకు మీ మార్గదర్శి.',
+  'Your guide to Lok Sabha contests and results.':
+      'లోక్‌సభ పోటీలు, ఫలితాలకు మీ మార్గదర్శి.',
   'Search a general election or year': 'సాధారణ ఎన్నిక లేదా సంవత్సరం వెతకండి',
   'Elections could not load': 'ఎన్నికలు లోడ్ కాలేదు',
   'No contests found': 'పోటీలు ఏవీ కనబడలేదు',
-  'Try another election name or year.': 'మరో ఎన్నిక పేరు లేదా సంవత్సరం ప్రయత్నించండి.',
+  'Try another election name or year.':
+      'మరో ఎన్నిక పేరు లేదా సంవత్సరం ప్రయత్నించండి.',
   '{n} contests, {years}': '{n} పోటీలు, {years}',
   'Lok Sabha map': 'లోక్‌సభ పటం',
   '{nth} Lok Sabha': '{n}వ లోక్‌సభ',
@@ -261,33 +302,44 @@ const Map<String, String> kTeluguStrings = {
   'View candidates ({n})': 'అభ్యర్థులను చూడండి ({n})',
   'Show on map': 'పటంలో చూపించు',
   'Party results ({n})': 'పార్టీ ఫలితాలు ({n})',
-  'Recorded seat distribution. Expand party results for the full breakdown.': 'నమోదైన సీట్ల పంపిణీ. పూర్తి వివరాలకు పార్టీ ఫలితాలను విస్తరించండి.',
+  'Recorded seat distribution. Expand party results for the full breakdown.':
+      'నమోదైన సీట్ల పంపిణీ. పూర్తి వివరాలకు పార్టీ ఫలితాలను విస్తరించండి.',
   'seats in recorded results': 'నమోదైన ఫలితాల్లో సీట్లు',
-  'Party results ({n}) · {seats} seats in recorded results': 'పార్టీ ఫలితాలు ({n}) · నమోదైన ఫలితాల్లో {seats} సీట్లు',
+  'Party results ({n}) · {seats} seats in recorded results':
+      'పార్టీ ఫలితాలు ({n}) · నమోదైన ఫలితాల్లో {seats} సీట్లు',
   'Explore': 'అన్వేషించండి',
-  'Know who represents you. Understand what your vote decides.': 'మిమ్మల్ని ఎవరు ప్రాతినిధ్యం వహిస్తున్నారో తెలుసుకోండి. మీ ఓటు ఏం నిర్ణయిస్తుందో అర్థం చేసుకోండి.',
+  'Know who represents you. Understand what your vote decides.':
+      'మిమ్మల్ని ఎవరు ప్రాతినిధ్యం వహిస్తున్నారో తెలుసుకోండి. మీ ఓటు ఏం నిర్ణయిస్తుందో అర్థం చేసుకోండి.',
   'This week in Indian politics': 'ఈ వారం భారత రాజకీయాలు',
-  'The top ten events, the leaders and what it means': 'పది ముఖ్య ఘటనలు, నాయకులు, వాటి అర్థం',
+  'The top ten events, the leaders and what it means':
+      'పది ముఖ్య ఘటనలు, నాయకులు, వాటి అర్థం',
   'Open the summary': 'సారాంశం తెరవండి',
-  'Explore the vote that shapes the Lok Sabha': 'లోక్‌సభను మలిచే ఓటును తెలుసుకోండి',
+  'Explore the vote that shapes the Lok Sabha':
+      'లోక్‌సభను మలిచే ఓటును తెలుసుకోండి',
   'Explore results': 'ఫలితాలు చూడండి',
   'Know your representatives': 'మీ ప్రతినిధులను తెలుసుకోండి',
-  'The ideas, symbols and people behind each party': 'ప్రతి పార్టీ వెనుక భావజాలం, గుర్తులు, వ్యక్తులు',
+  'The ideas, symbols and people behind each party':
+      'ప్రతి పార్టీ వెనుక భావజాలం, గుర్తులు, వ్యక్తులు',
   'Meet the people seeking your vote': 'మీ ఓటు కోరుతున్న వారిని కలవండి',
   'From promises to everyday life': 'హామీల నుంచి రోజువారీ జీవితం వరకు',
   'Manifesto tracker': 'మేనిఫెస్టో ట్రాకర్',
-  'Follow promises and recorded progress': 'హామీలు, నమోదైన పురోగతిని అనుసరించండి',
+  'Follow promises and recorded progress':
+      'హామీలు, నమోదైన పురోగతిని అనుసరించండి',
   'Government schemes': 'ప్రభుత్వ పథకాలు',
   'Find benefits and how to apply': 'ప్రయోజనాలు, దరఖాస్తు విధానం తెలుసుకోండి',
   'Follow the money': 'డబ్బు ఎక్కడికి వెళ్తోంది',
   'Political funding': 'రాజకీయ నిధులు',
-  'Trace contributions to political parties': 'రాజకీయ పార్టీలకు అందిన విరాళాలను గుర్తించండి',
+  'Trace contributions to political parties':
+      'రాజకీయ పార్టీలకు అందిన విరాళాలను గుర్తించండి',
   'Write a few words first.': 'ముందుగా కొన్ని పదాలు రాయండి.',
   'That doesn’t look like an email address.': 'ఇది ఈమెయిల్ చిరునామాలా లేదు.',
-  'Your message couldn’t be sent. Check your connection and try again.': 'మీ సందేశం పంపలేకపోయాం. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.',
-  'No mail app is set up. Write to {email}.': 'మెయిల్ యాప్ సెటప్ కాలేదు. {email}కు రాయండి.',
+  'Your message couldn’t be sent. Check your connection and try again.':
+      'మీ సందేశం పంపలేకపోయాం. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.',
+  'No mail app is set up. Write to {email}.':
+      'మెయిల్ యాప్ సెటప్ కాలేదు. {email}కు రాయండి.',
   'Feedback & contact': 'అభిప్రాయం & సంప్రదింపు',
-  'Tell us what you think of {app}, report something that’s wrong, or suggest what we should add. We read every message.': '{app} గురించి మీ అభిప్రాయం చెప్పండి, ఏదైనా తప్పు ఉంటే తెలియజేయండి, లేదా ఏం చేర్చాలో సూచించండి. ప్రతి సందేశాన్నీ చదువుతాం.',
+  'Tell us what you think of {app}, report something that’s wrong, or suggest what we should add. We read every message.':
+      '{app} గురించి మీ అభిప్రాయం చెప్పండి, ఏదైనా తప్పు ఉంటే తెలియజేయండి, లేదా ఏం చేర్చాలో సూచించండి. ప్రతి సందేశాన్నీ చదువుతాం.',
   'Write to us': 'మాకు రాయండి',
   'What’s it about?': 'ఇది దేని గురించి?',
   'Your message': 'మీ సందేశం',
@@ -296,7 +348,8 @@ const Map<String, String> kTeluguStrings = {
   'Sending…': 'పంపుతోంది…',
   'Send': 'పంపండి',
   'Thanks — we’ve got it': 'ధన్యవాదాలు — మాకు అందింది',
-  'Your message is with the {app} team. If you left an email, we’ll reply there.': 'మీ సందేశం {app} బృందానికి చేరింది. మీరు ఈమెయిల్ ఇచ్చి ఉంటే అక్కడే జవాబిస్తాం.',
+  'Your message is with the {app} team. If you left an email, we’ll reply there.':
+      'మీ సందేశం {app} బృందానికి చేరింది. మీరు ఈమెయిల్ ఇచ్చి ఉంటే అక్కడే జవాబిస్తాం.',
   'Send another message': 'మరో సందేశం పంపండి',
   'Email us': 'మాకు ఈమెయిల్ చేయండి',
   'Signed in — your account': 'సైన్ ఇన్ అయ్యారు — మీ ఖాతా',
@@ -309,16 +362,19 @@ const Map<String, String> kTeluguStrings = {
   'Every side': 'ప్రతి కోణం',
   'Timelines': 'టైమ్‌లైన్‌లు',
   'Mobile number': 'మొబైల్ నంబర్',
-  "We'll text you a 6-digit code to confirm it's you.": 'మీరేనని నిర్ధారించడానికి 6 అంకెల కోడ్ పంపుతాం.',
+  "We'll text you a 6-digit code to confirm it's you.":
+      'మీరేనని నిర్ధారించడానికి 6 అంకెల కోడ్ పంపుతాం.',
   'By continuing, you agree to our ': 'కొనసాగడం ద్వారా, మీరు మా ',
   'Terms of Service': 'సేవా నిబంధనలు',
   ' and ': ' మరియు ',
   'Privacy Policy': 'గోప్యతా విధానం',
-  '. Message & data rates may apply.': 'కు అంగీకరిస్తున్నారు. సందేశ, డేటా ఛార్జీలు వర్తించవచ్చు.',
+  '. Message & data rates may apply.':
+      'కు అంగీకరిస్తున్నారు. సందేశ, డేటా ఛార్జీలు వర్తించవచ్చు.',
   'Continue as guest': 'అతిథిగా కొనసాగండి',
   'Send OTP': 'OTP పంపండి',
   'You entered the phone number:': 'మీరు నమోదు చేసిన ఫోన్ నంబర్:',
-  'Is this OK, or would you like to edit the number?': 'ఇది సరైనదేనా, లేదా నంబర్ మార్చాలనుకుంటున్నారా?',
+  'Is this OK, or would you like to edit the number?':
+      'ఇది సరైనదేనా, లేదా నంబర్ మార్చాలనుకుంటున్నారా?',
   'Edit': 'మార్చండి',
   'OK': 'సరే',
   'Verification failed': 'ధృవీకరణ విఫలమైంది',
@@ -327,8 +383,10 @@ const Map<String, String> kTeluguStrings = {
   'Resend OTP in ': 'OTP మళ్లీ పంపడానికి ',
   'Resend OTP': 'OTP మళ్లీ పంపండి',
   'Verify & Sign in': 'ధృవీకరించి సైన్ ఇన్ చేయండి',
-  'Too many attempts. Please wait a few minutes and try again.': 'చాలా ప్రయత్నాలు జరిగాయి. కొన్ని నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి.',
-  'Could not send OTP. Check the number and try again.': 'OTP పంపలేకపోయాం. నంబర్ చూసి మళ్లీ ప్రయత్నించండి.',
+  'Too many attempts. Please wait a few minutes and try again.':
+      'చాలా ప్రయత్నాలు జరిగాయి. కొన్ని నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి.',
+  'Could not send OTP. Check the number and try again.':
+      'OTP పంపలేకపోయాం. నంబర్ చూసి మళ్లీ ప్రయత్నించండి.',
   'Invalid OTP. Please try again.': 'OTP తప్పు. దయచేసి మళ్లీ ప్రయత్నించండి.',
   'Screen mode': 'స్క్రీన్ మోడ్',
   'System': 'సిస్టమ్',
@@ -338,55 +396,73 @@ const Map<String, String> kTeluguStrings = {
   'Privacy policy': 'గోప్యతా విధానం',
   'Delete account': 'ఖాతా తొలగించండి',
   'Delete your account?': 'మీ ఖాతా తొలగించాలా?',
-  'This permanently deletes your profile, phone number, liked and saved stories. It cannot be undone. You can keep reading without an account.': 'ఇది మీ ప్రొఫైల్, ఫోన్ నంబర్, లైక్, సేవ్ చేసిన వార్తలను శాశ్వతంగా తొలగిస్తుంది. దీన్ని రద్దు చేయలేరు. ఖాతా లేకుండా చదవడం కొనసాగించవచ్చు.',
+  'This permanently deletes your profile, phone number, liked and saved stories. It cannot be undone. You can keep reading without an account.':
+      'ఇది మీ ప్రొఫైల్, ఫోన్ నంబర్, లైక్, సేవ్ చేసిన వార్తలను శాశ్వతంగా తొలగిస్తుంది. దీన్ని రద్దు చేయలేరు. ఖాతా లేకుండా చదవడం కొనసాగించవచ్చు.',
   'Cancel': 'రద్దు చేయండి',
-  'Could not delete your account. Please try again.': 'ఖాతా తొలగించలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.',
+  'Could not delete your account. Please try again.':
+      'ఖాతా తొలగించలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.',
   'Your account has been deleted.': 'మీ ఖాతా తొలగించబడింది.',
   'Follow your device appearance': 'మీ పరికర రూపాన్ని అనుసరించండి',
   'SIGNED OUT': 'సైన్ అవుట్',
   'GUEST': 'అతిథి',
   'Your session expired': 'మీ సెషన్ ముగిసింది',
   'Make {app} yours': '{app}ను మీదిగా చేసుకోండి',
-  'Sign in again to get back your profile, saved articles and likes.': 'మీ ప్రొఫైల్, సేవ్ చేసిన కథనాలు, లైక్‌లు తిరిగి పొందడానికి మళ్లీ సైన్ ఇన్ చేయండి.',
-  'Save the stories that matter, like what you agree with, and pick up where you left off on any device.': 'ముఖ్యమైన వార్తలు సేవ్ చేయండి, మీరు ఏకీభవించేవాటిని లైక్ చేయండి, ఏ పరికరంలోనైనా ఆపిన చోటు నుంచి కొనసాగించండి.',
+  'Sign in again to get back your profile, saved articles and likes.':
+      'మీ ప్రొఫైల్, సేవ్ చేసిన కథనాలు, లైక్‌లు తిరిగి పొందడానికి మళ్లీ సైన్ ఇన్ చేయండి.',
+  'Save the stories that matter, like what you agree with, and pick up where you left off on any device.':
+      'ముఖ్యమైన వార్తలు సేవ్ చేయండి, మీరు ఏకీభవించేవాటిని లైక్ చేయండి, ఏ పరికరంలోనైనా ఆపిన చోటు నుంచి కొనసాగించండి.',
   'Sign in again': 'మళ్లీ సైన్ ఇన్ చేయండి',
   'Signed in': 'సైన్ ఇన్ అయ్యారు',
   'Loading your profile…': 'మీ ప్రొఫైల్ లోడ్ అవుతోంది…',
-  'Could not load your profile. Please try again.': 'ప్రొఫైల్ లోడ్ కాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.',
-  'Save articles, like stories and manage your profile.': 'కథనాలు సేవ్ చేయండి, వార్తలు లైక్ చేయండి, మీ ప్రొఫైల్ నిర్వహించండి.',
-  'Could not update alerts. Check your connection and try again.': 'అలర్ట్‌లు అప్‌డేట్ కాలేదు. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.',
+  'Could not load your profile. Please try again.':
+      'ప్రొఫైల్ లోడ్ కాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.',
+  'Save articles, like stories and manage your profile.':
+      'కథనాలు సేవ్ చేయండి, వార్తలు లైక్ చేయండి, మీ ప్రొఫైల్ నిర్వహించండి.',
+  'Could not update alerts. Check your connection and try again.':
+      'అలర్ట్‌లు అప్‌డేట్ కాలేదు. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.',
   'Notifications are off': 'నోటిఫికేషన్‌లు ఆఫ్‌లో ఉన్నాయి',
-  'Notifications for {app} are turned off in your device settings. Turn them on there, then switch alerts on here.': 'మీ పరికర సెట్టింగ్స్‌లో {app} నోటిఫికేషన్‌లు ఆఫ్‌లో ఉన్నాయి. అక్కడ ఆన్ చేసి, తర్వాత ఇక్కడ అలర్ట్‌లు ఆన్ చేయండి.',
+  'Notifications for {app} are turned off in your device settings. Turn them on there, then switch alerts on here.':
+      'మీ పరికర సెట్టింగ్స్‌లో {app} నోటిఫికేషన్‌లు ఆఫ్‌లో ఉన్నాయి. అక్కడ ఆన్ చేసి, తర్వాత ఇక్కడ అలర్ట్‌లు ఆన్ చేయండి.',
   'Not available right now': 'ప్రస్తుతం అందుబాటులో లేదు',
   'Blocked in device settings': 'పరికర సెట్టింగ్స్‌లో బ్లాక్ చేశారు',
-  'Every evening, and the week on Sundays': 'ప్రతి సాయంత్రం, ఆదివారం వారపు సారాంశం',
-  'Only critical breaking news': 'అత్యవసర బ్రేకింగ్ వార్తలు మాత్రమే',
+  'Every evening, and the week on Sundays':
+      'ప్రతి సాయంత్రం, ఆదివారం వారపు సారాంశం',
+  'Only breaking news': 'బ్రేకింగ్ వార్తలు మాత్రమే',
   'Daily & weekly summary': 'రోజువారీ & వారపు సారాంశం',
   'High-priority alerts': 'అధిక ప్రాధాన్యత అలర్ట్‌లు',
   'Version {v}': 'వెర్షన్ {v}',
   'Terms & Data Sources': 'నిబంధనలు & డేటా మూలాలు',
   'Read with context': 'సందర్భంతో చదవండి',
-  '{app} brings public election records and news together. It is an independent information service and does not represent any government entity. It is not affiliated with, endorsed by or acting for the Election Commission of India or any government body, and is not an official record or an endorsement of any party or candidate.': '{app} ప్రభుత్వ ఎన్నికల రికార్డులు, వార్తలను ఒకచోట చేరుస్తుంది. ఇది స్వతంత్ర సమాచార సేవ, ఏ ప్రభుత్వ సంస్థకూ ప్రాతినిధ్యం వహించదు. భారత ఎన్నికల సంఘం లేదా ఏ ప్రభుత్వ సంస్థతోనూ దీనికి అనుబంధం, ఆమోదం లేదా ప్రాతినిధ్యం లేదు; ఇది అధికారిక రికార్డు కాదు, ఏ పార్టీకీ లేదా అభ్యర్థికీ మద్దతు కాదు.',
+  '{app} brings public election records and news together. It is an independent information service and does not represent any government entity. It is not affiliated with, endorsed by or acting for the Election Commission of India or any government body, and is not an official record or an endorsement of any party or candidate.':
+      '{app} ప్రభుత్వ ఎన్నికల రికార్డులు, వార్తలను ఒకచోట చేరుస్తుంది. ఇది స్వతంత్ర సమాచార సేవ, ఏ ప్రభుత్వ సంస్థకూ ప్రాతినిధ్యం వహించదు. భారత ఎన్నికల సంఘం లేదా ఏ ప్రభుత్వ సంస్థతోనూ దీనికి అనుబంధం, ఆమోదం లేదా ప్రాతినిధ్యం లేదు; ఇది అధికారిక రికార్డు కాదు, ఏ పార్టీకీ లేదా అభ్యర్థికీ మద్దతు కాదు.',
   'Using this information': 'ఈ సమాచారం వాడకం',
-  'Records may be incomplete or out of date. Check the credited source for the full record. A pending criminal case is an allegation, not a conviction.': 'రికార్డులు అసంపూర్ణంగా లేదా పాతవిగా ఉండవచ్చు. పూర్తి రికార్డు కోసం పేర్కొన్న మూలాన్ని చూడండి. పెండింగ్‌లో ఉన్న క్రిమినల్ కేసు ఆరోపణ మాత్రమే, శిక్ష కాదు.',
+  'Records may be incomplete or out of date. Check the credited source for the full record. A pending criminal case is an allegation, not a conviction.':
+      'రికార్డులు అసంపూర్ణంగా లేదా పాతవిగా ఉండవచ్చు. పూర్తి రికార్డు కోసం పేర్కొన్న మూలాన్ని చూడండి. పెండింగ్‌లో ఉన్న క్రిమినల్ కేసు ఆరోపణ మాత్రమే, శిక్ష కాదు.',
   'Election and public records': 'ఎన్నికలు & ప్రభుత్వ రికార్డులు',
-  'Sources include the Election Commission of India, nomination affidavits, Parliament and state assembly portals, MyNeta / ADR and PRS Legislative Research. Government information also draws on official releases.': 'మూలాల్లో భారత ఎన్నికల సంఘం, నామినేషన్ అఫిడవిట్లు, పార్లమెంట్ & రాష్ట్ర శాసనసభ పోర్టళ్లు, MyNeta / ADR, PRS Legislative Research ఉన్నాయి. ప్రభుత్వ సమాచారం అధికారిక ప్రకటనల ఆధారంగా కూడా ఉంటుంది.',
+  'Sources include the Election Commission of India, nomination affidavits, Parliament and state assembly portals, MyNeta / ADR and PRS Legislative Research. Government information also draws on official releases.':
+      'మూలాల్లో భారత ఎన్నికల సంఘం, నామినేషన్ అఫిడవిట్లు, పార్లమెంట్ & రాష్ట్ర శాసనసభ పోర్టళ్లు, MyNeta / ADR, PRS Legislative Research ఉన్నాయి. ప్రభుత్వ సమాచారం అధికారిక ప్రకటనల ఆధారంగా కూడా ఉంటుంది.',
   'Profiles and photographs': 'ప్రొఫైళ్లు & ఫోటోలు',
-  'Biographical information and imagery draw on official party websites, Wikidata and Wikipedia. These are reference sources, not substitutes for election filings.': 'జీవిత వివరాలు, చిత్రాలు అధికారిక పార్టీ వెబ్‌సైట్లు, వికీడేటా, వికీపీడియా నుంచి తీసుకున్నవి. ఇవి సూచన మూలాలు మాత్రమే, ఎన్నికల పత్రాలకు ప్రత్యామ్నాయం కాదు.',
+  'Biographical information and imagery draw on official party websites, Wikidata and Wikipedia. These are reference sources, not substitutes for election filings.':
+      'జీవిత వివరాలు, చిత్రాలు అధికారిక పార్టీ వెబ్‌సైట్లు, వికీడేటా, వికీపీడియా నుంచి తీసుకున్నవి. ఇవి సూచన మూలాలు మాత్రమే, ఎన్నికల పత్రాలకు ప్రత్యామ్నాయం కాదు.',
   'News and summaries': 'వార్తలు & సారాంశాలు',
-  'Publishers are credited with their reports and retain rights to their reporting. Machine-generated summaries may omit context; use the source controls to read the original coverage.': 'ప్రచురణకర్తల నివేదికలకు వారికే గుర్తింపు, హక్కులు ఉంటాయి. యంత్రం రూపొందించిన సారాంశాల్లో సందర్భం తప్పిపోవచ్చు; అసలు కథనం చదవడానికి మూల నియంత్రణలను వాడండి.',
+  'Publishers are credited with their reports and retain rights to their reporting. Machine-generated summaries may omit context; use the source controls to read the original coverage.':
+      'ప్రచురణకర్తల నివేదికలకు వారికే గుర్తింపు, హక్కులు ఉంటాయి. యంత్రం రూపొందించిన సారాంశాల్లో సందర్భం తప్పిపోవచ్చు; అసలు కథనం చదవడానికి మూల నియంత్రణలను వాడండి.',
   'Official sources': 'అధికారిక మూలాలు',
-  'Election results, affidavits and parliamentary information come from these official sources. Check them for the authoritative record.': 'ఎన్నికల ఫలితాలు, అఫిడవిట్లు, పార్లమెంటరీ సమాచారం ఈ అధికారిక మూలాల నుంచి వస్తాయి. ప్రామాణిక రికార్డు కోసం వీటిని చూడండి.',
+  'Election results, affidavits and parliamentary information come from these official sources. Check them for the authoritative record.':
+      'ఎన్నికల ఫలితాలు, అఫిడవిట్లు, పార్లమెంటరీ సమాచారం ఈ అధికారిక మూలాల నుంచి వస్తాయి. ప్రామాణిక రికార్డు కోసం వీటిని చూడండి.',
   'Profile': 'ప్రొఫైల్',
-  'Please check your connection and try again.': 'దయచేసి మీ కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.',
+  'Please check your connection and try again.':
+      'దయచేసి మీ కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.',
   'View portrait of {name}': '{name} చిత్రం చూడండి',
   'Tap portrait to enlarge': 'పెద్దది చేయడానికి చిత్రంపై ట్యాప్ చేయండి',
   'Contests': 'పోటీలు',
   'Wins': 'విజయాలు',
   'Strike rate': 'విజయ శాతం',
-  'Official office contacts only, as published in the members directory.': 'సభ్యుల డైరెక్టరీలో ప్రచురించిన అధికారిక కార్యాలయ సంప్రదింపులు మాత్రమే.',
+  'Official office contacts only, as published in the members directory.':
+      'సభ్యుల డైరెక్టరీలో ప్రచురించిన అధికారిక కార్యాలయ సంప్రదింపులు మాత్రమే.',
   'No contests on record yet': 'ఇంకా పోటీలు నమోదు కాలేదు',
-  'Affidavit and candidature data will appear here once ingested.': 'అఫిడవిట్, అభ్యర్థిత్వ సమాచారం చేరిన వెంటనే ఇక్కడ కనిపిస్తుంది.',
+  'Affidavit and candidature data will appear here once ingested.':
+      'అఫిడవిట్, అభ్యర్థిత్వ సమాచారం చేరిన వెంటనే ఇక్కడ కనిపిస్తుంది.',
   'Verified': 'ధృవీకరించబడింది',
   'Unverified': 'ధృవీకరించలేదు',
   'Attendance by session': 'సెషన్ వారీ హాజరు',
@@ -427,16 +503,20 @@ const Map<String, String> kTeluguStrings = {
   'Seat type': 'సీటు రకం',
   'Vote share not recorded': 'ఓట్ల వాటా నమోదు కాలేదు',
   'Recorded vote share {pct} percent': 'నమోదైన ఓట్ల వాటా {pct} శాతం',
-  'No source has stated how many cases this candidate declared. That is not the same as none.': 'ఈ అభ్యర్థి ఎన్ని కేసులు ప్రకటించారో ఏ మూలమూ చెప్పలేదు. అంటే కేసులు లేవని కాదు.',
-  '{n} cases declared; case-level details are not available.': '{n} కేసులు ప్రకటించారు; కేసుల వివరాలు అందుబాటులో లేవు.',
-  'No case details are available in this record. Check the original affidavit for the declaration.': 'ఈ రికార్డులో కేసుల వివరాలు లేవు. ప్రకటన కోసం అసలు అఫిడవిట్ చూడండి.',
+  'No source has stated how many cases this candidate declared. That is not the same as none.':
+      'ఈ అభ్యర్థి ఎన్ని కేసులు ప్రకటించారో ఏ మూలమూ చెప్పలేదు. అంటే కేసులు లేవని కాదు.',
+  '{n} cases declared; case-level details are not available.':
+      '{n} కేసులు ప్రకటించారు; కేసుల వివరాలు అందుబాటులో లేవు.',
+  'No case details are available in this record. Check the original affidavit for the declaration.':
+      'ఈ రికార్డులో కేసుల వివరాలు లేవు. ప్రకటన కోసం అసలు అఫిడవిట్ చూడండి.',
   'Criminal case': 'క్రిమినల్ కేసు',
   'Serious': 'తీవ్రమైన',
   'Charges framed': 'అభియోగాలు నమోదు',
   'Sentence: {details}': 'శిక్ష: {details}',
   'Declared liabilities': 'ప్రకటించిన అప్పులు',
   'Net worth': 'నికర విలువ',
-  'An itemised financial declaration is not available in this record.': 'ఈ రికార్డులో వివరణాత్మక ఆర్థిక ప్రకటన లేదు.',
+  'An itemised financial declaration is not available in this record.':
+      'ఈ రికార్డులో వివరణాత్మక ఆర్థిక ప్రకటన లేదు.',
   'Declaration as of {date}': '{date} నాటి ప్రకటన',
   'Detailed amounts': 'వివరమైన మొత్తాలు',
   'Total assets': 'మొత్తం ఆస్తులు',
@@ -464,17 +544,22 @@ const Map<String, String> kTeluguStrings = {
   'Affidavit not available': 'అఫిడవిట్ అందుబాటులో లేదు',
   'Marked as verified': 'ధృవీకరించినట్లు గుర్తించారు',
   'Verification not confirmed': 'ధృవీకరణ నిర్ధారణ కాలేదు',
-  'Use the original documents to check the recorded figures and declarations.': 'నమోదైన గణాంకాలు, ప్రకటనలను సరిచూడటానికి అసలు పత్రాలను వాడండి.',
+  'Use the original documents to check the recorded figures and declarations.':
+      'నమోదైన గణాంకాలు, ప్రకటనలను సరిచూడటానికి అసలు పత్రాలను వాడండి.',
   'Filed': 'దాఖలు',
   'Verified on': 'ధృవీకరించిన తేదీ',
-  'No document links have been recorded yet.': 'ఇంకా పత్రాల లింక్‌లు నమోదు కాలేదు.',
+  'No document links have been recorded yet.':
+      'ఇంకా పత్రాల లింక్‌లు నమోదు కాలేదు.',
   'Across all elections': 'అన్ని ఎన్నికల్లో',
   'Within this election': 'ఈ ఎన్నికలో',
   'Back to this election': 'ఈ ఎన్నికకు వెనక్కి',
   'Search all elections': 'అన్ని ఎన్నికల్లో వెతకండి',
-  'Know the person, the contest and the declared record.': 'వ్యక్తిని, పోటీని, ప్రకటించిన రికార్డును తెలుసుకోండి.',
-  'Try another name, constituency or result filter.': 'మరో పేరు, నియోజకవర్గం లేదా ఫలిత ఫిల్టర్ ప్రయత్నించండి.',
-  'No matches in this election. Try another name or search all elections.': 'ఈ ఎన్నికలో సరిపోలేవి లేవు. మరో పేరు ప్రయత్నించండి లేదా అన్ని ఎన్నికల్లో వెతకండి.',
+  'Know the person, the contest and the declared record.':
+      'వ్యక్తిని, పోటీని, ప్రకటించిన రికార్డును తెలుసుకోండి.',
+  'Try another name, constituency or result filter.':
+      'మరో పేరు, నియోజకవర్గం లేదా ఫలిత ఫిల్టర్ ప్రయత్నించండి.',
+  'No matches in this election. Try another name or search all elections.':
+      'ఈ ఎన్నికలో సరిపోలేవి లేవు. మరో పేరు ప్రయత్నించండి లేదా అన్ని ఎన్నికల్లో వెతకండి.',
   'Open public profile': 'పబ్లిక్ ప్రొఫైల్ తెరవండి',
   'Assets not recorded': 'ఆస్తులు నమోదు కాలేదు',
   'Cases not recorded': 'కేసులు నమోదు కాలేదు',
@@ -501,25 +586,32 @@ const Map<String, String> kTeluguStrings = {
   'L': 'లక్షలు',
   'Lost deposit': 'డిపాజిట్ కోల్పోయారు',
   'By-election': 'ఉప ఎన్నిక',
-  'Alerts are on. Change them anytime in Settings.': 'అలర్ట్‌లు ఆన్‌లో ఉన్నాయి. ఎప్పుడైనా సెట్టింగ్స్‌లో మార్చండి.',
-  'Could not turn on alerts. Try again from You > Settings.': 'అలర్ట్‌లు ఆన్ కాలేదు. ‘మీరు’ > సెట్టింగ్స్ నుంచి మళ్లీ ప్రయత్నించండి.',
+  'Alerts are on. Change them anytime in Settings.':
+      'అలర్ట్‌లు ఆన్‌లో ఉన్నాయి. ఎప్పుడైనా సెట్టింగ్స్‌లో మార్చండి.',
+  'Could not turn on alerts. Try again from You > Settings.':
+      'అలర్ట్‌లు ఆన్ కాలేదు. ‘మీరు’ > సెట్టింగ్స్ నుంచి మళ్లీ ప్రయత్నించండి.',
   'Stay ahead of the news': 'వార్తల్లో ముందుండండి',
-  'Get a notification only when it matters.': 'ముఖ్యమైనప్పుడు మాత్రమే నోటిఫికేషన్ పొందండి.',
+  'Get a notification only when it matters.':
+      'ముఖ్యమైనప్పుడు మాత్రమే నోటిఫికేషన్ పొందండి.',
   'Breaking election news': 'బ్రేకింగ్ ఎన్నికల వార్తలు',
-  'Only critical breaking stories.': 'అత్యవసర బ్రేకింగ్ వార్తలు మాత్రమే.',
+  'Only breaking stories.': 'బ్రేకింగ్ వార్తలు మాత్రమే.',
   'Daily and weekly summary': 'రోజువారీ & వారపు సారాంశం',
-  'The day in one read each evening, and the week on Sunday.': 'ప్రతి సాయంత్రం రోజంతా ఒకే చోట, ఆదివారం వారమంతా.',
+  'The day in one read each evening, and the week on Sunday.':
+      'ప్రతి సాయంత్రం రోజంతా ఒకే చోట, ఆదివారం వారమంతా.',
   'Turn on alerts': 'అలర్ట్‌లు ఆన్ చేయండి',
   'Not now': 'ఇప్పుడు కాదు',
-  'You can change this anytime in You > Settings.': 'దీన్ని ఎప్పుడైనా ‘మీరు’ > సెట్టింగ్స్‌లో మార్చవచ్చు.',
+  'You can change this anytime in You > Settings.':
+      'దీన్ని ఎప్పుడైనా ‘మీరు’ > సెట్టింగ్స్‌లో మార్చవచ్చు.',
   'Could not load records': 'రికార్డులు లోడ్ కాలేదు',
   'No matching records': 'సరిపోలే రికార్డులు లేవు',
   '{n} records shown': '{n} రికార్డులు చూపించాం',
   ' • more available': ' • మరిన్ని ఉన్నాయి',
-  'Could not load more records. Please try again.': 'మరిన్ని రికార్డులు లోడ్ కాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.',
+  'Could not load more records. Please try again.':
+      'మరిన్ని రికార్డులు లోడ్ కాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.',
   'Loading…': 'లోడ్ అవుతోంది…',
   'Load more': 'మరిన్ని లోడ్ చేయండి',
-  'Could not open this source. Please try again.': 'ఈ మూలాన్ని తెరవలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.',
+  'Could not open this source. Please try again.':
+      'ఈ మూలాన్ని తెరవలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.',
   'Parliament': 'పార్లమెంట్',
   'States': 'రాష్ట్రాలు',
   'Elections': 'ఎన్నికలు',
@@ -566,15 +658,22 @@ const Map<String, String> kTeluguStrings = {
   'Scheduled': 'షెడ్యూల్ అయింది',
   'View source': 'మూలం చూడండి',
   'Step {n} of {total}': 'దశ {n} / {total}',
-  'The app and the news will be in this language. You can change it later in Settings.': 'యాప్, వార్తలు ఈ భాషలో ఉంటాయి. దీన్ని తర్వాత సెట్టింగ్స్‌లో మార్చవచ్చు.',
+  'The app and the news will be in this language. You can change it later in Settings.':
+      'యాప్, వార్తలు ఈ భాషలో ఉంటాయి. దీన్ని తర్వాత సెట్టింగ్స్‌లో మార్చవచ్చు.',
   'Continue': 'కొనసాగండి',
   'Where are you reading from?': 'మీరు ఎక్కడి నుంచి చదువుతున్నారు?',
-  'Alerts follow your time zone: no high-priority alerts between 9 PM and 6 AM your time.': 'అలర్ట్‌లు మీ టైమ్ జోన్‌ను అనుసరిస్తాయి: మీ సమయం ప్రకారం రాత్రి 9 నుంచి ఉదయం 6 వరకు అధిక ప్రాధాన్యత అలర్ట్‌లు రావు.',
-  'You can change this later in Settings.': 'దీన్ని తర్వాత సెట్టింగ్స్‌లో మార్చవచ్చు.',
-  'Notifications are off for this app. You can turn them on later in You > Settings.': 'ఈ యాప్‌కు నోటిఫికేషన్‌లు ఆఫ్‌లో ఉన్నాయి. తర్వాత ‘మీరు’ > సెట్టింగ్స్‌లో ఆన్ చేయవచ్చు.',
-  'Choose what to be told about. You can change this anytime in You > Settings.': 'మీకు ఏం తెలియజేయాలో ఎంచుకోండి. దీన్ని ఎప్పుడైనా ‘మీరు’ > సెట్టింగ్స్‌లో మార్చవచ్చు.',
-  'Alerts are not available on this device right now. You can turn them on later in You > Settings.': 'ఈ పరికరంలో ప్రస్తుతం అలర్ట్‌లు అందుబాటులో లేవు. తర్వాత ‘మీరు’ > సెట్టింగ్స్‌లో ఆన్ చేయవచ్చు.',
-  'Critical stories at any hour; other major stories between 6 AM and 9 PM your time.': 'అత్యవసర వార్తలు ఏ సమయంలోనైనా; ఇతర ముఖ్య వార్తలు మీ సమయం ప్రకారం ఉదయం 6 నుంచి రాత్రి 9 మధ్య.',
+  'Alerts follow your time zone: no high-priority alerts between 9 PM and 6 AM your time.':
+      'అలర్ట్‌లు మీ టైమ్ జోన్‌ను అనుసరిస్తాయి: మీ సమయం ప్రకారం రాత్రి 9 నుంచి ఉదయం 6 వరకు అధిక ప్రాధాన్యత అలర్ట్‌లు రావు.',
+  'You can change this later in Settings.':
+      'దీన్ని తర్వాత సెట్టింగ్స్‌లో మార్చవచ్చు.',
+  'Notifications are off for this app. You can turn them on later in You > Settings.':
+      'ఈ యాప్‌కు నోటిఫికేషన్‌లు ఆఫ్‌లో ఉన్నాయి. తర్వాత ‘మీరు’ > సెట్టింగ్స్‌లో ఆన్ చేయవచ్చు.',
+  'Choose what to be told about. You can change this anytime in You > Settings.':
+      'మీకు ఏం తెలియజేయాలో ఎంచుకోండి. దీన్ని ఎప్పుడైనా ‘మీరు’ > సెట్టింగ్స్‌లో మార్చవచ్చు.',
+  'Alerts are not available on this device right now. You can turn them on later in You > Settings.':
+      'ఈ పరికరంలో ప్రస్తుతం అలర్ట్‌లు అందుబాటులో లేవు. తర్వాత ‘మీరు’ > సెట్టింగ్స్‌లో ఆన్ చేయవచ్చు.',
+  'Breaking stories at any hour; other major stories between 6 AM and 9 PM your time.':
+      'బ్రేకింగ్ వార్తలు ఏ సమయంలోనైనా; ఇతర ముఖ్య వార్తలు మీ సమయం ప్రకారం ఉదయం 6 నుంచి రాత్రి 9 మధ్య.',
   'Country & time zone': 'దేశం & టైమ్ జోన్',
   'COUNTRY': 'దేశం',
   'TIME ZONE': 'టైమ్ జోన్',
@@ -586,23 +685,33 @@ const Map<String, String> kTeluguStrings = {
   'Unfollow': 'అన్‌ఫాలో',
   'Followed stories': 'ఫాలో చేస్తున్న కథలు',
   'No followed stories yet': 'ఇంకా ఏ కథనూ ఫాలో చేయలేదు',
-  'Tap the bell on a story so far, and you will be notified of every major development.': '‘ఇప్పటివరకు కథ’పై గంటను ట్యాప్ చేయండి, ప్రతి ముఖ్య పరిణామం గురించి మీకు తెలియజేస్తాం.',
+  'Tap the bell on a story so far, and you will be notified of every major development.':
+      '‘ఇప్పటివరకు కథ’పై గంటను ట్యాప్ చేయండి, ప్రతి ముఖ్య పరిణామం గురించి మీకు తెలియజేస్తాం.',
   'Following since {date}': '{date} నుంచి ఫాలో అవుతున్నారు',
-  'You will no longer get updates on this story.': 'ఇకపై ఈ కథ అప్‌డేట్‌లు మీకు రావు.',
-  'Following. You will be notified of every major development in this story.': 'ఫాలో అవుతున్నారు. ఈ కథలోని ప్రతి ముఖ్య పరిణామం గురించి తెలియజేస్తాం.',
-  'Following. Turn on notifications for this app in your device settings to get its updates.': 'ఫాలో అవుతున్నారు. అప్‌డేట్‌ల కోసం పరికర సెట్టింగ్స్‌లో ఈ యాప్ నోటిఫికేషన్‌లు ఆన్ చేయండి.',
+  'You will no longer get updates on this story.':
+      'ఇకపై ఈ కథ అప్‌డేట్‌లు మీకు రావు.',
+  'Following. You will be notified of every major development in this story.':
+      'ఫాలో అవుతున్నారు. ఈ కథలోని ప్రతి ముఖ్య పరిణామం గురించి తెలియజేస్తాం.',
+  'Following. Turn on notifications for this app in your device settings to get its updates.':
+      'ఫాలో అవుతున్నారు. అప్‌డేట్‌ల కోసం పరికర సెట్టింగ్స్‌లో ఈ యాప్ నోటిఫికేషన్‌లు ఆన్ చేయండి.',
   'Update required': 'అప్‌డేట్ తప్పనిసరి',
   'A new version is available': 'కొత్త వెర్షన్ అందుబాటులో ఉంది',
-  'This version is no longer supported. Update to keep reading.': 'ఈ వెర్షన్‌కు ఇక మద్దతు లేదు. చదవడం కొనసాగించడానికి అప్‌డేట్ చేయండి.',
-  'Update for the latest features and fixes.': 'కొత్త ఫీచర్లు, సవరణల కోసం అప్‌డేట్ చేయండి.',
-  'Version {version} has the latest features and fixes.': 'వెర్షన్ {version}లో కొత్త ఫీచర్లు, సవరణలు ఉన్నాయి.',
+  'This version is no longer supported. Update to keep reading.':
+      'ఈ వెర్షన్‌కు ఇక మద్దతు లేదు. చదవడం కొనసాగించడానికి అప్‌డేట్ చేయండి.',
+  'Update for the latest features and fixes.':
+      'కొత్త ఫీచర్లు, సవరణల కోసం అప్‌డేట్ చేయండి.',
+  'Version {version} has the latest features and fixes.':
+      'వెర్షన్ {version}లో కొత్త ఫీచర్లు, సవరణలు ఉన్నాయి.',
   'Update now': 'ఇప్పుడే అప్‌డేట్ చేయండి',
   'Join the conversation': 'చర్చలో పాల్గొనండి',
-  'Sign in to read and write comments on this story. Reading the news and sharing are always open.': 'ఈ వార్తపై వ్యాఖ్యలు చదవడానికి, రాయడానికి సైన్ ఇన్ చేయండి. వార్తలు చదవడం, షేర్ చేయడం ఎప్పుడూ ఉచితమే.',
+  'Sign in to read and write comments on this story. Reading the news and sharing are always open.':
+      'ఈ వార్తపై వ్యాఖ్యలు చదవడానికి, రాయడానికి సైన్ ఇన్ చేయండి. వార్తలు చదవడం, షేర్ చేయడం ఎప్పుడూ ఉచితమే.',
   'Complete your profile': 'మీ ప్రొఫైల్‌ను పూర్తి చేయండి',
-  'Your name appears beside your comments. Add your first name, last name and date of birth to continue.': 'మీ వ్యాఖ్యల పక్కన మీ పేరు కనిపిస్తుంది. కొనసాగడానికి మీ మొదటి పేరు, ఇంటి పేరు, పుట్టిన తేదీ జోడించండి.',
+  'Your name appears beside your comments. Add your first name, last name and date of birth to continue.':
+      'మీ వ్యాఖ్యల పక్కన మీ పేరు కనిపిస్తుంది. కొనసాగడానికి మీ మొదటి పేరు, ఇంటి పేరు, పుట్టిన తేదీ జోడించండి.',
   'Complete profile': 'ప్రొఫైల్ పూర్తి చేయండి',
-  'Couldn’t translate this comment. Try again.': 'ఈ వ్యాఖ్యను అనువదించలేకపోయాం. మళ్లీ ప్రయత్నించండి.',
+  'Couldn’t translate this comment. Try again.':
+      'ఈ వ్యాఖ్యను అనువదించలేకపోయాం. మళ్లీ ప్రయత్నించండి.',
   'Translating…': 'అనువదిస్తోంది…',
   'Already in your language': 'ఇప్పటికే మీ భాషలో ఉంది',
   'Show original': 'అసలు చూపించు',
@@ -613,7 +722,8 @@ const Map<String, String> kTeluguStrings = {
   'Newest': 'కొత్తవి',
   'Couldn’t load comments': 'వ్యాఖ్యలు లోడ్ కాలేదు',
   'No comments yet': 'ఇంకా వ్యాఖ్యలు లేవు',
-  'Comments are turned off for this story.': 'ఈ వార్తపై వ్యాఖ్యలు ఆపివేయబడ్డాయి.',
+  'Comments are turned off for this story.':
+      'ఈ వార్తపై వ్యాఖ్యలు ఆపివేయబడ్డాయి.',
   'Start the conversation.': 'చర్చ ప్రారంభించండి.',
   'New comment': 'కొత్త వ్యాఖ్య',
   '{n} new comments': '{n} కొత్త వ్యాఖ్యలు',
@@ -625,7 +735,8 @@ const Map<String, String> kTeluguStrings = {
   'Pinned': 'పిన్ చేయబడింది',
   'Reply': 'సమాధానం',
   'Edited': 'సవరించబడింది',
-  'Under review — only you see this': 'సమీక్షలో ఉంది — మీకు మాత్రమే కనిపిస్తుంది',
+  'Under review — only you see this':
+      'సమీక్షలో ఉంది — మీకు మాత్రమే కనిపిస్తుంది',
   'Copy': 'కాపీ చేయండి',
   'Delete': 'తొలగించు',
   'Report': 'రిపోర్ట్ చేయండి',
@@ -644,19 +755,26 @@ const Map<String, String> kTeluguStrings = {
   'Add a reply…': 'సమాధానం రాయండి…',
   'Post': 'పోస్ట్ చేయండి',
   'Thanks — we’ll take a look.': 'ధన్యవాదాలు — మేము పరిశీలిస్తాం.',
-  'Couldn’t load comments. Check your connection.': 'వ్యాఖ్యలు లోడ్ కాలేదు. మీ కనెక్షన్ చూడండి.',
-  'You’re commenting too fast. Try again in a minute.': 'మీరు చాలా వేగంగా వ్యాఖ్యానిస్తున్నారు. ఒక నిమిషం తర్వాత ప్రయత్నించండి.',
-  'Please sign in again to comment.': 'వ్యాఖ్యానించడానికి మళ్లీ సైన్ ఇన్ చేయండి.',
+  'Couldn’t load comments. Check your connection.':
+      'వ్యాఖ్యలు లోడ్ కాలేదు. మీ కనెక్షన్ చూడండి.',
+  'You’re commenting too fast. Try again in a minute.':
+      'మీరు చాలా వేగంగా వ్యాఖ్యానిస్తున్నారు. ఒక నిమిషం తర్వాత ప్రయత్నించండి.',
+  'Please sign in again to comment.':
+      'వ్యాఖ్యానించడానికి మళ్లీ సైన్ ఇన్ చేయండి.',
   'You can’t do that.': 'మీరు ఇది చేయలేరు.',
   'That comment is no longer there.': 'ఆ వ్యాఖ్య ఇప్పుడు లేదు.',
-  'Something went wrong. Please try again.': 'ఏదో పొరపాటు జరిగింది. దయచేసి మళ్లీ ప్రయత్నించండి.',
+  'Something went wrong. Please try again.':
+      'ఏదో పొరపాటు జరిగింది. దయచేసి మళ్లీ ప్రయత్నించండి.',
   'For You': 'మీ కోసం',
   'Good News': 'శుభవార్తలు',
   'Follow a story to see it here': 'ఇక్కడ చూడటానికి ఒక వార్తను ఫాలో అవ్వండి',
-  'No new updates on the stories you follow': 'మీరు ఫాలో అవుతున్న వార్తలపై కొత్త అప్‌డేట్‌లు లేవు',
-  'Tap the bell on any story to follow it. Its new developments appear in this tab.': 'ఏ వార్తనైనా ఫాలో అవ్వడానికి దాని గంటపై నొక్కండి. దాని కొత్త పరిణామాలు ఈ ట్యాబ్‌లో కనిపిస్తాయి.',
+  'No new updates on the stories you follow':
+      'మీరు ఫాలో అవుతున్న వార్తలపై కొత్త అప్‌డేట్‌లు లేవు',
+  'Tap the bell on any story to follow it. Its new developments appear in this tab.':
+      'ఏ వార్తనైనా ఫాలో అవ్వడానికి దాని గంటపై నొక్కండి. దాని కొత్త పరిణామాలు ఈ ట్యాబ్‌లో కనిపిస్తాయి.',
   'No good news yet': 'ఇంకా శుభవార్తలు లేవు',
-  'Stories that are good for people appear here as they come in.': 'ప్రజలకు మేలు చేసే వార్తలు వచ్చినప్పుడే ఇక్కడ కనిపిస్తాయి.',
+  'Stories that are good for people appear here as they come in.':
+      'ప్రజలకు మేలు చేసే వార్తలు వచ్చినప్పుడే ఇక్కడ కనిపిస్తాయి.',
   'Couldn’t load the news feed': 'వార్తలు లోడ్ కాలేదు',
   'You’re all caught up': 'మీరు అన్నీ చూసేశారు',
   'President': 'అధ్యక్షుడు',
@@ -688,23 +806,33 @@ const Map<String, String> kTeluguStrings = {
   'Treasurer': 'కోశాధికారి',
   'Spokesperson': 'అధికార ప్రతినిధి',
   'Independent': 'స్వతంత్ర',
-  'No critical stories right now': 'ప్రస్తుతం అత్యవసర వార్తలు లేవు',
-  'Stories marked critical appear here as they come in.': 'అత్యవసరంగా గుర్తించిన వార్తలు వచ్చినప్పుడే ఇక్కడ కనిపిస్తాయి.',
+  'No breaking stories right now': 'ప్రస్తుతం బ్రేకింగ్ వార్తలు లేవు',
+  'Stories marked breaking appear here as they come in.':
+      'బ్రేకింగ్‌గా గుర్తించిన వార్తలు వచ్చినప్పుడే ఇక్కడ కనిపిస్తాయి.',
   'Every story,\nin a swipe.': 'ప్రతి వార్త,\nఒక్క స్వైప్‌లో.',
   'Catch up\nin minutes.': 'నిమిషాల్లో\nఅన్నీ తెలుసుకోండి.',
-  'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.': 'ప్రతి సాయంత్రం రోజంతా ఒకే చదువులో, ఆదివారం వారమంతా. ఏ వార్తనైనా మొదటి నుండి తెలుసుకోవడానికి “ఇప్పటివరకు కథ” నొక్కండి.',
+  'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':
+      'ప్రతి సాయంత్రం రోజంతా ఒకే చదువులో, ఆదివారం వారమంతా. ఏ వార్తనైనా మొదటి నుండి తెలుసుకోవడానికి “ఇప్పటివరకు కథ” నొక్కండి.',
   'Breaking alerts': 'బ్రేకింగ్ అలర్ట్‌లు',
   'Never miss what matters.': 'ముఖ్యమైన వార్త ఏదీ మిస్ కాకండి.',
-  'Monsoon session opens with key bills on the agenda': 'వర్షాకాల సమావేశాలు ప్రారంభం, కీలక బిల్లులు ఎజెండాలో',
-  'Parliament meets today. Here is what is being debated and what it means for you.': 'పార్లమెంట్ నేడు సమావేశమవుతోంది. ఏమి చర్చిస్తున్నారో, మీకు దాని అర్థం ఏమిటో తెలుసుకోండి.',
-  'New metro line opens, cutting commute times': 'కొత్త మెట్రో లైన్ ప్రారంభం, ప్రయాణ సమయం తగ్గింది',
-  'Fuel prices hold steady as crude oil eases': 'ముడి చమురు ధరలు తగ్గడంతో ఇంధన ధరలు స్థిరం',
-  'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Critical.': 'ముఖ్యమైన వార్తల చిన్న, స్పష్టమైన సారాంశాలు. తదుపరి వార్త కోసం పైకి స్వైప్ చేయండి, మీ కోసం, ఫాలోయింగ్, శుభవార్తలు, అత్యవసరం మధ్య మారండి.',
+  'Monsoon session opens with key bills on the agenda':
+      'వర్షాకాల సమావేశాలు ప్రారంభం, కీలక బిల్లులు ఎజెండాలో',
+  'Parliament meets today. Here is what is being debated and what it means for you.':
+      'పార్లమెంట్ నేడు సమావేశమవుతోంది. ఏమి చర్చిస్తున్నారో, మీకు దాని అర్థం ఏమిటో తెలుసుకోండి.',
+  'New metro line opens, cutting commute times':
+      'కొత్త మెట్రో లైన్ ప్రారంభం, ప్రయాణ సమయం తగ్గింది',
+  'Fuel prices hold steady as crude oil eases':
+      'ముడి చమురు ధరలు తగ్గడంతో ఇంధన ధరలు స్థిరం',
+  'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Breaking.':
+      'ముఖ్యమైన వార్తల చిన్న, స్పష్టమైన సారాంశాలు. తదుపరి వార్త కోసం పైకి స్వైప్ చేయండి, మీ కోసం, ఫాలోయింగ్, శుభవార్తలు, బ్రేకింగ్ మధ్య మారండి.',
   'How alerts work': 'అలర్ట్‌లు ఎలా పనిచేస్తాయి',
   'Straight to the story': 'నేరుగా వార్తకు',
-  'Tap an alert and the full story opens, with every source that reported it.': 'అలర్ట్‌ను నొక్కితే పూర్తి వార్త తెరుచుకుంటుంది, దాన్ని నివేదించిన ప్రతి మూలంతో సహా.',
+  'Tap an alert and the full story opens, with every source that reported it.':
+      'అలర్ట్‌ను నొక్కితే పూర్తి వార్త తెరుచుకుంటుంది, దాన్ని నివేదించిన ప్రతి మూలంతో సహా.',
   'In your language': 'మీ భాషలో',
-  'Alerts come in the language you chose.': 'అలర్ట్‌లు మీరు ఎంచుకున్న భాషలో వస్తాయి.',
+  'Alerts come in the language you chose.':
+      'అలర్ట్‌లు మీరు ఎంచుకున్న భాషలో వస్తాయి.',
   'Always your call': 'నిర్ణయం ఎప్పుడూ మీదే',
-  'Turn any alert off, or all of them, in You > Settings.': 'ఏ అలర్ట్‌నైనా, లేదా అన్నింటినీ, ‘మీరు’ > సెట్టింగ్స్‌లో ఆఫ్ చేయండి.',
+  'Turn any alert off, or all of them, in You > Settings.':
+      'ఏ అలర్ట్‌నైనా, లేదా అన్నింటినీ, ‘మీరు’ > సెట్టింగ్స్‌లో ఆఫ్ చేయండి.',
 };

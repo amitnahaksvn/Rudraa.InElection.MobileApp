@@ -124,8 +124,7 @@ class ReelBottomNav extends StatelessWidget {
             child: Row(
               children: [
                 _NavItem(
-                  icon: Icons.home_outlined,
-                  iconFilled: Icons.home,
+                  glyph: _NavGlyphKind.home,
                   label: context.l10n.t('nav.home'),
                   active: active == 0,
                   colors: colors,
@@ -143,8 +142,7 @@ class ReelBottomNav extends StatelessWidget {
                   },
                 ),
                 _NavItem(
-                  icon: Icons.search,
-                  iconFilled: Icons.search,
+                  glyph: _NavGlyphKind.explore,
                   label: context.l10n.t('nav.explore'),
                   active: active == 1,
                   colors: colors,
@@ -154,8 +152,7 @@ class ReelBottomNav extends StatelessWidget {
                 // shell's, above the menu (see [ReelSummaryButton]).
                 const Expanded(child: SizedBox()),
                 _NavItem(
-                  icon: Icons.map_outlined,
-                  iconFilled: Icons.map,
+                  glyph: _NavGlyphKind.map,
                   label: context.l10n.t('nav.map'),
                   active: active == 3,
                   colors: colors,
@@ -167,10 +164,9 @@ class ReelBottomNav extends StatelessWidget {
                     tooltip: TokenStorage.isAuthenticated
                         ? tr('Signed in — your account')
                         : tr('Guest — sign in from You'),
-                    icon: TokenStorage.isAuthenticated
-                        ? Icons.verified_user_outlined
-                        : Icons.person_outline,
-                    iconFilled: Icons.person,
+                    glyph: TokenStorage.isAuthenticated
+                        ? _NavGlyphKind.shield
+                        : _NavGlyphKind.you,
                     label: context.l10n.t('nav.you'),
                     active: active == 4,
                     colors: colors,
@@ -369,8 +365,7 @@ class _SummaryIconPainter extends CustomPainter {
 }
 
 class _NavItem extends StatelessWidget {
-  final IconData icon;
-  final IconData iconFilled;
+  final _NavGlyphKind glyph;
   final String label;
   final bool active;
   final AppColorScheme colors;
@@ -378,8 +373,7 @@ class _NavItem extends StatelessWidget {
   final String? tooltip;
 
   const _NavItem({
-    required this.icon,
-    required this.iconFilled,
+    required this.glyph,
     required this.label,
     required this.active,
     required this.colors,
@@ -403,20 +397,55 @@ class _NavItem extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // The selected tab's icon sits on a pill, so which one it is
-                // shows at a glance rather than by a shade of colour.
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                // The selected tab's icon turns solid, lifts a little and
+                // glows in a soft halo of the accent, so which one it is shows
+                // at a glance rather than by a shade of colour.
+                SizedBox(
                   width: 52,
                   height: 28,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: active
-                        ? accent.withValues(alpha: dark ? 0.2 : 0.14)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        top: -6,
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 180),
+                          opacity: active ? 1 : 0,
+                          child: SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  colors: [
+                                    accent.withValues(
+                                      alpha: dark ? 0.34 : 0.28,
+                                    ),
+                                    accent.withValues(alpha: 0),
+                                  ],
+                                  stops: const [0, 0.7],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      AnimatedSlide(
+                        duration: const Duration(milliseconds: 180),
+                        offset: Offset(0, active ? -2 / 24 : 0),
+                        child: CustomPaint(
+                          size: const Size.square(24),
+                          painter: _NavGlyphPainter(
+                            kind: glyph,
+                            filled: active,
+                            color: color,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Icon(active ? iconFilled : icon, color: color, size: 24),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -433,4 +462,165 @@ class _NavItem extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The menu's icons, drawn here on a 24-point grid: outline when the tab is not
+/// selected, solid when it is.
+enum _NavGlyphKind { home, explore, map, you, shield }
+
+class _NavGlyphPainter extends CustomPainter {
+  final _NavGlyphKind kind;
+  final bool filled;
+  final Color color;
+
+  const _NavGlyphPainter({
+    required this.kind,
+    required this.filled,
+    required this.color,
+  });
+
+  static Path _poly(List<Offset> points) {
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (final p in points.skip(1)) {
+      path.lineTo(p.dx, p.dy);
+    }
+    return path..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final fill = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    // The detail of a solid icon is cut out of it, not drawn over it.
+    final cut = Paint()
+      ..blendMode = BlendMode.clear
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final cutFill = Paint()..blendMode = BlendMode.clear;
+
+    void solid(Path body, {Path? detail, List<Path> lines = const []}) {
+      canvas.saveLayer(const Rect.fromLTWH(-2, -2, 28, 28), Paint());
+      canvas.drawPath(body, fill);
+      canvas.drawPath(body, stroke);
+      if (detail != null) canvas.drawPath(detail, cutFill);
+      for (final l in lines) {
+        canvas.drawPath(l, cut);
+      }
+      canvas.restore();
+    }
+
+    switch (kind) {
+      case _NavGlyphKind.home:
+        final body = _poly(const [
+          Offset(3.5, 11.2),
+          Offset(12, 4),
+          Offset(20.5, 11.2),
+          Offset(20.5, 21),
+          Offset(14.8, 21),
+          Offset(14.8, 15.2),
+          Offset(9.2, 15.2),
+          Offset(9.2, 21),
+          Offset(3.5, 21),
+        ]);
+        filled ? solid(body) : canvas.drawPath(body, stroke);
+      case _NavGlyphKind.explore:
+        final ring = Path()
+          ..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 9));
+        final needle = _poly(const [
+          Offset(15.8, 8.2),
+          Offset(13.7, 13.7),
+          Offset(8.2, 15.8),
+          Offset(10.3, 10.3),
+        ]);
+        if (filled) {
+          solid(ring, detail: needle);
+        } else {
+          canvas.drawPath(ring, stroke);
+          canvas.drawPath(needle, stroke);
+        }
+      case _NavGlyphKind.map:
+        final body = _poly(const [
+          Offset(9, 4),
+          Offset(3, 6.2),
+          Offset(3, 20),
+          Offset(9, 17.8),
+          Offset(15, 20),
+          Offset(21, 17.8),
+          Offset(21, 4),
+          Offset(15, 6.2),
+        ]);
+        final folds = [
+          Path()
+            ..moveTo(9, 4)
+            ..lineTo(9, 17.8),
+          Path()
+            ..moveTo(15, 6.2)
+            ..lineTo(15, 20),
+        ];
+        if (filled) {
+          solid(body, lines: folds);
+        } else {
+          canvas.drawPath(body, stroke);
+          for (final f in folds) {
+            canvas.drawPath(f, stroke);
+          }
+        }
+      case _NavGlyphKind.you:
+        final head = Path()
+          ..addOval(
+            Rect.fromCircle(
+              center: const Offset(12, 8),
+              radius: filled ? 4.5 : 4,
+            ),
+          );
+        final shoulders = Path()
+          ..arcTo(
+            Rect.fromCircle(center: const Offset(12, 20.5), radius: 7.5),
+            math.pi,
+            math.pi,
+            true,
+          );
+        if (filled) {
+          canvas.drawPath(head, fill);
+          canvas.drawPath(shoulders..close(), fill);
+          canvas.drawPath(shoulders, stroke);
+        } else {
+          canvas.drawPath(head, stroke);
+          canvas.drawPath(shoulders, stroke);
+        }
+      case _NavGlyphKind.shield:
+        final body = Path()
+          ..moveTo(12, 3)
+          ..lineTo(19.5, 6)
+          ..lineTo(19.5, 11.5)
+          ..cubicTo(19.5, 16, 16.5, 19.5, 12, 21)
+          ..cubicTo(7.5, 19.5, 4.5, 16, 4.5, 11.5)
+          ..lineTo(4.5, 6)
+          ..close();
+        final tick = Path()
+          ..moveTo(8.8, 12)
+          ..lineTo(11, 14.2)
+          ..lineTo(15.2, 9.8);
+        if (filled) {
+          solid(body, lines: [tick]);
+        } else {
+          canvas.drawPath(body, stroke);
+          canvas.drawPath(tick, stroke);
+        }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NavGlyphPainter old) =>
+      old.kind != kind || old.filled != filled || old.color != color;
 }

@@ -89,13 +89,15 @@ class AlertsPromptSheet extends StatefulWidget {
       builder: (_) => AlertsPromptSheet(enable: enable),
     );
     final message = switch (result) {
-      PushToggleResult.done =>
-        tr('Alerts are on. Change them anytime in Settings.'),
+      PushToggleResult.done => tr(
+        'Alerts are on. Change them anytime in Settings.',
+      ),
       PushToggleResult.permissionDenied =>
         'Notifications are off for this app. Turn them on in your device '
             'settings, then in You > Settings.',
-      PushToggleResult.failed =>
-        tr('Could not turn on alerts. Try again from You > Settings.'),
+      PushToggleResult.failed => tr(
+        'Could not turn on alerts. Try again from You > Settings.',
+      ),
       null => null,
     };
     if (message != null) {
@@ -188,7 +190,7 @@ class _AlertsPromptSheetState extends State<AlertsPromptSheet> {
             benefit(
               Icons.notifications_active_outlined,
               tr('Breaking election news'),
-              tr('Only critical breaking stories.'),
+              tr('Only breaking stories.'),
             ),
             benefit(
               Icons.summarize_outlined,

@@ -266,7 +266,7 @@ void main() {
               // ends in "…", and none runs under the button.
               final panel = find.byKey(ImmersiveArticleView.storyPanelKey);
               final bubble = tester.getRect(
-                find.byIcon(Icons.mode_comment_outlined),
+                find.byKey(ImmersiveArticleView.commentButtonKey),
               );
               final panelRect = tester.getRect(panel);
               for (final element
@@ -278,6 +278,8 @@ void main() {
                 // Icons are drawn as text too; the button's own is not a line of the story.
                 if (paragraph.text.style?.fontFamily == 'MaterialIcons')
                   continue;
+                // The count set inside the button is the button's own.
+                if (RegExp(r'^(\+|[\d.,]+[kKmM]?)$').hasMatch(text)) continue;
                 // As drawn: a line set smaller to fit is scaled, so take both corners.
                 final rect = Rect.fromPoints(
                   paragraph.localToGlobal(Offset.zero),
@@ -408,7 +410,7 @@ void main() {
               final panel = find.byKey(ImmersiveArticleView.storyPanelKey);
               final panelRect = tester.getRect(panel);
               final bubble = tester.getRect(
-                find.byIcon(Icons.mode_comment_outlined),
+                find.byKey(ImmersiveArticleView.commentButtonKey),
               );
               for (final element
                   in find
@@ -418,6 +420,8 @@ void main() {
                 if (paragraph.text.style?.fontFamily == 'MaterialIcons')
                   continue;
                 final text = paragraph.text.toPlainText();
+                // The count set inside the button is the button's own.
+                if (RegExp(r'^(\+|[\d.,]+[kKmM]?)$').hasMatch(text)) continue;
                 final rect = Rect.fromPoints(
                   paragraph.localToGlobal(Offset.zero),
                   paragraph.localToGlobal(

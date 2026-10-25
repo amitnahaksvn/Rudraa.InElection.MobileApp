@@ -74,7 +74,11 @@ class CommentRepository {
               'replyToCommentId': replyToCommentId,
             })
             as Map<String, dynamic>;
-    return Comment.fromJson(data);
+    final created = Comment.fromJson(data);
+    // The button shows it at once; the broadcast of the same comment, which
+    // can arrive before or after this, is not counted a second time.
+    countAdded(articleId, created.id);
+    return created;
   }
 
   Future<Comment> edit(int commentId, String body) async {
@@ -137,6 +141,14 @@ class CommentRepository {
     final known = _counts[articleId];
     if (known == null) return;
     setCount(articleId, known + delta);
+  }
+
+  final _counted = <int>{};
+
+  /// Adds one to [articleId]'s count for the comment [commentId], once however many times it is
+  /// reported: the poster's own response and the live broadcast both announce it.
+  void countAdded(String articleId, int commentId) {
+    if (_counted.add(commentId)) adjustCount(articleId, 1);
   }
 
   /// Sets [articleId]'s count and tells whoever is showing it.

@@ -26,24 +26,23 @@ Widget _view(
   NewsArticle article, {
   AppColorScheme colors = AppColorScheme.dark,
   bool goodNewsTab = false,
-}) =>
-    MaterialApp(
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: true),
-        child: child!,
-      ),
-      home: Scaffold(
-        body: ImmersiveArticleView(
-          article: article,
-          colors: colors,
-          isLiked: false,
-          isSaved: false,
-          onLike: () {},
-          onSave: () {},
-          goodNewsTab: goodNewsTab,
-        ),
-      ),
-    );
+}) => MaterialApp(
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: true),
+    child: child!,
+  ),
+  home: Scaffold(
+    body: ImmersiveArticleView(
+      article: article,
+      colors: colors,
+      isLiked: false,
+      isSaved: false,
+      onLike: () {},
+      onSave: () {},
+      goodNewsTab: goodNewsTab,
+    ),
+  ),
+);
 
 Color? _panelEdge(WidgetTester tester) {
   final panel = tester.widget<Container>(
@@ -67,13 +66,22 @@ void main() {
   }
 
   test('Good news is read from the API and is false where it says nothing', () {
-    expect(NewsArticle.fromJson({'id': 'a', 'goodNews': true}).isGoodNews, isTrue);
+    expect(
+      NewsArticle.fromJson({'id': 'a', 'goodNews': true}).isGoodNews,
+      isTrue,
+    );
     expect(NewsArticle.fromJson({'id': 'a'}).isGoodNews, isFalse);
-    expect(NewsArticle.fromJson({'id': 'a', 'goodNews': 'true'}).isGoodNews, isFalse);
+    expect(
+      NewsArticle.fromJson({'id': 'a', 'goodNews': 'true'}).isGoodNews,
+      isFalse,
+    );
   });
 
   test('Critical wins when a story is both critical and good news', () {
-    expect(storyMark(_story(impact: 'Critical', goodNews: true)), StoryMark.critical);
+    expect(
+      storyMark(_story(impact: 'Critical', goodNews: true)),
+      StoryMark.critical,
+    );
     expect(storyMark(_story(impact: 'Breaking')), StoryMark.critical);
     expect(storyMark(_story(goodNews: true)), StoryMark.goodNews);
     expect(storyMark(_story(impact: 'High')), isNull);
@@ -81,14 +89,19 @@ void main() {
 
   test('Trending wins over good news, and critical wins over both', () {
     expect(storyMark(_story(trending: true)), StoryMark.trending);
-    expect(storyMark(_story(trending: true, goodNews: true)), StoryMark.trending);
+    expect(
+      storyMark(_story(trending: true, goodNews: true)),
+      StoryMark.trending,
+    );
     expect(
       storyMark(_story(impact: 'Critical', trending: true, goodNews: true)),
       StoryMark.critical,
     );
   });
 
-  testWidgets('An ordinary story carries no badge and the plain panel edge', (tester) async {
+  testWidgets('An ordinary story carries no badge and the plain panel edge', (
+    tester,
+  ) async {
     await phone(tester);
     await tester.pumpWidget(_view(_story(impact: 'High')));
     await tester.pump();
@@ -99,22 +112,28 @@ void main() {
     expect(_panelEdge(tester), isNot(StoryMark.lightGreen));
   });
 
-  testWidgets('A critical story is badged on the photo and edged in red', (tester) async {
+  testWidgets('A critical story is badged on the photo and edged in red', (
+    tester,
+  ) async {
     await phone(tester);
     await tester.pumpWidget(_view(_story(impact: 'Critical')));
     await tester.pump();
     expect(find.byKey(ImmersiveArticleView.criticalBadgeKey), findsOneWidget);
-    expect(find.bySemanticsLabel('Critical'), findsOneWidget);
+    expect(find.bySemanticsLabel('Breaking'), findsOneWidget);
     // The photograph reddens towards the panel too.
     expect(find.byKey(ImmersiveArticleView.criticalScrimKey), findsOneWidget);
     expect(
       tester.getRect(find.byKey(ImmersiveArticleView.criticalBadgeKey)).bottom,
-      lessThan(tester.getRect(find.byKey(ImmersiveArticleView.storyPanelKey)).top),
+      lessThan(
+        tester.getRect(find.byKey(ImmersiveArticleView.storyPanelKey)).top,
+      ),
     );
     expect(_panelEdge(tester), StoryMark.lightRed);
   });
 
-  testWidgets('Good news yields its badge to critical, which turns green', (tester) async {
+  testWidgets('Good news yields its badge to critical, which turns green', (
+    tester,
+  ) async {
     await phone(tester);
     await tester.pumpWidget(_view(_story(impact: 'Critical', goodNews: true)));
     await tester.pump();
@@ -123,10 +142,12 @@ void main() {
     expect(find.byKey(ImmersiveArticleView.criticalTrendingKey), findsNothing);
     expect(find.byKey(ImmersiveArticleView.criticalIconKey), findsOneWidget);
     final pill = tester.widget<DecoratedBox>(
-      find.descendant(
-        of: find.byKey(ImmersiveArticleView.criticalBadgeKey),
-        matching: find.byType(DecoratedBox),
-      ).first,
+      find
+          .descendant(
+            of: find.byKey(ImmersiveArticleView.criticalBadgeKey),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
     );
     expect(
       ((pill.decoration as BoxDecoration).gradient as LinearGradient).colors,
@@ -136,53 +157,70 @@ void main() {
     expect(_panelEdge(tester), StoryMark.lightGreen);
   });
 
-  testWidgets('A good-news story is badged and edged in green, in either theme', (tester) async {
-    await phone(tester);
-    await tester.pumpWidget(_view(_story(goodNews: true)));
-    await tester.pump();
-    expect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey), findsOneWidget);
-    expect(find.text('Good news'), findsOneWidget);
-    expect(_panelEdge(tester), StoryMark.lightGreen);
+  testWidgets(
+    'A good-news story is badged and edged in green, in either theme',
+    (tester) async {
+      await phone(tester);
+      await tester.pumpWidget(_view(_story(goodNews: true)));
+      await tester.pump();
+      expect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey), findsOneWidget);
+      expect(find.text('Good news'), findsOneWidget);
+      expect(_panelEdge(tester), StoryMark.lightGreen);
 
-    await tester.pumpWidget(_view(_story(goodNews: true), colors: AppColorScheme.light));
-    await tester.pump();
-    expect(_panelEdge(tester), StoryMark.green);
-  });
+      await tester.pumpWidget(
+        _view(_story(goodNews: true), colors: AppColorScheme.light),
+      );
+      await tester.pump();
+      expect(_panelEdge(tester), StoryMark.green);
+    },
+  );
 
-  testWidgets('A trending story is badged and edged in orange, in either theme', (tester) async {
-    await phone(tester);
-    await tester.pumpWidget(_view(_story(trending: true)));
-    await tester.pump();
-    expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsOneWidget);
-    expect(find.text('Trending'), findsOneWidget);
-    expect(_panelEdge(tester), StoryMark.lightOrange);
+  testWidgets(
+    'A trending story is badged and edged in orange, in either theme',
+    (tester) async {
+      await phone(tester);
+      await tester.pumpWidget(_view(_story(trending: true)));
+      await tester.pump();
+      expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsOneWidget);
+      expect(find.text('Trending'), findsOneWidget);
+      expect(_panelEdge(tester), StoryMark.lightOrange);
 
-    await tester.pumpWidget(_view(_story(trending: true), colors: AppColorScheme.light));
-    await tester.pump();
-    expect(_panelEdge(tester), StoryMark.orange);
-  });
+      await tester.pumpWidget(
+        _view(_story(trending: true), colors: AppColorScheme.light),
+      );
+      await tester.pump();
+      expect(_panelEdge(tester), StoryMark.orange);
+    },
+  );
 
-  testWidgets('A story that is trending and good news shows trending, in green', (tester) async {
-    await phone(tester);
-    await tester.pumpWidget(_view(_story(goodNews: true, trending: true)));
-    await tester.pump();
-    expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsOneWidget);
-    expect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey), findsNothing);
-    expect(find.text('Good news'), findsNothing);
-    final pill = tester.widget<DecoratedBox>(
-      find.descendant(
-        of: find.byKey(ImmersiveArticleView.trendingBadgeKey),
-        matching: find.byType(DecoratedBox),
-      ).first,
-    );
-    expect(
-      ((pill.decoration as BoxDecoration).gradient as LinearGradient).colors,
-      [StoryMark.goodFrom, StoryMark.goodTo],
-    );
-    expect(_panelEdge(tester), StoryMark.lightGreen);
-  });
+  testWidgets(
+    'A story that is trending and good news shows trending, in green',
+    (tester) async {
+      await phone(tester);
+      await tester.pumpWidget(_view(_story(goodNews: true, trending: true)));
+      await tester.pump();
+      expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsOneWidget);
+      expect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey), findsNothing);
+      expect(find.text('Good news'), findsNothing);
+      final pill = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.byKey(ImmersiveArticleView.trendingBadgeKey),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect(
+        ((pill.decoration as BoxDecoration).gradient as LinearGradient).colors,
+        [StoryMark.goodFrom, StoryMark.goodTo],
+      );
+      expect(_panelEdge(tester), StoryMark.lightGreen);
+    },
+  );
 
-  testWidgets('The Good News tab shows the good-news badge and nothing else', (tester) async {
+  testWidgets('The Good News tab shows the good-news badge and nothing else', (
+    tester,
+  ) async {
     await phone(tester);
     for (final story in [
       _story(goodNews: true),
@@ -201,54 +239,80 @@ void main() {
 
   List<Color> pillColors(WidgetTester tester) {
     final pill = tester.widget<DecoratedBox>(
-      find.descendant(
-        of: find.byKey(ImmersiveArticleView.criticalBadgeKey),
-        matching: find.byType(DecoratedBox),
-      ).first,
+      find
+          .descendant(
+            of: find.byKey(ImmersiveArticleView.criticalBadgeKey),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
     );
-    return ((pill.decoration as BoxDecoration).gradient as LinearGradient).colors;
+    return ((pill.decoration as BoxDecoration).gradient as LinearGradient)
+        .colors;
   }
 
-  testWidgets('Critical and trending show one critical badge with the trending mark', (tester) async {
-    await phone(tester);
-    await tester.pumpWidget(_view(_story(impact: 'Critical', trending: true)));
-    await tester.pump();
-    expect(find.byKey(ImmersiveArticleView.criticalBadgeKey), findsOneWidget);
-    // The trend line replaces the burst: one icon in the badge.
-    expect(find.byKey(ImmersiveArticleView.criticalTrendingKey), findsOneWidget);
-    expect(find.byKey(ImmersiveArticleView.criticalIconKey), findsNothing);
-    expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsNothing);
-    expect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey), findsNothing);
-    expect(pillColors(tester), [StoryMark.criticalFrom, StoryMark.criticalTo]);
-    // Not good news, so the card stays critical's red.
-    expect(_panelEdge(tester), StoryMark.lightRed);
-  });
+  testWidgets(
+    'Critical and trending show one critical badge with the trending mark',
+    (tester) async {
+      await phone(tester);
+      await tester.pumpWidget(
+        _view(_story(impact: 'Critical', trending: true)),
+      );
+      await tester.pump();
+      expect(find.byKey(ImmersiveArticleView.criticalBadgeKey), findsOneWidget);
+      // The trend line replaces the burst: one icon in the badge.
+      expect(
+        find.byKey(ImmersiveArticleView.criticalTrendingKey),
+        findsOneWidget,
+      );
+      expect(find.byKey(ImmersiveArticleView.criticalIconKey), findsNothing);
+      expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsNothing);
+      expect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey), findsNothing);
+      expect(pillColors(tester), [
+        StoryMark.criticalFrom,
+        StoryMark.criticalTo,
+      ]);
+      // Not good news, so the card stays critical's red.
+      expect(_panelEdge(tester), StoryMark.lightRed);
+    },
+  );
 
-  testWidgets('Critical, trending and good news show critical with the mark, in green', (tester) async {
-    await phone(tester);
-    await tester.pumpWidget(
-      _view(_story(impact: 'Critical', goodNews: true, trending: true)),
-    );
-    await tester.pump();
-    expect(find.byKey(ImmersiveArticleView.criticalBadgeKey), findsOneWidget);
-    // The trend line replaces the burst: one icon in the badge.
-    expect(find.byKey(ImmersiveArticleView.criticalTrendingKey), findsOneWidget);
-    expect(find.byKey(ImmersiveArticleView.criticalIconKey), findsNothing);
-    expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsNothing);
-    expect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey), findsNothing);
-    expect(pillColors(tester), [StoryMark.goodFrom, StoryMark.goodTo]);
-    expect(_panelEdge(tester), StoryMark.lightGreen);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'Critical, trending and good news show critical with the mark, in green',
+    (tester) async {
+      await phone(tester);
+      await tester.pumpWidget(
+        _view(_story(impact: 'Critical', goodNews: true, trending: true)),
+      );
+      await tester.pump();
+      expect(find.byKey(ImmersiveArticleView.criticalBadgeKey), findsOneWidget);
+      // The trend line replaces the burst: one icon in the badge.
+      expect(
+        find.byKey(ImmersiveArticleView.criticalTrendingKey),
+        findsOneWidget,
+      );
+      expect(find.byKey(ImmersiveArticleView.criticalIconKey), findsNothing);
+      expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsNothing);
+      expect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey), findsNothing);
+      expect(pillColors(tester), [StoryMark.goodFrom, StoryMark.goodTo]);
+      expect(_panelEdge(tester), StoryMark.lightGreen);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('The trending and good-news pills are the same size', (tester) async {
+  testWidgets('The trending and good-news pills are the same size', (
+    tester,
+  ) async {
     await phone(tester);
     await tester.pumpWidget(_view(_story(trending: true)));
     await tester.pump();
-    final trending = tester.getSize(find.byKey(ImmersiveArticleView.trendingBadgeKey));
+    final trending = tester.getSize(
+      find.byKey(ImmersiveArticleView.trendingBadgeKey),
+    );
     await tester.pumpWidget(_view(_story(goodNews: true)));
     await tester.pump();
-    final good = tester.getSize(find.byKey(ImmersiveArticleView.goodNewsBadgeKey));
+    final good = tester.getSize(
+      find.byKey(ImmersiveArticleView.goodNewsBadgeKey),
+    );
     expect(trending.height, moreOrLessEquals(good.height, epsilon: 1));
   });
 }

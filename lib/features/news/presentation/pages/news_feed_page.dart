@@ -474,8 +474,8 @@ class _EmptyFeed extends StatelessWidget {
         ),
         _ => (
           Icons.bolt_rounded,
-          tr('No critical stories right now'),
-          tr('Stories marked critical appear here as they come in.'),
+          tr('No breaking stories right now'),
+          tr('Stories marked breaking appear here as they come in.'),
         ),
       };
       return Center(

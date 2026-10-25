@@ -98,7 +98,7 @@ void main() {
   testWidgets('the switch follows the alerts status', (tester) async {
     PushNotifications.statusOf(AlertTopic.highPriority).value = PushStatus.off;
     await _pumpYou(tester);
-    expect(find.text('Only critical breaking news'), findsOneWidget);
+    expect(find.text('Only breaking news'), findsOneWidget);
     expect(tester.widget<Switch>(find.byKey(_switch)).value, isFalse);
 
     PushNotifications.statusOf(AlertTopic.highPriority).value = PushStatus.on;

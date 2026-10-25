@@ -156,7 +156,7 @@ class CommentLiveCounts {
         case CommentAdded(:final comment):
           // Replies are counted too, so any visible comment adds one.
           if (_watchers.containsKey(comment.articleId)) {
-            _repo.adjustCount(comment.articleId, 1);
+            _repo.countAdded(comment.articleId, comment.id);
           }
         case CommentRemoved():
           // The message does not say which story or how many replies went with it.

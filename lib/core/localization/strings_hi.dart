@@ -36,8 +36,10 @@ const Map<String, String> kHindiStrings = {
   'Top stories on {date}': '{date} की मुख्य ख़बरें',
   'Week {n}': 'सप्ताह {n}',
   ' Highlights': ' की झलकियाँ',
-  'A week of major developments across Parliament, states, policy and key political events.': 'संसद, राज्यों, नीति और प्रमुख राजनीतिक घटनाओं से भरा एक सप्ताह।',
-  'A quick look at the most important political developments from across India.': 'पूरे भारत की सबसे अहम राजनीतिक घटनाओं पर एक नज़र।',
+  'A week of major developments across Parliament, states, policy and key political events.':
+      'संसद, राज्यों, नीति और प्रमुख राजनीतिक घटनाओं से भरा एक सप्ताह।',
+  'A quick look at the most important political developments from across India.':
+      'पूरे भारत की सबसे अहम राजनीतिक घटनाओं पर एक नज़र।',
   'Top highlights of the week': 'सप्ताह की मुख्य झलकियाँ',
   'Open story: {story}': 'ख़बर खोलें: {story}',
   'Key events': 'मुख्य घटनाएँ',
@@ -52,13 +54,17 @@ const Map<String, String> kHindiStrings = {
   'Weekly Politics': 'साप्ताहिक राजनीति',
   'Daily Politics': 'दैनिक राजनीति',
   'Choose your language': 'अपनी भाषा चुनें',
-  'Pick the language you read most comfortably. You can change it later in Settings.': 'वह भाषा चुनें जिसमें आप सबसे सहज पढ़ते हैं। आप इसे बाद में सेटिंग्स में बदल सकते हैं।',
+  'Pick the language you read most comfortably. You can change it later in Settings.':
+      'वह भाषा चुनें जिसमें आप सबसे सहज पढ़ते हैं। आप इसे बाद में सेटिंग्स में बदल सकते हैं।',
   "India's news,\none story at a time.": 'भारत की ख़बरें,\nएक-एक करके।',
-  'Swipe up through the stories shaping the country. Open any one to go beyond the headline.': 'देश को आकार दे रही ख़बरों को ऊपर स्वाइप करते जाएँ। सुर्ख़ी से आगे जानने के लिए कोई भी ख़बर खोलें।',
+  'Swipe up through the stories shaping the country. Open any one to go beyond the headline.':
+      'देश को आकार दे रही ख़बरों को ऊपर स्वाइप करते जाएँ। सुर्ख़ी से आगे जानने के लिए कोई भी ख़बर खोलें।',
   'Every story\nhas a history.': 'हर ख़बर का\nएक इतिहास है।',
-  'Tap “Story so far” to follow a story from the incident that started it to where it stands today, with every source that reported it.': '“अब तक की कहानी” पर टैप करें और किसी ख़बर को उसकी शुरुआत से आज तक, उसे रिपोर्ट करने वाले हर स्रोत के साथ देखें।',
+  'Tap “Story so far” to follow a story from the incident that started it to where it stands today, with every source that reported it.':
+      '“अब तक की कहानी” पर टैप करें और किसी ख़बर को उसकी शुरुआत से आज तक, उसे रिपोर्ट करने वाले हर स्रोत के साथ देखें।',
   'Know who\nrepresents you.': 'जानें कौन\nआपका प्रतिनिधि है।',
-  'Explore parties, candidates and election results across India, drawn from public records.': 'सार्वजनिक रिकॉर्ड पर आधारित, पूरे भारत के दल, उम्मीदवार और चुनाव परिणाम देखें।',
+  'Explore parties, candidates and election results across India, drawn from public records.':
+      'सार्वजनिक रिकॉर्ड पर आधारित, पूरे भारत के दल, उम्मीदवार और चुनाव परिणाम देखें।',
   'Skip': 'छोड़ें',
   'Introduction {n} of {total}': 'परिचय {total} में से {n}',
   'Start reading': 'पढ़ना शुरू करें',
@@ -84,13 +90,15 @@ const Map<String, String> kHindiStrings = {
   'Election symbol': 'चुनाव चिह्न',
   'Party president': 'पार्टी अध्यक्ष',
   'Political position': 'राजनीतिक रुख़',
-  'The party profile could not load. Showing available summary information.': 'दल की प्रोफ़ाइल लोड नहीं हो सकी। उपलब्ध सारांश जानकारी दिखाई जा रही है।',
+  'The party profile could not load. Showing available summary information.':
+      'दल की प्रोफ़ाइल लोड नहीं हो सकी। उपलब्ध सारांश जानकारी दिखाई जा रही है।',
   'Retry profile': 'प्रोफ़ाइल फिर से लोड करें',
   'Ideology': 'विचारधारा',
   'About': 'परिचय',
   'Key facts': 'मुख्य तथ्य',
   'Leadership': 'नेतृत्व',
-  'Current roles first, followed by seniority and recent service.': 'पहले वर्तमान पद, फिर वरिष्ठता और हाल की सेवा के अनुसार।',
+  'Current roles first, followed by seniority and recent service.':
+      'पहले वर्तमान पद, फिर वरिष्ठता और हाल की सेवा के अनुसार।',
   'Headquarters': 'मुख्यालय',
   'Est. {year}': 'स्थापना {year}',
   'Ruling at centre': 'केंद्र में सत्ताधारी',
@@ -113,43 +121,57 @@ const Map<String, String> kHindiStrings = {
   'Show fewer leaders': 'कम नेता दिखाएँ',
   'Show all {n} leaders': 'सभी {n} नेता दिखाएँ',
   'Current': 'वर्तमान',
-  'Check your connection and try again.': 'अपना इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।',
+  'Check your connection and try again.':
+      'अपना इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।',
   'Retry': 'फिर कोशिश करें',
   'No parties found': 'कोई दल नहीं मिला',
   'Try another filter.': 'कोई दूसरा फ़िल्टर आज़माएँ।',
-  'Nothing matches “{query}”. Try a name, abbreviation or ideology.': '“{query}” से कुछ मेल नहीं खाता। कोई नाम, संक्षिप्त रूप या विचारधारा आज़माएँ।',
-  'The ideas, people and seats behind each party.': 'हर दल के पीछे के विचार, लोग और सीटें।',
+  'Nothing matches “{query}”. Try a name, abbreviation or ideology.':
+      '“{query}” से कुछ मेल नहीं खाता। कोई नाम, संक्षिप्त रूप या विचारधारा आज़माएँ।',
+  'The ideas, people and seats behind each party.':
+      'हर दल के पीछे के विचार, लोग और सीटें।',
   'Search by name or ideology': 'नाम या विचारधारा से खोजें',
   'Clear search': 'खोज साफ़ करें',
   'Most seats': 'सबसे अधिक सीटें',
-  'Sorted by Lok Sabha seats. Tap to sort by name.': 'लोकसभा सीटों के क्रम में। नाम से क्रमबद्ध करने के लिए टैप करें।',
-  'Sorted by name. Tap to sort by Lok Sabha seats.': 'नाम के क्रम में। लोकसभा सीटों से क्रमबद्ध करने के लिए टैप करें।',
+  'Sorted by Lok Sabha seats. Tap to sort by name.':
+      'लोकसभा सीटों के क्रम में। नाम से क्रमबद्ध करने के लिए टैप करें।',
+  'Sorted by name. Tap to sort by Lok Sabha seats.':
+      'नाम के क्रम में। लोकसभा सीटों से क्रमबद्ध करने के लिए टैप करें।',
   'No seats in Parliament': 'संसद में कोई सीट नहीं',
   'Est.': 'स्थापना',
-  'Failed to load parties. Please try again.': 'दल लोड नहीं हो सके। कृपया फिर कोशिश करें।',
+  'Failed to load parties. Please try again.':
+      'दल लोड नहीं हो सके। कृपया फिर कोशिश करें।',
   'Read the full story on {app}': 'पूरी ख़बर {app} पर पढ़ें',
   'Keep this story for later': 'इस ख़बर को बाद के लिए रखें',
   'Dislike this story': 'यह ख़बर नापसंद करें',
   'Like this story': 'यह ख़बर पसंद करें',
-  'Sign in to keep your likes and saved articles across devices. Reading and sharing are always open.': 'अपनी पसंद और सहेजे गए लेख हर डिवाइस पर रखने के लिए साइन इन करें। पढ़ना और साझा करना हमेशा खुला है।',
+  'Sign in to keep your likes and saved articles across devices. Reading and sharing are always open.':
+      'अपनी पसंद और सहेजे गए लेख हर डिवाइस पर रखने के लिए साइन इन करें। पढ़ना और साझा करना हमेशा खुला है।',
   'Continue to sign in': 'साइन इन जारी रखें',
   'Keep reading': 'पढ़ते रहें',
-  'Could not open sharing. Please try again.': 'साझा करना नहीं खुल सका। कृपया फिर कोशिश करें।',
+  'Could not open sharing. Please try again.':
+      'साझा करना नहीं खुल सका। कृपया फिर कोशिश करें।',
   'Saved': 'सहेजा गया',
   'Liked': 'पसंद किए गए',
   'Disliked': 'नापसंद किए गए',
   'Session expired': 'सत्र समाप्त हो गया',
   'Sign in to see your list': 'अपनी सूची देखने के लिए साइन इन करें',
-  'Sign in again to access your saved, liked and disliked articles.': 'अपने सहेजे, पसंद और नापसंद किए लेख देखने के लिए फिर से साइन इन करें।',
-  'Your saved, liked and disliked articles stay with your account, on every device.': 'आपके सहेजे, पसंद और नापसंद किए लेख आपके खाते के साथ हर डिवाइस पर रहते हैं।',
+  'Sign in again to access your saved, liked and disliked articles.':
+      'अपने सहेजे, पसंद और नापसंद किए लेख देखने के लिए फिर से साइन इन करें।',
+  'Your saved, liked and disliked articles stay with your account, on every device.':
+      'आपके सहेजे, पसंद और नापसंद किए लेख आपके खाते के साथ हर डिवाइस पर रहते हैं।',
   'Sign in': 'साइन इन करें',
-  'Your session has expired. Sign in again to see your list.': 'आपका सत्र समाप्त हो गया है। अपनी सूची देखने के लिए फिर से साइन इन करें।',
+  'Your session has expired. Sign in again to see your list.':
+      'आपका सत्र समाप्त हो गया है। अपनी सूची देखने के लिए फिर से साइन इन करें।',
   'Nothing saved yet': 'अभी कुछ सहेजा नहीं गया',
   'Nothing liked yet': 'अभी कुछ पसंद नहीं किया गया',
   'Nothing disliked yet': 'अभी कुछ नापसंद नहीं किया गया',
-  'Tap the bookmark on any story and it will wait for you here.': 'किसी भी ख़बर पर बुकमार्क टैप करें, वह यहाँ आपका इंतज़ार करेगी।',
-  'Tap the thumbs-up on any story and it will show up here.': 'किसी भी ख़बर पर थम्स-अप टैप करें, वह यहाँ दिखेगी।',
-  'Tap the thumbs-down on any story and it will show up here.': 'किसी भी ख़बर पर थम्स-डाउन टैप करें, वह यहाँ दिखेगी।',
+  'Tap the bookmark on any story and it will wait for you here.':
+      'किसी भी ख़बर पर बुकमार्क टैप करें, वह यहाँ आपका इंतज़ार करेगी।',
+  'Tap the thumbs-up on any story and it will show up here.':
+      'किसी भी ख़बर पर थम्स-अप टैप करें, वह यहाँ दिखेगी।',
+  'Tap the thumbs-down on any story and it will show up here.':
+      'किसी भी ख़बर पर थम्स-डाउन टैप करें, वह यहाँ दिखेगी।',
   'Browse stories': 'ख़बरें देखें',
   'This week': 'इस सप्ताह',
   'Earlier': 'पहले',
@@ -165,27 +187,28 @@ const Map<String, String> kHindiStrings = {
   'Back to feed': 'फ़ीड पर वापस',
   'Open in browser': 'ब्राउज़र में खोलें',
   'No main-feed stories in this batch': 'इस बार मुख्य फ़ीड की कोई ख़बर नहीं',
-  'Load more to find earlier stories.': 'पुरानी ख़बरें देखने के लिए और लोड करें।',
-  'New stories will appear here when they’re ready.': 'नई ख़बरें तैयार होते ही यहाँ दिखेंगी।',
+  'Load more to find earlier stories.':
+      'पुरानी ख़बरें देखने के लिए और लोड करें।',
+  'New stories will appear here when they’re ready.':
+      'नई ख़बरें तैयार होते ही यहाँ दिखेंगी।',
   'Load more stories': 'और ख़बरें लोड करें',
-  'It may have been withdrawn, or your connection dropped.': 'हो सकता है इसे हटा लिया गया हो, या आपका कनेक्शन टूट गया हो।',
+  'It may have been withdrawn, or your connection dropped.':
+      'हो सकता है इसे हटा लिया गया हो, या आपका कनेक्शन टूट गया हो।',
   'Loading more stories…': 'और ख़बरें लोड हो रही हैं…',
   'You’re up to date': 'आप पूरी तरह अपडेट हैं',
   'Story so far · {n} developments': 'अब तक की कहानी · {n} घटनाक्रम',
-  'Critical': 'गंभीर',
   'Good news': 'अच्छी ख़बर',
   'Trending': 'ट्रेंडिंग',
   'Photo unavailable': 'फ़ोटो उपलब्ध नहीं',
   'The story behind this article': 'इस लेख के पीछे की कहानी',
   'Close timeline': 'टाइमलाइन बंद करें',
-  'The timeline couldn’t load. Please try again.': 'टाइमलाइन लोड नहीं हो सकी। कृपया फिर कोशिश करें।',
+  'The timeline couldn’t load. Please try again.':
+      'टाइमलाइन लोड नहीं हो सकी। कृपया फिर कोशिश करें।',
   'Earlier developments': 'पहले के घटनाक्रम',
-  'No linked reports are available yet.': 'अभी कोई जुड़ी रिपोर्ट उपलब्ध नहीं है।',
-  ' · You’re here': ' · आप यहाँ हैं',
+  'No linked reports are available yet.':
+      'अभी कोई जुड़ी रिपोर्ट उपलब्ध नहीं है।',
+  'You’re here': 'आप यहाँ हैं',
   ' Good news': ' अच्छी ख़बर',
-  'High': 'उच्च',
-  'Medium': 'मध्यम',
-  'Low': 'कम',
   '1 more event': '1 और घटना',
   '{n} more events': '{n} और घटनाएँ',
   'Source': 'स्रोत',
@@ -194,42 +217,56 @@ const Map<String, String> kHindiStrings = {
   '{n} sources': '{n} स्रोत',
   'This source': 'यह स्रोत',
   'Sources': 'स्रोत',
-  'Critical priority': 'गंभीर प्राथमिकता',
-  'High priority': 'उच्च प्राथमिकता',
-  'Medium priority': 'मध्यम प्राथमिकता',
-  'Low priority': 'कम प्राथमिकता',
+  'Breaking': 'ब्रेकिंग',
+  'Major': 'प्रमुख',
+  'Notable': 'उल्लेखनीय',
+  'Minor': 'मामूली',
   'Priority not rated': 'प्राथमिकता तय नहीं',
   'just now': 'अभी-अभी',
   '{n}m ago': '{n} मिनट पहले',
   '{n}h ago': '{n} घंटे पहले',
   '{n}d ago': '{n} दिन पहले',
-  'Your account changed. Please sign in again.': 'आपका खाता बदल गया है। कृपया फिर से साइन इन करें।',
-  'You signed in to a different account. Reopen your profile before editing.': 'आपने दूसरे खाते से साइन इन किया है। संपादन से पहले अपनी प्रोफ़ाइल फिर से खोलें।',
-  'Your session has expired. Sign in again to save your profile.': 'आपका सत्र समाप्त हो गया है। प्रोफ़ाइल सहेजने के लिए फिर से साइन इन करें।',
-  'Could not save your profile. Your changes are still here. Please try again.': 'प्रोफ़ाइल सहेजी नहीं जा सकी। आपके बदलाव अभी भी यहाँ हैं। कृपया फिर कोशिश करें।',
-  'First name, last name and date of birth are required.': 'पहला नाम, अंतिम नाम और जन्म तिथि ज़रूरी हैं।',
+  'Your account changed. Please sign in again.':
+      'आपका खाता बदल गया है। कृपया फिर से साइन इन करें।',
+  'You signed in to a different account. Reopen your profile before editing.':
+      'आपने दूसरे खाते से साइन इन किया है। संपादन से पहले अपनी प्रोफ़ाइल फिर से खोलें।',
+  'Your session has expired. Sign in again to save your profile.':
+      'आपका सत्र समाप्त हो गया है। प्रोफ़ाइल सहेजने के लिए फिर से साइन इन करें।',
+  'Could not save your profile. Your changes are still here. Please try again.':
+      'प्रोफ़ाइल सहेजी नहीं जा सकी। आपके बदलाव अभी भी यहाँ हैं। कृपया फिर कोशिश करें।',
+  'First name, last name and date of birth are required.':
+      'पहला नाम, अंतिम नाम और जन्म तिथि ज़रूरी हैं।',
   'First name is required': 'पहला नाम ज़रूरी है',
   'Last name is required': 'अंतिम नाम ज़रूरी है',
   'Select date of birth': 'जन्म तिथि चुनें',
   'Date of birth is required': 'जन्म तिथि ज़रूरी है',
   'Saving…': 'सहेजा जा रहा है…',
-  'No general election result for this state': 'इस राज्य का कोई आम चुनाव परिणाम नहीं',
-  'State-by-state results for {year} aren’t available yet': '{year} के राज्यवार परिणाम अभी उपलब्ध नहीं हैं',
+  'No general election result for this state':
+      'इस राज्य का कोई आम चुनाव परिणाम नहीं',
+  'State-by-state results for {year} aren’t available yet':
+      '{year} के राज्यवार परिणाम अभी उपलब्ध नहीं हैं',
   'How to read this map': 'यह नक्शा कैसे पढ़ें',
-  'Pick a year on the timeline to travel through every Lok Sabha general election.': 'हर लोकसभा आम चुनाव को देखने के लिए टाइमलाइन पर कोई वर्ष चुनें।',
-  'Each state is coloured by the party that won the most of its Lok Sabha seats that year. Tap a state for its full result.': 'हर राज्य को उस वर्ष उसकी सबसे अधिक लोकसभा सीटें जीतने वाले दल के रंग में दिखाया गया है। पूरा परिणाम देखने के लिए किसी राज्य पर टैप करें।',
-  'Where state-by-state results for a year aren’t recorded yet, the map stays grey — the national result below still applies.': 'जहाँ किसी वर्ष के राज्यवार परिणाम अभी दर्ज नहीं हैं, वहाँ नक्शा धूसर रहता है — नीचे दिया राष्ट्रीय परिणाम फिर भी लागू होता है।',
-  'Overall results count the seats with a recorded party result. Percentages are shares of those seats.': 'कुल परिणाम में वे सीटें गिनी जाती हैं जिनका दलीय परिणाम दर्ज है। प्रतिशत उन्हीं सीटों का हिस्सा है।',
-  'Prime Ministers and their terms are from the public record.': 'प्रधानमंत्री और उनके कार्यकाल सार्वजनिक रिकॉर्ड से हैं।',
+  'Pick a year on the timeline to travel through every Lok Sabha general election.':
+      'हर लोकसभा आम चुनाव को देखने के लिए टाइमलाइन पर कोई वर्ष चुनें।',
+  'Each state is coloured by the party that won the most of its Lok Sabha seats that year. Tap a state for its full result.':
+      'हर राज्य को उस वर्ष उसकी सबसे अधिक लोकसभा सीटें जीतने वाले दल के रंग में दिखाया गया है। पूरा परिणाम देखने के लिए किसी राज्य पर टैप करें।',
+  'Where state-by-state results for a year aren’t recorded yet, the map stays grey — the national result below still applies.':
+      'जहाँ किसी वर्ष के राज्यवार परिणाम अभी दर्ज नहीं हैं, वहाँ नक्शा धूसर रहता है — नीचे दिया राष्ट्रीय परिणाम फिर भी लागू होता है।',
+  'Overall results count the seats with a recorded party result. Percentages are shares of those seats.':
+      'कुल परिणाम में वे सीटें गिनी जाती हैं जिनका दलीय परिणाम दर्ज है। प्रतिशत उन्हीं सीटों का हिस्सा है।',
+  'Prime Ministers and their terms are from the public record.':
+      'प्रधानमंत्री और उनके कार्यकाल सार्वजनिक रिकॉर्ड से हैं।',
   'India Political Time Machine': 'भारत की राजनीतिक टाइम मशीन',
-  'See how India voted over the years. Tap a state for details.': 'देखें भारत ने वर्षों में कैसे मतदान किया। विवरण के लिए किसी राज्य पर टैप करें।',
+  'See how India voted over the years. Tap a state for details.':
+      'देखें भारत ने वर्षों में कैसे मतदान किया। विवरण के लिए किसी राज्य पर टैप करें।',
   'Election year {year}. {n} elections.': 'चुनाव वर्ष {year}। {n} चुनाव।',
   'Previous election': 'पिछला चुनाव',
   'Next election': 'अगला चुनाव',
   'No election or result': 'कोई चुनाव या परिणाम नहीं',
   'Overall Results ({year})': 'कुल परिणाम ({year})',
   '{n} seats': '{n} सीटें',
-  'No national result recorded for {year}.': '{year} का कोई राष्ट्रीय परिणाम दर्ज नहीं है।',
+  'No national result recorded for {year}.':
+      '{year} का कोई राष्ट्रीय परिणाम दर्ज नहीं है।',
   'Others ({n})': 'अन्य ({n})',
   'present': 'वर्तमान',
   '{nth} Lok Sabha Election': '{n}वीं लोकसभा चुनाव',
@@ -242,11 +279,13 @@ const Map<String, String> kHindiStrings = {
   'RESULT': 'परिणाम',
   '{pct}% vote': '{pct}% वोट',
   'Largest party: {party}': 'सबसे बड़ा दल: {party}',
-  '{n} Lok Sabha seats · bars show seats won': '{n} लोकसभा सीटें · पट्टियाँ जीती गई सीटें दिखाती हैं',
+  '{n} Lok Sabha seats · bars show seats won':
+      '{n} लोकसभा सीटें · पट्टियाँ जीती गई सीटें दिखाती हैं',
   'Bars show seats won': 'पट्टियाँ जीती गई सीटें दिखाती हैं',
   '1 seat': '1 सीट',
   'India General Elections': 'भारत के आम चुनाव',
-  'Your guide to Lok Sabha contests and results.': 'लोकसभा मुक़ाबलों और परिणामों की आपकी गाइड।',
+  'Your guide to Lok Sabha contests and results.':
+      'लोकसभा मुक़ाबलों और परिणामों की आपकी गाइड।',
   'Search a general election or year': 'कोई आम चुनाव या वर्ष खोजें',
   'Elections could not load': 'चुनाव लोड नहीं हो सके',
   'No contests found': 'कोई मुक़ाबला नहीं मिला',
@@ -261,18 +300,24 @@ const Map<String, String> kHindiStrings = {
   'View candidates ({n})': 'उम्मीदवार देखें ({n})',
   'Show on map': 'नक्शे पर दिखाएँ',
   'Party results ({n})': 'दलीय परिणाम ({n})',
-  'Recorded seat distribution. Expand party results for the full breakdown.': 'दर्ज सीटों का बँटवारा। पूरे ब्योरे के लिए दलीय परिणाम खोलें।',
+  'Recorded seat distribution. Expand party results for the full breakdown.':
+      'दर्ज सीटों का बँटवारा। पूरे ब्योरे के लिए दलीय परिणाम खोलें।',
   'seats in recorded results': 'दर्ज परिणामों में सीटें',
-  'Party results ({n}) · {seats} seats in recorded results': 'दलीय परिणाम ({n}) · दर्ज परिणामों में {seats} सीटें',
+  'Party results ({n}) · {seats} seats in recorded results':
+      'दलीय परिणाम ({n}) · दर्ज परिणामों में {seats} सीटें',
   'Explore': 'खोजें',
-  'Know who represents you. Understand what your vote decides.': 'जानें कौन आपका प्रतिनिधि है। समझें आपका वोट क्या तय करता है।',
+  'Know who represents you. Understand what your vote decides.':
+      'जानें कौन आपका प्रतिनिधि है। समझें आपका वोट क्या तय करता है।',
   'This week in Indian politics': 'भारतीय राजनीति में इस सप्ताह',
-  'The top ten events, the leaders and what it means': 'दस प्रमुख घटनाएँ, नेता और उनका मतलब',
+  'The top ten events, the leaders and what it means':
+      'दस प्रमुख घटनाएँ, नेता और उनका मतलब',
   'Open the summary': 'सारांश खोलें',
-  'Explore the vote that shapes the Lok Sabha': 'लोकसभा को आकार देने वाले वोट को जानें',
+  'Explore the vote that shapes the Lok Sabha':
+      'लोकसभा को आकार देने वाले वोट को जानें',
   'Explore results': 'परिणाम देखें',
   'Know your representatives': 'अपने प्रतिनिधियों को जानें',
-  'The ideas, symbols and people behind each party': 'हर दल के पीछे के विचार, चिह्न और लोग',
+  'The ideas, symbols and people behind each party':
+      'हर दल के पीछे के विचार, चिह्न और लोग',
   'Meet the people seeking your vote': 'आपका वोट माँगने वालों से मिलें',
   'From promises to everyday life': 'वादों से रोज़मर्रा की ज़िंदगी तक',
   'Manifesto tracker': 'घोषणापत्र ट्रैकर',
@@ -281,13 +326,17 @@ const Map<String, String> kHindiStrings = {
   'Find benefits and how to apply': 'लाभ और आवेदन का तरीक़ा जानें',
   'Follow the money': 'पैसे का हिसाब',
   'Political funding': 'राजनीतिक चंदा',
-  'Trace contributions to political parties': 'राजनीतिक दलों को मिले योगदान देखें',
+  'Trace contributions to political parties':
+      'राजनीतिक दलों को मिले योगदान देखें',
   'Write a few words first.': 'पहले कुछ शब्द लिखें।',
   'That doesn’t look like an email address.': 'यह ईमेल पता नहीं लगता।',
-  'Your message couldn’t be sent. Check your connection and try again.': 'आपका संदेश नहीं भेजा जा सका। अपना कनेक्शन जाँचें और फिर कोशिश करें।',
-  'No mail app is set up. Write to {email}.': 'कोई मेल ऐप सेट नहीं है। {email} पर लिखें।',
+  'Your message couldn’t be sent. Check your connection and try again.':
+      'आपका संदेश नहीं भेजा जा सका। अपना कनेक्शन जाँचें और फिर कोशिश करें।',
+  'No mail app is set up. Write to {email}.':
+      'कोई मेल ऐप सेट नहीं है। {email} पर लिखें।',
   'Feedback & contact': 'सुझाव और संपर्क',
-  'Tell us what you think of {app}, report something that’s wrong, or suggest what we should add. We read every message.': 'बताएँ कि आपको {app} कैसा लगा, कोई ग़लती बताएँ, या सुझाएँ कि हमें क्या जोड़ना चाहिए। हम हर संदेश पढ़ते हैं।',
+  'Tell us what you think of {app}, report something that’s wrong, or suggest what we should add. We read every message.':
+      'बताएँ कि आपको {app} कैसा लगा, कोई ग़लती बताएँ, या सुझाएँ कि हमें क्या जोड़ना चाहिए। हम हर संदेश पढ़ते हैं।',
   'Write to us': 'हमें लिखें',
   'What’s it about?': 'यह किस बारे में है?',
   'Your message': 'आपका संदेश',
@@ -296,7 +345,8 @@ const Map<String, String> kHindiStrings = {
   'Sending…': 'भेजा जा रहा है…',
   'Send': 'भेजें',
   'Thanks — we’ve got it': 'धन्यवाद — हमें मिल गया',
-  'Your message is with the {app} team. If you left an email, we’ll reply there.': 'आपका संदेश {app} टीम तक पहुँच गया है। अगर आपने ईमेल दिया है, तो हम वहीं जवाब देंगे।',
+  'Your message is with the {app} team. If you left an email, we’ll reply there.':
+      'आपका संदेश {app} टीम तक पहुँच गया है। अगर आपने ईमेल दिया है, तो हम वहीं जवाब देंगे।',
   'Send another message': 'एक और संदेश भेजें',
   'Email us': 'हमें ईमेल करें',
   'Signed in — your account': 'साइन इन — आपका खाता',
@@ -309,16 +359,19 @@ const Map<String, String> kHindiStrings = {
   'Every side': 'हर पक्ष',
   'Timelines': 'टाइमलाइन',
   'Mobile number': 'मोबाइल नंबर',
-  "We'll text you a 6-digit code to confirm it's you.": 'पुष्टि के लिए हम आपको 6 अंकों का कोड भेजेंगे।',
+  "We'll text you a 6-digit code to confirm it's you.":
+      'पुष्टि के लिए हम आपको 6 अंकों का कोड भेजेंगे।',
   'By continuing, you agree to our ': 'आगे बढ़कर, आप हमारी ',
   'Terms of Service': 'सेवा की शर्तों',
   ' and ': ' और ',
   'Privacy Policy': 'गोपनीयता नीति',
-  '. Message & data rates may apply.': ' से सहमत होते हैं। संदेश और डेटा शुल्क लग सकते हैं।',
+  '. Message & data rates may apply.':
+      ' से सहमत होते हैं। संदेश और डेटा शुल्क लग सकते हैं।',
   'Continue as guest': 'अतिथि के रूप में जारी रखें',
   'Send OTP': 'OTP भेजें',
   'You entered the phone number:': 'आपने यह फ़ोन नंबर दर्ज किया:',
-  'Is this OK, or would you like to edit the number?': 'क्या यह सही है, या आप नंबर बदलना चाहेंगे?',
+  'Is this OK, or would you like to edit the number?':
+      'क्या यह सही है, या आप नंबर बदलना चाहेंगे?',
   'Edit': 'बदलें',
   'OK': 'ठीक है',
   'Verification failed': 'सत्यापन विफल',
@@ -327,8 +380,10 @@ const Map<String, String> kHindiStrings = {
   'Resend OTP in ': 'OTP फिर से भेजें ',
   'Resend OTP': 'OTP फिर से भेजें',
   'Verify & Sign in': 'सत्यापित करें और साइन इन करें',
-  'Too many attempts. Please wait a few minutes and try again.': 'बहुत अधिक प्रयास। कृपया कुछ मिनट रुककर फिर कोशिश करें।',
-  'Could not send OTP. Check the number and try again.': 'OTP नहीं भेजा जा सका। नंबर जाँचें और फिर कोशिश करें।',
+  'Too many attempts. Please wait a few minutes and try again.':
+      'बहुत अधिक प्रयास। कृपया कुछ मिनट रुककर फिर कोशिश करें।',
+  'Could not send OTP. Check the number and try again.':
+      'OTP नहीं भेजा जा सका। नंबर जाँचें और फिर कोशिश करें।',
   'Invalid OTP. Please try again.': 'ग़लत OTP। कृपया फिर कोशिश करें।',
   'Screen mode': 'स्क्रीन मोड',
   'System': 'सिस्टम',
@@ -338,55 +393,73 @@ const Map<String, String> kHindiStrings = {
   'Privacy policy': 'गोपनीयता नीति',
   'Delete account': 'खाता हटाएँ',
   'Delete your account?': 'अपना खाता हटाएँ?',
-  'This permanently deletes your profile, phone number, liked and saved stories. It cannot be undone. You can keep reading without an account.': 'इससे आपकी प्रोफ़ाइल, फ़ोन नंबर, पसंद और सहेजी गई ख़बरें हमेशा के लिए हट जाएँगी। इसे वापस नहीं किया जा सकता। आप बिना खाते के पढ़ना जारी रख सकते हैं।',
+  'This permanently deletes your profile, phone number, liked and saved stories. It cannot be undone. You can keep reading without an account.':
+      'इससे आपकी प्रोफ़ाइल, फ़ोन नंबर, पसंद और सहेजी गई ख़बरें हमेशा के लिए हट जाएँगी। इसे वापस नहीं किया जा सकता। आप बिना खाते के पढ़ना जारी रख सकते हैं।',
   'Cancel': 'रद्द करें',
-  'Could not delete your account. Please try again.': 'खाता हटाया नहीं जा सका। कृपया फिर कोशिश करें।',
+  'Could not delete your account. Please try again.':
+      'खाता हटाया नहीं जा सका। कृपया फिर कोशिश करें।',
   'Your account has been deleted.': 'आपका खाता हटा दिया गया है।',
   'Follow your device appearance': 'डिवाइस की सेटिंग के अनुसार',
   'SIGNED OUT': 'साइन आउट',
   'GUEST': 'अतिथि',
   'Your session expired': 'आपका सत्र समाप्त हो गया',
   'Make {app} yours': '{app} को अपना बनाएँ',
-  'Sign in again to get back your profile, saved articles and likes.': 'अपनी प्रोफ़ाइल, सहेजे लेख और पसंद वापस पाने के लिए फिर से साइन इन करें।',
-  'Save the stories that matter, like what you agree with, and pick up where you left off on any device.': 'ज़रूरी ख़बरें सहेजें, जिनसे सहमत हों उन्हें पसंद करें, और किसी भी डिवाइस पर वहीं से शुरू करें जहाँ छोड़ा था।',
+  'Sign in again to get back your profile, saved articles and likes.':
+      'अपनी प्रोफ़ाइल, सहेजे लेख और पसंद वापस पाने के लिए फिर से साइन इन करें।',
+  'Save the stories that matter, like what you agree with, and pick up where you left off on any device.':
+      'ज़रूरी ख़बरें सहेजें, जिनसे सहमत हों उन्हें पसंद करें, और किसी भी डिवाइस पर वहीं से शुरू करें जहाँ छोड़ा था।',
   'Sign in again': 'फिर से साइन इन करें',
   'Signed in': 'साइन इन है',
   'Loading your profile…': 'आपकी प्रोफ़ाइल लोड हो रही है…',
-  'Could not load your profile. Please try again.': 'प्रोफ़ाइल लोड नहीं हो सकी। कृपया फिर कोशिश करें।',
-  'Save articles, like stories and manage your profile.': 'लेख सहेजें, ख़बरें पसंद करें और अपनी प्रोफ़ाइल संभालें।',
-  'Could not update alerts. Check your connection and try again.': 'अलर्ट अपडेट नहीं हो सके। कनेक्शन जाँचें और फिर कोशिश करें।',
+  'Could not load your profile. Please try again.':
+      'प्रोफ़ाइल लोड नहीं हो सकी। कृपया फिर कोशिश करें।',
+  'Save articles, like stories and manage your profile.':
+      'लेख सहेजें, ख़बरें पसंद करें और अपनी प्रोफ़ाइल संभालें।',
+  'Could not update alerts. Check your connection and try again.':
+      'अलर्ट अपडेट नहीं हो सके। कनेक्शन जाँचें और फिर कोशिश करें।',
   'Notifications are off': 'सूचनाएँ बंद हैं',
-  'Notifications for {app} are turned off in your device settings. Turn them on there, then switch alerts on here.': 'आपके डिवाइस की सेटिंग में {app} की सूचनाएँ बंद हैं। वहाँ चालू करें, फिर यहाँ अलर्ट चालू करें।',
+  'Notifications for {app} are turned off in your device settings. Turn them on there, then switch alerts on here.':
+      'आपके डिवाइस की सेटिंग में {app} की सूचनाएँ बंद हैं। वहाँ चालू करें, फिर यहाँ अलर्ट चालू करें।',
   'Not available right now': 'अभी उपलब्ध नहीं',
   'Blocked in device settings': 'डिवाइस सेटिंग में बंद',
-  'Every evening, and the week on Sundays': 'हर शाम, और रविवार को पूरे सप्ताह का',
-  'Only critical breaking news': 'केवल अहम ब्रेकिंग ख़बरें',
+  'Every evening, and the week on Sundays':
+      'हर शाम, और रविवार को पूरे सप्ताह का',
+  'Only breaking news': 'केवल ब्रेकिंग ख़बरें',
   'Daily & weekly summary': 'दैनिक और साप्ताहिक सारांश',
   'High-priority alerts': 'उच्च प्राथमिकता अलर्ट',
   'Version {v}': 'संस्करण {v}',
   'Terms & Data Sources': 'शर्तें और डेटा स्रोत',
   'Read with context': 'संदर्भ के साथ पढ़ें',
-  '{app} brings public election records and news together. It is an independent information service and does not represent any government entity. It is not affiliated with, endorsed by or acting for the Election Commission of India or any government body, and is not an official record or an endorsement of any party or candidate.': '{app} सार्वजनिक चुनाव रिकॉर्ड और ख़बरों को एक जगह लाता है। यह एक स्वतंत्र सूचना सेवा है और किसी सरकारी संस्था का प्रतिनिधित्व नहीं करता। यह भारत निर्वाचन आयोग या किसी सरकारी निकाय से संबद्ध, उसके द्वारा समर्थित या उसकी ओर से कार्यरत नहीं है, और यह न तो आधिकारिक रिकॉर्ड है और न ही किसी दल या उम्मीदवार का समर्थन।',
+  '{app} brings public election records and news together. It is an independent information service and does not represent any government entity. It is not affiliated with, endorsed by or acting for the Election Commission of India or any government body, and is not an official record or an endorsement of any party or candidate.':
+      '{app} सार्वजनिक चुनाव रिकॉर्ड और ख़बरों को एक जगह लाता है। यह एक स्वतंत्र सूचना सेवा है और किसी सरकारी संस्था का प्रतिनिधित्व नहीं करता। यह भारत निर्वाचन आयोग या किसी सरकारी निकाय से संबद्ध, उसके द्वारा समर्थित या उसकी ओर से कार्यरत नहीं है, और यह न तो आधिकारिक रिकॉर्ड है और न ही किसी दल या उम्मीदवार का समर्थन।',
   'Using this information': 'इस जानकारी का उपयोग',
-  'Records may be incomplete or out of date. Check the credited source for the full record. A pending criminal case is an allegation, not a conviction.': 'रिकॉर्ड अधूरे या पुराने हो सकते हैं। पूरे रिकॉर्ड के लिए बताए गए स्रोत को देखें। लंबित आपराधिक मामला एक आरोप है, दोषसिद्धि नहीं।',
+  'Records may be incomplete or out of date. Check the credited source for the full record. A pending criminal case is an allegation, not a conviction.':
+      'रिकॉर्ड अधूरे या पुराने हो सकते हैं। पूरे रिकॉर्ड के लिए बताए गए स्रोत को देखें। लंबित आपराधिक मामला एक आरोप है, दोषसिद्धि नहीं।',
   'Election and public records': 'चुनाव और सार्वजनिक रिकॉर्ड',
-  'Sources include the Election Commission of India, nomination affidavits, Parliament and state assembly portals, MyNeta / ADR and PRS Legislative Research. Government information also draws on official releases.': 'स्रोतों में भारत निर्वाचन आयोग, नामांकन हलफ़नामे, संसद और राज्य विधानसभा पोर्टल, MyNeta / ADR और PRS Legislative Research शामिल हैं। सरकारी जानकारी आधिकारिक विज्ञप्तियों पर भी आधारित है।',
+  'Sources include the Election Commission of India, nomination affidavits, Parliament and state assembly portals, MyNeta / ADR and PRS Legislative Research. Government information also draws on official releases.':
+      'स्रोतों में भारत निर्वाचन आयोग, नामांकन हलफ़नामे, संसद और राज्य विधानसभा पोर्टल, MyNeta / ADR और PRS Legislative Research शामिल हैं। सरकारी जानकारी आधिकारिक विज्ञप्तियों पर भी आधारित है।',
   'Profiles and photographs': 'प्रोफ़ाइल और तस्वीरें',
-  'Biographical information and imagery draw on official party websites, Wikidata and Wikipedia. These are reference sources, not substitutes for election filings.': 'जीवन परिचय और तस्वीरें आधिकारिक दल वेबसाइटों, विकिडेटा और विकिपीडिया से ली गई हैं। ये संदर्भ स्रोत हैं, चुनावी दस्तावेज़ों का विकल्प नहीं।',
+  'Biographical information and imagery draw on official party websites, Wikidata and Wikipedia. These are reference sources, not substitutes for election filings.':
+      'जीवन परिचय और तस्वीरें आधिकारिक दल वेबसाइटों, विकिडेटा और विकिपीडिया से ली गई हैं। ये संदर्भ स्रोत हैं, चुनावी दस्तावेज़ों का विकल्प नहीं।',
   'News and summaries': 'ख़बरें और सारांश',
-  'Publishers are credited with their reports and retain rights to their reporting. Machine-generated summaries may omit context; use the source controls to read the original coverage.': 'प्रकाशकों को उनकी रिपोर्ट का श्रेय दिया जाता है और रिपोर्टिंग के अधिकार उन्हीं के पास रहते हैं। मशीन से बने सारांश में संदर्भ छूट सकता है; मूल रिपोर्ट पढ़ने के लिए स्रोत विकल्पों का उपयोग करें।',
+  'Publishers are credited with their reports and retain rights to their reporting. Machine-generated summaries may omit context; use the source controls to read the original coverage.':
+      'प्रकाशकों को उनकी रिपोर्ट का श्रेय दिया जाता है और रिपोर्टिंग के अधिकार उन्हीं के पास रहते हैं। मशीन से बने सारांश में संदर्भ छूट सकता है; मूल रिपोर्ट पढ़ने के लिए स्रोत विकल्पों का उपयोग करें।',
   'Official sources': 'आधिकारिक स्रोत',
-  'Election results, affidavits and parliamentary information come from these official sources. Check them for the authoritative record.': 'चुनाव परिणाम, हलफ़नामे और संसदीय जानकारी इन आधिकारिक स्रोतों से आती है। प्रामाणिक रिकॉर्ड के लिए इन्हें देखें।',
+  'Election results, affidavits and parliamentary information come from these official sources. Check them for the authoritative record.':
+      'चुनाव परिणाम, हलफ़नामे और संसदीय जानकारी इन आधिकारिक स्रोतों से आती है। प्रामाणिक रिकॉर्ड के लिए इन्हें देखें।',
   'Profile': 'प्रोफ़ाइल',
-  'Please check your connection and try again.': 'कृपया अपना कनेक्शन जाँचें और फिर कोशिश करें।',
+  'Please check your connection and try again.':
+      'कृपया अपना कनेक्शन जाँचें और फिर कोशिश करें।',
   'View portrait of {name}': '{name} की तस्वीर देखें',
   'Tap portrait to enlarge': 'बड़ा करने के लिए तस्वीर पर टैप करें',
   'Contests': 'मुक़ाबले',
   'Wins': 'जीत',
   'Strike rate': 'सफलता दर',
-  'Official office contacts only, as published in the members directory.': 'केवल आधिकारिक कार्यालय संपर्क, जैसा सदस्य निर्देशिका में प्रकाशित है।',
+  'Official office contacts only, as published in the members directory.':
+      'केवल आधिकारिक कार्यालय संपर्क, जैसा सदस्य निर्देशिका में प्रकाशित है।',
   'No contests on record yet': 'अभी कोई मुक़ाबला दर्ज नहीं',
-  'Affidavit and candidature data will appear here once ingested.': 'हलफ़नामा और उम्मीदवारी डेटा जुड़ते ही यहाँ दिखेगा।',
+  'Affidavit and candidature data will appear here once ingested.':
+      'हलफ़नामा और उम्मीदवारी डेटा जुड़ते ही यहाँ दिखेगा।',
   'Verified': 'सत्यापित',
   'Unverified': 'असत्यापित',
   'Attendance by session': 'सत्र के अनुसार उपस्थिति',
@@ -427,16 +500,20 @@ const Map<String, String> kHindiStrings = {
   'Seat type': 'सीट का प्रकार',
   'Vote share not recorded': 'वोट शेयर दर्ज नहीं',
   'Recorded vote share {pct} percent': 'दर्ज वोट शेयर {pct} प्रतिशत',
-  'No source has stated how many cases this candidate declared. That is not the same as none.': 'किसी स्रोत ने नहीं बताया कि इस उम्मीदवार ने कितने मामले घोषित किए। इसका मतलब शून्य नहीं है।',
-  '{n} cases declared; case-level details are not available.': '{n} मामले घोषित; मामलों का विवरण उपलब्ध नहीं है।',
-  'No case details are available in this record. Check the original affidavit for the declaration.': 'इस रिकॉर्ड में मामलों का विवरण उपलब्ध नहीं है। घोषणा के लिए मूल हलफ़नामा देखें।',
+  'No source has stated how many cases this candidate declared. That is not the same as none.':
+      'किसी स्रोत ने नहीं बताया कि इस उम्मीदवार ने कितने मामले घोषित किए। इसका मतलब शून्य नहीं है।',
+  '{n} cases declared; case-level details are not available.':
+      '{n} मामले घोषित; मामलों का विवरण उपलब्ध नहीं है।',
+  'No case details are available in this record. Check the original affidavit for the declaration.':
+      'इस रिकॉर्ड में मामलों का विवरण उपलब्ध नहीं है। घोषणा के लिए मूल हलफ़नामा देखें।',
   'Criminal case': 'आपराधिक मामला',
   'Serious': 'गंभीर',
   'Charges framed': 'आरोप तय',
   'Sentence: {details}': 'सज़ा: {details}',
   'Declared liabilities': 'घोषित देनदारियाँ',
   'Net worth': 'कुल संपत्ति',
-  'An itemised financial declaration is not available in this record.': 'इस रिकॉर्ड में मदवार वित्तीय घोषणा उपलब्ध नहीं है।',
+  'An itemised financial declaration is not available in this record.':
+      'इस रिकॉर्ड में मदवार वित्तीय घोषणा उपलब्ध नहीं है।',
   'Declaration as of {date}': '{date} तक की घोषणा',
   'Detailed amounts': 'विस्तृत राशि',
   'Total assets': 'कुल संपत्ति',
@@ -464,17 +541,22 @@ const Map<String, String> kHindiStrings = {
   'Affidavit not available': 'हलफ़नामा उपलब्ध नहीं',
   'Marked as verified': 'सत्यापित के रूप में चिह्नित',
   'Verification not confirmed': 'सत्यापन की पुष्टि नहीं',
-  'Use the original documents to check the recorded figures and declarations.': 'दर्ज आँकड़ों और घोषणाओं की जाँच के लिए मूल दस्तावेज़ देखें।',
+  'Use the original documents to check the recorded figures and declarations.':
+      'दर्ज आँकड़ों और घोषणाओं की जाँच के लिए मूल दस्तावेज़ देखें।',
   'Filed': 'दाखिल',
   'Verified on': 'सत्यापन तिथि',
-  'No document links have been recorded yet.': 'अभी कोई दस्तावेज़ लिंक दर्ज नहीं है।',
+  'No document links have been recorded yet.':
+      'अभी कोई दस्तावेज़ लिंक दर्ज नहीं है।',
   'Across all elections': 'सभी चुनावों में',
   'Within this election': 'इस चुनाव में',
   'Back to this election': 'इस चुनाव पर वापस',
   'Search all elections': 'सभी चुनावों में खोजें',
-  'Know the person, the contest and the declared record.': 'व्यक्ति, मुक़ाबले और घोषित रिकॉर्ड को जानें।',
-  'Try another name, constituency or result filter.': 'कोई दूसरा नाम, निर्वाचन क्षेत्र या परिणाम फ़िल्टर आज़माएँ।',
-  'No matches in this election. Try another name or search all elections.': 'इस चुनाव में कोई मेल नहीं। दूसरा नाम आज़माएँ या सभी चुनावों में खोजें।',
+  'Know the person, the contest and the declared record.':
+      'व्यक्ति, मुक़ाबले और घोषित रिकॉर्ड को जानें।',
+  'Try another name, constituency or result filter.':
+      'कोई दूसरा नाम, निर्वाचन क्षेत्र या परिणाम फ़िल्टर आज़माएँ।',
+  'No matches in this election. Try another name or search all elections.':
+      'इस चुनाव में कोई मेल नहीं। दूसरा नाम आज़माएँ या सभी चुनावों में खोजें।',
   'Open public profile': 'सार्वजनिक प्रोफ़ाइल खोलें',
   'Assets not recorded': 'संपत्ति दर्ज नहीं',
   'Cases not recorded': 'मामले दर्ज नहीं',
@@ -501,25 +583,31 @@ const Map<String, String> kHindiStrings = {
   'L': 'लाख',
   'Lost deposit': 'ज़मानत ज़ब्त',
   'By-election': 'उपचुनाव',
-  'Alerts are on. Change them anytime in Settings.': 'अलर्ट चालू हैं। इन्हें कभी भी सेटिंग्स में बदलें।',
-  'Could not turn on alerts. Try again from You > Settings.': 'अलर्ट चालू नहीं हो सके। ‘आप’ > सेटिंग्स से फिर कोशिश करें।',
+  'Alerts are on. Change them anytime in Settings.':
+      'अलर्ट चालू हैं। इन्हें कभी भी सेटिंग्स में बदलें।',
+  'Could not turn on alerts. Try again from You > Settings.':
+      'अलर्ट चालू नहीं हो सके। ‘आप’ > सेटिंग्स से फिर कोशिश करें।',
   'Stay ahead of the news': 'ख़बरों से आगे रहें',
   'Get a notification only when it matters.': 'सूचना तभी पाएँ जब वह मायने रखे।',
   'Breaking election news': 'ब्रेकिंग चुनावी ख़बरें',
-  'Only critical breaking stories.': 'केवल अहम ब्रेकिंग ख़बरें।',
+  'Only breaking stories.': 'केवल ब्रेकिंग ख़बरें।',
   'Daily and weekly summary': 'दैनिक और साप्ताहिक सारांश',
-  'The day in one read each evening, and the week on Sunday.': 'हर शाम दिन भर की ख़बरें एक साथ, और रविवार को पूरा सप्ताह।',
+  'The day in one read each evening, and the week on Sunday.':
+      'हर शाम दिन भर की ख़बरें एक साथ, और रविवार को पूरा सप्ताह।',
   'Turn on alerts': 'अलर्ट चालू करें',
   'Not now': 'अभी नहीं',
-  'You can change this anytime in You > Settings.': 'आप इसे कभी भी ‘आप’ > सेटिंग्स में बदल सकते हैं।',
+  'You can change this anytime in You > Settings.':
+      'आप इसे कभी भी ‘आप’ > सेटिंग्स में बदल सकते हैं।',
   'Could not load records': 'रिकॉर्ड लोड नहीं हो सके',
   'No matching records': 'कोई मेल खाता रिकॉर्ड नहीं',
   '{n} records shown': '{n} रिकॉर्ड दिखाए गए',
   ' • more available': ' • और उपलब्ध',
-  'Could not load more records. Please try again.': 'और रिकॉर्ड लोड नहीं हो सके। कृपया फिर कोशिश करें।',
+  'Could not load more records. Please try again.':
+      'और रिकॉर्ड लोड नहीं हो सके। कृपया फिर कोशिश करें।',
   'Loading…': 'लोड हो रहा है…',
   'Load more': 'और लोड करें',
-  'Could not open this source. Please try again.': 'यह स्रोत नहीं खुल सका। कृपया फिर कोशिश करें।',
+  'Could not open this source. Please try again.':
+      'यह स्रोत नहीं खुल सका। कृपया फिर कोशिश करें।',
   'Parliament': 'संसद',
   'States': 'राज्य',
   'Elections': 'चुनाव',
@@ -544,7 +632,8 @@ const Map<String, String> kHindiStrings = {
   'Report a problem': 'समस्या बताएँ',
   'Something broken or wrong': 'कुछ टूटा या ग़लत है',
   'Suggest an idea': 'सुझाव दें',
-  'A feature or a story we should cover': 'कोई फ़ीचर या ख़बर जो हमें कवर करनी चाहिए',
+  'A feature or a story we should cover':
+      'कोई फ़ीचर या ख़बर जो हमें कवर करनी चाहिए',
   'Something else': 'कुछ और',
   'Any other question': 'कोई और सवाल',
   'All': 'सभी',
@@ -566,15 +655,22 @@ const Map<String, String> kHindiStrings = {
   'Scheduled': 'निर्धारित',
   'View source': 'स्रोत देखें',
   'Step {n} of {total}': 'चरण {n} / {total}',
-  'The app and the news will be in this language. You can change it later in Settings.': 'ऐप और ख़बरें इसी भाषा में होंगी। आप इसे बाद में सेटिंग्स में बदल सकते हैं।',
+  'The app and the news will be in this language. You can change it later in Settings.':
+      'ऐप और ख़बरें इसी भाषा में होंगी। आप इसे बाद में सेटिंग्स में बदल सकते हैं।',
   'Continue': 'जारी रखें',
   'Where are you reading from?': 'आप कहाँ से पढ़ रहे हैं?',
-  'Alerts follow your time zone: no high-priority alerts between 9 PM and 6 AM your time.': 'अलर्ट आपके समय क्षेत्र के अनुसार आते हैं: आपके समय से रात 9 से सुबह 6 बजे तक कोई उच्च प्राथमिकता अलर्ट नहीं।',
-  'You can change this later in Settings.': 'आप इसे बाद में सेटिंग्स में बदल सकते हैं।',
-  'Notifications are off for this app. You can turn them on later in You > Settings.': 'इस ऐप की सूचनाएँ बंद हैं। आप इन्हें बाद में ‘आप’ > सेटिंग्स में चालू कर सकते हैं।',
-  'Choose what to be told about. You can change this anytime in You > Settings.': 'चुनें कि आपको किस बारे में बताया जाए। आप इसे कभी भी ‘आप’ > सेटिंग्स में बदल सकते हैं।',
-  'Alerts are not available on this device right now. You can turn them on later in You > Settings.': 'इस डिवाइस पर अभी अलर्ट उपलब्ध नहीं हैं। आप इन्हें बाद में ‘आप’ > सेटिंग्स में चालू कर सकते हैं।',
-  'Critical stories at any hour; other major stories between 6 AM and 9 PM your time.': 'गंभीर ख़बरें किसी भी समय; बाकी बड़ी ख़बरें आपके समय से सुबह 6 से रात 9 बजे के बीच।',
+  'Alerts follow your time zone: no high-priority alerts between 9 PM and 6 AM your time.':
+      'अलर्ट आपके समय क्षेत्र के अनुसार आते हैं: आपके समय से रात 9 से सुबह 6 बजे तक कोई उच्च प्राथमिकता अलर्ट नहीं।',
+  'You can change this later in Settings.':
+      'आप इसे बाद में सेटिंग्स में बदल सकते हैं।',
+  'Notifications are off for this app. You can turn them on later in You > Settings.':
+      'इस ऐप की सूचनाएँ बंद हैं। आप इन्हें बाद में ‘आप’ > सेटिंग्स में चालू कर सकते हैं।',
+  'Choose what to be told about. You can change this anytime in You > Settings.':
+      'चुनें कि आपको किस बारे में बताया जाए। आप इसे कभी भी ‘आप’ > सेटिंग्स में बदल सकते हैं।',
+  'Alerts are not available on this device right now. You can turn them on later in You > Settings.':
+      'इस डिवाइस पर अभी अलर्ट उपलब्ध नहीं हैं। आप इन्हें बाद में ‘आप’ > सेटिंग्स में चालू कर सकते हैं।',
+  'Breaking stories at any hour; other major stories between 6 AM and 9 PM your time.':
+      'ब्रेकिंग ख़बरें किसी भी समय; बाकी बड़ी ख़बरें आपके समय से सुबह 6 से रात 9 बजे के बीच।',
   'Country & time zone': 'देश और समय क्षेत्र',
   'COUNTRY': 'देश',
   'TIME ZONE': 'समय क्षेत्र',
@@ -586,23 +682,33 @@ const Map<String, String> kHindiStrings = {
   'Unfollow': 'अनफ़ॉलो करें',
   'Followed stories': 'फ़ॉलो की गई कहानियाँ',
   'No followed stories yet': 'अभी कोई कहानी फ़ॉलो नहीं की',
-  'Tap the bell on a story so far, and you will be notified of every major development.': 'किसी ‘अब तक की कहानी’ पर घंटी टैप करें, और हर बड़े घटनाक्रम की सूचना पाएँ।',
+  'Tap the bell on a story so far, and you will be notified of every major development.':
+      'किसी ‘अब तक की कहानी’ पर घंटी टैप करें, और हर बड़े घटनाक्रम की सूचना पाएँ।',
   'Following since {date}': '{date} से फ़ॉलो कर रहे हैं',
-  'You will no longer get updates on this story.': 'अब आपको इस कहानी के अपडेट नहीं मिलेंगे।',
-  'Following. You will be notified of every major development in this story.': 'फ़ॉलो कर रहे हैं। इस कहानी के हर बड़े घटनाक्रम की सूचना मिलेगी।',
-  'Following. Turn on notifications for this app in your device settings to get its updates.': 'फ़ॉलो कर रहे हैं। अपडेट पाने के लिए डिवाइस सेटिंग में इस ऐप की सूचनाएँ चालू करें।',
+  'You will no longer get updates on this story.':
+      'अब आपको इस कहानी के अपडेट नहीं मिलेंगे।',
+  'Following. You will be notified of every major development in this story.':
+      'फ़ॉलो कर रहे हैं। इस कहानी के हर बड़े घटनाक्रम की सूचना मिलेगी।',
+  'Following. Turn on notifications for this app in your device settings to get its updates.':
+      'फ़ॉलो कर रहे हैं। अपडेट पाने के लिए डिवाइस सेटिंग में इस ऐप की सूचनाएँ चालू करें।',
   'Update required': 'अपडेट ज़रूरी है',
   'A new version is available': 'नया संस्करण उपलब्ध है',
-  'This version is no longer supported. Update to keep reading.': 'यह संस्करण अब समर्थित नहीं है। पढ़ते रहने के लिए अपडेट करें।',
-  'Update for the latest features and fixes.': 'नई सुविधाओं और सुधारों के लिए अपडेट करें।',
-  'Version {version} has the latest features and fixes.': 'संस्करण {version} में नई सुविधाएँ और सुधार हैं।',
+  'This version is no longer supported. Update to keep reading.':
+      'यह संस्करण अब समर्थित नहीं है। पढ़ते रहने के लिए अपडेट करें।',
+  'Update for the latest features and fixes.':
+      'नई सुविधाओं और सुधारों के लिए अपडेट करें।',
+  'Version {version} has the latest features and fixes.':
+      'संस्करण {version} में नई सुविधाएँ और सुधार हैं।',
   'Update now': 'अभी अपडेट करें',
   'Join the conversation': 'चर्चा में शामिल हों',
-  'Sign in to read and write comments on this story. Reading the news and sharing are always open.': 'इस ख़बर पर टिप्पणियाँ पढ़ने और लिखने के लिए साइन इन करें। ख़बरें पढ़ना और साझा करना हमेशा खुला है।',
+  'Sign in to read and write comments on this story. Reading the news and sharing are always open.':
+      'इस ख़बर पर टिप्पणियाँ पढ़ने और लिखने के लिए साइन इन करें। ख़बरें पढ़ना और साझा करना हमेशा खुला है।',
   'Complete your profile': 'अपनी प्रोफ़ाइल पूरी करें',
-  'Your name appears beside your comments. Add your first name, last name and date of birth to continue.': 'आपकी टिप्पणियों के साथ आपका नाम दिखता है। आगे बढ़ने के लिए अपना पहला नाम, उपनाम और जन्म तिथि जोड़ें।',
+  'Your name appears beside your comments. Add your first name, last name and date of birth to continue.':
+      'आपकी टिप्पणियों के साथ आपका नाम दिखता है। आगे बढ़ने के लिए अपना पहला नाम, उपनाम और जन्म तिथि जोड़ें।',
   'Complete profile': 'प्रोफ़ाइल पूरी करें',
-  'Couldn’t translate this comment. Try again.': 'यह टिप्पणी अनुवाद नहीं हो सकी। फिर कोशिश करें।',
+  'Couldn’t translate this comment. Try again.':
+      'यह टिप्पणी अनुवाद नहीं हो सकी। फिर कोशिश करें।',
   'Translating…': 'अनुवाद हो रहा है…',
   'Already in your language': 'पहले से आपकी भाषा में है',
   'Show original': 'मूल देखें',
@@ -637,26 +743,34 @@ const Map<String, String> kHindiStrings = {
   'Abuse or harassment': 'दुर्व्यवहार या उत्पीड़न',
   'Hate speech': 'नफ़रत भरी बातें',
   'False information': 'झूठी जानकारी',
-  'Sign in to join the conversation': 'चर्चा में शामिल होने के लिए साइन इन करें',
+  'Sign in to join the conversation':
+      'चर्चा में शामिल होने के लिए साइन इन करें',
   'Replying to {name}': '{name} को जवाब दे रहे हैं',
   'Cancel reply': 'जवाब रद्द करें',
   'Add a comment…': 'टिप्पणी लिखें…',
   'Add a reply…': 'जवाब लिखें…',
   'Post': 'पोस्ट करें',
   'Thanks — we’ll take a look.': 'धन्यवाद — हम इसे देखेंगे।',
-  'Couldn’t load comments. Check your connection.': 'टिप्पणियाँ लोड नहीं हो सकीं। अपना कनेक्शन जाँचें।',
-  'You’re commenting too fast. Try again in a minute.': 'आप बहुत तेज़ी से टिप्पणी कर रहे हैं। एक मिनट बाद फिर कोशिश करें।',
-  'Please sign in again to comment.': 'टिप्पणी करने के लिए फिर से साइन इन करें।',
+  'Couldn’t load comments. Check your connection.':
+      'टिप्पणियाँ लोड नहीं हो सकीं। अपना कनेक्शन जाँचें।',
+  'You’re commenting too fast. Try again in a minute.':
+      'आप बहुत तेज़ी से टिप्पणी कर रहे हैं। एक मिनट बाद फिर कोशिश करें।',
+  'Please sign in again to comment.':
+      'टिप्पणी करने के लिए फिर से साइन इन करें।',
   'You can’t do that.': 'आप यह नहीं कर सकते।',
   'That comment is no longer there.': 'वह टिप्पणी अब मौजूद नहीं है।',
-  'Something went wrong. Please try again.': 'कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।',
+  'Something went wrong. Please try again.':
+      'कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।',
   'For You': 'आपके लिए',
   'Good News': 'अच्छी ख़बरें',
   'Follow a story to see it here': 'यहाँ देखने के लिए कोई ख़बर फ़ॉलो करें',
-  'No new updates on the stories you follow': 'आपकी फ़ॉलो की हुई ख़बरों पर कोई नया अपडेट नहीं',
-  'Tap the bell on any story to follow it. Its new developments appear in this tab.': 'किसी भी ख़बर को फ़ॉलो करने के लिए उसकी घंटी पर टैप करें। उसके नए घटनाक्रम इस टैब में दिखेंगे।',
+  'No new updates on the stories you follow':
+      'आपकी फ़ॉलो की हुई ख़बरों पर कोई नया अपडेट नहीं',
+  'Tap the bell on any story to follow it. Its new developments appear in this tab.':
+      'किसी भी ख़बर को फ़ॉलो करने के लिए उसकी घंटी पर टैप करें। उसके नए घटनाक्रम इस टैब में दिखेंगे।',
   'No good news yet': 'अभी कोई अच्छी ख़बर नहीं',
-  'Stories that are good for people appear here as they come in.': 'लोगों के लिए अच्छी ख़बरें आते ही यहाँ दिखेंगी।',
+  'Stories that are good for people appear here as they come in.':
+      'लोगों के लिए अच्छी ख़बरें आते ही यहाँ दिखेंगी।',
   'Couldn’t load the news feed': 'ख़बरें लोड नहीं हो सकीं',
   'You’re all caught up': 'आपने सब देख लिया',
   'President': 'अध्यक्ष',
@@ -688,23 +802,33 @@ const Map<String, String> kHindiStrings = {
   'Treasurer': 'कोषाध्यक्ष',
   'Spokesperson': 'प्रवक्ता',
   'Independent': 'निर्दलीय',
-  'No critical stories right now': 'अभी कोई गंभीर ख़बर नहीं',
-  'Stories marked critical appear here as they come in.': 'गंभीर चिह्नित ख़बरें आते ही यहाँ दिखेंगी।',
+  'No breaking stories right now': 'अभी कोई ब्रेकिंग ख़बर नहीं',
+  'Stories marked breaking appear here as they come in.':
+      'ब्रेकिंग चिह्नित ख़बरें आते ही यहाँ दिखेंगी।',
   'Every story,\nin a swipe.': 'हर ख़बर,\nबस एक स्वाइप में।',
   'Catch up\nin minutes.': 'कुछ ही मिनटों में\nसब जानें।',
-  'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.': 'हर शाम पूरा दिन एक ही पाठ में, और रविवार को पूरा सप्ताह। किसी भी ख़बर को शुरू से जानने के लिए “अब तक की कहानी” पर टैप करें।',
+  'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':
+      'हर शाम पूरा दिन एक ही पाठ में, और रविवार को पूरा सप्ताह। किसी भी ख़बर को शुरू से जानने के लिए “अब तक की कहानी” पर टैप करें।',
   'Breaking alerts': 'ब्रेकिंग अलर्ट',
   'Never miss what matters.': 'कोई ज़रूरी ख़बर न छूटे।',
-  'Monsoon session opens with key bills on the agenda': 'मानसून सत्र शुरू, एजेंडे में अहम विधेयक',
-  'Parliament meets today. Here is what is being debated and what it means for you.': 'संसद की बैठक आज से। जानिए क्या चर्चा में है और इसका आप पर क्या असर होगा।',
-  'New metro line opens, cutting commute times': 'नई मेट्रो लाइन शुरू, सफ़र का समय घटा',
-  'Fuel prices hold steady as crude oil eases': 'कच्चे तेल में नरमी, ईंधन के दाम स्थिर',
-  'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Critical.': 'ज़रूरी ख़बरों के छोटे, साफ़ सारांश। अगली ख़बर के लिए ऊपर स्वाइप करें, और आपके लिए, फ़ॉलोइंग, अच्छी ख़बरें और गंभीर के बीच बदलें।',
+  'Monsoon session opens with key bills on the agenda':
+      'मानसून सत्र शुरू, एजेंडे में अहम विधेयक',
+  'Parliament meets today. Here is what is being debated and what it means for you.':
+      'संसद की बैठक आज से। जानिए क्या चर्चा में है और इसका आप पर क्या असर होगा।',
+  'New metro line opens, cutting commute times':
+      'नई मेट्रो लाइन शुरू, सफ़र का समय घटा',
+  'Fuel prices hold steady as crude oil eases':
+      'कच्चे तेल में नरमी, ईंधन के दाम स्थिर',
+  'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Breaking.':
+      'ज़रूरी ख़बरों के छोटे, साफ़ सारांश। अगली ख़बर के लिए ऊपर स्वाइप करें, और आपके लिए, फ़ॉलोइंग, अच्छी ख़बरें और ब्रेकिंग के बीच बदलें।',
   'How alerts work': 'अलर्ट कैसे काम करते हैं',
   'Straight to the story': 'सीधे ख़बर तक',
-  'Tap an alert and the full story opens, with every source that reported it.': 'अलर्ट पर टैप करें और पूरी ख़बर खुल जाएगी, उसे रिपोर्ट करने वाले हर स्रोत के साथ।',
+  'Tap an alert and the full story opens, with every source that reported it.':
+      'अलर्ट पर टैप करें और पूरी ख़बर खुल जाएगी, उसे रिपोर्ट करने वाले हर स्रोत के साथ।',
   'In your language': 'आपकी भाषा में',
-  'Alerts come in the language you chose.': 'अलर्ट आपकी चुनी हुई भाषा में आते हैं।',
+  'Alerts come in the language you chose.':
+      'अलर्ट आपकी चुनी हुई भाषा में आते हैं।',
   'Always your call': 'फ़ैसला हमेशा आपका',
-  'Turn any alert off, or all of them, in You > Settings.': 'किसी भी अलर्ट को, या सभी को, ‘आप’ > सेटिंग्स में बंद करें।',
+  'Turn any alert off, or all of them, in You > Settings.':
+      'किसी भी अलर्ट को, या सभी को, ‘आप’ > सेटिंग्स में बंद करें।',
 };

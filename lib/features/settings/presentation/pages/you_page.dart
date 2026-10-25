@@ -91,36 +91,36 @@ class YouPage extends StatelessWidget {
                 // that wraps in one card doesn't leave the others short.
                 EqualHeightRow(
                   children: [
-                                        Expanded(
-                                          child: _CountCard(
-                                            colors: colors,
-                                            icon: Icons.bookmark_rounded,
-                                            count: reelState.saved.length,
-                                            label: l.t('you.savedArticles'),
-                                            onTap: () => openList(ArticleListKind.saved),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: _CountCard(
-                                            colors: colors,
-                                            icon: Icons.thumb_up_rounded,
-                                            count: reelState.liked.length,
-                                            label: l.t('you.likedArticles'),
-                                            onTap: () => openList(ArticleListKind.liked),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: _CountCard(
-                                            colors: colors,
-                                            icon: Icons.thumb_down_rounded,
-                                            count: reelState.disliked.length,
-                                            label: l.t('you.dislikedArticles'),
-                                            onTap: () => openList(ArticleListKind.disliked),
-                                          ),
-                                        ),
-                                      ],
+                    Expanded(
+                      child: _CountCard(
+                        colors: colors,
+                        icon: Icons.bookmark_rounded,
+                        count: reelState.saved.length,
+                        label: l.t('you.savedArticles'),
+                        onTap: () => openList(ArticleListKind.saved),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _CountCard(
+                        colors: colors,
+                        icon: Icons.thumb_up_rounded,
+                        count: reelState.liked.length,
+                        label: l.t('you.likedArticles'),
+                        onTap: () => openList(ArticleListKind.liked),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _CountCard(
+                        colors: colors,
+                        icon: Icons.thumb_down_rounded,
+                        count: reelState.disliked.length,
+                        label: l.t('you.dislikedArticles'),
+                        onTap: () => openList(ArticleListKind.disliked),
+                      ),
+                    ),
+                  ],
                 ),
 
                 const SizedBox(height: 10),
@@ -474,7 +474,9 @@ class _GuestHeader extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      expired ? tr('Your session expired') : trf('Make {app} yours', {'app': kAppName}),
+                      expired
+                          ? tr('Your session expired')
+                          : trf('Make {app} yours', {'app': kAppName}),
                       style: GoogleFonts.lora(
                         color: colors.ink,
                         fontSize: 20,
@@ -489,8 +491,12 @@ class _GuestHeader extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             expired
-                ? tr('Sign in again to get back your profile, saved articles and likes.')
-                : tr('Save the stories that matter, like what you agree with, and pick up where you left off on any device.'),
+                ? tr(
+                    'Sign in again to get back your profile, saved articles and likes.',
+                  )
+                : tr(
+                    'Save the stories that matter, like what you agree with, and pick up where you left off on any device.',
+                  ),
             style: GoogleFonts.publicSans(
               color: colors.inkSoft,
               fontSize: 14,
@@ -923,7 +929,9 @@ class _AlertsTileState extends State<_AlertsTile> {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              tr('Could not update alerts. Check your connection and try again.'),
+              tr(
+                'Could not update alerts. Check your connection and try again.',
+              ),
             ),
           ),
         );
@@ -964,7 +972,7 @@ class _AlertsTileState extends State<_AlertsTile> {
           PushStatus.on || PushStatus.off =>
             summaries
                 ? tr('Every evening, and the week on Sundays')
-                : tr('Only critical breaking news'),
+                : tr('Only breaking news'),
         };
         final enabled = status != PushStatus.unavailable && !_busy;
         return MergeSemantics(
@@ -1072,4 +1080,3 @@ class _Footer extends StatelessWidget {
     ],
   );
 }
-
