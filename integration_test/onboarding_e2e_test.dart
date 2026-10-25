@@ -71,21 +71,7 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await tap(tester, find.byType(FilledButton).last, 8);
     }
-    expect(find.text('మీరు ఎక్కడి నుంచి చదువుతున్నారు?'), findsOneWidget);
-    await binding.takeScreenshot('onboarding_2_region_default');
-
-    // Country: search and pick India; its one zone is chosen.
-    await tap(tester, find.byKey(const ValueKey('regionCountry')));
-    await tester.enterText(find.byType(TextField), 'India');
-    await wait(tester, 8);
-    await tap(tester, find.byKey(const ValueKey('country:IN')));
-    expect(find.byKey(const ValueKey('zone:Asia/Kolkata')), findsOneWidget);
-    expect(find.text('GMT+5:30'), findsOneWidget);
-    await binding.takeScreenshot('onboarding_2_region_india');
-    await tap(tester, find.byKey(OnboardingFlow.continueKey));
-    expect(OnboardingStorage.countryCode, 'IN');
-    expect(OnboardingStorage.timeZone, 'Asia/Kolkata');
-
+    // No country or time zone step: alerts follow the phone's clock.
     await binding.takeScreenshot('onboarding_3_alerts');
     // Undetermined, iOS asks: someone (or a script) answers the system
     // prompt while the test waits for the topics to be joined.

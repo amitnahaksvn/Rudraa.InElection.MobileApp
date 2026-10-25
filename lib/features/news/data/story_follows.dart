@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -104,8 +105,18 @@ class StoryFollows {
   @visibleForTesting
   static ApiClient client = const ApiClient(timeout: Duration(seconds: 20));
 
+  /// Whether a reader was signed in when the session last changed, so a
+  /// sign-in and a sign-out can be told apart.
+  static bool _signedIn = false;
+
   static Future<void> init() async {
     PushNotifications.addLanguageListener(_moveToLanguage);
+    // Signing in or out, from any screen: the list follows the account at once
+    // rather than on the next launch.
+    _signedIn = TokenStorage.isAuthenticated;
+    TokenStorage.changes
+      ..removeListener(_sessionChanged)
+      ..addListener(_sessionChanged);
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_followsKey);
     final list = raw == null
@@ -160,7 +171,23 @@ class StoryFollows {
   /// merged — a story followed as a guest is carried into the account — and
   /// unfollows the API missed are sent again. Then every followed story's
   /// topic is joined (harmless when already on it).
-  static Future<void> sync() async {
+  static Future<void> sync() =>
+      // A sign-in starts one; a caller asking at the same moment shares it
+      // rather than posting every follow twice.
+      _syncing ??= _sync().whenComplete(() => _syncing = null);
+
+  static Future<void>? _syncing;
+
+  /// Forgets the session listener and any sync in flight, for a test that
+  /// starts over.
+  @visibleForTesting
+  static void debugReset() {
+    TokenStorage.changes.removeListener(_sessionChanged);
+    _syncing = null;
+    _signedIn = false;
+  }
+
+  static Future<void> _sync() async {
     if (TokenStorage.isAuthenticated) {
       try {
         final unfollowed = _pendingUnfollows.toSet();
@@ -197,6 +224,29 @@ class StoryFollows {
       await PushNotifications.joinTopic(topicOf(id));
     }
     await prefs.setString(_joinedSuffixKey, suffix);
+  }
+
+  static void _sessionChanged() {
+    final signedIn = TokenStorage.isAuthenticated;
+    if (signedIn == _signedIn) return;
+    _signedIn = signedIn;
+    if (signedIn) {
+      unawaited(sync());
+    } else {
+      unawaited(signedOut());
+    }
+  }
+
+  /// The account's follows leave this device with the account: the list is
+  /// emptied and their alerts stop. They stay on the account, and come back
+  /// when the reader signs in again.
+  static Future<void> signedOut() async {
+    final ids = follows.value.keys.toList();
+    _pendingUnfollows = {};
+    await _save(const {});
+    for (final id in ids) {
+      await PushNotifications.leaveTopic(topicOf(id));
+    }
   }
 
   /// Leaves each followed story's topic in [previous] and joins it in the

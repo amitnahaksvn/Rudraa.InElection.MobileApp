@@ -37,7 +37,7 @@ class ReelTopBar extends StatelessWidget {
   /// The app's own name used to take a row of its own above the tabs. It told
   /// a reader looking at the app which app they had open, and it did it over
   /// the top third of every photograph. The tabs are the row: For You,
-  /// Following, Good News and Top Stories, scrolling sideways where a long
+  /// Following, Good News and Critical, scrolling sideways where a long
   /// language does not fit them across.
   @override
   Widget build(BuildContext context) {

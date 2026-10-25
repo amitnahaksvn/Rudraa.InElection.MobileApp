@@ -21,7 +21,6 @@ import 'features/profile/data/profile_repository.dart';
 import 'features/profile/presentation/cubit/profile_cubit.dart';
 import 'features/news/data/repositories/news_interaction_repository.dart';
 import 'features/news/data/repositories/news_repository.dart';
-import 'features/news/data/story_follows.dart';
 import 'features/news/presentation/deep_link_listener.dart';
 import 'features/news/presentation/pages/news_feed_page.dart';
 import 'features/reels/presentation/bloc/reel_bloc.dart';
@@ -169,11 +168,8 @@ class _AuthGate extends StatelessWidget {
           (previous.status == AuthStatus.authenticated ||
               current.status == AuthStatus.authenticated),
       listener: (context, state) {
-        if (state.status == AuthStatus.authenticated) {
-          // A guest's follows join the account; the account's reach this
-          // device.
-          StoryFollows.sync();
-        } else {
+        // Followed stories follow the session themselves (StoryFollows).
+        if (state.status != AuthStatus.authenticated) {
           context.read<ReelBloc>().add(const ReelInteractionsRequested());
         }
       },

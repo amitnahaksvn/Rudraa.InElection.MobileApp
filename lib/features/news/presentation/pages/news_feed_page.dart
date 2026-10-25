@@ -430,8 +430,8 @@ class _EmptyFeed extends StatelessWidget {
         ),
         _ => (
           Icons.bolt_rounded,
-          tr('No top stories yet'),
-          tr('The most important stories appear here as they come in.'),
+          tr('No critical stories right now'),
+          tr('Stories marked critical appear here as they come in.'),
         ),
       };
       return Center(
