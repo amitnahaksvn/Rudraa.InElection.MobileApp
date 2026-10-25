@@ -64,6 +64,10 @@ class ImmersiveArticleView extends StatelessWidget {
   /// accounts without leaving the story.
   final Widget? sourcesBar;
 
+  /// Whether this is a page of the feed's Good News tab, where a story carries
+  /// only the good-news badge, whatever else it is.
+  final bool goodNewsTab;
+
   /// Whether the tag chips are drawn above the headline. Off: the row took
   /// about 40pt the story needs, and on a small phone it was the difference
   /// between a summary shown whole and one with its last line cut.
@@ -121,6 +125,7 @@ class ImmersiveArticleView extends StatelessWidget {
     this.footer,
     this.sourcesBar,
     this.showTags = false,
+    this.goodNewsTab = false,
   });
 
   static const accent = AppColors.accentDark;
@@ -138,6 +143,13 @@ class ImmersiveArticleView extends StatelessWidget {
   /// The red wash over a critical story's photograph, for tests to find.
   static const Key criticalScrimKey = ValueKey('articleCriticalScrim');
 
+  /// The trending mark inside the critical badge, for tests to find.
+  static const Key criticalTrendingKey = ValueKey('articleCriticalTrending');
+
+  /// The alert burst inside the critical badge, shown when it carries no
+  /// trend line.
+  static const Key criticalIconKey = ValueKey('articleCriticalIcon');
+
   /// The good-news badge on the photograph, for tests to find.
   static const Key goodNewsBadgeKey = ValueKey('articleGoodNewsBadge');
 
@@ -148,16 +160,24 @@ class ImmersiveArticleView extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = article;
     final dark = colors.bg == AppColorScheme.dark.bg;
-    final mark = storyMark(a);
+    // In the Good News tab the story is good news and nothing else. Elsewhere
+    // it carries its most urgent mark, and takes the good-news green when it
+    // is good news as well: critical, trending, or both.
+    final goodTab = goodNewsTab && a.isGoodNews;
+    final mark = goodTab ? StoryMark.goodNews : storyMark(a);
+    final green = a.isGoodNews && mark != null;
     // The panel's own colour, see-through so the skyline shows under the
     // story; light enough in either theme to keep the faintest text at AA.
     final panel = dark ? const Color(0xB3012A40) : const Color(0xCCFFFFFF);
-    final markColor = switch (mark) {
-      StoryMark.critical => dark ? StoryMark.lightRed : StoryMark.red,
-      StoryMark.goodNews => dark ? StoryMark.lightGreen : StoryMark.green,
-      StoryMark.trending => dark ? StoryMark.lightOrange : StoryMark.orange,
-      null => null,
-    };
+    final markColor = green
+        ? (dark ? StoryMark.lightGreen : StoryMark.green)
+        : switch (mark) {
+            StoryMark.critical => dark ? StoryMark.lightRed : StoryMark.red,
+            StoryMark.goodNews => dark ? StoryMark.lightGreen : StoryMark.green,
+            StoryMark.trending =>
+              dark ? StoryMark.lightOrange : StoryMark.orange,
+            null => null,
+          };
     final summary = articleDisplaySummary(
       a,
       maxWords: newsWordBudget(summaryWordLimit),
@@ -229,13 +249,15 @@ class ImmersiveArticleView extends StatelessWidget {
                 left: 0,
                 right: 0,
                 height: photoHeight * 0.55 + 1,
-                child: const IgnorePointer(
+                child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x00B01515), Color(0x99B01515)],
+                        colors: green
+                            ? const [Color(0x002B8A3E), Color(0x992B8A3E)]
+                            : const [Color(0x00B01515), Color(0x99B01515)],
                       ),
                     ),
                   ),
@@ -330,7 +352,8 @@ class ImmersiveArticleView extends StatelessWidget {
                                     builder: (buttonContext) => _Action(
                                       icon: Icons.ios_share,
                                       label: tr('Share'),
-                                      onTap: () => shareArticle(buttonContext, a),
+                                      onTap: () =>
+                                          shareArticle(buttonContext, a),
                                     ),
                                   ),
                                 ],
@@ -348,19 +371,30 @@ class ImmersiveArticleView extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         spacing: 6,
                         children: [
-                          if (a.impact.isCritical)
-                            const _CriticalBadge(
-                              key: ImmersiveArticleView.criticalBadgeKey,
-                            ),
-                          // A trending story that is also good news is shown
-                          // as trending only.
-                          if (a.isGoodNews && !a.isTrending)
+                          // One badge, the story's most urgent mark. In the Good
+                          // News tab that is good news alone. Elsewhere a
+                          // critical story carries the trending icon when it
+                          // is trending too, a trending one is trending, and
+                          // either takes the good-news green when it is good
+                          // news as well.
+                          if (goodTab)
                             const _GoodNewsBadge(
                               key: ImmersiveArticleView.goodNewsBadgeKey,
-                            ),
-                          if (a.isTrending)
-                            const _TrendingBadge(
+                            )
+                          else if (a.impact.isCritical)
+                            _CriticalBadge(
+                              key: ImmersiveArticleView.criticalBadgeKey,
+                              green: a.isGoodNews,
+                              trending: a.isTrending,
+                            )
+                          else if (a.isTrending)
+                            _TrendingBadge(
                               key: ImmersiveArticleView.trendingBadgeKey,
+                              green: a.isGoodNews,
+                            )
+                          else if (a.isGoodNews)
+                            const _GoodNewsBadge(
+                              key: ImmersiveArticleView.goodNewsBadgeKey,
                             ),
                         ],
                       ),
@@ -412,7 +446,9 @@ class ImmersiveArticleView extends StatelessWidget {
                   border: Border(
                     top: switch (mark) {
                       StoryMark.critical => BorderSide(
-                        color: dark ? StoryMark.lightRed : StoryMark.red,
+                        color: green
+                            ? (dark ? StoryMark.lightGreen : StoryMark.green)
+                            : (dark ? StoryMark.lightRed : StoryMark.red),
                         width: 3,
                       ),
                       StoryMark.goodNews => BorderSide(
@@ -420,7 +456,9 @@ class ImmersiveArticleView extends StatelessWidget {
                         width: 2,
                       ),
                       StoryMark.trending => BorderSide(
-                        color: dark ? StoryMark.lightOrange : StoryMark.orange,
+                        color: green
+                            ? (dark ? StoryMark.lightGreen : StoryMark.green)
+                            : (dark ? StoryMark.lightOrange : StoryMark.orange),
                         width: 2,
                       ),
                       null => BorderSide(
@@ -658,7 +696,9 @@ class _StoryStatusRow extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      trf('Story so far · {n} developments', {'n': '${article.eventCount}'}),
+                      trf('Story so far · {n} developments', {
+                        'n': '${article.eventCount}',
+                      }),
                       maxLines: 1,
                       style: TextStyle(
                         color: accent,
@@ -732,7 +772,13 @@ class _PhotoControls extends MultiChildLayoutDelegate {
 /// because critical is the band alerts go out for at once and it is rare.
 /// With animations turned off the dot simply stays lit.
 class _CriticalBadge extends StatefulWidget {
-  const _CriticalBadge({super.key});
+  /// In the good-news green, for a critical story that is also good news.
+  final bool green;
+
+  /// With the trending mark, for a critical story that is also trending.
+  final bool trending;
+
+  const _CriticalBadge({super.key, this.green = false, this.trending = false});
 
   @override
   State<_CriticalBadge> createState() => _CriticalBadgeState();
@@ -742,7 +788,7 @@ class _CriticalBadgeState extends State<_CriticalBadge>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: const Duration(milliseconds: 900),
   );
 
   @override
@@ -764,66 +810,104 @@ class _CriticalBadgeState extends State<_CriticalBadge>
   }
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: tr('Critical'),
-    excludeSemantics: true,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [StoryMark.criticalFrom, StoryMark.criticalTo],
+  Widget build(BuildContext context) {
+    final glow = widget.green
+        ? const Color(0xFF37B24D)
+        : const Color(0xFFF03E3E);
+    return Semantics(
+      label: tr('Critical'),
+      excludeSemantics: true,
+      // The halo swells and settles; the icon and text stay still.
+      child: AnimatedBuilder(
+        animation: _pulse,
+        builder: (context, child) => DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: widget.green
+                  ? const [StoryMark.goodFrom, StoryMark.goodTo]
+                  : const [StoryMark.criticalFrom, StoryMark.criticalTo],
+            ),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+            boxShadow: [
+              BoxShadow(
+                color: glow.withValues(alpha: 0.35 + 0.45 * _pulse.value),
+                blurRadius: 8 + 12 * _pulse.value,
+                spreadRadius: 3 * _pulse.value,
+              ),
+            ],
+          ),
+          child: child,
         ),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
-        boxShadow: const [
-          BoxShadow(color: Color(0x80F03E3E), blurRadius: 12, spreadRadius: 1),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 7,
-          children: [
-            // The live dot: a white core inside a ring that breathes.
-            AnimatedBuilder(
-              animation: _pulse,
-              builder: (context, _) => Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.55 + 0.45 * _pulse.value),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.white.withValues(alpha: 0.6 * _pulse.value),
-                      blurRadius: 6,
-                      spreadRadius: 2 * _pulse.value,
-                    ),
-                  ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 7,
+            children: [
+              // One icon only. A trending story's badge carries the trend
+              // line, tracing itself as the trending badge's does; any other
+              // critical story, an alert burst.
+              if (widget.trending)
+                const _TrendTrace(key: ImmersiveArticleView.criticalTrendingKey)
+              else
+                const Icon(
+                  Icons.new_releases_rounded,
+                  key: ImmersiveArticleView.criticalIconKey,
+                  size: 16,
+                  color: Colors.white,
+                ),
+              Text(
+                tr('Critical'),
+                style: GoogleFonts.inter(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ),
-            Text(
-              tr('Critical').toUpperCase(),
-              style: GoogleFonts.inter(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.1,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The good-news mark on the photograph: a fresh green-to-teal pill with a
-/// leaf and a soft glow. Good news is common (about a quarter of the feed), so
-/// it is bright and friendly without competing with critical.
-class _GoodNewsBadge extends StatelessWidget {
+/// sun and a soft glow. Good news is common (about a quarter of the feed), so
+/// it is bright and friendly without competing with critical. A faint sheen
+/// crosses it every few seconds, a quieter motion than critical's pulse.
+class _GoodNewsBadge extends StatefulWidget {
   const _GoodNewsBadge({super.key});
+
+  @override
+  State<_GoodNewsBadge> createState() => _GoodNewsBadgeState();
+}
+
+class _GoodNewsBadgeState extends State<_GoodNewsBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _sheen = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 4200),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sheen
+        ..stop()
+        ..value = 0;
+    } else if (!_sheen.isAnimating) {
+      _sheen.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sheen.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -833,23 +917,66 @@ class _GoodNewsBadge extends StatelessWidget {
       ),
       borderRadius: BorderRadius.circular(999),
       border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
-      boxShadow: const [
-        BoxShadow(color: Color(0x6612B886), blurRadius: 10),
-      ],
+      boxShadow: const [BoxShadow(color: Color(0x6612B886), blurRadius: 10)],
     ),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(9, 6, 12, 6),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 5,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(999),
+      child: Stack(
         children: [
-          const Icon(Icons.eco_rounded, size: 15, color: Colors.white),
-          Text(
-            tr('Good news'),
-            style: GoogleFonts.inter(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(9, 6, 12, 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 5,
+              children: [
+                const Icon(
+                  Icons.wb_sunny_rounded,
+                  size: 15,
+                  color: Colors.white,
+                ),
+                Text(
+                  tr('Good news'),
+                  style: GoogleFonts.inter(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // The sheen rests for the first half of each cycle, then a pale
+          // band slides across left to right.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _sheen,
+                builder: (context, _) {
+                  final t = const Interval(
+                    0.55,
+                    1,
+                    curve: Curves.easeInOut,
+                  ).transform(_sheen.value);
+                  return Align(
+                    alignment: Alignment(-2 + 4 * t, 0),
+                    child: FractionallySizedBox(
+                      widthFactor: 0.45,
+                      heightFactor: 1,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.white.withValues(alpha: 0),
+                              Colors.white.withValues(alpha: 0.4),
+                              Colors.white.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ],
@@ -863,17 +990,27 @@ class _GoodNewsBadge extends StatelessWidget {
 /// glow and a pale edge, the same size and type. The line and its word are
 /// white on it; the line still traces itself, as it did.
 class _TrendingBadge extends StatelessWidget {
-  const _TrendingBadge({super.key});
+  /// In the good-news green, for a trending story that is good news too.
+  final bool green;
+
+  const _TrendingBadge({super.key, this.green = false});
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [StoryMark.trendingFrom, StoryMark.trendingTo],
+      gradient: LinearGradient(
+        colors: green
+            ? const [StoryMark.goodFrom, StoryMark.goodTo]
+            : const [StoryMark.trendingFrom, StoryMark.trendingTo],
       ),
       borderRadius: BorderRadius.circular(999),
       border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
-      boxShadow: const [BoxShadow(color: Color(0x66E8590C), blurRadius: 10)],
+      boxShadow: [
+        BoxShadow(
+          color: green ? const Color(0x6637B24D) : const Color(0x66E8590C),
+          blurRadius: 10,
+        ),
+      ],
     ),
     child: const Padding(
       padding: EdgeInsets.fromLTRB(9, 6, 12, 6),
@@ -986,6 +1123,56 @@ class _TrendingMarkState extends State<_TrendingMark>
       ),
     );
   }
+}
+
+/// The trending line on its own, in white, tracing itself as the trending
+/// badge's does. It stands in for the live dot inside a critical badge, so the
+/// badge never carries two icons.
+class _TrendTrace extends StatefulWidget {
+  const _TrendTrace({super.key});
+
+  @override
+  State<_TrendTrace> createState() => _TrendTraceState();
+}
+
+class _TrendTraceState extends State<_TrendTrace>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _TrendingMark.trace,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller
+        ..stop()
+        ..value = 1;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(
+      size: const Size.square(16),
+      painter: _TrendLinePainter(
+        progress: CurvedAnimation(
+          parent: _controller,
+          curve: const Interval(0, 0.6, curve: Curves.easeInOut),
+        ),
+        colors: const [Colors.white, Color(0xFFFFE8D9)],
+      ),
+    ),
+  );
 }
 
 /// The trending-up line, drawn as far as [progress] has got, with a glowing

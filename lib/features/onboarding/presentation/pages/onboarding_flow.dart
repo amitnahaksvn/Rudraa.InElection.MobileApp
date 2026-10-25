@@ -440,7 +440,7 @@ class _AlertsStepState extends State<_AlertsStep> {
     final any = _wanted.values.any((on) => on);
     return _StepFrame(
       progress: widget.progress,
-      title: tr('Stay ahead of the news'),
+      title: tr('Never miss what matters.'),
       subtitle: available
           ? tr(
               'Choose what to be told about. You can change this anytime in You > Settings.',
@@ -460,7 +460,7 @@ class _AlertsStepState extends State<_AlertsStep> {
           _AlertChoice(
             key: _AlertsStep.breakingKey,
             icon: Icons.bolt_rounded,
-            title: tr('Breaking election news'),
+            title: tr('Breaking alerts'),
             body: tr(
               'Critical stories at any hour; other major stories between 6 AM and 9 PM your time.',
             ),
@@ -481,12 +481,96 @@ class _AlertsStepState extends State<_AlertsStep> {
             enabled: available,
             onChanged: (v) => setState(() => _wanted[AlertTopic.summaries] = v),
           ),
+          const SizedBox(height: 26),
+          const _AlertDetails(),
           if (_working) ...[
             const SizedBox(height: 18),
             Center(child: CircularProgressIndicator(color: c.accent)),
           ],
         ],
       ),
+    );
+  }
+}
+
+/// How alerts behave, in three short points, under the choices.
+class _AlertDetails extends StatelessWidget {
+  const _AlertDetails();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = civicColors(context);
+    Widget point(IconData icon, String title, String body) => Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: c.accentSoft,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: c.accent, size: 19),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.publicSans(
+                    color: c.ink,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  body,
+                  style: GoogleFonts.publicSans(
+                    color: c.inkSoft,
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          tr('How alerts work'),
+          style: GoogleFonts.publicSans(
+            color: c.accent,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.6,
+          ),
+        ),
+        const SizedBox(height: 12),
+        point(
+          Icons.touch_app_outlined,
+          tr('Straight to the story'),
+          tr('Tap an alert and the full story opens, with every source that reported it.'),
+        ),
+        point(
+          Icons.translate_rounded,
+          tr('In your language'),
+          tr('Alerts come in the language you chose.'),
+        ),
+        point(
+          Icons.tune_rounded,
+          tr('Always your call'),
+          tr('Turn any alert off, or all of them, in You > Settings.'),
+        ),
+      ],
     );
   }
 }

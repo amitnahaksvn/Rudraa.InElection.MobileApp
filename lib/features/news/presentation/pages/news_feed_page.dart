@@ -20,6 +20,7 @@ import '../widgets/immersive_article_view.dart';
 import 'news_search_page.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/swipe_hint.dart';
 
 /// Whether the feed's header offers search. Hidden for now; the search page
 /// itself is kept so it can come back by flipping this.
@@ -187,6 +188,27 @@ class _NewsFeedPageState extends State<NewsFeedPage>
                   ),
                 ),
 
+                // A soft dark fade under the tabs, so they read on a bright
+                // photograph. Only over a photo: elsewhere they take the
+                // theme's ink on the theme's page.
+                if (overPhoto)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: MediaQuery.paddingOf(context).top + 120,
+                    child: const IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0x8C000000), Color(0x00000000)],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 Positioned(
                   top: 0,
                   left: 0,
@@ -285,15 +307,36 @@ class _FeedPagerState extends State<_FeedPager> {
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
-    return PageView.builder(
-      controller: _pager,
-      physics: const AlwaysScrollableScrollPhysics(),
-      scrollDirection: Axis.vertical,
-      itemCount: state.cards.length,
-      // Reported to the bloc, which advances activeIndex and prefetches the next
-      // page as the end approaches.
-      onPageChanged: (i) => context.read<ReelBloc>().add(ReelPageChanged(i)),
-      itemBuilder: (context, i) => _articleFor(state.cards[i]),
+    return Stack(
+      children: [
+        PageView.builder(
+          controller: _pager,
+          physics: const AlwaysScrollableScrollPhysics(),
+          scrollDirection: Axis.vertical,
+          itemCount: state.cards.length,
+          // Reported to the bloc, which advances activeIndex and prefetches the next
+          // page as the end approaches.
+          onPageChanged: (i) =>
+              context.read<ReelBloc>().add(ReelPageChanged(i)),
+          itemBuilder: (context, i) => _articleFor(state.cards[i]),
+        ),
+        // First launch only: shows that the next story is a swipe up.
+        if (state.cards.length > 1)
+          Positioned(
+            // Just above the summary button, which rides on the bottom menu.
+            left: 0,
+            right: 0,
+            bottom: 14,
+            child: Center(
+              child: SwipeHint(
+                id: 'swipe_feed',
+                color: widget.colors.accent,
+                direction: SwipeHintDirection.up,
+                dismissOn: _pager,
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -325,6 +368,7 @@ class _FeedPagerState extends State<_FeedPager> {
             : null,
         hasNext: hasNext,
         loadingMore: state.loadingMore && index == state.cards.length - 1,
+        goodNewsTab: state.feedTab == FeedTab.goodNews,
       );
     }
     // Something the user composed — not a crawled article, so no photo, source
