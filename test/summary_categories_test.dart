@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -66,6 +68,22 @@ class _OneDay extends NewsSummaryRepository {
   });
 }
 
+/// A day that arrives only when [arrive] completes.
+class _Slow extends _OneDay {
+  final Future<void> arrive;
+  _Slow(this.arrive) : super(breakdown: true);
+
+  @override
+  Future<SummaryPage> getPage(
+    SummaryKind kind, {
+    String? before,
+    int? limit,
+  }) async {
+    await arrive;
+    return super.getPage(kind, before: before, limit: limit);
+  }
+}
+
 void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
 
@@ -83,32 +101,56 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the four figures are the API\'s category breakdown', (
+  /// Whether each segment along the top is lit.
+  List<bool> lit(WidgetTester tester) => tester
+      .widgetList<Container>(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w.runtimeType.toString() == '_StorySegments',
+          ),
+          matching: find.byType(Container),
+        ),
+      )
+      .map((c) => (c.decoration as BoxDecoration).color == Colors.white)
+      .toList();
+
+  testWidgets(
+    'the cover leads with the top story, and a swipe reaches the next',
+    (tester) async {
+      await open(tester, breakdown: true);
+      expect(find.text('Court issues directions'), findsOneWidget);
+      expect(find.text('What happened.'), findsOneWidget);
+      // A segment for each of the day's two stories, and no category tiles or
+      // overview in their place.
+      expect(find.text('The day in brief.'), findsNothing);
+      expect(find.text('Key events'), findsNothing);
+      expect(find.text('791'), findsNothing);
+
+      // The cover leads with its story's category; the next story, a swipe
+      // away, leads with its category too...
+      expect(find.text('Judiciary'), findsOneWidget);
+      expect(lit(tester), [true, false]);
+      // ...or with its first tag where the category is only "Other".
+      await tester.drag(
+        find.text('Court issues directions'),
+        const Offset(-300, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Poll schedule announced'), findsOneWidget);
+      expect(find.text('Elections'), findsOneWidget);
+      // The segments along the top follow: the second story's is lit too.
+      expect(lit(tester), [true, true]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('the cover\'s category chip opens that category\'s stories', (
     tester,
   ) async {
     await open(tester, breakdown: true);
-    for (final label in ['Judiciary', 'Elections', 'States', 'Other']) {
-      expect(find.text(label), findsOneWidget);
-    }
-    expect(find.bySemanticsLabel('3 Judiciary'), findsOneWidget);
-    expect(find.bySemanticsLabel('4 Other'), findsOneWidget);
-    // Not the headline figures they replace.
-    expect(find.text('Key events'), findsNothing);
-    expect(find.text('791'), findsNothing);
-
-    // An event leads with its category ("View all" opens the first)...
-    await tester.tap(find.textContaining('View all'));
+    await tester.tap(find.text('Judiciary'));
     await tester.pumpAndSettle();
-    expect(find.text('1 / 2'), findsOneWidget);
-    expect(find.text('JUDICIARY'), findsOneWidget);
-    // ...and with its first tag where the category is only "Other".
-    await tester.drag(
-      find.text('Court issues directions'),
-      const Offset(-300, 0),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('2 / 2'), findsOneWidget);
-    expect(find.text('ELECTIONS'), findsOneWidget);
+    expect(find.byType(CategoryEventsPage), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -118,8 +160,8 @@ void main() {
     await open(tester, breakdown: true);
     // Both titles are "<name> Highlights"; only a week's name carries its
     // dates.
-    final dayTitleLine = find.textContaining(' Highlights');
-    final weekTitle = find.textContaining(' · ');
+    final dayTitleLine = find.text('Highlights');
+    final weekTitle = find.textContaining(RegExp(r'Week.* · '));
     expect(dayTitleLine, findsOneWidget);
     expect(weekTitle, findsNothing);
     await tester.tap(find.text('Weekly'));
@@ -131,12 +173,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(weekTitle, findsOneWidget);
     expect(dayTitleLine, findsOneWidget);
-    expect(find.text('Top highlights of the week'), findsOneWidget);
 
     // And back again.
     await tester.tap(find.text('Daily'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Top stories'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -166,62 +206,58 @@ void main() {
     expect(dayTitle(DateTime(2026, 10, 2), now: lastMinute), 'Yesterday');
   });
 
-  testWidgets('the title and the stories heading name the day alike', (
-    tester,
-  ) async {
+  testWidgets('the title names the day', (tester) async {
     await open(tester, breakdown: true);
     // The fixture's day, 1 October 2026, named for whenever this runs.
     final name = dayTitle(DateTime(2026, 10, 1));
-    final dated = RegExp(r'^\d').hasMatch(name);
-    expect(
-      find.text(
-        dated ? 'Top stories on $name' : 'Top stories ${name.toLowerCase()}',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('$name Highlights'), findsOneWidget);
+    expect(find.text(name), findsOneWidget);
+    expect(find.text('Highlights'), findsOneWidget);
   });
 
-  testWidgets('an overview listing stories shows each as a point, in full', (
+  testWidgets('while it loads the page is the story layout in bare shapes', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 880);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    final arrive = Completer<void>();
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.dark(),
-        home: NewsSummaryPage(
-          repository: _OneDay(
-            breakdown: true,
-            overview:
-                'RSS intensifies outreach | Shivakumar protests over '
-                'voter deletions |  | Court questions omission',
-          ),
-        ),
+        home: NewsSummaryPage(repository: _Slow(arrive.future)),
       ),
     );
+    await tester.pump();
+    // The switch where the story page has it, and no spinner: the old page.
+    expect(find.text('Weekly'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w.runtimeType.toString() == '_StoryLoading',
+      ),
+      findsOneWidget,
+    );
+    arrive.complete();
     await tester.pumpAndSettle();
-    for (final point in [
-      'RSS intensifies outreach.',
-      'Shivakumar protests over voter deletions.',
-      'Court questions omission.',
-    ]) {
-      expect(find.text(point), findsOneWidget);
-    }
-    expect(find.textContaining('|'), findsNothing);
+    expect(find.text('Court issues directions'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w.runtimeType.toString() == '_StoryLoading',
+      ),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('without a breakdown the headline figures stand in', (
+  testWidgets('without a breakdown the category chip opens nothing', (
     tester,
   ) async {
     await open(tester, breakdown: false);
-    for (final label in ['Key events', 'Leaders', 'Developing', 'Stories']) {
-      expect(find.text(label), findsOneWidget);
-    }
-    expect(find.text('791'), findsOneWidget);
+    expect(find.text('Courts'), findsOneWidget);
+    await tester.tap(find.text('Courts'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CategoryEventsPage), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

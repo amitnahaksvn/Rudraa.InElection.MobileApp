@@ -94,13 +94,11 @@ void main() {
         _backdropImage(tester).opacity,
         dark ? AppBackdrop.quietDarkOpacity : AppBackdrop.quietLightOpacity,
       );
-      final overview = tester.widget<Text>(find.text('The week in brief.'));
-      // The overview is set in the theme's full ink, not its softer body
-      // colour: it is the page's main text.
-      expect(
-        overview.style?.color,
-        dark ? AppColors.inkDark : AppColors.inkLight,
-      );
+      // The cover's headline is read on the foot of the photograph, where it
+      // fades into the theme's ground: white on the dark one, ink on the
+      // light.
+      final headline = tester.widget<Text>(find.text('Winter session opens'));
+      expect(headline.style?.color, dark ? Colors.white : AppColors.inkLight);
       expect(tester.takeException(), isNull);
     });
 

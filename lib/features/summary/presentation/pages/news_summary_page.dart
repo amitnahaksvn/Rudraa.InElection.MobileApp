@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
@@ -16,7 +17,6 @@ import '../../../news/domain/entities/news_article.dart';
 import '../../../news/presentation/article_actions.dart';
 import '../../../news/presentation/pages/article_web_page.dart';
 import '../../../news/presentation/widgets/immersive_article_view.dart';
-import '../../../news/presentation/widgets/sourced_article_view.dart';
 import '../../../reels/presentation/bloc/reel_bloc.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../data/news_summary_repository.dart';
@@ -24,7 +24,6 @@ import '../../domain/news_summary.dart';
 import '../widgets/summary_parts.dart';
 import 'summary_event_page.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../../../core/widgets/equal_height_row.dart';
 import '../../../../core/localization/english_date.dart';
 
 /// Daily or weekly politics, one period to a screen.
@@ -106,10 +105,6 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
   Object? _error;
   int _current = 0;
 
-  /// Whether the period on screen is showing its summary rather than one of
-  /// its events. Only then does an up or down swipe change the period: on an
-  /// event, swiping up opens it.
-  final ValueNotifier<bool> _onCover = ValueNotifier(true);
   PageController _vertical = PageController();
 
   /// Controllers of kinds switched away from: the page they drive is still
@@ -128,7 +123,6 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
     for (final controller in _retired) {
       controller.dispose();
     }
-    _onCover.dispose();
     _chosen.dispose();
     super.dispose();
   }
@@ -143,7 +137,6 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
         _nextBefore = null;
         _exhausted = false;
         _current = 0;
-        _onCover.value = true;
         _vertical.dispose();
         _vertical = PageController();
       }
@@ -197,7 +190,6 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
         _loading = false;
         _error = null;
         _current = 0;
-        _onCover.value = true;
         _retired.add(_vertical);
         _vertical = PageController();
       });
@@ -244,24 +236,16 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
 
   Widget _body() {
     if (_periods.isEmpty) {
-      return _Ground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              const SizedBox(height: 8),
-              _KindToggle(chosen: _chosen, onKind: _switchKind),
-              Expanded(
-                child: Center(
-                  child: _error != null
-                      ? _Problem(onRetry: () => _load(reset: true))
-                      : _loading
-                      ? CircularProgressIndicator(color: SummaryColors.accent)
-                      : const _Problem(empty: true),
-                ),
-              ),
-            ],
-          ),
-        ),
+      return _StoryLoading(
+        chosen: _chosen,
+        onKind: _switchKind,
+        // Bare shapes while it loads; a message where there is nothing to
+        // wait for.
+        message: _error != null
+            ? _Problem(onRetry: () => _load(reset: true))
+            : _loading
+            ? null
+            : const _Problem(empty: true),
       );
     }
     // Held here, so the kind fading out keeps its own periods and position
@@ -270,39 +254,30 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
     final kind = _kind;
     final periods = _periods;
     final controller = _vertical;
-    final pager = ValueListenableBuilder<bool>(
+    // An up or down swipe changes the period from any of its stories: they
+    // are read by swiping across, so up and down are free for it.
+    final pager = PageView.builder(
       key: ValueKey(kind),
-      valueListenable: _onCover,
-      builder: (context, onCover, _) => PageView.builder(
-        controller: controller,
-        scrollDirection: Axis.vertical,
-        physics: onCover
-            ? const PageScrollPhysics()
-            : const NeverScrollableScrollPhysics(),
-        onPageChanged: _onPeriodChanged,
-        itemCount: periods.length + (more ? 1 : 0),
-        itemBuilder: (context, index) {
-          if (index >= periods.length) {
-            return _Ground(
-              child: Center(
-                child: _error != null
-                    ? _Problem(onRetry: _load)
-                    : CircularProgressIndicator(color: SummaryColors.accent),
-              ),
-            );
-          }
-          return _PeriodPager(
-            key: ValueKey('${kind.name}-${periods[index].start}'),
-            period: periods[index],
+      controller: controller,
+      scrollDirection: Axis.vertical,
+      onPageChanged: _onPeriodChanged,
+      itemCount: periods.length + (more ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index >= periods.length) {
+          return _StoryLoading(
             chosen: _chosen,
-            newsRepository: widget.newsRepository,
             onKind: _switchKind,
-            onCoverChanged: (cover) {
-              if (kind == _kind && index == _current) _onCover.value = cover;
-            },
+            message: _error != null ? _Problem(onRetry: _load) : null,
           );
-        },
-      ),
+        }
+        return _PeriodPager(
+          key: ValueKey('${kind.name}-${periods[index].start}'),
+          period: periods[index],
+          chosen: _chosen,
+          newsRepository: widget.newsRepository,
+          onKind: _switchKind,
+        );
+      },
     );
     // The other kind fades in over the one on screen, which stays whole
     // beneath it until it is covered: nothing slides, and the page never
@@ -349,6 +324,141 @@ class _Ground extends StatelessWidget {
   Widget build(BuildContext context) => AppBackdrop(quiet: true, child: child);
 }
 
+/// What stands in for a story while the summary is fetched, set out as a story
+/// is: the segments, the title and the switch, the photograph and the words,
+/// as bare shapes. Where there is nothing to wait for, [message] stands in the
+/// middle of the page instead of the words.
+class _StoryLoading extends StatelessWidget {
+  final ValueListenable<SummaryKind> chosen;
+  final ValueChanged<SummaryKind> onKind;
+  final Widget? message;
+
+  const _StoryLoading({
+    required this.chosen,
+    required this.onKind,
+    this.message,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = SummaryColors.dark;
+    final size = MediaQuery.sizeOf(context);
+    final photoHeight = math.min(size.height * 0.52, size.width * 1.05);
+    final shape = dark
+        ? Colors.white.withValues(alpha: 0.1)
+        : SummaryColors.ink.withValues(alpha: 0.08);
+    Widget block(double? width, double height, {double radius = 6}) =>
+        Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: shape,
+            borderRadius: BorderRadius.circular(radius),
+          ),
+        );
+    return _Ground(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: photoHeight,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [shape, shape.withValues(alpha: 0)],
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < 10; i++)
+                        Expanded(
+                          child: Container(
+                            height: 3,
+                            margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(2),
+                              color: shape,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            block(130, 14),
+                            const SizedBox(height: 8),
+                            block(92, 18),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: 152,
+                        child: _KindToggle(chosen: chosen, onKind: onKind),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (message != null)
+            Center(child: message)
+          else
+            Positioned(
+              top: photoHeight * 0.74,
+              left: 0,
+              right: 0,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    block(110, 26, radius: 13),
+                    const SizedBox(height: 16),
+                    block(double.infinity, 20),
+                    const SizedBox(height: 8),
+                    block(double.infinity, 20),
+                    const SizedBox(height: 8),
+                    block(200, 20),
+                    const SizedBox(height: 18),
+                    for (var i = 0; i < 3; i++) ...[
+                      block(double.infinity, 13),
+                      const SizedBox(height: 8),
+                    ],
+                    block(160, 13),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Problem extends StatelessWidget {
   final VoidCallback? onRetry;
   final bool empty;
@@ -391,7 +501,6 @@ class _PeriodPager extends StatefulWidget {
   final ValueListenable<SummaryKind> chosen;
   final NewsRepository? newsRepository;
   final ValueChanged<SummaryKind> onKind;
-  final ValueChanged<bool> onCoverChanged;
 
   const _PeriodPager({
     super.key,
@@ -399,7 +508,6 @@ class _PeriodPager extends StatefulWidget {
     required this.chosen,
     required this.newsRepository,
     required this.onKind,
-    required this.onCoverChanged,
   });
 
   @override
@@ -408,18 +516,72 @@ class _PeriodPager extends StatefulWidget {
 
 class _PeriodPagerState extends State<_PeriodPager> {
   final PageController _pages = PageController();
-  int _page = 0;
+
+  /// The story on screen. Held apart from the state, so a swipe rebuilds only
+  /// what depends on it (the back button) and not every story's page.
+  final ValueNotifier<int> _page = ValueNotifier(0);
+
+  @override
+  void initState() {
+    super.initState();
+    // The pictures of the stories on either side are ready before they are
+    // swiped to, so a page does not stall as it slides in.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _warm(0);
+    });
+  }
 
   @override
   void dispose() {
+    _page.dispose();
     _pages.dispose();
     super.dispose();
   }
 
+  /// Loads and decodes the pictures of the stories around [page], at the sizes
+  /// the pages draw them.
+  void _warm(int page) {
+    final events = widget.period.events;
+    final width =
+        (MediaQuery.sizeOf(context).width *
+                MediaQuery.devicePixelRatioOf(context))
+            .round();
+    for (final i in [page - 1, page + 1, page + 2]) {
+      if (i < 0 || i >= events.length) continue;
+      final url = events[i].imageUrl;
+      if (url == null || url.isEmpty) continue;
+      final image = CachedNetworkImageProvider(url);
+      for (final size in [width, _StoryPage.blurWidth]) {
+        precacheImage(
+          ResizeImage.resizeIfNeeded(size, null, image),
+          context,
+          onError: (_, _) {},
+        );
+      }
+    }
+  }
+
   /// Jumps rather than animates. From the cover, or from one event to a far
   /// one, sliding would scroll every story in between past the reader.
-  void _go(int page) =>
-      _pages.jumpToPage(page.clamp(0, widget.period.events.length));
+  void _go(int page) => _pages.jumpToPage(
+    page.clamp(0, math.max(0, widget.period.events.length - 1)),
+  );
+
+  /// The story at its publisher, in the app's reader; its own page where the
+  /// event names no link.
+  void _openStory(int page) {
+    final event = widget.period.events[page];
+    if (event.url.trim().isEmpty) {
+      _openEvent(page + 1);
+      return;
+    }
+    openArticleUrl(
+      context,
+      url: event.url,
+      source: event.source,
+      colors: civicColors(context),
+    );
+  }
 
   Future<void> _openEvent(int rank) async {
     final period = widget.period;
@@ -430,7 +592,8 @@ class _PeriodPagerState extends State<_PeriodPager> {
         builder: (_) => SummaryEventPage(period: period, event: event),
       ),
     );
-    if (moveTo != null && mounted) _go(moveTo);
+    // A rank is one more than the page its event is on.
+    if (moveTo != null && mounted) _go(moveTo - 1);
   }
 
   @override
@@ -439,34 +602,36 @@ class _PeriodPagerState extends State<_PeriodPager> {
     // Back on an event — the Android back button or gesture — returns to the
     // cover the way the slide's own back arrow does, instead of leaving the
     // summary from the middle of it. On the cover, back leaves as usual.
-    return PopScope(
-      canPop: _page == 0,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _page != 0) _go(0);
-      },
+    return ValueListenableBuilder<int>(
+      valueListenable: _page,
+      builder: (context, page, child) => PopScope(
+        canPop: page == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && page != 0) _go(0);
+        },
+        child: child!,
+      ),
       child: PageView.builder(
         controller: _pages,
-        itemCount: period.events.length + 1,
+        // The stories next to the one on screen are built ahead, so the one
+        // swiped to is already drawn as it slides in.
+        allowImplicitScrolling: true,
+        // The cover is the first story, so a swipe from it reaches the second.
+        itemCount: math.max(1, period.events.length),
         onPageChanged: (page) {
-          setState(() => _page = page);
-          widget.onCoverChanged(page == 0);
+          _page.value = page;
+          _warm(page);
         },
-        itemBuilder: (context, page) => page == 0
-            ? _Cover(
-                period: period,
-                chosen: widget.chosen,
-                onKind: widget.onKind,
-                onOpenEvent: _go,
-              )
-            : _EventSlide(
-                key: ValueKey(period.events[page - 1].eventId),
-                period: period,
-                rank: page,
-                selected: _page,
-                newsRepository: widget.newsRepository,
-                onClose: () => _go(0),
-                onOpen: () => _openEvent(page),
-              ),
+        itemBuilder: (context, page) => _StoryPage(
+          key: page < period.events.length
+              ? ValueKey(period.events[page].eventId)
+              : null,
+          period: period,
+          index: page,
+          chosen: widget.chosen,
+          onKind: widget.onKind,
+          onOpen: () => _openStory(page),
+        ),
       ),
     );
   }
@@ -549,7 +714,9 @@ class _KindToggle extends StatelessWidget {
                                   height: 1.2,
                                 ),
                                 child: Text(
-                                  k == SummaryKind.day ? tr('Daily') : tr('Weekly'),
+                                  k == SummaryKind.day
+                                      ? tr('Daily')
+                                      : tr('Weekly'),
                                 ),
                               ),
                             ),
@@ -641,198 +808,151 @@ String _weekTitle(SummaryPeriod period, {DateTime? now}) {
 String weekTitle(SummaryPeriod period, {DateTime? now}) =>
     _weekTitle(period, now: now);
 
-/// The skyline from the app's artwork, as a band across the summary.
-class _Skyline extends StatelessWidget {
-  const _Skyline();
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: ExcludeSemantics(
-      child: ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (r) => const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.transparent,
-            Colors.black,
-            Colors.black,
-            Colors.transparent,
-          ],
-          stops: [0, 0.35, 0.8, 1],
-        ).createShader(r),
-        child: Image.asset(
-          SummaryColors.dark ? kAppBackgroundAsset : kAppBackgroundLightAsset,
-          fit: BoxFit.cover,
-          alignment: Alignment.bottomCenter,
-          // Faint, so the words set over it stay easy to read.
-          opacity: const AlwaysStoppedAnimation(0.45),
-        ),
-      ),
-    ),
-  );
-}
-
-class _Cover extends StatefulWidget {
+/// One of a period's stories as a full-screen card, in the manner of a story:
+/// the photograph fills the page, a segment for each of the period's stories
+/// runs along the top, and the headline, the story in brief and why it matters
+/// sit over the foot of the photograph.
+///
+/// Every story of the period is set this way. A swipe goes on to the next, and
+/// a tap anywhere on a story opens it at full length.
+class _StoryPage extends StatelessWidget {
   /// The summary button rides on the bottom menu's top edge, half over the
   /// foot of the page; this keeps the page's last line clear of it.
   static const _footRoom = 40.0;
 
-  /// Whether the carousel of top stories shows under the overview. One switch,
-  /// so it can be hidden again if the overview needs the room.
-  static const _showHighlights = true;
+  /// The width the backdrop's blurred copy of the photograph is decoded at:
+  /// it is blurred, so little is needed.
+  static const blurWidth = 200;
+
+  /// The warm accent, as it is on the dark theme, for the date and headings
+  /// over the photograph in either theme.
+  static const _gold = Color(0xFFF5B544);
 
   final SummaryPeriod period;
-  final ValueListenable<SummaryKind> chosen;
-  final ValueChanged<SummaryKind> onKind;
-  final ValueChanged<int> onOpenEvent;
 
-  const _Cover({
+  /// Which of the period's events this is.
+  final int index;
+  final ValueListenable<SummaryKind> chosen;
+
+  /// The switch between a day and a week, shown where this is given.
+  final ValueChanged<SummaryKind>? onKind;
+
+  /// Where the page is a category's rather than a period's: a way back, and
+  /// the category's name, in place of the switch and the period's title.
+  final VoidCallback? onClose;
+  final String? heading;
+  final VoidCallback onOpen;
+
+  const _StoryPage({
+    super.key,
     required this.period,
+    required this.index,
     required this.chosen,
-    required this.onKind,
-    required this.onOpenEvent,
+    required this.onOpen,
+    this.onKind,
+    this.onClose,
+    this.heading,
   });
 
   @override
-  State<_Cover> createState() => _CoverState();
-}
-
-class _CoverState extends State<_Cover> {
-  /// Whether the category counts have given way to the overview. Taken when
-  /// the overview cannot be read at a fair size in the room it has (a short
-  /// screen, or Hindi, Telugu or Odia headlines, which take more lines), and
-  /// not undone. The top stories stay: past this the overview's points are
-  /// held to fewer lines instead.
-  int _gaveWay = 0;
-  static const _mostToGive = 1;
-
-  void _giveWay() {
-    if (_gaveWay >= _mostToGive) return;
-    final before = _gaveWay;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _gaveWay == before) setState(() => _gaveWay = before + 1);
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final period = widget.period;
-    final chosen = widget.chosen;
-    final onKind = widget.onKind;
-    final onOpenEvent = widget.onOpenEvent;
-    final size = MediaQuery.sizeOf(context);
+    final lead = index < period.events.length ? period.events[index] : null;
+    final dark = SummaryColors.dark;
     final week = period.kind == SummaryKind.week;
     final name = week ? _weekTitle(period) : dayTitle(period.start);
-    // Modest, so the overview under it has the room.
-    final titleSize = (size.width * 0.05).clamp(17.0, 21.0);
-    final title = summarySerif(titleSize).copyWith(height: 1.12);
-    final gold = title.copyWith(color: SummaryColors.gold);
-
-    final top = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Semantics(
-            header: true,
-            // One line, a week's and a day's alike: "$name Highlights".
-            // Drawn smaller where a long name or date range would not fit.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: name, style: gold),
-                    TextSpan(text: tr(' Highlights'), style: title),
-                  ],
-                ),
-                maxLines: 1,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        // The overview is what the page is for: larger and brighter than the
-        // lines around it, on a card of its own so the artwork behind never
-        // shows through the words.
-        Expanded(
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 10),
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-            decoration: BoxDecoration(
-              color: SummaryColors.ground(SummaryColors.dark ? 0.82 : 0.9),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: SummaryColors.cardBorder),
-            ),
-            // Sets the overview's text as large as the card allows, so every
-            // headline shows without scrolling and the lines use the full width.
-            child: _OverviewText(
-              text: period.overview.trim().isNotEmpty
-                  ? period.overview
-                  : week
-                  ? tr(
-                      'A week of major developments across Parliament, states, policy and key political events.',
-                    )
-                  : tr(
-                      'A quick look at the most important political developments from across India.',
-                    ),
-              storyFor: period.eventForOverviewLine,
-              // The cover is page 0 of the stories that follow it.
-              onOpenStory: (event) => onOpenEvent(event + 1),
-              onCramped: _gaveWay < _mostToGive ? _giveWay : null,
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
+    final size = MediaQuery.sizeOf(context);
+    final titleSize = (size.width * 0.06).clamp(20.0, 25.0);
+    final title = summarySerif(titleSize).copyWith(
+      height: 1.1,
+      color: Colors.white,
+      fontWeight: FontWeight.w700,
+      // Over a photograph that may be bright where the title is.
+      shadows: const [
+        Shadow(color: Color(0xB3000000), blurRadius: 10),
+        Shadow(color: Color(0x66000000), blurRadius: 2),
       ],
     );
+    final gold = title.copyWith(color: _gold, fontSize: titleSize - 5);
+    final open = onOpen;
+    // Not the whole page: a landscape photograph stretched to a portrait
+    // screen is magnified past clear. It is shown about square, fading into
+    // the page under the words.
+    final photoHeight = math.min(size.height * 0.52, size.width * 1.05);
 
-    final bottom = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (_gaveWay < 1) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: _Stats(
-              period: period,
-              stats: period.stats,
-              categories: period.categoryBreakdown,
-            ),
-          ),
-          const SizedBox(height: 14),
-        ],
-        if (_Cover._showHighlights) ...[
-          _Highlights(
-            period: period,
-            // The day, as the title names it: "today", "last Thursday", or
-            // "on 25 September".
-            title: week
-                ? tr('Top highlights of the week')
-                : topStoriesTitle(period.start),
-            onOpenEvent: onOpenEvent,
-          ),
-          const SizedBox(height: 12),
-        ],
-        const SizedBox(height: _Cover._footRoom),
-      ],
-    );
-
-    return _Ground(
-      child: LayoutBuilder(
-        builder: (context, box) => Stack(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: _Ground(
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              top: box.maxHeight * 0.3,
-              height: box.maxHeight * 0.32,
-              child: const _Skyline(),
-            ),
+            if (lead != null) ...[
+              // A blur of the photograph colours the page behind and below it.
+              ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(
+                  sigmaX: 28,
+                  sigmaY: 28,
+                  tileMode: TileMode.clamp,
+                ),
+                child: SummaryPhoto(url: lead.imageUrl, cacheWidth: blurWidth),
+              ),
+              // The photograph, across the top of the page, fading out at its
+              // foot into the page the words are set on.
+              // Sunk a quarter of its height, clear of the title, with its foot
+              // where it was, so the words below do not move.
+              Positioned(
+                top: photoHeight * 0.25,
+                left: 0,
+                right: 0,
+                height: photoHeight * 0.75,
+                child: GestureDetector(
+                  onTap: open,
+                  behavior: HitTestBehavior.opaque,
+                  child: ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (r) => const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black,
+                        Colors.black,
+                        Colors.transparent,
+                      ],
+                      stops: [0, 0.12, 0.62, 1],
+                    ).createShader(r),
+                    child: _StoryPhoto(url: lead.imageUrl),
+                  ),
+                ),
+              ),
+              // Dark at the top in either theme, where the controls sit over
+              // the photograph; below it fades into the theme's own ground,
+              // for the words to be read on.
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        const Color(0xCC000000),
+                        const Color(0x66000000),
+                        const Color(0x00000000),
+                        dark
+                            ? const Color(0xB3031C2B)
+                            : const Color(0xB3F3F7F9),
+                        dark
+                            ? const Color(0xF5031C2B)
+                            : const Color(0xF5F3F7F9),
+                      ],
+                      stops: const [0, 0.12, 0.26, 0.42, 0.58],
+                    ),
+                  ),
+                ),
+              ),
+            ],
             SafeArea(
-              // Fits the screen with no scrolling: the overview takes whatever
-              // height is left and shrinks its text to fit.
               child: ValueListenableBuilder<SummaryKind>(
                 // While the other kind is being fetched the switch has
                 // already moved: a line runs under it and the page beneath
@@ -851,48 +971,436 @@ class _CoverState extends State<_Cover> {
                   );
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                      const SizedBox(height: 8),
+                      settle(
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: _StorySegments(
+                            count: period.events.length,
+                            current: index,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      // The period's name at the start, and the switch
+                      // between a day and a week at the end.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(
                           children: [
-                            const SizedBox(height: 8),
-                            _KindToggle(chosen: chosen, onKind: onKind),
-                            SizedBox(
-                              height: 12,
-                              child: waiting
-                                  ? Center(
-                                      child: SizedBox(
-                                        width: 120,
-                                        child: ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                            2,
-                                          ),
-                                          child: LinearProgressIndicator(
-                                            minHeight: 2.5,
-                                            color: SummaryColors.accent,
-                                            backgroundColor:
-                                                SummaryColors.cardBorder,
-                                          ),
+                            if (heading != null) ...[
+                              IconButton(
+                                tooltip: tr('Back to the summary'),
+                                onPressed: onClose,
+                                icon: const Icon(
+                                  Icons.arrow_back_rounded,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  heading!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: title,
+                                ),
+                              ),
+                            ] else
+                              Expanded(
+                                child: settle(
+                                  Semantics(
+                                    header: true,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          name,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: gold,
                                         ),
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                            Expanded(child: settle(top)),
+                                        Text(
+                                          tr(' Highlights').trim(),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: title,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (onKind != null) ...[
+                              const SizedBox(width: 12),
+                              SizedBox(
+                                width: 152,
+                                child: _KindToggle(
+                                  chosen: chosen,
+                                  onKind: onKind!,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
-                      settle(bottom),
+                      SizedBox(
+                        height: 10,
+                        child: waiting
+                            ? Center(
+                                child: SizedBox(
+                                  width: 120,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(2),
+                                    child: LinearProgressIndicator(
+                                      minHeight: 2.5,
+                                      color: SummaryColors.accent,
+                                      backgroundColor: Colors.white24,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : null,
+                      ),
                     ],
                   );
                 },
               ),
             ),
+            // The words, from near the foot of the photograph down.
+            Positioned(
+              top: photoHeight * 0.74,
+              left: 0,
+              right: 0,
+              bottom: _footRoom + MediaQuery.paddingOf(context).bottom,
+              child: lead == null
+                  ? const _Problem(empty: true)
+                  : ValueListenableBuilder<SummaryKind>(
+                      valueListenable: chosen,
+                      builder: (context, chosenKind, _) => IgnorePointer(
+                        ignoring: chosenKind != period.kind,
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 180),
+                          opacity: chosenKind != period.kind ? 0.3 : 1,
+                          child: _StoryText(
+                            period: period,
+                            event: lead,
+                            onOpen: open,
+                          ),
+                        ),
+                      ),
+                    ),
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A story's photograph, fitted to the band it is given by its own shape, as
+/// the feed fits one: a photo about as wide as the band fills it, and any other
+/// is shown whole over a blurred fill of itself. A landscape photo is never
+/// magnified to fill a portrait band, which made it soft and cut off the people
+/// in it.
+class _StoryPhoto extends StatelessWidget {
+  final String? url;
+  const _StoryPhoto({required this.url});
+
+  @override
+  Widget build(BuildContext context) {
+    final link = url;
+    if (link == null) return const SummaryPhoto(url: null);
+    final pixels = MediaQuery.devicePixelRatioOf(context);
+    return LayoutBuilder(
+      builder: (context, frame) => CachedNetworkImage(
+        imageUrl: link,
+        fit: BoxFit.cover,
+        memCacheWidth: (frame.maxWidth * pixels).round(),
+        fadeInDuration: const Duration(milliseconds: 200),
+        imageBuilder: (_, image) =>
+            FramedPhoto(image: image, frame: frame.biggest),
+        placeholder: (_, _) => const SizedBox.shrink(),
+        errorWidget: (_, _, _) => const SummaryPhoto(url: null),
+      ),
+    );
+  }
+}
+
+/// One segment for each of the period's stories, those up to [current] lit:
+/// the cover is the first, and each story after it lights the next.
+class _StorySegments extends StatelessWidget {
+  final int count;
+  final int current;
+  const _StorySegments({required this.count, this.current = 0});
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Row(
+      children: [
+        for (var i = 0; i < count; i++)
+          Expanded(
+            child: Container(
+              height: 3,
+              margin: const EdgeInsets.symmetric(horizontal: 1.5),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(2),
+                color: i <= current ? Colors.white : Colors.white38,
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// A story's words, set under its photograph and scaled down as a whole where
+/// the screen is too short for them, so nothing scrolls.
+class _StoryText extends StatelessWidget {
+  final SummaryPeriod period;
+  final SummaryEvent event;
+  final VoidCallback onOpen;
+
+  const _StoryText({
+    required this.period,
+    required this.event,
+    required this.onOpen,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final category = event.category;
+    final tag = category.isNotEmpty && category != 'Other'
+        ? category
+        : event.tags.firstOrNull;
+    final (tagIcon, tagTone) = category == tag
+        ? _categoryMark(category)
+        : (_tagIcon(tag ?? ''), tagColor(tag ?? ''));
+    // The category chip opens that category's stories, where the period's
+    // breakdown names it.
+    final opensCategory =
+        category == tag && period.categoryBreakdown.isNotEmpty;
+    final why = event.whyItMatters;
+    final dark = SummaryColors.dark;
+    final ink = dark ? Colors.white : SummaryColors.ink;
+
+    // Set as the feed sets its "Good news" mark: a filled pill with a pale
+    // edge and a soft glow, and a white icon and word. The topic's colour is
+    // softened, so it tints the pill rather than shouting, and kept dark enough
+    // for the white to be read on it.
+    final hsl = HSLColor.fromColor(tagTone);
+    final lightness = math.min(hsl.lightness, 0.42);
+    final soft = hsl
+        .withSaturation(hsl.saturation * 0.7)
+        .withLightness(lightness)
+        .toColor();
+    final softer = hsl
+        .withSaturation(hsl.saturation * 0.7)
+        .withLightness(math.max(0, lightness - 0.1))
+        .toColor();
+    final chip = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [soft.withValues(alpha: 0.6), softer.withValues(alpha: 0.5)],
+        ),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+        boxShadow: [
+          BoxShadow(color: soft.withValues(alpha: 0.2), blurRadius: 8),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(9, 6, 12, 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 5,
+          children: [
+            Icon(tagIcon, size: 15, color: Colors.white),
+            Flexible(
+              child: Text(
+                tr(tag ?? ''),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final byline = [
+      event.source,
+      newsTimeAgo(event.date),
+    ].where((part) => part.isNotEmpty).join(' · ');
+    final scaler = MediaQuery.textScalerOf(context);
+    final summaryStyle = GoogleFonts.inter(
+      color: dark ? const Color(0xF2FFFFFF) : SummaryColors.ink,
+      fontSize: 15,
+      height: 1.5,
+      shadows: dark
+          ? const [Shadow(color: Color(0x66000000), blurRadius: 4)]
+          : null,
+    );
+
+    // Every story is set at the same sizes. The summary takes the room left
+    // under the headline and clips at the last whole line that fits, so a
+    // long one does not make the rest smaller than on the other pages; the
+    // rest of it is on the story's own page.
+    final articleId = event.toArticle().id;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final room = box.maxHeight;
+        return SizedBox(
+          height: room,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+            child: GestureDetector(
+              onTap: onOpen,
+              behavior: HitTestBehavior.opaque,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // The topic at the start of the row, and like, save and share
+                  // at its end.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: tag == null
+                              ? const SizedBox.shrink()
+                              : opensCategory
+                              ? GestureDetector(
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => CategoryEventsPage(
+                                        period: period,
+                                        category: category,
+                                        categories: period.categoryBreakdown,
+                                      ),
+                                    ),
+                                  ),
+                                  child: chip,
+                                )
+                              : chip,
+                        ),
+                      ),
+                      _EventActions(
+                        article: event.toArticle(),
+                        bloc: context.read<ReelBloc?>(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    event.headline,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.lora(
+                      color: ink,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                      letterSpacing: -0.1,
+                      shadows: dark
+                          ? const [
+                              Shadow(color: Color(0x80000000), blurRadius: 6),
+                            ]
+                          : null,
+                    ),
+                  ),
+                  // Whose report it is and how long ago, as under a headline in
+                  // the feed.
+                  if (byline.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      byline,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        color: dark ? Colors.white70 : SummaryColors.inkSoft,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                  // The summary takes all the room between the headline and
+                  // the foot of the page, which "Why it matters" and the
+                  // comment button hold to the bottom.
+                  Expanded(
+                    child: event.summary.trim().isEmpty
+                        ? const SizedBox.shrink()
+                        : Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: LayoutBuilder(
+                              builder: (context, space) {
+                                final line = scaler.scale(15) * 1.5;
+                                final lines = (space.maxHeight / line).floor();
+                                return Align(
+                                  alignment: AlignmentDirectional.topStart,
+                                  child: ClipRect(
+                                    child: Text(
+                                      event.summary,
+                                      maxLines: math.max(1, lines),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: summaryStyle,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                  ),
+                  // "Why it matters" as the feed sets it, with fewer points
+                  // where the screen is short.
+                  // "Why it matters" with the comment button beside it, on
+                  // the same row, as the feed sets them; the button on a
+                  // row of its own, at the end, where there are no points.
+                  if (why.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: WhyItMattersCallout(
+                            points: why
+                                .take(
+                                  room > 470
+                                      ? 3
+                                      : room > 380
+                                      ? 2
+                                      : 1,
+                                )
+                                .toList(),
+                            dark: dark,
+                            colors: civicColors(context),
+                          ),
+                        ),
+                        if (articleId.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          FeedCommentButton(articleId: articleId, filled: true),
+                        ],
+                      ],
+                    ),
+                  ] else if (articleId.isNotEmpty)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: FeedCommentButton(
+                        articleId: articleId,
+                        besideWhy: false,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -911,378 +1419,6 @@ class _CoverState extends State<_Cover> {
   'Social Issues' => (Icons.diversity_3_rounded, const Color(0xFFF472B6)),
   _ => (Icons.more_horiz_rounded, const Color(0xFF9B8CF2)),
 };
-
-/// The overview, shown whole. Where it lists the period's stories with "|"
-/// between them, each is a point of its own; otherwise it is a paragraph.
-///
-/// A point that names one of the period's stories is a link to it: the
-/// overview is the page's list of what happened, and each line goes to the
-/// story it names.
-class _OverviewText extends StatelessWidget {
-  final String text;
-
-  /// The story a point names, by its index in the period's events.
-  final int? Function(String point)? storyFor;
-  final ValueChanged<int>? onOpenStory;
-
-  /// Called when the card cannot hold the points at [_readableScale], so the
-  /// page can free it more room.
-  final VoidCallback? onCramped;
-  const _OverviewText({
-    required this.text,
-    this.storyFor,
-    this.onOpenStory,
-    this.onCramped,
-  });
-
-  // The smallest a list is set at before the page is asked for more room: its
-  // 14.5pt is then about 11.6pt.
-  static const _readableScale = 0.8;
-
-  // Room the bullet and its gap take before a list's text starts.
-  static const _bulletIndent = 16.0;
-
-  // The most the points are spread apart to fill the card, at a scale of 1.
-  static const _maxExtraGap = 14.0;
-
-  // Sizes at a scale of 1, before the card's room is taken into account.
-  static TextStyle _paragraphStyle(double scale) => summarySans(
-    15.5 * scale,
-    weight: FontWeight.w500,
-    color: SummaryColors.ink,
-    height: 1.4,
-  );
-
-  // A list of headlines is set a little tighter than a paragraph, so more
-  // of it is in view at once.
-  static TextStyle _listStyle(double scale) => summarySans(
-    14.5 * scale,
-    weight: FontWeight.w500,
-    color: SummaryColors.ink,
-    height: 1.32,
-  );
-
-  // A headline from the API rarely carries its own trailing punctuation, so
-  // each bullet reads like a dangling fragment without one; add a full stop
-  // only when the point doesn't already end in one (it may, if the source
-  // text already closed with ".", "!", "?", or "…").
-  static const _terminalPunctuation = {'.', '!', '?', '…'};
-
-  static String _withFullStop(String point) =>
-      point.isEmpty || _terminalPunctuation.contains(point[point.length - 1])
-      ? point
-      : '$point.';
-
-  @override
-  Widget build(BuildContext context) {
-    final points = text
-        .split('|')
-        .map((p) => p.trim())
-        .where((p) => p.isNotEmpty)
-        .map(_withFullStop)
-        .toList();
-    final listed = points.length >= 2;
-    final stories = [
-      for (final point in points)
-        listed && onOpenStory != null ? storyFor?.call(point) : null,
-    ];
-    final scaler = MediaQuery.textScalerOf(context);
-    final direction = Directionality.of(context);
-    return LayoutBuilder(
-      builder: (context, box) {
-        // The largest size, stepping down from the full one, at which the
-        // whole overview fits the card. Lines wrap at the card's full width
-        // rather than being shrunk along with it.
-        double heightAt(double scale, [int? lines]) {
-          double measure(String s, TextStyle style, double width) {
-            final painter = TextPainter(
-              text: TextSpan(text: s, style: style),
-              textDirection: direction,
-              textScaler: scaler,
-              maxLines: lines,
-              ellipsis: lines == null ? null : '…',
-            )..layout(maxWidth: width);
-            final height = painter.height;
-            painter.dispose();
-            return height;
-          }
-
-          if (!listed) {
-            return measure(text.trim(), _paragraphStyle(scale), box.maxWidth);
-          }
-          var total = 0.0;
-          for (var i = 0; i < points.length; i++) {
-            if (i > 0) total += 7 * scale;
-            total += measure(
-              points[i],
-              _listStyle(scale),
-              box.maxWidth - _bulletIndent * scale,
-            );
-          }
-          return total;
-        }
-
-        // Searches both ways from 1x: a long overview (many headlines, or a
-        // narrow card) shrinks down so every point still shows without
-        // scrolling; a short one (fewer headlines than the card has room
-        // for) grows instead, so the card's own space is what the text is
-        // sized to fit - not left empty under a handful of normal-sized
-        // lines. A fine 0.01 step (rather than a coarser one) matters here:
-        // changing the font size can move a word across a wrap point and
-        // jump the measured height by a whole line, so a coarse step can
-        // land well short of the tightest size that still fits.
-        const step = 0.01;
-        var scale = 1.0;
-        if (heightAt(scale) > box.maxHeight) {
-          while (scale > 0.5 && heightAt(scale) > box.maxHeight) {
-            scale -= step;
-          }
-        } else {
-          while (scale < 1.6 && heightAt(scale + step) <= box.maxHeight) {
-            scale += step;
-          }
-        }
-
-        // Still too much at the smallest size, as a short screen's card is for
-        // seven Odia headlines: each point is held to as many lines as fit,
-        // ending in an ellipsis, rather than running past the card.
-        int? lineCap;
-        if (listed && box.hasBoundedHeight && heightAt(scale) > box.maxHeight) {
-          for (final cap in const [3, 2, 1]) {
-            lineCap = cap;
-            if (heightAt(scale, cap) <= box.maxHeight) break;
-          }
-        }
-        if (listed && (scale < _readableScale || lineCap != null)) {
-          onCramped?.call();
-        }
-
-        if (!listed) {
-          return Text(text.trim(), style: _paragraphStyle(scale));
-        }
-        Widget line(int i) {
-          final row = Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: EdgeInsets.only(top: 7 * scale),
-                child: Container(
-                  width: 6 * scale,
-                  height: 6 * scale,
-                  decoration: BoxDecoration(
-                    color: SummaryColors.accent,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-              SizedBox(width: 10 * scale),
-              Expanded(
-                child: Text(
-                  points[i],
-                  style: _listStyle(scale),
-                  maxLines: lineCap,
-                  overflow: lineCap == null ? null : TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          );
-          final story = stories[i];
-          if (story == null) return row;
-          // Over the card's own colour, so the press shows.
-          return Semantics(
-            button: true,
-            label: trf('Open story: {story}', {'story': points[i]}),
-            excludeSemantics: true,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(6),
-                onTap: () => onOpenStory!(story),
-                child: row,
-              ),
-            ),
-          );
-        }
-
-        // What the card has left once the text is as large as it will go:
-        // under a whole line, or, where several points wrap at the same size
-        // (Odia's do), a few lines' worth. It goes between the points, a
-        // little at a time, so the list fills its card instead of leaving a
-        // gap under the last point.
-        final spare = box.hasBoundedHeight
-            ? box.maxHeight - heightAt(scale, lineCap)
-            : 0.0;
-        final extra = points.length > 1 && spare > 0
-            ? math.min(spare / (points.length - 1), _maxExtraGap * scale)
-            : 0.0;
-        // Clipped, not overflowing: for the frame before the page gives the
-        // card the room it asks for (see onCramped), what does not fit is
-        // cut off rather than drawn past the card with an error across it.
-        return ClipRect(
-          child: OverflowBox(
-            alignment: Alignment.topLeft,
-            minHeight: 0,
-            maxHeight: double.infinity,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < points.length; i++)
-                  Padding(
-                    padding: EdgeInsets.only(
-                      top: i == 0 ? 0 : 7 * scale + extra,
-                    ),
-                    child: line(i),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// The period's events by category, side by side in one card: its three
-/// largest categories, then the rest. Where the API sends no breakdown, the
-/// period's four headline figures stand in.
-class _Stats extends StatelessWidget {
-  final SummaryPeriod period;
-  final SummaryStats stats;
-  final List<SummaryCategory> categories;
-  const _Stats({
-    required this.period,
-    required this.stats,
-    required this.categories,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // Each tile opens the events of its category. The figures stand in for
-    // the categories only when there is no breakdown, so they open nothing.
-    final List<(IconData, Color, int, String, VoidCallback?)> cells =
-        categories.isNotEmpty
-        ? [
-            for (final c in categories)
-              (
-                _categoryMark(c.category).$1,
-                _categoryMark(c.category).$2,
-                c.count,
-                tr(c.category),
-                // "Other" is the rest of the events, not a category to open.
-                c.category == 'Other'
-                    ? null
-                    : () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => CategoryEventsPage(
-                            period: period,
-                            category: c.category,
-                            categories: categories,
-                          ),
-                        ),
-                      ),
-              ),
-          ]
-        : [
-            (
-              Icons.event_note_rounded,
-              SummaryColors.blue,
-              stats.keyEvents,
-              tr('Key events'),
-              null,
-            ),
-            (
-              Icons.groups_rounded,
-              SummaryColors.coral,
-              stats.leaders,
-              tr('Leaders'),
-              null,
-            ),
-            (
-              Icons.trending_up_rounded,
-              SummaryColors.green,
-              stats.developing,
-              tr('Developing'),
-              null,
-            ),
-            (
-              Icons.article_rounded,
-              const Color(0xFF9B8CF2),
-              stats.storiesAnalysed,
-              tr('Stories'),
-              null,
-            ),
-          ];
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        color: SummaryColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: SummaryColors.cardBorder),
-      ),
-      child: EqualHeightRow(
-        children: [
-                    for (final (i, (icon, color, value, label, open))
-                        in cells.indexed) ...[
-                      if (i > 0)
-                        VerticalDivider(
-                          width: 1,
-                          indent: 8,
-                          endIndent: 8,
-                          color: SummaryColors.cardBorder,
-                        ),
-                      Expanded(
-                        child: InkWell(
-                          onTap: open,
-                          child: Semantics(
-                            label: '$value $label',
-                            container: true,
-                            excludeSemantics: true,
-                            button: open != null,
-                            child: Column(
-                              children: [
-                                Container(
-                                  width: 30,
-                                  height: 30,
-                                  decoration: BoxDecoration(
-                                    color: color.withValues(alpha: 0.22),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(icon, color: color, size: 16),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '$value',
-                                  style: summarySans(
-                                    16.5,
-                                    weight: FontWeight.w700,
-                                    height: 1.1,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                                  child: Text(
-                                    label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: summarySans(
-                                      11.5,
-                                      color: SummaryColors.inkSoft,
-                                      height: 1.2,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-      ),
-    );
-  }
-}
 
 /// One category's events from a period, read the way Explore reads them: a
 /// swipe through the category's events first, then through the period's other
@@ -1308,10 +1444,15 @@ class CategoryEventsPage extends StatefulWidget {
 
 class _CategoryEventsPageState extends State<CategoryEventsPage> {
   final _pages = PageController();
-  int _page = 0;
+
+  /// The period's kind, which this page does not let the reader change.
+  late final ValueNotifier<SummaryKind> _kind = ValueNotifier(
+    widget.period.kind,
+  );
 
   @override
   void dispose() {
+    _kind.dispose();
     _pages.dispose();
     super.dispose();
   }
@@ -1351,6 +1492,22 @@ class _CategoryEventsPageState extends State<CategoryEventsPage> {
     );
   }
 
+  /// The story at its publisher, in the app's reader; its own page where the
+  /// event names no link.
+  void _openStory(SummaryPeriod period, int page) {
+    final event = period.events[page];
+    if (event.url.trim().isEmpty) {
+      _openEvent(period, page);
+      return;
+    }
+    openArticleUrl(
+      context,
+      url: event.url,
+      source: event.source,
+      colors: civicColors(context),
+    );
+  }
+
   Future<void> _openEvent(SummaryPeriod period, int page) async {
     final moveTo = await Navigator.of(context).push<int>(
       MaterialPageRoute(
@@ -1375,260 +1532,22 @@ class _CategoryEventsPageState extends State<CategoryEventsPage> {
       body: AppBackdrop(
         quiet: true,
         child: PageView.builder(
+          allowImplicitScrolling: true,
           controller: _pages,
           itemCount: period.events.length,
-          onPageChanged: (page) => setState(() => _page = page),
-          itemBuilder: (context, page) => _EventSlide(
+          itemBuilder: (context, page) => _StoryPage(
             key: ValueKey(period.events[page].eventId),
             period: period,
-            rank: page + 1,
-            // _EventSlide/_Progress treat "selected" as the 1-based rank of
-            // the page on screen (true in _PeriodPager, which has an extra
-            // cover page at index 0 that shifts its own 0-based _page into
-            // that alignment already). This pager has no cover page, so
-            // its own 0-based _page needs the same +1 to match - without
-            // it, no dot ever lit on the first event, and the wrong
-            // (previous) dot stayed lit on every page after, worst at the
-            // last one.
-            selected: _page + 1,
-            newsRepository: null,
+            index: page,
+            chosen: _kind,
+            heading: tr(widget.category),
             onClose: () => Navigator.of(context).maybePop(),
-            onOpen: () => _openEvent(period, page),
+            onOpen: () => _openStory(period, page),
           ),
         ),
       ),
     );
   }
-}
-
-/// The period's top events as cards, three to a page, under their heading.
-class _Highlights extends StatefulWidget {
-  final SummaryPeriod period;
-  final String title;
-  final ValueChanged<int> onOpenEvent;
-  const _Highlights({
-    required this.period,
-    required this.title,
-    required this.onOpenEvent,
-  });
-
-  @override
-  State<_Highlights> createState() => _HighlightsState();
-}
-
-class _HighlightsState extends State<_Highlights> {
-  static const _perPage = 3;
-  static const _gap = 10.0;
-  static const _side = 18.0;
-
-  final _pages = PageController();
-  int _page = 0;
-
-  @override
-  void dispose() {
-    _pages.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final events = widget.period.events;
-    final pageCount = (events.length / _perPage).ceil();
-    return LayoutBuilder(
-      builder: (context, box) {
-        final cardWidth =
-            (box.maxWidth - _side * 2 - _gap * (_perPage - 1)) / _perPage;
-        final imageHeight = cardWidth / 1.7;
-        // Two lines of headline at the reader's text size.
-        final textHeight =
-            MediaQuery.textScalerOf(context).scale(12.5) * 1.3 * 2 + 18;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // The heading, and beside it the way to read every story in
-            // turn. A bare arrow here read as "more of this list" and opened
-            // the first story; it now says what it does, and how many.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(_side + 2, 4, _side, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        widget.title,
-                        maxLines: 1,
-                        style: summarySans(
-                          17,
-                          weight: FontWeight.w700,
-                          color: SummaryColors.gold,
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  _ViewAll(
-                    count: events.length,
-                    onTap: () => widget.onOpenEvent(1),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: imageHeight + textHeight,
-              child: PageView.builder(
-                controller: _pages,
-                itemCount: pageCount,
-                onPageChanged: (page) => setState(() => _page = page),
-                itemBuilder: (context, page) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: _side),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < _perPage; i++) ...[
-                        if (i > 0) const SizedBox(width: _gap),
-                        Expanded(
-                          child: page * _perPage + i < events.length
-                              ? _HighlightCard(
-                                  event: events[page * _perPage + i],
-                                  imageHeight: imageHeight,
-                                  onTap: () => widget.onOpenEvent(
-                                    page * _perPage + i + 1,
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            // One dot per page of cards; none for a single page.
-            ExcludeSemantics(
-              child: SizedBox(
-                height: 8,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (pageCount > 1)
-                      for (var i = 0; i < pageCount; i++)
-                        Container(
-                          width: 8,
-                          height: 8,
-                          margin: const EdgeInsets.symmetric(horizontal: 6),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: i == _page
-                                ? SummaryColors.accent
-                                : SummaryColors.iconOff,
-                          ),
-                        ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// "View all 15 →": opens the period's stories at the first, to read in turn.
-class _ViewAll extends StatelessWidget {
-  final int count;
-  final VoidCallback onTap;
-  const _ViewAll({required this.count, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: trf('View all {n} stories', {'n': '$count'}),
-    excludeSemantics: true,
-    child: Material(
-      color: SummaryColors.accent,
-      shape: const StadiumBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 9, 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                trf('View all {n}', {'n': '$count'}),
-                style: summarySans(
-                  13,
-                  weight: FontWeight.w700,
-                  color: SummaryColors.onAccent,
-                  height: 1.1,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Icon(
-                Icons.arrow_forward_rounded,
-                size: 16,
-                color: SummaryColors.onAccent,
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _HighlightCard extends StatelessWidget {
-  final SummaryEvent event;
-  final double imageHeight;
-  final VoidCallback onTap;
-  const _HighlightCard({
-    required this.event,
-    required this.imageHeight,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: SummaryColors.card,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: BorderSide(color: SummaryColors.cardBorder),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: imageHeight,
-            child: SummaryPhoto(
-              url: event.imageUrl,
-              alignment: const Alignment(0, -0.3),
-              cacheWidth: 420,
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 7, 8, 0),
-              child: Text(
-                event.headline,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: summarySans(12.5, height: 1.3),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 // ── An event ───────────────────────────────────────────────────────────────
@@ -1645,739 +1564,6 @@ IconData _tagIcon(String tag) => switch (tag) {
   'Policy' => Icons.description_outlined,
   _ => Icons.place_outlined, // a state
 };
-
-/// One of the period's top events, a screen to itself, set like a story in
-/// the home feed: the photograph above, and under it a panel with what the
-/// event is about and when, its headline and the story in brief.
-class _EventSlide extends StatefulWidget {
-  /// The share of the screen the photograph takes, as in the feed.
-  static const _photoFraction = 0.40;
-
-  /// How far the headline, summary and points step down together, to fit a
-  /// short screen: to two thirds of their size.
-  static const _minScale = 0.66;
-
-  final SummaryPeriod period;
-  final int rank;
-  final int selected;
-  final NewsRepository? newsRepository;
-  final VoidCallback onClose;
-  final VoidCallback onOpen;
-
-  const _EventSlide({
-    super.key,
-    required this.period,
-    required this.rank,
-    required this.selected,
-    required this.newsRepository,
-    required this.onClose,
-    required this.onOpen,
-  });
-
-  @override
-  State<_EventSlide> createState() => _EventSlideState();
-}
-
-/// Every outlet that covered the event is a mark along the bottom, and a tap
-/// on one opens that outlet's own page in the app's reader.
-class _EventSlideState extends State<_EventSlide> {
-  SummaryEvent get _event => widget.period.events[widget.rank - 1];
-  List<NewsArticleSource> get _sources => _event.sources;
-
-  void _openSource(NewsArticleSource source) => openArticleUrl(
-    context,
-    url: source.url,
-    source: source.name.isEmpty ? (source.host ?? '') : source.name,
-    colors: civicColors(context),
-  );
-
-  /// How tall the story's panel has to be to show everything in it without
-  /// scrolling: the label row, headline, byline, summary, "Why it matters",
-  /// the outlets, the dots and the room under them.
-  double _panelHeight(
-    BuildContext context, {
-    required double width,
-    required String headline,
-    required String summary,
-    required List<String> points,
-    double scale = 1,
-  }) {
-    final scaler = MediaQuery.textScalerOf(context);
-    final direction = Directionality.of(context);
-    // Measured as a Text widget would draw it: over the page's default
-    // style, whose letter spacing it inherits and which changes where the
-    // lines break.
-    final base = DefaultTextStyle.of(context).style;
-    double tall(String text, TextStyle style, double width, {int? maxLines}) {
-      final painter = TextPainter(
-        text: TextSpan(text: text, style: base.merge(style)),
-        maxLines: maxLines,
-        textScaler: scaler,
-        textDirection: direction,
-      )..layout(maxWidth: width);
-      final height = painter.height;
-      painter.dispose();
-      return height;
-    }
-
-    final inner = width - 40;
-    final why = points.isEmpty
-        ? 0.0
-        // The rule, the heading and the gaps round them, then the points.
-        : 14 +
-              1 +
-              12 +
-              scaler.scale(15.5 * scale) * 1.2 +
-              8 +
-              points.fold<double>(
-                0,
-                (sum, point) =>
-                    sum +
-                    tall(
-                      point,
-                      summarySans(14.5 * scale, height: 1.4),
-                      inner - 21,
-                    ) +
-                    6,
-              );
-    return 16 +
-        // The label and date row, then the headline and the byline.
-        scaler.scale(10) * 1.1 +
-        12 +
-        10 +
-        tall(
-          headline,
-          GoogleFonts.lora(
-            fontSize: 18 * scale,
-            fontWeight: FontWeight.w600,
-            height: 1.3,
-          ),
-          inner,
-          maxLines: 3,
-        ) +
-        8 +
-        scaler.scale(11.5) * 1.45 +
-        10 +
-        tall(
-          summary,
-          GoogleFonts.inter(fontSize: 15 * scale, height: 1.45),
-          inner,
-        ) +
-        why +
-        6 +
-        // The outlets, the dots, and the room the summary button needs.
-        (_sources.length > 1 ? SourceSwitcher.markSize + 20 : 10) +
-        9 +
-        _Cover._footRoom +
-        MediaQuery.paddingOf(context).bottom +
-        // A little air, so the last line never sits on the edge.
-        8;
-  }
-
-  /// The app's likes and saves, where the page is inside the app.
-  ReelBloc? _bloc(BuildContext context) => context.read<ReelBloc?>();
-
-  @override
-  Widget build(BuildContext context) {
-    final event = _event;
-    final period = widget.period;
-    final rank = widget.rank;
-    final onOpen = widget.onOpen;
-    final onClose = widget.onClose;
-    final selected = widget.selected;
-    final safeTop = MediaQuery.paddingOf(context).top;
-    final count = period.events.length;
-    final dark = SummaryColors.dark;
-    final headline = event.headline;
-    final summary = event.summary;
-    final imageUrl = event.imageUrl;
-    final url = event.url;
-    final outlet = event.source;
-    // The headline and the story go to the publisher, in the app's reader,
-    // as they do on a story's own page.
-    void openSource() => openArticleUrl(
-      context,
-      url: url,
-      source: outlet,
-      colors: civicColors(context),
-    );
-    // What the event is about: its category, or its leading tag where the
-    // category is unknown or "Other".
-    final category = event.category;
-    final tag = category.isNotEmpty && category != 'Other'
-        ? category
-        : event.tags.firstOrNull;
-    final (tagIcon, tagTone) = category == tag
-        ? _categoryMark(category)
-        : (_tagIcon(tag ?? ''), tagColor(tag ?? ''));
-    // The feed's own artwork, at the feed's strength, shows under the story.
-    // The status bar sits on a dark strip above the photograph, so its icons
-    // are light in either theme.
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
-      ),
-      child: AppBackdrop(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          child: LayoutBuilder(
-            builder: (context, box) {
-              // The words come first: the summary and "Why it matters"
-              // are shown whole where they can be, and the photograph takes
-              // what is left. It is never taller than in the feed, and
-              // never shorter than `least`.
-              final full = box.maxHeight * _EventSlide._photoFraction;
-              // Under the bar at the very least.
-              final least = math.min(full, safeTop + 54);
-              // What the photograph is given before the words are made
-              // smaller: a fifth of the screen.
-              final wanted = math.min(full, math.max(least, box.maxHeight * 0.2));
-              double photoAt(double scale) =>
-                  box.maxHeight -
-                  _panelHeight(
-                    context,
-                    width: box.maxWidth,
-                    headline: headline,
-                    summary: summary,
-                    points: event.whyItMatters,
-                    scale: scale,
-                  ) +
-                  22;
-              // The headline, the summary and the points are set at their
-              // full size where the story fits with the photograph at its
-              // share; failing that they all step down together, so that
-              // everything stays on screen without scrolling.
-              var scale = 1.0;
-              while (scale > _EventSlide._minScale && photoAt(scale) < wanted) {
-                scale -= 0.02;
-              }
-              final photoHeight = photoAt(scale).clamp(least, full);
-              // Shown as the feed shows it only at the feed's height; a
-              // shorter band is filled edge to edge.
-              final asInFeed = photoHeight >= full - 0.5;
-              return Stack(
-                children: [
-                  // The photograph, as the feed shows one: it starts below
-                  // the status bar, so none of it is hidden behind the hardware;
-                  // it fills the band, or is shown whole over a blur of itself
-                  // where it is too tall to; and a dark wash from the top keeps
-                  // the bar over it readable.
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: photoHeight,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        const ColoredBox(color: Color(0xFF07151E)),
-                        Positioned(
-                          top: safeTop,
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: imageUrl == null
-                              ? const SummaryPhoto(url: null)
-                              : LayoutBuilder(
-                                  builder: (context, frame) => ClipRect(
-                                    child: CachedNetworkImage(
-                                      imageUrl: imageUrl,
-                                      fit: BoxFit.cover,
-                                      memCacheWidth:
-                                          (frame.maxWidth *
-                                                  MediaQuery.devicePixelRatioOf(
-                                                    context,
-                                                  ))
-                                              .round(),
-                                      // A short band is always filled:
-                                      // shown whole, a photograph would be
-                                      // a thumbnail in the middle of it.
-                                      imageBuilder: (_, image) => asInFeed
-                                          ? FramedPhoto(
-                                              image: image,
-                                              frame: frame.biggest,
-                                            )
-                                          : Image(
-                                              image: image,
-                                              fit: BoxFit.cover,
-                                              alignment: const Alignment(
-                                                0,
-                                                -0.4,
-                                              ),
-                                            ),
-                                      placeholder: (_, _) =>
-                                          const SizedBox.shrink(),
-                                      errorWidget: (_, _, _) =>
-                                          const SummaryPhoto(url: null),
-                                    ),
-                                  ),
-                                ),
-                        ),
-                        const IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [Color(0xB3000000), Color(0x00000000)],
-                                stops: [0, 0.55],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // Like, save and share, on the photograph, as in the feed.
-                  Positioned(
-                    // On the photograph's foot, but never up over the status
-                    // bar.
-                    top: math.max(safeTop + 2, photoHeight - 22 - 52),
-                    right: 10,
-                    child: _EventActions(
-                      article: event.toArticle(),
-                      bloc: _bloc(context),
-                    ),
-                  ),
-                  // The story's panel, as in the feed: see-through, so the
-                  // skyline shows under it, with a rounded top over the foot of
-                  // the photograph.
-                  Positioned(
-                    top: photoHeight - 22,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                      decoration: BoxDecoration(
-                        color: dark
-                            ? const Color(0xB3012A40)
-                            : const Color(0xCCFFFFFF),
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(26),
-                        ),
-                        border: Border(
-                          top: BorderSide(
-                            color: dark
-                                ? Colors.white.withValues(alpha: 0.15)
-                                : SummaryColors.cardBorder,
-                          ),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              if (tag != null)
-                                Expanded(
-                                  // The chip at the start of the row and the date at
-                                  // its far end, whatever the tag's width: a Flexible
-                                  // beside a Spacer shared the row with it, and the
-                                  // room the chip did not use pulled the date in from
-                                  // the edge by a different amount on every story.
-                                  child: Align(
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: Container(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      9,
-                                      5,
-                                      11,
-                                      5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(color: tagTone),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(tagIcon, size: 14, color: tagTone),
-                                        const SizedBox(width: 6),
-                                        Flexible(
-                                          child: Text(
-                                            tr(tag).toUpperCase(),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: summarySans(
-                                              10,
-                                              weight: FontWeight.w600,
-                                              spacing: 0.9,
-                                              height: 1.1,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  ),
-                                )
-                              else
-                                const Spacer(),
-                              const SizedBox(width: 8),
-                              Text(
-                                eventDate(event.date).toUpperCase(),
-                                style: summarySans(
-                                  11.5,
-                                  weight: FontWeight.w600,
-                                  spacing: 0.8,
-                                  color: SummaryColors.meta,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          // The headline and the story are one tap target:
-                          // both go to the publisher.
-                          Expanded(
-                            child: Semantics(
-                              button: true,
-                              label: trf('Read at {source}', {'source': outlet}),
-                              child: InkWell(
-                                onTap: openSource,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    // The feed's headline: Lora, 18.
-                                    Text(
-                                      headline,
-                                      maxLines: 3,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.lora(
-                                        color: dark
-                                            ? Colors.white
-                                            : SummaryColors.ink,
-                                        fontSize: 18 * scale,
-                                        fontWeight: FontWeight.w600,
-                                        height: 1.3,
-                                        letterSpacing: -0.09,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    // Whose report it is and how long ago,
-                                    // as under a headline in the feed.
-                                    Text(
-                                      [
-                                        outlet,
-                                        newsTimeAgo(event.date),
-                                      ].where((s) => s.isNotEmpty).join(' · '),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(
-                                        color: dark
-                                            ? Colors.white70
-                                            : SummaryColors.inkSoft,
-                                        fontSize: 11.5,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    // The story, and under it why it
-                                    // matters, where the event says: sized
-                                    // to the room, never scrolled.
-                                    Expanded(
-                                      child: _FitStory(
-                                        summary: summary,
-                                        points: event.whyItMatters,
-                                        dark: dark,
-                                        scale: scale,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          // Every outlet that covered it, where more than one
-                          // did: a tap opens that outlet's own page.
-                          if (_sources.length > 1)
-                            SourceSwitcher(
-                              sources: _sources,
-                              onSelect: _openSource,
-                            )
-                          else
-                            const SizedBox(height: 10),
-                          _Progress(count: count, selected: selected),
-                          SizedBox(
-                            height:
-                                _Cover._footRoom +
-                                MediaQuery.paddingOf(context).bottom,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(6, 2, 6, 0),
-                      child: Row(
-                        children: [
-                          IconButton(
-                            tooltip: tr('Back to the summary'),
-                            onPressed: onClose,
-                            icon: Icon(
-                              Icons.arrow_back_rounded,
-                              color: Colors.white,
-                            ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              '$rank / $count',
-                              // Beside the back arrow, not centred, where the
-                              // photograph is too short to keep it clear of
-                              // the like and save buttons on its foot.
-                              textAlign: photoHeight < safeTop + 130
-                                  ? TextAlign.left
-                                  : TextAlign.center,
-                              style: summarySans(
-                                15,
-                                weight: FontWeight.w600,
-                                spacing: 1,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                          // Balances the back button, so the count sits centred.
-                          const SizedBox(width: 48),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Why an event matters: a heading under a rule, then a point to a line.
-class _WhyItMatters extends StatelessWidget {
-  final List<String> points;
-  final double pointSize;
-  final double headingSize;
-  const _WhyItMatters({
-    required this.points,
-    this.pointSize = 14.5,
-    this.headingSize = 15.5,
-  });
-
-  /// The height this takes at [pointSize] in [width], as it is laid out.
-  static double heightFor(
-    List<String> points,
-    double pointSize,
-    double width,
-    TextStyle base,
-    TextScaler scaler,
-    TextDirection direction, {
-    double headingSize = 15.5,
-  }) {
-    var height =
-        14 + 1 + 12 + scaler.scale(headingSize) * 1.2 + 8; // rule, heading, gaps
-    for (final point in points) {
-      final painter = TextPainter(
-        text: TextSpan(
-          text: point,
-          style: base.merge(summarySans(pointSize, height: 1.4)),
-        ),
-        textDirection: direction,
-        textScaler: scaler,
-      )..layout(maxWidth: width - 6 - 5 - 10);
-      height += painter.height + 6;
-      painter.dispose();
-    }
-    return height;
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const SizedBox(height: 14),
-      Container(height: 1, color: SummaryColors.cardBorder),
-      const SizedBox(height: 12),
-      Row(
-        children: [
-          Icon(Icons.bar_chart_rounded, size: 20, color: SummaryColors.gold),
-          const SizedBox(width: 8),
-          Text(
-            tr('Why it matters'),
-            style: summarySans(headingSize, weight: FontWeight.w700, height: 1.2),
-          ),
-        ],
-      ),
-      const SizedBox(height: 8),
-      for (final point in points)
-        Padding(
-          padding: const EdgeInsets.only(left: 6, bottom: 6),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Container(
-                  width: 5,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: SummaryColors.inkSoft,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  point,
-                  style: summarySans(
-                    pointSize,
-                    color: SummaryColors.body,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-    ],
-  );
-}
-
-/// The event's summary and, under it, why it matters, fitted to the room they
-/// are given instead of scrolling in it.
-///
-/// Both at the largest size that holds them, from 15pt down to 12.5pt; where
-/// they cannot both be held, the summary has the room to itself; and only
-/// where it is too long for that, at 12.5pt, does it end in an ellipsis. Lines
-/// are counted at the height they are really set at, which for Hindi, Telugu
-/// and Odia is taller than the size's nominal line.
-class _FitStory extends StatelessWidget {
-  final String summary;
-  final List<String> points;
-  final bool dark;
-
-  /// How far down from full size the page has already stepped the story's
-  /// text to fit; the sizes here start from that.
-  final double scale;
-  const _FitStory({
-    required this.summary,
-    required this.points,
-    required this.dark,
-    this.scale = 1,
-  });
-
-  static const double _fullSize = 15;
-  static const double _min = 10.5;
-
-  static TextStyle _style(double size, bool dark) => GoogleFonts.inter(
-    color: dark ? const Color(0xFFE0EBF0) : SummaryColors.body,
-    fontSize: size,
-    height: 1.45,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
-    final direction = Directionality.of(context);
-    final base = DefaultTextStyle.of(context).style;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final width = box.maxWidth;
-        final room = box.maxHeight;
-
-        double summaryHeight(double size) {
-          final painter = TextPainter(
-            text: TextSpan(text: summary, style: base.merge(_style(size, dark))),
-            textDirection: direction,
-            textScaler: scaler,
-          )..layout(maxWidth: width);
-          final height = painter.height;
-          painter.dispose();
-          return height;
-        }
-
-        final top = _fullSize * scale;
-        // Never a floor above where the page has already stepped the text to.
-        final floor = math.min(_min, top);
-        var size = top;
-        var pointSize = 0.0;
-        var showPoints = false;
-        if (points.isNotEmpty) {
-          for (var s = top; s >= floor; s -= 0.25) {
-            final p = s - 0.5;
-            if (summaryHeight(s) +
-                    _WhyItMatters.heightFor(
-                      points,
-                      p,
-                      width,
-                      base,
-                      scaler,
-                      direction,
-                      headingSize: 15.5 * scale,
-                    ) +
-                    6 <=
-                room) {
-              size = s;
-              pointSize = p;
-              showPoints = true;
-              break;
-            }
-          }
-        }
-        int? lines;
-        if (!showPoints) {
-          while (size > floor && summaryHeight(size) > room) {
-            size -= 0.25;
-          }
-          if (summaryHeight(size) > room) {
-            final painter = TextPainter(
-              text: TextSpan(text: summary, style: base.merge(_style(size, dark))),
-              textDirection: direction,
-              textScaler: scaler,
-            )..layout(maxWidth: width);
-            var used = 0.0;
-            var fit = 0;
-            for (final line in painter.computeLineMetrics()) {
-              used += line.height;
-              if (used > room) break;
-              fit++;
-            }
-            painter.dispose();
-            lines = math.max(1, fit);
-          }
-        }
-        // Clipped, not overflowing, in the frame before the sizes settle.
-        return ClipRect(
-          child: OverflowBox(
-            alignment: Alignment.topLeft,
-            minHeight: 0,
-            maxHeight: double.infinity,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  summary,
-                  maxLines: lines,
-                  overflow: lines == null
-                      ? TextOverflow.clip
-                      : TextOverflow.ellipsis,
-                  style: _style(size, dark),
-                ),
-                if (showPoints)
-                  _WhyItMatters(
-                    points: points,
-                    pointSize: pointSize,
-                    headingSize: 15.5 * scale,
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
 
 /// Like, dislike, save and share for the story on screen, in a dark pill that
 /// reads on any photograph: the feed's own buttons, doing what they do there.
@@ -2461,33 +1647,4 @@ class _EventActions extends StatelessWidget {
             ),
     );
   }
-}
-
-/// One dot per event; the one on screen lit.
-class _Progress extends StatelessWidget {
-  final int count;
-  final int selected;
-  const _Progress({required this.count, required this.selected});
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 1; i <= count; i++)
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            margin: const EdgeInsets.symmetric(horizontal: 5),
-            width: i == selected ? 9 : 7,
-            height: i == selected ? 9 : 7,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: i == selected
-                  ? SummaryColors.accent
-                  : SummaryColors.iconOff,
-            ),
-          ),
-      ],
-    ),
-  );
 }

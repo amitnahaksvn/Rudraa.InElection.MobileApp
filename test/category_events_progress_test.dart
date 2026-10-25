@@ -67,18 +67,23 @@ class _ThreeJudiciary extends NewsSummaryRepository {
 void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-  /// Every dot `_Progress` drew, read off its `AnimatedContainer`s by size -
-  /// 9 for the lit one, 7 for the rest (see `_Progress` in
-  /// news_summary_page.dart). `_Progress` excludes itself from semantics, so
-  /// reading pixel size is the only way to tell them apart from outside the
-  /// file.
-  List<double> dotWidths(WidgetTester tester) => tester
-      .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
-      .map((c) => (c.constraints!.maxWidth))
+  /// Whether each of the story segments along the top is lit, read off the
+  /// segments' colours: `_StorySegments` excludes itself from semantics, so
+  /// the colour is the only way to tell them apart from outside the file.
+  List<bool> lit(WidgetTester tester) => tester
+      .widgetList<Container>(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w.runtimeType.toString() == '_StorySegments',
+          ),
+          matching: find.byType(Container),
+        ),
+      )
+      .map((c) => (c.decoration as BoxDecoration).color == Colors.white)
       .toList();
 
   testWidgets(
-    'opening a category from its tile lights the first dot, not none of them',
+    'opening a category from its chip lights the first dot, not none of them',
     (tester) async {
       tester.view.physicalSize = const Size(400, 880);
       tester.view.devicePixelRatio = 1;
@@ -92,19 +97,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsLabel('3 Judiciary'));
+      await tester.tap(find.text('Judiciary'));
       await tester.pumpAndSettle();
 
       // On CategoryEventsPage now, opened on the category's first event.
       expect(find.text('Judiciary event 1'), findsOneWidget);
 
-      final widths = dotWidths(tester);
-      expect(widths, hasLength(4)); // 3 Judiciary + 1 Other, category-first.
-      // Exactly the first dot lit - not none (the bug: selected=0 matched no
-      // 1-based dot at all) and not the second (the bug's other face: a
-      // page's dot lighting one position behind where it actually is).
-      expect(widths[0], 9.0);
-      expect(widths.sublist(1), everyElement(7.0));
+      final segments = lit(tester);
+      expect(segments, hasLength(4)); // 3 Judiciary + 1 Other, category-first.
+      // Exactly the first segment lit - not none (the bug: selected=0
+      // matched no 1-based segment at all) and not the second (the bug's
+      // other face: a page lighting one position behind where it is).
+      expect(segments, [true, false, false, false]);
     },
   );
 
@@ -123,7 +127,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.bySemanticsLabel('3 Judiciary'));
+    await tester.tap(find.text('Judiciary'));
     await tester.pumpAndSettle();
 
     // Swipe through all 3 Judiciary events plus the 1 Other one: 3 swipes
@@ -138,11 +142,8 @@ void main() {
     }
     expect(find.text('Other event'), findsOneWidget);
 
-    final widths = dotWidths(tester);
-    expect(widths, hasLength(4));
-    // Exactly the last (4th) dot lit - the bug left the 3rd lit instead,
-    // one page behind the one actually on screen.
-    expect(widths.sublist(0, 3), everyElement(7.0));
-    expect(widths[3], 9.0);
+    // On the last of the four, every segment up to it is lit - the bug left
+    // the 3rd the last one lit, one page behind the one on screen.
+    expect(lit(tester), [true, true, true, true]);
   });
 }

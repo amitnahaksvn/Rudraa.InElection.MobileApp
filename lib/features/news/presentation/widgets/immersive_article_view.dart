@@ -1621,6 +1621,60 @@ class _SummaryAndWhy extends StatelessWidget {
   }
 }
 
+/// The feed's comment button, for a page that shows it with a story of its
+/// own: the round bubble with the comment count on its corner, which opens the
+/// comments. [besideWhy] sets it for the row of "Why it matters"; otherwise it
+/// stands on a row of its own.
+class FeedCommentButton extends StatelessWidget {
+  final String articleId;
+  final bool besideWhy;
+
+  /// A solid circle in the accent, with a white bubble in it.
+  final bool filled;
+
+  const FeedCommentButton({
+    super.key,
+    required this.articleId,
+    this.besideWhy = true,
+    this.filled = true,
+  });
+
+  /// The room the button takes beside "Why it matters".
+  static const double width = _CommentAction.boxWidth;
+
+  @override
+  Widget build(BuildContext context) => _CommentAction(
+    articleId: articleId,
+    style: besideWhy ? _CommentStyle.box : _CommentStyle.row,
+    filled: filled,
+  );
+}
+
+/// "Why it matters" as the feed sets it, for a page that shows it with a story
+/// of its own: the bulb and its rule beside the points.
+class WhyItMattersCallout extends StatelessWidget {
+  final List<String> points;
+  final bool dark;
+  final AppColorScheme colors;
+  final double fontSize;
+
+  const WhyItMattersCallout({
+    super.key,
+    required this.points,
+    required this.dark,
+    required this.colors,
+    this.fontSize = 14,
+  });
+
+  @override
+  Widget build(BuildContext context) => _WhyItMatters(
+    points: points,
+    dark: dark,
+    colors: colors,
+    fontSize: fontSize,
+  );
+}
+
 /// What the story changes or decides, set as a callout: an amber bulb atop a
 /// thin amber rule, and the points beside it, each with an amber bullet, in
 /// the summary's sans.
@@ -2099,7 +2153,15 @@ enum _CommentStyle {
 class _CommentAction extends StatefulWidget {
   final String articleId;
   final _CommentStyle style;
-  const _CommentAction({required this.articleId, required this.style});
+
+  /// A solid circle in the accent, with a white bubble in it. The outlined
+  /// button it replaced is still drawn where this is false.
+  final bool filled;
+  const _CommentAction({
+    required this.articleId,
+    required this.style,
+    this.filled = true,
+  });
 
   /// How wide the area beside "Why it matters" is, and so how much of that row
   /// it takes from the points: the round button and the badge overhanging it.
@@ -2206,6 +2268,7 @@ class _CommentActionState extends State<_CommentAction> {
             dark: dark,
             count: count,
             size: 34,
+            filled: widget.filled,
             onTap: _open,
           ),
         );
@@ -2225,7 +2288,8 @@ class _CommentActionState extends State<_CommentAction> {
                 tint: tint,
                 dark: dark,
                 count: count,
-                size: 34,
+                size: widget.filled ? 42 : 34,
+                filled: widget.filled,
                 onTap: _open,
               ),
             ),
@@ -2245,12 +2309,16 @@ class _CommentBubble extends StatelessWidget {
   final double size;
   final VoidCallback onTap;
 
+  /// A solid circle, with the bubble drawn in it, in place of the outlined one.
+  final bool filled;
+
   const _CommentBubble({
     required this.tint,
     required this.dark,
     required this.count,
     required this.size,
     required this.onTap,
+    this.filled = false,
   });
 
   @override
@@ -2266,16 +2334,33 @@ class _CommentBubble extends StatelessWidget {
             radius: size * 0.7,
             child: DecoratedBox(
               key: ImmersiveArticleView.commentButtonKey,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: tint, width: 1.5),
-              ),
+              decoration: filled
+                  ? BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: tint,
+                      boxShadow: [
+                        BoxShadow(
+                          color: tint.withValues(alpha: 0.45),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
+                          spreadRadius: -3,
+                        ),
+                      ],
+                    )
+                  : BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: tint, width: 1.5),
+                    ),
               child: ExcludeSemantics(
                 child: Center(
                   child: Icon(
-                    Icons.chat_bubble_outline_rounded,
-                    size: 16,
-                    color: tint,
+                    filled
+                        ? Icons.chat_bubble_rounded
+                        : Icons.chat_bubble_outline_rounded,
+                    size: filled ? size * 0.45 : 16,
+                    color: filled
+                        ? (dark ? const Color(0xFF002331) : Colors.white)
+                        : tint,
                   ),
                 ),
               ),
@@ -2290,8 +2375,9 @@ class _CommentBubble extends StatelessWidget {
               child: ExcludeSemantics(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: tint,
+                    color: filled ? Colors.white : tint,
                     borderRadius: BorderRadius.circular(999),
+                    border: filled ? Border.all(color: tint, width: 1.5) : null,
                   ),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
@@ -2305,7 +2391,9 @@ class _CommentBubble extends StatelessWidget {
                         child: Text(
                           compactCount(count),
                           style: TextStyle(
-                            color: dark ? Colors.black87 : Colors.white,
+                            color: filled
+                                ? const Color(0xFF002331)
+                                : (dark ? Colors.black87 : Colors.white),
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             height: 1.1,
