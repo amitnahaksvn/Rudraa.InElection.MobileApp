@@ -10,6 +10,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/navigation/app_shell.dart';
 import '../../../../core/theme/app_backdrop.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/widgets/swipe_hint.dart';
 import '../../../news/data/repositories/news_repository.dart';
 import '../../../news/domain/entities/news_article.dart';
 import '../../../news/presentation/article_actions.dart';
@@ -306,7 +307,7 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
     // The other kind fades in over the one on screen, which stays whole
     // beneath it until it is covered: nothing slides, and the page never
     // shows through between the two.
-    return AnimatedSwitcher(
+    final switcher = AnimatedSwitcher(
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
           : const Duration(milliseconds: 280),
@@ -315,6 +316,26 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
           ? FadeTransition(opacity: animation, child: child)
           : child,
       child: pager,
+    );
+    // First visit only: shows that the earlier summaries are a swipe up.
+    return Stack(
+      children: [
+        Positioned.fill(child: switcher),
+        if (periods.length > 1 || more)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 14,
+            child: Center(
+              child: SwipeHint(
+                id: 'swipe_summary',
+                color: SummaryColors.accent,
+                direction: SwipeHintDirection.up,
+                dismissOn: controller,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

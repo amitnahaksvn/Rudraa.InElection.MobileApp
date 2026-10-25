@@ -5,6 +5,7 @@ import '../../domain/entities/news_article.dart';
 import '../widgets/immersive_article_view.dart';
 import '../widgets/sourced_article_view.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/widgets/swipe_hint.dart';
 import '../../../../core/localization/app_localizations.dart';
 
 /// One incident's developments, read one after another.
@@ -163,6 +164,21 @@ class _StoryPagerPageState extends State<StoryPagerPage> {
               );
             },
           ),
+          // First visit only: shows that the developments are a swipe apart.
+          if (_events.length > 1)
+            Positioned(
+              right: 4,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: SwipeHint(
+                  id: 'swipe_story',
+                  color: colors.accent,
+                  direction: SwipeHintDirection.sideways,
+                  dismissOn: _pager,
+                ),
+              ),
+            ),
           Positioned(
             top: MediaQuery.paddingOf(context).top + 16,
             left: 18,

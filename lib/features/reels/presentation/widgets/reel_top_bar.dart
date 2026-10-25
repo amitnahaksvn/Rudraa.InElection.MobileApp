@@ -117,7 +117,10 @@ class _FeedTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     // Over a photograph, a soft shadow keeps the words legible on a bright sky.
     final shadows = chrome == Colors.white
-        ? const [Shadow(color: Color(0x99000000), blurRadius: 6)]
+        ? const [
+            Shadow(color: Color(0xB3000000), blurRadius: 3),
+            Shadow(color: Color(0x80000000), blurRadius: 10),
+          ]
         : null;
     return SizedBox(
       height: 44,
@@ -147,11 +150,11 @@ class _FeedTabs extends StatelessWidget {
                           style: TextStyle(
                             color: tab == selected
                                 ? chrome
-                                : chrome.withValues(alpha: 0.72),
-                            fontSize: 15,
+                                : chrome.withValues(alpha: 0.92),
+                            fontSize: 16,
                             fontWeight: tab == selected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                                ? FontWeight.w800
+                                : FontWeight.w600,
                             shadows: shadows,
                           ),
                         ),

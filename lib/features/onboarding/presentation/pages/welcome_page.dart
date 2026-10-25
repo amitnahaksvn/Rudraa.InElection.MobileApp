@@ -9,9 +9,11 @@ import '../../../../core/localization/app_localizations.dart';
 
 /// First-run introduction. Reading never depends on creating an account.
 ///
-/// Three slides, one per part of the app: the feed, the story timeline behind
-/// each article, and the civic records in Explore and the map. It follows the
-/// device's light or dark appearance, with a soft teal glow at the top.
+/// Two slides: the feed and its four tabs, and the daily and weekly summaries
+/// with the story timeline behind each article. The alerts that bring the news
+/// to the reader are the onboarding flow's next step, where they are chosen. It
+/// follows the device's light or dark appearance, with a soft teal glow at the
+/// top.
 class WelcomePage extends StatefulWidget {
   /// What finishing or skipping the slides leads to. Within the onboarding
   /// flow, the next step; on its own, the feed.
@@ -29,19 +31,16 @@ class _WelcomePageState extends State<WelcomePage> {
   bool _finishing = false;
   static List<({String title, String body})> get _slides => [
     (
-      title: tr("India's news,\none story at a time."),
-      body:
-          tr('Swipe up through the stories shaping the country. Open any one to go beyond the headline.'),
+      title: tr('Every story,\nin a swipe.'),
+      body: tr(
+        'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Critical.',
+      ),
     ),
     (
-      title: tr('Every story\nhas a history.'),
-      body:
-          tr('Tap “Story so far” to follow a story from the incident that started it to where it stands today, with every source that reported it.'),
-    ),
-    (
-      title: tr('Know who\nrepresents you.'),
-      body:
-          tr('Explore parties, candidates and election results across India, drawn from public records.'),
+      title: tr('Catch up\nin minutes.'),
+      body: tr(
+        'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.',
+      ),
     ),
   ];
 
@@ -153,8 +152,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                 _Panel(
                                   child: switch (index) {
                                     0 => const _FeedIllustration(),
-                                    1 => const _TimelineIllustration(),
-                                    _ => const _CivicIllustration(),
+                                    _ => const _SummaryIllustration(),
                                   },
                                 ),
                                 const SizedBox(height: 36),
@@ -272,198 +270,260 @@ class _Panel extends StatelessWidget {
   }
 }
 
-/// Slide 1: a story card with the swipe that brings the next one.
+/// Slide 1: the feed as it looks, in miniature: the tabs over a photograph, a
+/// badge on it, the story's panel rising from below, and the swipe that brings
+/// the next story.
 class _FeedIllustration extends StatelessWidget {
   const _FeedIllustration();
 
   @override
   Widget build(BuildContext context) {
     final c = civicColors(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // The photo a story opens with, drawn as a lit panel.
-        Container(
-          height: 96,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [c.accentSoft, c.surface2],
+    Widget tab(String label, {bool selected = false}) => Padding(
+      padding: const EdgeInsets.only(right: 14),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: GoogleFonts.publicSans(
+              color: Colors.white.withValues(alpha: selected ? 1 : 0.8),
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              shadows: const [Shadow(color: Color(0x99000000), blurRadius: 4)],
             ),
           ),
-          alignment: Alignment.center,
-          child: Icon(Icons.public_rounded, color: c.accent, size: 40),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          kAppTagline,
-          style: GoogleFonts.lora(
-            color: c.ink,
-            fontSize: 22,
-            fontWeight: FontWeight.w600,
+          const SizedBox(height: 3),
+          Container(
+            height: 2.5,
+            width: selected ? 20 : 0,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(2),
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
-        const _Line(widthFactor: 0.92),
-        const SizedBox(height: 7),
-        const _Line(widthFactor: 0.64),
-        const SizedBox(height: 16),
-        Row(
+        ],
+      ),
+    );
+    final mock = ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: SizedBox(
+        height: 282,
+        child: Stack(
           children: [
-            Icon(Icons.keyboard_arrow_up_rounded, color: c.accent),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                tr('Swipe up for the next story'),
-                style: GoogleFonts.publicSans(
-                  color: c.inkSoft,
-                  fontSize: 13.5,
+            // The photograph.
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF1B4965), Color(0xFF0E2A3F)],
+                  ),
+                ),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 70),
+                    child: Icon(
+                      Icons.public_rounded,
+                      size: 64,
+                      color: Colors.white.withValues(alpha: 0.18),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 12,
+              top: 10,
+              right: 12,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  children: [
+                    tab(tr('For You'), selected: true),
+                    tab(AppLocalizations.current.t('feed.tabFollowing')),
+                    tab(tr('Good News')),
+                    tab(tr('Critical')),
+                  ],
+                ),
+              ),
+            ),
+            // The badge a story carries on its photograph.
+            Positioned(
+              left: 12,
+              bottom: 128,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFF03E3E), Color(0xFFB01515)],
+                  ),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 11, 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 5,
+                    children: [
+                      const Icon(
+                        Icons.new_releases_rounded,
+                        size: 14,
+                        color: Colors.white,
+                      ),
+                      Text(
+                        tr('Critical'),
+                        style: GoogleFonts.inter(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Like, save and share.
+            Positioned(
+              right: 10,
+              bottom: 132,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 9,
+                    children: [
+                      Icon(Icons.thumb_up_outlined, size: 14, color: Colors.white),
+                      Icon(Icons.bookmark_border_rounded, size: 15, color: Colors.white),
+                      Icon(Icons.ios_share_rounded, size: 14, color: Colors.white),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // The story's panel.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 120,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(18),
+                  ),
+                  border: Border(top: BorderSide(color: c.border)),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                  child: SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tr('Monsoon session opens with key bills on the agenda'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.lora(
+                            color: c.ink,
+                            fontSize: 14.5,
+                            height: 1.25,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          tr('Parliament meets today. Here is what is being debated and what it means for you.'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.publicSans(
+                            color: c.inkSoft,
+                            fontSize: 11.5,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
           ],
         ),
-      ],
+      ),
     );
-  }
-}
-
-/// Slide 2: how a story develops, as the "Story so far" timeline shows it.
-class _TimelineIllustration extends StatelessWidget {
-  const _TimelineIllustration();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = civicColors(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          tr('STORY SO FAR'),
-          style: GoogleFonts.publicSans(
-            color: c.accent,
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.1,
-          ),
-        ),
-        const SizedBox(height: 16),
-        _Step(
-          label: tr('Incident'),
-          detail: tr('Where the story begins'),
-          sources: tr('2 sources'),
-          filled: true,
-        ),
-        const _Rail(),
-        _Step(
-          label: tr('Update'),
-          detail: tr('A new development'),
-          sources: tr('5 sources'),
-        ),
-        const _Rail(),
-        _Step(
-          label: tr('Latest'),
-          detail: tr('Where it stands today'),
-          sources: tr('3 sources'),
-          last: true,
-        ),
-      ],
-    );
-  }
-}
-
-/// Slide 3: what Explore and the map hold.
-class _CivicIllustration extends StatelessWidget {
-  const _CivicIllustration();
-
-  @override
-  Widget build(BuildContext context) {
     return Column(
       children: [
-        _CivicRow(
-          icon: Icons.groups_outlined,
-          title: tr('Political Parties'),
-          detail: tr('Leaders, ideas and seats'),
-        ),
-        _Divider(),
-        _CivicRow(
-          icon: Icons.badge_outlined,
-          title: tr('Candidates'),
-          detail: tr('Assets, cases and education, as declared'),
-        ),
-        _Divider(),
-        _CivicRow(
-          icon: Icons.map_outlined,
-          title: tr('Election map'),
-          detail: tr('Results across every state'),
-        ),
+        mock,
+        const SizedBox(height: 10),
+        const _SwipeCue(),
       ],
     );
   }
 }
 
-class _Step extends StatelessWidget {
-  final String label;
-  final String detail;
-  final String sources;
-  final bool filled;
-  final bool last;
-  const _Step({
-    required this.label,
-    required this.detail,
-    required this.sources,
-    this.filled = false,
-    this.last = false,
-  });
+/// The swipe-up cue: a chevron that nudges upward a few times, then rests,
+/// above the line that names it.
+class _SwipeCue extends StatefulWidget {
+  const _SwipeCue();
+
+  @override
+  State<_SwipeCue> createState() => _SwipeCueState();
+}
+
+class _SwipeCueState extends State<_SwipeCue>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!MediaQuery.disableAnimationsOf(context) && !_controller.isAnimating) {
+      // A few nudges and then still, so the page can settle.
+      _controller.repeat(reverse: true, count: 6);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = civicColors(context);
     return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Container(
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: filled || last ? c.accent : Colors.transparent,
-            border: Border.all(color: c.accent, width: 2),
+        AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) => Transform.translate(
+            offset: Offset(0, -5 * Curves.easeInOut.transform(_controller.value)),
+            child: child,
           ),
-          child: last ? Icon(Icons.circle, size: 8, color: c.onAccent) : null,
+          child: Icon(Icons.keyboard_arrow_up_rounded, color: c.accent, size: 28),
         ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: GoogleFonts.publicSans(
-                  color: c.ink,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text(
-                detail,
-                style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 13),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-          decoration: BoxDecoration(
-            color: c.accentSoft,
-            borderRadius: BorderRadius.circular(999),
-          ),
+        const SizedBox(width: 6),
+        Flexible(
           child: Text(
-            sources,
+            tr('Swipe up for the next story'),
             style: GoogleFonts.publicSans(
-              color: c.ink,
-              fontSize: 11.5,
+              color: c.inkSoft,
+              fontSize: 13.5,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -473,96 +533,135 @@ class _Step extends StatelessWidget {
   }
 }
 
-/// The connecting line between two timeline steps.
-class _Rail extends StatelessWidget {
-  const _Rail();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 10),
-    child: Container(
-      width: 2,
-      height: 20,
-      color: civicColors(context).accent.withValues(alpha: 0.5),
-    ),
-  );
-}
-
-class _CivicRow extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String detail;
-  const _CivicRow({
-    required this.icon,
-    required this.title,
-    required this.detail,
-  });
+/// Slide 2: a summary, Daily or Weekly, with its top stories, and the "Story
+/// so far" row that opens a story's history.
+class _SummaryIllustration extends StatelessWidget {
+  const _SummaryIllustration();
 
   @override
   Widget build(BuildContext context) {
     final c = civicColors(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+    Widget kind(String label, {bool selected = false}) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+      decoration: BoxDecoration(
+        color: selected ? c.accent : Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.publicSans(
+          color: selected ? c.onAccent : c.inkSoft,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+    Widget top(int rank, String headline) => Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: c.surface2,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: c.accentSoft,
-              borderRadius: BorderRadius.circular(12),
+            width: 24,
+            height: 24,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
+            child: Text(
+              '$rank',
+              style: GoogleFonts.publicSans(
+                color: c.onAccent,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-            child: Icon(icon, color: c.accent, size: 22),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: GoogleFonts.publicSans(
-                    color: c.ink,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  detail,
-                  style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 13),
-                ),
-              ],
+            child: Text(
+              headline,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.publicSans(
+                color: c.ink,
+                fontSize: 13,
+                height: 1.3,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
       ),
     );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: c.surface2,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  kind(tr('Daily'), selected: true),
+                  kind(tr('Weekly')),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          tr('Top stories today'),
+          style: GoogleFonts.lora(
+            color: c.ink,
+            fontSize: 19,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 12),
+        top(1, tr('Monsoon session opens with key bills on the agenda')),
+        top(2, tr('New metro line opens, cutting commute times')),
+        top(3, tr('Fuel prices hold steady as crude oil eases')),
+        const SizedBox(height: 6),
+        // The way into a story's history.
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          decoration: BoxDecoration(
+            color: c.accentSoft,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.timeline_rounded, color: c.accent, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    trf('Story so far · {n} developments', {'n': '8'}),
+                    maxLines: 1,
+                    style: GoogleFonts.publicSans(
+                      color: c.accent,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: c.accent, size: 20),
+            ],
+          ),
+        ),
+      ],
+    );
   }
-}
-
-class _Divider extends StatelessWidget {
-  const _Divider();
-
-  @override
-  Widget build(BuildContext context) =>
-      Container(height: 1, color: civicColors(context).border);
-}
-
-/// A placeholder line of text in an illustration.
-class _Line extends StatelessWidget {
-  final double widthFactor;
-  const _Line({required this.widthFactor});
-
-  @override
-  Widget build(BuildContext context) => FractionallySizedBox(
-    widthFactor: widthFactor,
-    child: Container(
-      height: 9,
-      decoration: BoxDecoration(
-        color: civicColors(context).surface2,
-        borderRadius: BorderRadius.circular(5),
-      ),
-    ),
-  );
 }

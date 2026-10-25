@@ -94,7 +94,7 @@ void main() {
     expect(find.text('आप कहाँ से पढ़ रहे हैं?'), findsNothing);
     expect(find.text('चरण 2 / 2'), findsOneWidget);
     // No Firebase in tests: the alerts step says so and just moves on.
-    expect(find.text('ख़बरों से आगे रहें'), findsOneWidget);
+    expect(find.text('कोई ज़रूरी ख़बर न छूटे।'), findsOneWidget);
     await _tap(tester, find.byKey(OnboardingFlow.continueKey));
 
     expect(find.byType(NewsFeedPage), findsOneWidget);
@@ -126,7 +126,7 @@ void main() {
     await _tap(tester, find.byKey(OnboardingFlow.continueKey));
     // Straight to the alerts: no slides.
     expect(find.byType(WelcomePage), findsNothing);
-    expect(find.text('Stay ahead of the news'), findsOneWidget);
+    expect(find.text('Never miss what matters.'), findsOneWidget);
     await _tap(tester, find.byKey(OnboardingFlow.skipKey));
     expect(find.byType(NewsFeedPage), findsOneWidget);
 
@@ -143,11 +143,11 @@ void main() {
       expect(tester.takeException(), isNull);
       await _tap(tester, find.byKey(OnboardingFlow.continueKey));
       // Every slide of the intro.
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 2; i++) {
         expect(tester.takeException(), isNull, reason: 'slide $i');
         await _tap(tester, find.byType(FilledButton).last);
       }
-      expect(find.text(tr('Stay ahead of the news')), findsOneWidget);
+      expect(find.text(tr('Never miss what matters.')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _tap(tester, find.byKey(OnboardingFlow.continueKey));
       expect(tester.takeException(), isNull);

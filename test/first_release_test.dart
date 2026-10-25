@@ -154,7 +154,9 @@ void mockAppLinks(WidgetTester tester) {
 void main() {
   setUp(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
-    SharedPreferences.setMockInitialValues({});
+    // A returning reader: the first-launch swipe hint has been seen, and its
+    // looping animation would keep pumpAndSettle from ever settling.
+    SharedPreferences.setMockInitialValues({'hint_seen_swipe_feed': true});
     await TokenStorage.init();
     await ThemeStorage.init();
   });

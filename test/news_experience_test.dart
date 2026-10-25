@@ -416,19 +416,16 @@ void main() {
   }
 
   testWidgets(
-    'Three welcome slides lead to guest reading and persist completion',
+    'Two welcome slides lead to guest reading and persist completion',
     (tester) async {
       await mount(tester, const WelcomePage());
       expect(
-        find.text("India's news,\none story at a time."),
+        find.text('Every story,\nin a swipe.'),
         findsOneWidget,
       );
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
-      expect(find.text('Every story\nhas a history.'), findsOneWidget);
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-      expect(find.text('Know who\nrepresents you.'), findsOneWidget);
+      expect(find.text('Catch up\nin minutes.'), findsOneWidget);
       await tester.tap(find.text('Start reading'));
       await tester.pumpAndSettle();
       expect(find.byType(NewsFeedPage), findsOneWidget);
