@@ -164,8 +164,8 @@ class _AppUpdateHostState extends State<AppUpdateHost> {
     // After the alerts offer has had its turn, so two sheets never rise at once.
     await Future<void>.delayed(widget.delay);
     final info = await AppUpdates.check();
-    if (info == null || !mounted || !await AppUpdates.shouldPrompt(info))
-      return;
+    if (info == null || !mounted) return;
+    if (!await AppUpdates.shouldPrompt(info)) return;
     final context = widget.navigatorKey.currentContext;
     if (context == null || !context.mounted) return;
     await AppUpdateSheet.show(context, info);
@@ -210,15 +210,18 @@ class AppUpdateSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.accentSoft,
-                borderRadius: BorderRadius.circular(14),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.accentSoft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.system_update_rounded, color: colors.accent),
               ),
-              child: Icon(Icons.system_update_rounded, color: colors.accent),
             ),
             const SizedBox(height: 16),
             Text(

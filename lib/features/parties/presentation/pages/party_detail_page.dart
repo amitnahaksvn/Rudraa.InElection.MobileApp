@@ -306,13 +306,18 @@ class _PinnedHeader extends StatelessWidget {
               ColoredBox(color: partyColor.withValues(alpha: 0.5)),
             DecoratedBox(
               decoration: BoxDecoration(
+                // Solid behind the name: a cover that carries the party's name
+                // in its artwork would otherwise show it a second time,
+                // overlapping the header's own.
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
                     Colors.black.withValues(alpha: 0.2),
-                    c.bg.withValues(alpha: 0.92),
+                    c.bg.withValues(alpha: 0.9),
+                    c.bg,
                   ],
+                  stops: const [0, 0.38, 0.55],
                 ),
                 border: Border(bottom: BorderSide(color: c.border)),
               ),
@@ -1689,7 +1694,9 @@ class _LeaderPortrait extends StatelessWidget {
               Text(
                 role,
                 textAlign: TextAlign.center,
-                maxLines: 2,
+                // Two roles side by side run to three lines on a narrow
+                // column, and further in Hindi, Telugu or Odia.
+                maxLines: 4,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.publicSans(
                   color: c.inkSoft,

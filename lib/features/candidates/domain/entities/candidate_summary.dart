@@ -1,3 +1,4 @@
+import '../../../../core/localization/app_localizations.dart';
 /// A compact candidature row (search results, a person's electoral history) that
 /// drills into the full [CandidateDetail]. Mirrors the API `CandidateSummaryDto`.
 class CandidateSummary {
@@ -66,7 +67,9 @@ class CandidateSummary {
 
   /// The party label to show, falling back to "Independent" when there's no party.
   String get partyLabel =>
-      contestingAsIndependent || partyName == null ? 'Independent' : partyName!;
+      contestingAsIndependent || partyName == null
+      ? tr('Independent')
+      : partyName!;
 
   factory CandidateSummary.fromJson(Map<String, dynamic> json) => CandidateSummary(
         id: json['id'] as int,

@@ -864,7 +864,7 @@ class _Hero extends StatelessWidget {
             runSpacing: 8,
             children: [
               Pill(
-                c.result,
+                localResult(c.result),
                 _resultColor(c.result, colors),
                 icon: c.isWinner
                     ? Icons.check_circle_outline
@@ -1005,7 +1005,7 @@ class _ContestSection extends StatelessWidget {
           if (c.constituencyType != null)
             ProfileField(
               label: tr('Seat type'),
-              value: c.constituencyType!,
+              value: localElectionType(c.constituencyType!),
               colors: colors,
             ),
           if (c.symbolName != null)

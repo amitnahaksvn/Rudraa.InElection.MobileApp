@@ -318,19 +318,19 @@ class PersonProfileSections extends StatelessWidget {
                   const SizedBox(height: 12),
                   if (p.educationSummary != null)
                     KeyValueRow(
-                      label: 'Education',
+                      label: tr('Education'),
                       value: p.educationSummary!,
                       colors: colors,
                     ),
                   if (p.professionSummary != null)
                     KeyValueRow(
-                      label: 'Occupation',
+                      label: tr('Occupation'),
                       value: _titleCase(p.professionSummary!),
                       colors: colors,
                     ),
                   if (p.birthPlace != null)
                     KeyValueRow(
-                      label: 'Birthplace',
+                      label: tr('Birthplace'),
                       value: p.birthPlace!,
                       colors: colors,
                     ),
@@ -588,7 +588,7 @@ class ContestTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   [contest.constituencyName, contest.partyLabel].join(' · '),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.robotoMono(
                     fontSize: 11,
@@ -603,7 +603,7 @@ class ContestTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Pill(
-                contest.result,
+                localResult(contest.result),
                 resultColor,
                 icon: contest.isWinner ? Icons.emoji_events_outlined : null,
               ),

@@ -17,7 +17,9 @@ enum FeedTab {
 
   String get label => switch (this) {
     FeedTab.forYou => tr('For You'),
-    FeedTab.following => tr('Following'),
+    // Its own key: the follow button's "Following" reads as a sentence in
+    // Hindi ("फ़ॉलो कर रहे हैं"), too long and odd for a tab.
+    FeedTab.following => AppLocalizations.current.t('feed.tabFollowing'),
     FeedTab.goodNews => tr('Good News'),
     FeedTab.top => tr('Top Stories'),
   };

@@ -34,6 +34,7 @@ const Map<String, String> _en = {
   'nav.explore': 'Explore',
   'nav.map': 'Map',
   'nav.you': 'You',
+  'feed.tabFollowing': 'Following',
 
   // Login / onboarding
   'login.changeLanguage': 'Change language',
@@ -169,6 +170,7 @@ const Map<String, String> _hi = {
   'nav.explore': 'खोजें',
   'nav.map': 'नक्शा',
   'nav.you': 'आप',
+  'feed.tabFollowing': 'फ़ॉलोइंग',
 
   // Login / onboarding
   'login.changeLanguage': 'भाषा बदलें',
@@ -290,6 +292,7 @@ const Map<String, String> _te = {
   'nav.explore': 'అన్వేషణ',
   'nav.map': 'పటం',
   'nav.you': 'మీరు',
+  'feed.tabFollowing': 'ఫాలోయింగ్',
   'profile.addName': 'మీ పేరు జోడించండి',
   'profile.affiliation': 'రాజకీయ పార్టీ అనుబంధం',
   'profile.completeProfile': 'మీ ప్రొఫైల్ పూర్తి చేయండి',
@@ -329,6 +332,7 @@ const Map<String, String> _or = {
   'nav.explore': 'ଅନୁସନ୍ଧାନ',
   'nav.map': 'ମାନଚିତ୍ର',
   'nav.you': 'ଆପଣ',
+  'feed.tabFollowing': 'ଫଲୋଇଂ',
   'profile.addName': 'ଆପଣଙ୍କ ନାମ ଯୋଡ଼ନ୍ତୁ',
   'profile.affiliation': 'ରାଜନୈତିକ ଦଳ ସମ୍ବନ୍ଧ',
   'profile.completeProfile': 'ଆପଣଙ୍କ ପ୍ରୋଫାଇଲ୍ ପୂରଣ କରନ୍ତୁ',

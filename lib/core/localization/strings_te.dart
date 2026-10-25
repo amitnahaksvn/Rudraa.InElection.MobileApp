@@ -691,4 +691,5 @@ const Map<String, String> kTeluguStrings = {
   'Chief Minister': 'ముఖ్యమంత్రి',
   'Treasurer': 'కోశాధికారి',
   'Spokesperson': 'అధికార ప్రతినిధి',
+  'Independent': 'స్వతంత్ర',
 };

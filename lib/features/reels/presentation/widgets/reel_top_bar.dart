@@ -95,9 +95,9 @@ class ReelTopBar extends StatelessWidget {
   }
 }
 
-/// The feed's tabs: the chosen one bold and underlined, as on X. Scrolls
-/// sideways when the labels are wider than the screen (Telugu on a small
-/// phone), keeping the chosen one in view.
+/// The feed's tabs: the chosen one bold and underlined, as on X. All four
+/// always show whole: where the labels are wider than the bar (Telugu on a
+/// small phone) the row is scaled down to fit rather than cut off at the edge.
 class _FeedTabs extends StatelessWidget {
   final FeedTab selected;
   final Color chrome;
@@ -121,54 +121,58 @@ class _FeedTabs extends StatelessWidget {
         : null;
     return SizedBox(
       height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.zero,
-        children: [
-          for (final tab in FeedTab.values)
-            Semantics(
-              selected: tab == selected,
-              button: true,
-              child: InkWell(
-                key: keyOf(tab),
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => onSelected(tab),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        tab.label,
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: tab == selected
-                              ? chrome
-                              : chrome.withValues(alpha: 0.72),
-                          fontSize: 15,
-                          fontWeight: tab == selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          shadows: shadows,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.bottomLeft,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (final tab in FeedTab.values)
+              Semantics(
+                selected: tab == selected,
+                button: true,
+                child: InkWell(
+                  key: keyOf(tab),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => onSelected(tab),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          tab.label,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: tab == selected
+                                ? chrome
+                                : chrome.withValues(alpha: 0.72),
+                            fontSize: 15,
+                            fontWeight: tab == selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            shadows: shadows,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        height: 3,
-                        width: tab == selected ? 28 : 0,
-                        decoration: BoxDecoration(
-                          color: indicator,
-                          borderRadius: BorderRadius.circular(2),
+                        const SizedBox(height: 6),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          height: 3,
+                          width: tab == selected ? 28 : 0,
+                          decoration: BoxDecoration(
+                            color: indicator,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                    ],
+                        const SizedBox(height: 4),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

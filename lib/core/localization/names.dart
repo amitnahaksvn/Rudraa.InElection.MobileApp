@@ -247,3 +247,15 @@ String localRole(String role) {
     _ => label,
   };
 }
+
+/// A contest's result as the API records it ("Won", "RunnerUp",
+/// "ForfeitedDeposit") in the reader's language.
+String localResult(String result) => switch (result.toLowerCase()) {
+  'pending' => tr('Result not recorded'),
+  'won' => tr('Won'),
+  'lost' => tr('Lost'),
+  'runnerup' => tr('Runner-up'),
+  'forfeiteddeposit' => tr('Forfeited deposit'),
+  'disqualified' => tr('Disqualified'),
+  _ => humanizeRole(result),
+};

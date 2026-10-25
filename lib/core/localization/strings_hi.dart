@@ -691,4 +691,5 @@ const Map<String, String> kHindiStrings = {
   'Chief Minister': 'मुख्यमंत्री',
   'Treasurer': 'कोषाध्यक्ष',
   'Spokesperson': 'प्रवक्ता',
+  'Independent': 'निर्दलीय',
 };

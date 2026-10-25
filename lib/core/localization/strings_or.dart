@@ -691,4 +691,5 @@ const Map<String, String> kOdiaStrings = {
   'Chief Minister': 'ମୁଖ୍ୟମନ୍ତ୍ରୀ',
   'Treasurer': 'କୋଷାଧ୍ୟକ୍ଷ',
   'Spokesperson': 'ମୁଖପାତ୍ର',
+  'Independent': 'ନିର୍ଦ୍ଦଳୀୟ',
 };
