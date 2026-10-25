@@ -6,6 +6,7 @@ import '../../../../core/storage/theme_storage.dart';
 import '../../../news/data/repositories/news_interaction_repository.dart';
 import '../../../news/data/repositories/news_repository.dart';
 import '../../../news/data/story_follows.dart';
+import '../../../news/domain/entities/feed_tab.dart';
 import '../../../news/domain/entities/news_article.dart';
 import '../../../news/domain/news_clusterer.dart';
 import '../../domain/entities/news_card.dart';
@@ -102,6 +103,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     on<ReelResumed>(_onResumed);
     on<ReelInteractionErrorCleared>(_onInteractionErrorCleared);
     on<ReelFeedTabChanged>(_onFeedTabChanged);
+    StoryFollows.follows.addListener(_followsChanged);
     TokenStorage.changes.addListener(_accountChanged);
     add(const ReelNewsRequested());
     add(const ReelInteractionsRequested());
@@ -114,6 +116,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   @override
   Future<void> close() {
     TokenStorage.changes.removeListener(_accountChanged);
+    StoryFollows.follows.removeListener(_followsChanged);
     return super.close();
   }
 
@@ -286,6 +289,14 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       return await _page();
     } catch (_) {
       return _page();
+    }
+  }
+
+  /// The Following tab is the followed stories: when they change (a follow,
+  /// an unfollow, signing in or out) it is reloaded.
+  void _followsChanged() {
+    if (!isClosed && state.feedTab == FeedTab.following) {
+      add(const ReelNewsRequested());
     }
   }
 

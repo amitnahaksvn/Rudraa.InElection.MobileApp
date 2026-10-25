@@ -12,7 +12,6 @@ import 'package:in_election/core/storage/theme_storage.dart';
 import 'package:in_election/core/storage/token_storage.dart';
 import 'package:in_election/features/news/presentation/pages/news_feed_page.dart';
 import 'package:in_election/features/onboarding/presentation/pages/onboarding_flow.dart';
-import 'package:in_election/features/onboarding/presentation/pages/region_page.dart';
 import 'package:in_election/features/onboarding/presentation/pages/welcome_page.dart';
 
 Future<void> _start(WidgetTester tester, Map<String, Object> prefs) async {
@@ -47,24 +46,7 @@ void main() {
       expect(Region.topicKey(const Duration(hours: 13, minutes: 45)), 'p1345');
     });
 
-    test('offsets read the tz database, daylight saving included', () {
-      expect(
-        Region.offsetOf('Asia/Kolkata'),
-        const Duration(hours: 5, minutes: 30),
-      );
-      expect(
-        Region.offsetOf('America/New_York', at: DateTime.utc(2026, 7, 1)),
-        const Duration(hours: -4),
-      );
-      expect(
-        Region.offsetOf('America/New_York', at: DateTime.utc(2026, 1, 1)),
-        const Duration(hours: -5),
-      );
-      // A zone the compact data keeps only as a link still has its offset.
-      expect(
-        Region.offsetOf('Europe/Amsterdam', at: DateTime.utc(2026, 1, 1)),
-        const Duration(hours: 1),
-      );
+    test('offsets are labelled as GMT', () {
       expect(
         Region.offsetLabel(const Duration(hours: 5, minutes: 30)),
         'GMT+5:30',
@@ -72,53 +54,23 @@ void main() {
       expect(Region.offsetLabel(const Duration(hours: -5)), 'GMT−5');
     });
 
-    test('every zone of every country resolves', () {
-      for (final country in kCountries) {
-        for (final zone in country.zones) {
-          expect(() => Region.offsetOf(zone), returnsNormally, reason: zone);
-        }
-      }
-    });
-
-    test('the suggested zone is the one the device clock is on', () async {
-      SharedPreferences.setMockInitialValues({});
+    test('high-priority alerts join the topic of the phone’s own clock, and a '
+        'zone chosen in an earlier version is dropped', () async {
+      SharedPreferences.setMockInitialValues({
+        'app_country': 'US',
+        'app_time_zone': 'America/New_York',
+      });
       await OnboardingStorage.init();
-      final us = Region.country('US')!;
-      final chicago = Region.offsetOf('America/Chicago');
-      expect(
-        Region.offsetOf(Region.suggestedZone(us, deviceOffset: chicago)),
-        chicago,
-      );
-      expect(Region.suggestedZone(Region.country('IN')!), 'Asia/Kolkata');
-    });
-
-    test('the picker starts on India until another country is saved', () async {
-      SharedPreferences.setMockInitialValues({});
-      await OnboardingStorage.init();
-      expect(Region.initialCountry().code, 'IN');
-      await OnboardingStorage.setRegion('GB', 'Europe/London');
-      expect(Region.initialCountry().code, 'GB');
-    });
-
-    test('high-priority alerts join the topic of the chosen zone', () async {
-      SharedPreferences.setMockInitialValues({});
-      await OnboardingStorage.init();
-      await OnboardingStorage.setRegion('IN', 'Asia/Kolkata');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('app_time_zone'), isNull);
+      final device = Region.topicKey(DateTime.now().timeZoneOffset);
       expect(
         PushNotifications.topicName(AlertTopic.highPriority),
-        'high-priority-news-p0530',
+        'high-priority-news-$device',
       );
       expect(
         PushNotifications.topicName(AlertTopic.summaries),
         'news-summaries',
-      );
-      await OnboardingStorage.setRegion('US', 'America/New_York');
-      expect(
-        PushNotifications.topicName(
-          AlertTopic.highPriority,
-          at: DateTime.utc(2026, 1, 15),
-        ),
-        'high-priority-news-m0500',
       );
     });
   });
@@ -148,7 +100,6 @@ void main() {
     expect(find.byType(NewsFeedPage), findsOneWidget);
     expect(OnboardingStorage.onboardingComplete, isTrue);
     expect(OnboardingStorage.preferencesOffered, isTrue);
-    expect(OnboardingStorage.timeZone, isNull);
     expect(Region.alertOffset(), DateTime.now().timeZoneOffset);
     // The alerts step was the offer, so the separate prompt stays away.
     expect(await NotificationStorage.offered(), isTrue);
@@ -164,7 +115,6 @@ void main() {
     expect(find.byType(NewsFeedPage), findsOneWidget);
     expect(OnboardingStorage.languageChosen, isFalse);
     expect(OnboardingStorage.languageCode, 'en');
-    expect(OnboardingStorage.timeZone, isNull);
     expect(OnboardingStorage.onboardingComplete, isTrue);
   });
 
@@ -183,29 +133,6 @@ void main() {
     // And not again.
     await OnboardingStorage.init();
     expect(OnboardingStorage.onboardingComplete, isTrue);
-  });
-
-  testWidgets('Settings still sets another time zone: the picker searches and '
-      'suggests the zone', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    SharedPreferences.setMockInitialValues({});
-    GoogleFonts.config.allowRuntimeFetching = false;
-    await OnboardingStorage.init();
-    expect(RegionPage.summary(), startsWith('Automatic · GMT'));
-    await tester.pumpWidget(const MaterialApp(home: RegionPage()));
-    await tester.pumpAndSettle();
-    await _tap(tester, find.byKey(const ValueKey('regionCountry')));
-    await tester.enterText(find.byType(TextField), 'united states');
-    await tester.pumpAndSettle();
-    await _tap(tester, find.byKey(const ValueKey('country:US')));
-    // A country with several zones lists them; one is chosen.
-    expect(find.byKey(const ValueKey('zone:America/Chicago')), findsOneWidget);
-    await _tap(tester, find.byKey(const ValueKey('zone:America/Chicago')));
-    await _tap(tester, find.byKey(RegionPage.saveKey));
-    expect(OnboardingStorage.countryCode, 'US');
-    expect(OnboardingStorage.timeZone, 'America/Chicago');
   });
 
   for (final code in ['en', 'hi', 'te', 'or']) {

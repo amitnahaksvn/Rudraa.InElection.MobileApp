@@ -53,6 +53,7 @@ class _Api extends ApiClient {
 
 Future<void> _reset({bool signedIn = false}) async {
   SharedPreferences.setMockInitialValues({});
+  StoryFollows.debugReset();
   await TokenStorage.init();
   if (signedIn) await TokenStorage.save('token', phoneNumber: '+911234567890');
   await StoryFollows.init();
@@ -98,17 +99,40 @@ void main() {
     await StoryFollows.follow(_article(_bihar, 'Bihar election'));
     await StoryFollows.unfollow(_gone);
 
-    await TokenStorage.save('token', phoneNumber: '+911234567890');
     final api = _Api(<Map<String, dynamic>>[
       {'incidentId': _delhi, 'name': 'Delhi air', 'followedAt': '2026-10-20T10:00:00Z'},
       {'incidentId': _gone, 'name': 'Unfollowed here', 'followedAt': '2026-10-19T10:00:00Z'},
     ]);
     StoryFollows.client = api;
+    // Signing in syncs by itself; asking as well shares that one sync.
+    await TokenStorage.save('token', phoneNumber: '+911234567890');
     await StoryFollows.sync();
 
     expect(api.deleted, [_gone]);
     expect(api.posted, [_bihar]);
     expect(StoryFollows.follows.value.keys.toSet(), {_bihar, _delhi});
+  });
+
+  test('Signing out takes the account\'s follows off the device; signing in '
+      'brings them back without a restart', () async {
+    final api = _Api(<Map<String, dynamic>>[
+      {'incidentId': _delhi, 'name': 'Delhi air', 'followedAt': '2026-10-20T10:00:00Z'},
+    ]);
+    await _reset();
+    StoryFollows.client = api;
+
+    await TokenStorage.save('token', phoneNumber: '+911234567890');
+    await StoryFollows.sync();
+    expect(StoryFollows.follows.value.keys, [_delhi]);
+
+    await TokenStorage.clear();
+    await Future<void>.delayed(Duration.zero);
+    expect(StoryFollows.follows.value, isEmpty);
+    expect(api.deleted, isEmpty, reason: 'they stay on the account');
+
+    await TokenStorage.save('token', phoneNumber: '+911234567890');
+    await StoryFollows.sync();
+    expect(StoryFollows.follows.value.keys, [_delhi]);
   });
 
   testWidgets('The button follows and says so; the list shows it and unfollows', (

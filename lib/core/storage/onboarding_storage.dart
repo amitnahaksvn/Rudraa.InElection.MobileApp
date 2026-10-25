@@ -58,15 +58,12 @@ const AppLanguage kDefaultLanguage = AppLanguage(
 );
 
 /// Persists first-run onboarding state (whether the user has finished the
-/// welcome screens) and the reader's preferences: language, country and time
-/// zone. Mirrors [TokenStorage]'s static,
+/// welcome screens) and the reader's language. Mirrors [TokenStorage]'s static,
 /// synchronously-readable pattern so the auth gate can decide the start page
 /// without awaiting.
 class OnboardingStorage {
   static const _completeKey = 'onboarding_complete';
   static const _languageKey = 'app_language';
-  static const _countryKey = 'app_country';
-  static const _timeZoneKey = 'app_time_zone';
   static const _preferencesKey = 'preferences_offered';
 
   /// Whether onboarding is done — the intro slides and the preference steps —
@@ -97,8 +94,6 @@ class OnboardingStorage {
 
   static AppLanguage _language = kDefaultLanguage;
   static bool _languageChosen = false;
-  static String? _countryCode;
-  static String? _timeZone;
   static bool _preferencesOffered = false;
 
   static Future<void> init() async {
@@ -111,8 +106,10 @@ class OnboardingStorage {
     final language = prefs.getString(_languageKey);
     _languageChosen = language != null;
     _language = languageFor(language);
-    _countryCode = prefs.getString(_countryKey);
-    _timeZone = prefs.getString(_timeZoneKey);
+    // A country and time zone chosen in an earlier version: alerts now follow
+    // the phone's clock, so the old choice is dropped.
+    await prefs.remove('app_country');
+    await prefs.remove('app_time_zone');
   }
 
   static bool get introSeen => _introSeen;
@@ -139,21 +136,6 @@ class OnboardingStorage {
     _languageChosen = true;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_languageKey, _language.code);
-  }
-
-  /// The reader's country (ISO 3166-1 alpha-2), or null until they pick one.
-  static String? get countryCode => _countryCode;
-
-  /// The reader's IANA time zone, or null until they pick one: alerts then
-  /// follow the device's clock.
-  static String? get timeZone => _timeZone;
-
-  static Future<void> setRegion(String countryCode, String timeZone) async {
-    _countryCode = countryCode;
-    _timeZone = timeZone;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_countryKey, countryCode);
-    await prefs.setString(_timeZoneKey, timeZone);
   }
 
   /// Whether the preference steps (language, region, alerts) have been shown,

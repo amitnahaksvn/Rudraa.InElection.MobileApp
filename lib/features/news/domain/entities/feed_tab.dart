@@ -1,14 +1,14 @@
 import '../../../../core/localization/app_localizations.dart';
 
 /// The tabs along the top of the feed, as on X: the whole feed, the stories
-/// the reader follows, the good news, and the critical and high-impact
-/// stories. Each is the same feed, newest first, filtered by the API
+/// the reader follows, the good news, and the critical stories (the ones with
+/// the Critical badge, as Good News is the ones with the good-news badge). Each is the same feed, newest first, filtered by the API
 /// (`/api/NewsFeed?tab=`).
 enum FeedTab {
   forYou(null),
   following('following'),
   goodNews('good'),
-  top('top');
+  critical('critical');
 
   /// The API's `tab=`; null for the whole feed.
   final String? apiValue;
@@ -21,6 +21,6 @@ enum FeedTab {
     // Hindi ("फ़ॉलो कर रहे हैं"), too long and odd for a tab.
     FeedTab.following => AppLocalizations.current.t('feed.tabFollowing'),
     FeedTab.goodNews => tr('Good News'),
-    FeedTab.top => tr('Top Stories'),
+    FeedTab.critical => tr('Critical'),
   };
 }
