@@ -1658,12 +1658,17 @@ class WhyItMattersCallout extends StatelessWidget {
   final AppColorScheme colors;
   final double fontSize;
 
+  /// Sets every point whole, for a page that scrolls, instead of holding each
+  /// to two lines.
+  final bool whole;
+
   const WhyItMattersCallout({
     super.key,
     required this.points,
     required this.dark,
     required this.colors,
     this.fontSize = 14,
+    this.whole = false,
   });
 
   @override
@@ -1672,6 +1677,7 @@ class WhyItMattersCallout extends StatelessWidget {
     dark: dark,
     colors: colors,
     fontSize: fontSize,
+    whole: whole,
   );
 }
 
@@ -1699,12 +1705,16 @@ class _WhyItMatters extends StatefulWidget {
   /// short and the points ran past the bottom of the box.
   final double? height;
 
+  /// The points set whole, not held to [_pointLines] lines each.
+  final bool whole;
+
   const _WhyItMatters({
     required this.points,
     required this.dark,
     required this.colors,
     this.fontSize = 14,
     this.height,
+    this.whole = false,
   });
 
   /// The points' size beside a summary set at [summarySize]: a point below
@@ -1820,6 +1830,93 @@ class _WhyItMattersState extends State<_WhyItMatters>
     final style = _WhyItMatters._pointStyle(
       widget.fontSize,
     ).copyWith(color: ink);
+    final rail = SizedBox(
+      width: _WhyItMatters._rail,
+      child: Column(
+        children: [
+          AnimatedBuilder(
+            animation: _glow,
+            builder: (context, child) => Transform.scale(
+              // Gentle, since it never stops: a slight swell and
+              // a halo that never quite goes out.
+              scale: 1 + 0.1 * _glow.value,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: top.withValues(alpha: 0.12 + 0.48 * _glow.value),
+                      blurRadius: 14,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                ),
+                child: child,
+              ),
+            ),
+            child: Icon(Icons.lightbulb, size: _WhyItMatters._bulb, color: top),
+          ),
+          const SizedBox(height: 4),
+          Expanded(
+            child: Container(
+              width: 2.5,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(2),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [top, bottom.withValues(alpha: 0.35)],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    final body = AnimatedBuilder(
+      animation: _reveal,
+      builder: (context, child) => Opacity(
+        opacity: _reveal.value,
+        child: Transform.translate(
+          offset: Offset(0, 6 * (1 - _reveal.value)),
+          child: child,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (final (i, p) in points.indexed) ...[
+            if (i > 0) const SizedBox(height: _WhyItMatters._pointGap),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: _WhyItMatters._bullet,
+                  child: Text(
+                    '•',
+                    style: style.copyWith(
+                      color: top,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    p,
+                    maxLines: widget.whole ? null : _WhyItMatters._pointLines,
+                    overflow: widget.whole
+                        ? TextOverflow.visible
+                        : TextOverflow.ellipsis,
+                    style: style,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
     return Semantics(
       key: ImmersiveArticleView.whyItMattersKey,
       container: true,
@@ -1831,111 +1928,40 @@ class _WhyItMattersState extends State<_WhyItMatters>
           constraints: const BoxConstraints(
             minHeight: _WhyItMatters._minHeight - 2 * _WhyItMatters._padV,
           ),
-          child: _HeightOrIntrinsic(
-            height: widget.height == null
-                ? null
-                : widget.height! - 2 * _WhyItMatters._padV,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: _WhyItMatters._rail,
-                  child: Column(
+          child: widget.whole
+              // Set whole, for a page that scales it to fit: the rail is laid
+              // to the points' own height, which a row's intrinsic height
+              // gets short for points that wrap.
+              ? Stack(
+                  children: [
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: _WhyItMatters._rail,
+                      child: rail,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        left: _WhyItMatters._rail + _WhyItMatters._railGap,
+                      ),
+                      child: body,
+                    ),
+                  ],
+                )
+              : _HeightOrIntrinsic(
+                  height: widget.height == null
+                      ? null
+                      : widget.height! - 2 * _WhyItMatters._padV,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      AnimatedBuilder(
-                        animation: _glow,
-                        builder: (context, child) => Transform.scale(
-                          // Gentle, since it never stops: a slight swell and
-                          // a halo that never quite goes out.
-                          scale: 1 + 0.1 * _glow.value,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: top.withValues(
-                                    alpha: 0.12 + 0.48 * _glow.value,
-                                  ),
-                                  blurRadius: 14,
-                                  spreadRadius: 1,
-                                ),
-                              ],
-                            ),
-                            child: child,
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.lightbulb,
-                          size: _WhyItMatters._bulb,
-                          color: top,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Expanded(
-                        child: Container(
-                          width: 2.5,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(2),
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [top, bottom.withValues(alpha: 0.35)],
-                            ),
-                          ),
-                        ),
-                      ),
+                      rail,
+                      const SizedBox(width: _WhyItMatters._railGap),
+                      Expanded(child: body),
                     ],
                   ),
                 ),
-                const SizedBox(width: _WhyItMatters._railGap),
-                Expanded(
-                  child: AnimatedBuilder(
-                    animation: _reveal,
-                    builder: (context, child) => Opacity(
-                      opacity: _reveal.value,
-                      child: Transform.translate(
-                        offset: Offset(0, 6 * (1 - _reveal.value)),
-                        child: child,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (final (i, p) in points.indexed) ...[
-                          if (i > 0)
-                            const SizedBox(height: _WhyItMatters._pointGap),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(
-                                width: _WhyItMatters._bullet,
-                                child: Text(
-                                  '•',
-                                  style: style.copyWith(
-                                    color: top,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  p,
-                                  maxLines: _WhyItMatters._pointLines,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: style,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );
@@ -2714,9 +2740,11 @@ class _FramedPhotoState extends State<FramedPhoto> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        ImageFiltered(
-          imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: Image(image: widget.image, fit: BoxFit.cover),
+        ClipRect(
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+            child: Image(image: widget.image, fit: BoxFit.cover),
+          ),
         ),
         const ColoredBox(color: Color(0x66000000)),
         Image(
