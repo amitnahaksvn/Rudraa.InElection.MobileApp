@@ -805,6 +805,9 @@ const Map<String, String> kHindiStrings = {
   'No breaking stories right now': 'अभी कोई ब्रेकिंग ख़बर नहीं',
   'Stories marked breaking appear here as they come in.':
       'ब्रेकिंग चिह्नित ख़बरें आते ही यहाँ दिखेंगी।',
+  'Nothing is trending right now': 'अभी कुछ भी ट्रेंडिंग नहीं है',
+  'Stories that are trending appear here while they last.':
+      'ट्रेंड कर रही ख़बरें जब तक ट्रेंड में रहेंगी, यहाँ दिखेंगी।',
   'Every story,\nin a swipe.': 'हर ख़बर,\nबस एक स्वाइप में।',
   'Catch up\nin minutes.': 'कुछ ही मिनटों में\nसब जानें।',
   'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':

@@ -81,6 +81,9 @@ class _NewsFeedPageState extends State<NewsFeedPage>
           now.difference(since) < NewsFeedPage.standbyInterval) {
         return;
       }
+      // Away this long, the other tabs are stale too: they load afresh when
+      // next opened rather than coming back where the reader left them.
+      context.read<ReelBloc>().add(const ReelLeftTabsExpired());
       // A tapped alert or link that brought the app back has already opened
       // its page, just before this resume. Keep that page; only the feed
       // underneath is brought up to date.
@@ -296,7 +299,11 @@ class _FeedPager extends StatefulWidget {
 }
 
 class _FeedPagerState extends State<_FeedPager> {
-  final PageController _pager = PageController();
+  // At the story the bloc has active: the first for a fresh feed, the one the
+  // reader left for a tab they come back to.
+  late final PageController _pager = PageController(
+    initialPage: widget.state.activeIndex,
+  );
 
   @override
   void dispose() {
@@ -466,6 +473,11 @@ class _EmptyFeed extends StatelessWidget {
           tr(
             'Tap the bell on any story to follow it. Its new developments appear in this tab.',
           ),
+        ),
+        FeedTab.trending => (
+          Icons.trending_up_rounded,
+          tr('Nothing is trending right now'),
+          tr('Stories that are trending appear here while they last.'),
         ),
         FeedTab.goodNews => (
           Icons.wb_sunny_outlined,

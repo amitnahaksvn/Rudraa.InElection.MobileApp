@@ -95,7 +95,7 @@ class ReelTopBar extends StatelessWidget {
   }
 }
 
-/// The feed's tabs: the chosen one bold and underlined, as on X. All four
+/// The feed's tabs: the chosen one bold and underlined, as on X. All of them
 /// always show whole: where the labels are wider than the bar (Telugu on a
 /// small phone) the row is scaled down to fit rather than cut off at the edge.
 class _FeedTabs extends StatelessWidget {

@@ -809,6 +809,9 @@ const Map<String, String> kTeluguStrings = {
   'No breaking stories right now': 'ప్రస్తుతం బ్రేకింగ్ వార్తలు లేవు',
   'Stories marked breaking appear here as they come in.':
       'బ్రేకింగ్‌గా గుర్తించిన వార్తలు వచ్చినప్పుడే ఇక్కడ కనిపిస్తాయి.',
+  'Nothing is trending right now': 'ప్రస్తుతం ఏదీ ట్రెండింగ్‌లో లేదు',
+  'Stories that are trending appear here while they last.':
+      'ట్రెండ్ అవుతున్న వార్తలు ట్రెండ్‌లో ఉన్నంత వరకు ఇక్కడ కనిపిస్తాయి.',
   'Every story,\nin a swipe.': 'ప్రతి వార్త,\nఒక్క స్వైప్‌లో.',
   'Catch up\nin minutes.': 'నిమిషాల్లో\nఅన్నీ తెలుసుకోండి.',
   'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':
