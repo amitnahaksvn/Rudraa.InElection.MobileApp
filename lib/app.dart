@@ -85,7 +85,9 @@ class _InElectionAppState extends State<InElectionApp> {
       // feed; everything else fetches afresh when it is next opened.
       child: BlocConsumer<LocaleCubit, Locale>(
         listener: (context, locale) {
-          context.read<ReelBloc>().add(const ReelNewsRequested());
+          context.read<ReelBloc>()
+            ..add(const ReelLeftTabsExpired())
+            ..add(const ReelNewsRequested());
           // Labels read through tr() do not depend on Localizations, so
           // nothing would ask them to rebuild: rebuild every widget once.
           WidgetsBinding.instance.addPostFrameCallback(

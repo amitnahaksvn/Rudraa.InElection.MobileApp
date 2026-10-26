@@ -73,6 +73,10 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   /// it hidden when the reader reacts to it.
   bool _dislikesPublished = false;
 
+  /// The tabs the reader has left, each as it stood, so that coming back to
+  /// one puts them where they were instead of at its first story again.
+  final Map<FeedTab, _LeftTab> _leftTabs = {};
+
   List<ReelCard> _cardsFromStories() => _clusterer.stories
       .map((s) => NewsCard(s.primary, related: s.related))
       .toList(growable: false);
@@ -103,6 +107,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     on<ReelResumed>(_onResumed);
     on<ReelInteractionErrorCleared>(_onInteractionErrorCleared);
     on<ReelFeedTabChanged>(_onFeedTabChanged);
+    on<ReelLeftTabsExpired>((event, emit) => _leftTabs.clear());
     StoryFollows.follows.addListener(_followsChanged);
     TokenStorage.changes.addListener(_accountChanged);
     add(const ReelNewsRequested());
@@ -293,10 +298,14 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   }
 
   /// The Following tab is the followed stories: when they change (a follow,
-  /// an unfollow, signing in or out) it is reloaded.
+  /// an unfollow, signing in or out) it is reloaded, now if it is on screen,
+  /// otherwise when the reader next opens it.
   void _followsChanged() {
-    if (!isClosed && state.feedTab == FeedTab.following) {
+    if (isClosed) return;
+    if (state.feedTab == FeedTab.following) {
       add(const ReelNewsRequested());
+    } else {
+      _leftTabs.remove(FeedTab.following);
     }
   }
 
@@ -308,9 +317,11 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     following: StoryFollows.follows.value.keys,
   );
 
-  /// Shows [ReelFeedTabChanged.tab]: the screen empties to its spinner and the
-  /// tab's first page loads, as on first launch, so a story from the old tab
-  /// is never left showing under the new tab's name.
+  /// Shows [ReelFeedTabChanged.tab]. A tab the reader has already opened comes
+  /// back as they left it — the same stories, the same story on screen, no
+  /// fetch. Otherwise the screen empties to its spinner and the tab's first
+  /// page loads, as on first launch, so a story from the old tab is never left
+  /// showing under the new tab's name.
   Future<void> _onFeedTabChanged(
     ReelFeedTabChanged event,
     Emitter<ReelState> emit,
@@ -319,10 +330,49 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       add(const ReelHomeReselected());
       return;
     }
-    // Drops whatever the old tab still had in flight.
+    // Drops whatever the old tab still had in flight. A reload or a page of
+    // "load more" it was waiting on would have changed what is kept below
+    // only after the await, so what is kept is consistent.
     _generation++;
     _refreshing = false;
     _loadingMore = false;
+    // Only a feed that loaded is worth coming back to; a failed or still
+    // loading one loads afresh next time.
+    if (state.cards.isNotEmpty && !state.loading) {
+      _leftTabs[state.feedTab] = _LeftTab(
+        clusterer: _clusterer,
+        cursor: _cursor,
+        hasMore: _hasMore,
+        cards: state.cards,
+        activeIndex: state.activeIndex,
+      );
+    } else {
+      _leftTabs.remove(state.feedTab);
+    }
+    final left = _leftTabs.remove(event.tab);
+    if (left != null) {
+      _clusterer = left.clusterer;
+      _cursor = left.cursor;
+      _hasMore = left.hasMore;
+      emit(
+        state.copyWith(
+          feedTab: event.tab,
+          cards: left.cards,
+          activeIndex: left.activeIndex,
+          loading: false,
+          refreshing: false,
+          loadFailed: false,
+          hasMore: left.hasMore,
+          loadingMore: false,
+          // A pager of its own, opened at the story the reader left.
+          feedToken: state.feedToken + 1,
+        ),
+      );
+      // Totals may have moved while the reader was away; the ones still fresh
+      // are not asked for again.
+      _requestCounts(_aroundActive());
+      return;
+    }
     _clusterer = NewsClusterer();
     _cursor = null;
     _hasMore = true;
@@ -664,4 +714,22 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     final updated = [event.card, ...state.cards];
     emit(state.copyWith(cards: updated, activeIndex: 0));
   }
+}
+
+/// A tab the reader has left: what [ReelBloc] needs to show it again exactly
+/// as it was and to carry on paging it.
+class _LeftTab {
+  final NewsClusterer clusterer;
+  final String? cursor;
+  final bool hasMore;
+  final List<ReelCard> cards;
+  final int activeIndex;
+
+  const _LeftTab({
+    required this.clusterer,
+    required this.cursor,
+    required this.hasMore,
+    required this.cards,
+    required this.activeIndex,
+  });
 }

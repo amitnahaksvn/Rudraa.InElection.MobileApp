@@ -158,11 +158,19 @@ class ReelInteractionErrorCleared extends ReelEvent {
   const ReelInteractionErrorCleared();
 }
 
-/// A tab along the top of the feed was chosen: the feed reloads as that tab.
-/// Choosing the tab already on screen reloads it from the top, as Home does.
+/// A tab along the top of the feed was chosen: the feed shows that tab where
+/// the reader left it, or loads it if they haven't opened it yet. Choosing the
+/// tab already on screen reloads it from the top, as Home does.
 class ReelFeedTabChanged extends ReelEvent {
   final FeedTab tab;
   const ReelFeedTabChanged(this.tab);
   @override
   List<Object?> get props => [tab];
+}
+
+/// The tabs the reader has left are out of date (the language changed, or the
+/// app sat in the background for a long time): each loads afresh when it is
+/// next opened instead of coming back where the reader left it.
+class ReelLeftTabsExpired extends ReelEvent {
+  const ReelLeftTabsExpired();
 }

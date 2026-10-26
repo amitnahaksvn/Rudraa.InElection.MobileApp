@@ -806,6 +806,9 @@ const Map<String, String> kOdiaStrings = {
   'No breaking stories right now': 'ଏବେ କୌଣସି ବ୍ରେକିଙ୍ଗ ଖବର ନାହିଁ',
   'Stories marked breaking appear here as they come in.':
       'ବ୍ରେକିଙ୍ଗ ଭାବେ ଚିହ୍ନିତ ଖବର ଆସିବା ମାତ୍ରେ ଏଠାରେ ଦେଖାଯିବ।',
+  'Nothing is trending right now': 'ଏବେ କିଛି ଟ୍ରେଣ୍ଡିଂ ନାହିଁ',
+  'Stories that are trending appear here while they last.':
+      'ଟ୍ରେଣ୍ଡ କରୁଥିବା ଖବର ଯେତେବେଳ ଯାଏଁ ଟ୍ରେଣ୍ଡରେ ରହିବ, ଏଠାରେ ଦେଖାଯିବ।',
   'Every story,\nin a swipe.': 'ପ୍ରତ୍ୟେକ ଖବର,\nଗୋଟିଏ ସ୍ୱାଇପ୍‌ରେ।',
   'Catch up\nin minutes.': 'କିଛି ମିନିଟରେ\nସବୁ ଜାଣନ୍ତୁ।',
   'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':
