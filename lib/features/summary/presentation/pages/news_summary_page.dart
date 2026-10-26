@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -569,6 +570,17 @@ class _PeriodPagerState extends State<_PeriodPager> {
 
   /// The story at its publisher, in the app's reader; its own page where the
   /// event names no link.
+  /// A tap on a story goes on to the next, as in a story.
+  void _next(int page) {
+    if (page + 1 >= widget.period.events.length) return;
+    _pages.nextPage(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   void _openStory(int page) {
     final event = widget.period.events[page];
     if (event.url.trim().isEmpty) {
@@ -631,6 +643,7 @@ class _PeriodPagerState extends State<_PeriodPager> {
           chosen: widget.chosen,
           onKind: widget.onKind,
           onOpen: () => _openStory(page),
+          onNext: () => _next(page),
         ),
       ),
     );
@@ -841,7 +854,12 @@ class _StoryPage extends StatelessWidget {
   /// the category's name, in place of the switch and the period's title.
   final VoidCallback? onClose;
   final String? heading;
+
+  /// Opens the story at its source, from the link at the foot.
   final VoidCallback onOpen;
+
+  /// A tap on the photograph or the words: on to the next story.
+  final VoidCallback onNext;
 
   const _StoryPage({
     super.key,
@@ -849,6 +867,7 @@ class _StoryPage extends StatelessWidget {
     required this.index,
     required this.chosen,
     required this.onOpen,
+    required this.onNext,
     this.onKind,
     this.onClose,
     this.heading,
@@ -873,7 +892,12 @@ class _StoryPage extends StatelessWidget {
       ],
     );
     final gold = title.copyWith(color: _gold, fontSize: titleSize - 5);
-    final open = onOpen;
+    final open = onNext;
+    // The app's cyan over the dark page; a deeper one of it over the light, where
+    // the pale one cannot be read.
+    final sourceColor = dark
+        ? const Color(0xFF5FC4D8)
+        : const Color(0xFF0E8AA3);
     // Not the whole page: a landscape photograph stretched to a portrait
     // screen is magnified past clear. It is shown about square, fading into
     // the page under the words.
@@ -889,13 +913,20 @@ class _StoryPage extends StatelessWidget {
           children: [
             if (lead != null) ...[
               // A blur of the photograph colours the page behind and below it.
-              ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(
-                  sigmaX: 28,
-                  sigmaY: 28,
-                  tileMode: TileMode.clamp,
+              // Clipped to the page: the clamped blur otherwise smears past
+              // its edge and covers the neighbouring page as it slides in.
+              ClipRect(
+                child: ImageFiltered(
+                  imageFilter: ui.ImageFilter.blur(
+                    sigmaX: 28,
+                    sigmaY: 28,
+                    tileMode: TileMode.clamp,
+                  ),
+                  child: SummaryPhoto(
+                    url: lead.imageUrl,
+                    cacheWidth: blurWidth,
+                  ),
                 ),
-                child: SummaryPhoto(url: lead.imageUrl, cacheWidth: blurWidth),
               ),
               // The photograph, across the top of the page, fading out at its
               // foot into the page the words are set on.
@@ -1070,7 +1101,7 @@ class _StoryPage extends StatelessWidget {
             ),
             // The words, from near the foot of the photograph down.
             Positioned(
-              top: photoHeight * 0.74,
+              top: photoHeight * 0.6,
               left: 0,
               right: 0,
               bottom: _footRoom + MediaQuery.paddingOf(context).bottom,
@@ -1092,6 +1123,31 @@ class _StoryPage extends StatelessWidget {
                       ),
                     ),
             ),
+            // The source, at the foot on the left, apart from the taps that
+            // go on to the next story.
+            if (lead != null && lead.url.trim().isNotEmpty)
+              Positioned(
+                left: 12,
+                bottom: MediaQuery.paddingOf(context).bottom + 2,
+                child: TextButton.icon(
+                  onPressed: onOpen,
+                  style: TextButton.styleFrom(
+                    foregroundColor: sourceColor,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(44, 36),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                  label: Text(
+                    tr('Read source'),
+                    style: summarySans(
+                      13,
+                      weight: FontWeight.w600,
+                      color: sourceColor,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -1238,7 +1294,6 @@ class _StoryText extends StatelessWidget {
       event.source,
       newsTimeAgo(event.date),
     ].where((part) => part.isNotEmpty).join(' · ');
-    final scaler = MediaQuery.textScalerOf(context);
     final summaryStyle = GoogleFonts.inter(
       color: dark ? const Color(0xF2FFFFFF) : SummaryColors.ink,
       fontSize: 15,
@@ -1248,10 +1303,8 @@ class _StoryText extends StatelessWidget {
           : null,
     );
 
-    // Every story is set at the same sizes. The summary takes the room left
-    // under the headline and clips at the last whole line that fits, so a
-    // long one does not make the rest smaller than on the other pages; the
-    // rest of it is on the story's own page.
+    // Every story is set in full, with nothing cut and nothing to scroll: a
+    // long one is scaled down as a whole to fit the room it has.
     final articleId = event.toArticle().id;
     return LayoutBuilder(
       builder: (context, box) {
@@ -1260,142 +1313,129 @@ class _StoryText extends StatelessWidget {
           height: room,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-            child: GestureDetector(
-              onTap: onOpen,
-              behavior: HitTestBehavior.opaque,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // The topic at the start of the row, and like, save and share
-                  // at its end.
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: tag == null
-                              ? const SizedBox.shrink()
-                              : opensCategory
-                              ? GestureDetector(
-                                  onTap: () => Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => CategoryEventsPage(
-                                        period: period,
-                                        category: category,
-                                        categories: period.categoryBreakdown,
-                                      ),
-                                    ),
-                                  ),
-                                  child: chip,
-                                )
-                              : chip,
+            child: _FitToHeight(
+              child: GestureDetector(
+                onTap: onOpen,
+                behavior: HitTestBehavior.opaque,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // The topic at the start of the row, and like, save and share
+                        // at its end.
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: tag == null
+                                    ? const SizedBox.shrink()
+                                    : opensCategory
+                                    ? GestureDetector(
+                                        onTap: () => Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (_) => CategoryEventsPage(
+                                              period: period,
+                                              category: category,
+                                              categories:
+                                                  period.categoryBreakdown,
+                                            ),
+                                          ),
+                                        ),
+                                        child: chip,
+                                      )
+                                    : chip,
+                              ),
+                            ),
+                            _EventActions(
+                              article: event.toArticle(),
+                              bloc: context.read<ReelBloc?>(),
+                            ),
+                          ],
                         ),
-                      ),
-                      _EventActions(
-                        article: event.toArticle(),
-                        bloc: context.read<ReelBloc?>(),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    event.headline,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.lora(
-                      color: ink,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      height: 1.2,
-                      letterSpacing: -0.1,
-                      shadows: dark
-                          ? const [
-                              Shadow(color: Color(0x80000000), blurRadius: 6),
-                            ]
-                          : null,
-                    ),
-                  ),
-                  // Whose report it is and how long ago, as under a headline in
-                  // the feed.
-                  if (byline.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      byline,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        color: dark ? Colors.white70 : SummaryColors.inkSoft,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  ],
-                  // The summary takes all the room between the headline and
-                  // the foot of the page, which "Why it matters" and the
-                  // comment button hold to the bottom.
-                  Expanded(
-                    child: event.summary.trim().isEmpty
-                        ? const SizedBox.shrink()
-                        : Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: LayoutBuilder(
-                              builder: (context, space) {
-                                final line = scaler.scale(15) * 1.5;
-                                final lines = (space.maxHeight / line).floor();
-                                return Align(
-                                  alignment: AlignmentDirectional.topStart,
-                                  child: ClipRect(
-                                    child: Text(
-                                      event.summary,
-                                      maxLines: math.max(1, lines),
-                                      overflow: TextOverflow.ellipsis,
-                                      style: summaryStyle,
+                        const SizedBox(height: 10),
+                        Text(
+                          event.headline,
+                          style: GoogleFonts.lora(
+                            color: ink,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                            letterSpacing: -0.1,
+                            shadows: dark
+                                ? const [
+                                    Shadow(
+                                      color: Color(0x80000000),
+                                      blurRadius: 6,
                                     ),
-                                  ),
-                                );
-                              },
+                                  ]
+                                : null,
+                          ),
+                        ),
+                        // Whose report it is and how long ago, as under a headline in
+                        // the feed.
+                        if (byline.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            byline,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              color: dark
+                                  ? Colors.white70
+                                  : SummaryColors.inkSoft,
+                              fontSize: 11.5,
                             ),
                           ),
-                  ),
-                  // "Why it matters" as the feed sets it, with fewer points
-                  // where the screen is short.
-                  // "Why it matters" with the comment button beside it, on
-                  // the same row, as the feed sets them; the button on a
-                  // row of its own, at the end, where there are no points.
-                  if (why.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: WhyItMattersCallout(
-                            points: why
-                                .take(
-                                  room > 470
-                                      ? 3
-                                      : room > 380
-                                      ? 2
-                                      : 1,
-                                )
-                                .toList(),
-                            dark: dark,
-                            colors: civicColors(context),
-                          ),
-                        ),
-                        if (articleId.isNotEmpty) ...[
-                          const SizedBox(width: 8),
-                          FeedCommentButton(articleId: articleId, filled: true),
                         ],
+                        if (event.summary.trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Text(event.summary, style: summaryStyle),
+                          ),
                       ],
                     ),
-                  ] else if (articleId.isNotEmpty)
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: FeedCommentButton(
-                        articleId: articleId,
-                        besideWhy: false,
+                    // "Why it matters" and the comment button at the foot, set
+                    // whole.
+                    if (why.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 14, bottom: 8),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: WhyItMattersCallout(
+                                points: why,
+                                whole: true,
+                                dark: dark,
+                                colors: civicColors(context),
+                              ),
+                            ),
+                            if (articleId.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              FeedCommentButton(
+                                articleId: articleId,
+                                filled: true,
+                              ),
+                            ],
+                          ],
+                        ),
+                      )
+                    else if (articleId.isNotEmpty)
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: FeedCommentButton(
+                          articleId: articleId,
+                          besideWhy: false,
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -1494,6 +1534,16 @@ class _CategoryEventsPageState extends State<CategoryEventsPage> {
 
   /// The story at its publisher, in the app's reader; its own page where the
   /// event names no link.
+  void _next(SummaryPeriod period, int page) {
+    if (page + 1 >= period.events.length) return;
+    _pages.nextPage(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   void _openStory(SummaryPeriod period, int page) {
     final event = period.events[page];
     if (event.url.trim().isEmpty) {
@@ -1543,6 +1593,7 @@ class _CategoryEventsPageState extends State<CategoryEventsPage> {
             heading: tr(widget.category),
             onClose: () => Navigator.of(context).maybePop(),
             onOpen: () => _openStory(period, page),
+            onNext: () => _next(period, page),
           ),
         ),
       ),
@@ -1647,4 +1698,105 @@ class _EventActions extends StatelessWidget {
             ),
     );
   }
+}
+
+/// Lays [child] out at its natural size and scales it down, as a whole, to the
+/// height it is given, so a long story is shown whole instead of being cut or
+/// scrolled. It is never scaled up, and not below [minScale].
+class _FitToHeight extends SingleChildRenderObjectWidget {
+  final double minScale;
+  const _FitToHeight({required Widget child, this.minScale = 0.5})
+    : super(child: child);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderFitToHeight(minScale);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderFitToHeight render) =>
+      render.minScale = minScale;
+}
+
+class _RenderFitToHeight extends RenderBox
+    with RenderObjectWithChildMixin<RenderBox> {
+  _RenderFitToHeight(this._minScale);
+
+  double _minScale;
+  double _scale = 1;
+
+  set minScale(double value) {
+    if (value == _minScale) return;
+    _minScale = value;
+    markNeedsLayout();
+  }
+
+  BoxConstraints _at(double scale, double width, double minHeight) =>
+      BoxConstraints(
+        minWidth: width / scale,
+        maxWidth: width / scale,
+        minHeight: minHeight,
+      );
+
+  double _heightAt(double scale, double width) {
+    child!.layout(_at(scale, width, 0), parentUsesSize: true);
+    return child!.size.height * scale;
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final room = constraints.maxHeight;
+    var scale = 1.0;
+    if (_heightAt(1, width) > room) {
+      var low = _minScale;
+      var high = 1.0;
+      for (var i = 0; i < 10; i++) {
+        final mid = (low + high) / 2;
+        if (_heightAt(mid, width) <= room) {
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+      scale = low;
+    }
+    _scale = scale;
+    // Laid out once more to the room, so what sits at the foot is held there.
+    child!.layout(_at(scale, width, room / scale), parentUsesSize: true);
+    size = constraints.constrain(Size(width, room));
+  }
+
+  Matrix4 get _transform => Matrix4.diagonal3Values(_scale, _scale, 1);
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    context.pushTransform(
+      needsCompositing,
+      offset,
+      _transform,
+      (context, offset) => context.paintChild(child!, offset),
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
+      transform.multiply(_transform);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      result.addWithPaintTransform(
+        transform: _transform,
+        position: position,
+        hitTest: (result, position) =>
+            child!.hitTest(result, position: position),
+      );
+
+  @override
+  double computeMinIntrinsicHeight(double width) => 0;
+  @override
+  double computeMaxIntrinsicHeight(double width) => 0;
+  @override
+  double computeMinIntrinsicWidth(double height) => 0;
+  @override
+  double computeMaxIntrinsicWidth(double height) => 0;
 }

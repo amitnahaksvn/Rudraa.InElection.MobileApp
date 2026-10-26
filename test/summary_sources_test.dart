@@ -113,7 +113,7 @@ void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   testWidgets(
-    'a story offers sharing and its reason, and a tap opens it in full',
+    'a story offers sharing and its reason, and "Read source" opens it in full',
     (tester) async {
       tester.view.physicalSize = const Size(400, 880);
       tester.view.devicePixelRatio = 1;
@@ -156,12 +156,12 @@ void main() {
       expect(find.text('Sets the next hearing date'), findsOneWidget);
       expect(find.text('What the summary says.'), findsOneWidget);
 
-      // Tapping the story opens its publisher in the app's reader. The reader
+      // "Read source" opens the story's publisher in the app's reader. The reader
       // is a web view, which a widget test cannot build, so the route pushed
       // for it is what is checked.
       final pushed = <Route<dynamic>>[];
       observer.onPush = pushed.add;
-      await tester.tap(find.text('What the summary says.'));
+      await tester.tap(find.text('Read source'));
       await tester.pump();
       tester.takeException(); // the web view, with no platform to run on
       expect(pushed, hasLength(1));
