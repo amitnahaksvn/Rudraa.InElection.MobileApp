@@ -120,6 +120,41 @@ void main() {
     expect(onScreen(tester, 'e2'), isTrue);
   });
 
+  testWidgets('A tap cuts to the next story, with no slide', (tester) async {
+    await open(tester);
+    // On the right of the headline: past the left third, which goes back.
+    await tester.tapAt(
+      Offset(350, tester.getCenter(find.text('Headline number 1')).dy),
+    );
+    // One frame, no settling: a slide would still be under way here.
+    await tester.pump();
+    expect(onScreen(tester, 'e2'), isTrue);
+    expect(find.byKey(const ValueKey('e1')), findsNothing);
+  });
+
+  testWidgets('A tap on the left third cuts back to the story before', (
+    tester,
+  ) async {
+    await open(tester);
+    final y = tester.getCenter(find.text('Headline number 1')).dy;
+    await tester.tapAt(Offset(350, y));
+    await tester.pump();
+    await tester.tapAt(Offset(350, y));
+    await tester.pump();
+    expect(onScreen(tester, 'e3'), isTrue);
+
+    await tester.tapAt(Offset(40, y));
+    await tester.pump();
+    expect(onScreen(tester, 'e2'), isTrue);
+    await tester.tapAt(Offset(40, y));
+    await tester.pump();
+    expect(onScreen(tester, 'e1'), isTrue);
+    // From the first story, back stays put.
+    await tester.tapAt(Offset(40, y));
+    await tester.pump();
+    expect(onScreen(tester, 'e1'), isTrue);
+  });
+
   testWidgets('Android back on a story returns to the cover, at once', (
     tester,
   ) async {
@@ -167,7 +202,11 @@ void main() {
     expect(find.text('2026-10-02 story 3'), findsOneWidget);
 
     // Up and down are still the way to the other day.
-    await tester.fling(find.byType(PageView).first, const Offset(0, -400), 1500);
+    await tester.fling(
+      find.byType(PageView).first,
+      const Offset(0, -400),
+      1500,
+    );
     await tester.pumpAndSettle();
     expect(find.text('2026-10-01 story 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
