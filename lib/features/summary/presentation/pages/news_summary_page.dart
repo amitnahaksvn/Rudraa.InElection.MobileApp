@@ -570,15 +570,15 @@ class _PeriodPagerState extends State<_PeriodPager> {
 
   /// The story at its publisher, in the app's reader; its own page where the
   /// event names no link.
-  /// A tap on a story goes on to the next, as in a story.
+  /// A tap on a story cuts to the next, as a status does: no slide, which
+  /// made every tap scroll the whole screen. A swipe still slides.
   void _next(int page) {
-    if (page + 1 >= widget.period.events.length) return;
-    _pages.nextPage(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
-    );
+    if (page + 1 < widget.period.events.length) _pages.jumpToPage(page + 1);
+  }
+
+  /// A tap on a story's left third cuts back to the one before.
+  void _previous(int page) {
+    if (page > 0) _pages.jumpToPage(page - 1);
   }
 
   void _openStory(int page) {
@@ -644,6 +644,7 @@ class _PeriodPagerState extends State<_PeriodPager> {
           onKind: widget.onKind,
           onOpen: () => _openStory(page),
           onNext: () => _next(page),
+          onPrevious: () => _previous(page),
         ),
       ),
     );
@@ -826,8 +827,9 @@ String weekTitle(SummaryPeriod period, {DateTime? now}) =>
 /// runs along the top, and the headline, the story in brief and why it matters
 /// sit over the foot of the photograph.
 ///
-/// Every story of the period is set this way. A swipe goes on to the next, and
-/// a tap anywhere on a story opens it at full length.
+/// Every story of the period is set this way. A swipe slides on to the next;
+/// a tap cuts to it, as a status does, and a tap on the left third back to the
+/// one before.
 class _StoryPage extends StatelessWidget {
   /// The summary button rides on the bottom menu's top edge, half over the
   /// foot of the page; this keeps the page's last line clear of it.
@@ -861,6 +863,12 @@ class _StoryPage extends StatelessWidget {
   /// A tap on the photograph or the words: on to the next story.
   final VoidCallback onNext;
 
+  /// A tap on their left third: back to the story before.
+  final VoidCallback onPrevious;
+
+  /// How much of the page's width, from the left, a tap goes back from.
+  static const _backZone = 1 / 3;
+
   const _StoryPage({
     super.key,
     required this.period,
@@ -868,6 +876,7 @@ class _StoryPage extends StatelessWidget {
     required this.chosen,
     required this.onOpen,
     required this.onNext,
+    required this.onPrevious,
     this.onKind,
     this.onClose,
     this.heading,
@@ -892,7 +901,12 @@ class _StoryPage extends StatelessWidget {
       ],
     );
     final gold = title.copyWith(color: _gold, fontSize: titleSize - 5);
-    final open = onNext;
+    // Where the tap landed on the screen, not on the photograph or the words,
+    // so the back zone is the same third of the page wherever it is tapped.
+    void open(TapUpDetails tap) =>
+        tap.globalPosition.dx < size.width * _backZone
+        ? onPrevious()
+        : onNext();
     // The app's cyan over the dark page; a deeper one of it over the light, where
     // the pale one cannot be read.
     final sourceColor = dark
@@ -938,7 +952,7 @@ class _StoryPage extends StatelessWidget {
                 right: 0,
                 height: photoHeight * 0.75,
                 child: GestureDetector(
-                  onTap: open,
+                  onTapUp: open,
                   behavior: HitTestBehavior.opaque,
                   child: ShaderMask(
                     blendMode: BlendMode.dstIn,
@@ -1216,7 +1230,9 @@ class _StorySegments extends StatelessWidget {
 class _StoryText extends StatelessWidget {
   final SummaryPeriod period;
   final SummaryEvent event;
-  final VoidCallback onOpen;
+
+  /// A tap on the words: on to the next story, or back from the left third.
+  final GestureTapUpCallback onOpen;
 
   const _StoryText({
     required this.period,
@@ -1315,7 +1331,7 @@ class _StoryText extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
             child: _FitToHeight(
               child: GestureDetector(
-                onTap: onOpen,
+                onTapUp: onOpen,
                 behavior: HitTestBehavior.opaque,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1534,14 +1550,13 @@ class _CategoryEventsPageState extends State<CategoryEventsPage> {
 
   /// The story at its publisher, in the app's reader; its own page where the
   /// event names no link.
+  /// Cuts to the next story, as the summary's own pager does.
   void _next(SummaryPeriod period, int page) {
-    if (page + 1 >= period.events.length) return;
-    _pages.nextPage(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
-    );
+    if (page + 1 < period.events.length) _pages.jumpToPage(page + 1);
+  }
+
+  void _previous(int page) {
+    if (page > 0) _pages.jumpToPage(page - 1);
   }
 
   void _openStory(SummaryPeriod period, int page) {
@@ -1594,6 +1609,7 @@ class _CategoryEventsPageState extends State<CategoryEventsPage> {
             onClose: () => Navigator.of(context).maybePop(),
             onOpen: () => _openStory(period, page),
             onNext: () => _next(period, page),
+            onPrevious: () => _previous(page),
           ),
         ),
       ),

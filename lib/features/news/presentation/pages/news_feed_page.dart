@@ -1,4 +1,5 @@
 import '../../../../core/storage/token_storage.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -187,7 +188,12 @@ class _NewsFeedPageState extends State<NewsFeedPage>
                     edgeOffset: MediaQuery.paddingOf(context).top + 90,
                     color: colors.accent,
                     backgroundColor: colors.surface,
-                    child: _body(state, colors),
+                    child: FeedTabSwipe(
+                      tab: state.feedTab,
+                      onTab: (tab) =>
+                          context.read<ReelBloc>().add(ReelFeedTabChanged(tab)),
+                      child: _body(state, colors),
+                    ),
                   ),
                 ),
 
@@ -577,4 +583,82 @@ class _EmptyFeed extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A sideways swipe across the feed moves to the tab beside the current one:
+/// right to left for the next, left to right for the one before, as on X.
+///
+/// A flick switches, rather than the tabs sliding under the finger: only the
+/// current tab's stories are built, and the others would have to be loaded
+/// and drawn alongside it to slide in. The feed's own cross-fade plays as on a
+/// tapped tab. It stops at the first and the last tab.
+///
+/// A swipe that starts at the very edge of the screen is left alone: there it
+/// is Android's back gesture, which on the feed would close the app. Up and
+/// down are untouched, since the drag is only claimed once it runs sideways,
+/// and the tag row's own sideways scroll, nearer the finger, wins over it.
+class FeedTabSwipe extends StatefulWidget {
+  final FeedTab tab;
+  final ValueChanged<FeedTab> onTab;
+  final Widget child;
+
+  const FeedTabSwipe({
+    super.key,
+    required this.tab,
+    required this.onTab,
+    required this.child,
+  });
+
+  /// How far in from either edge a swipe has to start to count.
+  static const double edge = 24;
+
+  /// A swipe this fast switches however short it is.
+  static const double flickVelocity = 350;
+
+  /// A slower one has to cover this much of the width.
+  static const double dragFraction = 0.22;
+
+  @override
+  State<FeedTabSwipe> createState() => _FeedTabSwipeState();
+}
+
+class _FeedTabSwipeState extends State<FeedTabSwipe> {
+  double? _start;
+  double _dx = 0;
+
+  void _end(DragEndDetails details) {
+    final start = _start;
+    _start = null;
+    if (start == null) return;
+    final width = MediaQuery.sizeOf(context).width;
+    final velocity = details.primaryVelocity ?? 0;
+    final far = _dx.abs() >= width * FeedTabSwipe.dragFraction;
+    final fast = velocity.abs() >= FeedTabSwipe.flickVelocity;
+    if (!far && !fast) return;
+    // The flick's direction, or the drag's where it was slow.
+    final forward = fast ? velocity < 0 : _dx < 0;
+    final tabs = FeedTab.values;
+    final next = tabs.indexOf(widget.tab) + (forward ? 1 : -1);
+    if (next < 0 || next >= tabs.length) return;
+    HapticFeedback.selectionClick();
+    widget.onTab(tabs[next]);
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    // Where the finger came down, not where the drag was recognised a few
+    // points on: the edge test needs the touch's real start.
+    dragStartBehavior: DragStartBehavior.down,
+    onHorizontalDragStart: (details) {
+      final x = details.globalPosition.dx;
+      final width = MediaQuery.sizeOf(context).width;
+      final atEdge = x < FeedTabSwipe.edge || x > width - FeedTabSwipe.edge;
+      _start = atEdge ? null : x;
+      _dx = 0;
+    },
+    onHorizontalDragUpdate: (details) => _dx += details.delta.dx,
+    onHorizontalDragEnd: _end,
+    onHorizontalDragCancel: () => _start = null,
+    child: widget.child,
+  );
 }
