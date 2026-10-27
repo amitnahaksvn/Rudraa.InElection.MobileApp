@@ -59,11 +59,6 @@ class ImmersiveArticleView extends StatelessWidget {
   /// would point at the screen the reader has just come from.
   final Widget? footer;
 
-  /// The outlets that reported this development, when there is a choice of
-  /// them — set just above the footer, so the reader can switch between their
-  /// accounts without leaving the story.
-  final Widget? sourcesBar;
-
   /// Whether this is a page of the feed's Good News tab, where a story carries
   /// only the good-news badge, whatever else it is.
   final bool goodNewsTab;
@@ -123,7 +118,6 @@ class ImmersiveArticleView extends StatelessWidget {
     this.hasNext = true,
     this.inFeed = true,
     this.footer,
-    this.sourcesBar,
     this.showTags = false,
     this.goodNewsTab = false,
   });
@@ -564,7 +558,6 @@ class ImmersiveArticleView extends StatelessWidget {
                         ),
                       ),
                     ),
-                    ?sourcesBar,
                     // Room between the last line of "Why it matters" and the
                     // rule under it, which the points used to run up against.
                     if (footer != null || a.hasTimeline)

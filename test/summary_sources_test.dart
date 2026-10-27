@@ -8,7 +8,6 @@ import 'package:in_election/features/news/data/repositories/news_interaction_rep
 import 'package:in_election/features/reels/presentation/bloc/reel_bloc.dart';
 import 'package:in_election/features/news/data/repositories/news_repository.dart';
 import 'package:in_election/features/news/domain/entities/news_article.dart';
-import 'package:in_election/features/news/presentation/widgets/sourced_article_view.dart';
 import 'package:in_election/features/news/presentation/pages/article_web_page.dart';
 import 'package:in_election/features/news/presentation/widgets/immersive_article_view.dart';
 import 'package:in_election/features/summary/data/news_summary_repository.dart';
@@ -148,7 +147,6 @@ void main() {
       // Whose report it is, under the headline, with how long ago.
       expect(find.textContaining(RegExp(r'^NDTV · ')), findsOneWidget);
       // The outlets and "Read more" are not shown on the story itself.
-      expect(find.byType(SourceSwitcher), findsNothing);
       expect(find.text('Sources'), findsNothing);
       expect(find.text('Read more'), findsNothing);
       // Why it matters, where the event says; blank points are dropped.
@@ -245,7 +243,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Poll schedule announced'), findsOneWidget);
-    expect(find.byType(SourceSwitcher), findsNothing);
+    expect(find.text('Sources'), findsNothing);
     // And no "Why it matters" where the event gives none.
     expect(find.byKey(ImmersiveArticleView.whyItMattersKey), findsNothing);
     expect(tester.takeException(), isNull);
