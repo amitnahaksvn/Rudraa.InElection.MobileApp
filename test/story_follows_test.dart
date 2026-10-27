@@ -135,7 +135,7 @@ void main() {
     expect(StoryFollows.follows.value.keys, [_delhi]);
   });
 
-  testWidgets('The button follows and says so; the list shows it and unfollows', (
+  testWidgets('The button follows with no snackbar; the list shows it and unfollows', (
     tester,
   ) async {
     await _reset();
@@ -152,8 +152,8 @@ void main() {
     await tester.tap(find.byKey(FollowStoryButton.buttonKey));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Unfollow this story'), findsOneWidget);
-    // No Firebase in tests: following works, and the reader is told alerts are off.
-    expect(find.textContaining('Turn on notifications'), findsOneWidget);
+    // The bell says it; no snackbar arrives seconds later.
+    expect(find.byType(SnackBar), findsNothing);
 
     await tester.pumpWidget(const MaterialApp(home: FollowedStoriesPage()));
     await tester.pumpAndSettle();

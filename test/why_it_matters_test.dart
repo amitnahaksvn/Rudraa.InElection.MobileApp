@@ -81,7 +81,8 @@ void main() {
       'id': 'a',
       'whyItMatters': ['  First point. ', '', null, 'Second point'],
     });
-    expect(article.whyItMatters, ['First point.', 'Second point']);
+    // A bare point is given its full stop.
+    expect(article.whyItMatters, ['First point.', 'Second point.']);
     expect(NewsArticle.fromJson({'id': 'a'}).whyItMatters, isEmpty);
   });
 
@@ -253,7 +254,9 @@ void main() {
       // The photograph is never made smaller to fit the story.
       expect(
         tester.getRect(find.byKey(ImmersiveArticleView.storyPanelKey)).top,
-        moreOrLessEquals(size.height * ImmersiveArticleView.photoHeightFraction),
+        moreOrLessEquals(
+          size.height * ImmersiveArticleView.photoHeightFraction,
+        ),
       );
     }
 

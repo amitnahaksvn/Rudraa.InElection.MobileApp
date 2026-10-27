@@ -143,11 +143,7 @@ class ImmersiveArticleView extends StatelessWidget {
   /// The red wash over a critical story's photograph, for tests to find.
   static const Key criticalScrimKey = ValueKey('articleCriticalScrim');
 
-  /// The trending mark inside the critical badge, for tests to find.
-  static const Key criticalTrendingKey = ValueKey('articleCriticalTrending');
-
-  /// The alert burst inside the critical badge, shown when it carries no
-  /// trend line.
+  /// The star inside the critical badge, for tests to find.
   static const Key criticalIconKey = ValueKey('articleCriticalIcon');
 
   /// The good-news badge on the photograph, for tests to find.
@@ -376,7 +372,7 @@ class ImmersiveArticleView extends StatelessWidget {
                         children: [
                           // One badge, the story's most urgent mark. In the Good
                           // News tab that is good news alone. Elsewhere a
-                          // critical story carries the trending icon when it
+                          // critical story is a top story whether or not it
                           // is trending too, a trending one is trending, and
                           // either takes the good-news green when it is good
                           // news as well.
@@ -388,7 +384,6 @@ class ImmersiveArticleView extends StatelessWidget {
                             _CriticalBadge(
                               key: ImmersiveArticleView.criticalBadgeKey,
                               green: a.isGoodNews,
-                              trending: a.isTrending,
                             )
                           else if (a.isTrending)
                             _TrendingBadge(
@@ -792,10 +787,7 @@ class _CriticalBadge extends StatefulWidget {
   /// In the good-news green, for a critical story that is also good news.
   final bool green;
 
-  /// With the trending mark, for a critical story that is also trending.
-  final bool trending;
-
-  const _CriticalBadge({super.key, this.green = false, this.trending = false});
+  const _CriticalBadge({super.key, this.green = false});
 
   @override
   State<_CriticalBadge> createState() => _CriticalBadgeState();
@@ -832,7 +824,7 @@ class _CriticalBadgeState extends State<_CriticalBadge>
         ? const Color(0xFF37B24D)
         : const Color(0xFFF03E3E);
     return Semantics(
-      label: tr('Breaking'),
+      label: tr('Top Story'),
       excludeSemantics: true,
       // The halo swells and settles; the icon and text stay still.
       child: AnimatedBuilder(
@@ -862,20 +854,16 @@ class _CriticalBadgeState extends State<_CriticalBadge>
             mainAxisSize: MainAxisSize.min,
             spacing: 7,
             children: [
-              // One icon only. A trending story's badge carries the trend
-              // line, tracing itself as the trending badge's does; any other
-              // critical story, an alert burst.
-              if (widget.trending)
-                const _TrendTrace(key: ImmersiveArticleView.criticalTrendingKey)
-              else
-                const Icon(
-                  Icons.new_releases_rounded,
-                  key: ImmersiveArticleView.criticalIconKey,
-                  size: 16,
-                  color: Colors.white,
-                ),
+              // A star, never the trend line: with the line, a trending top
+              // story's red pill read as the orange Trending pill beside it.
+              const Icon(
+                Icons.star_rounded,
+                key: ImmersiveArticleView.criticalIconKey,
+                size: 16,
+                color: Colors.white,
+              ),
               Text(
-                tr('Breaking'),
+                tr('Top Story'),
                 style: GoogleFonts.inter(
                   color: Colors.white,
                   fontSize: 12,
@@ -1140,56 +1128,6 @@ class _TrendingMarkState extends State<_TrendingMark>
       ),
     );
   }
-}
-
-/// The trending line on its own, in white, tracing itself as the trending
-/// badge's does. It stands in for the live dot inside a critical badge, so the
-/// badge never carries two icons.
-class _TrendTrace extends StatefulWidget {
-  const _TrendTrace({super.key});
-
-  @override
-  State<_TrendTrace> createState() => _TrendTraceState();
-}
-
-class _TrendTraceState extends State<_TrendTrace>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: _TrendingMark.trace,
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _controller
-        ..stop()
-        ..value = 1;
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(
-      size: const Size.square(16),
-      painter: _TrendLinePainter(
-        progress: CurvedAnimation(
-          parent: _controller,
-          curve: const Interval(0, 0.6, curve: Curves.easeInOut),
-        ),
-        colors: const [Colors.white, Color(0xFFFFE8D9)],
-      ),
-    ),
-  );
 }
 
 /// The trending-up line, drawn as far as [progress] has got, with a glowing
@@ -1920,7 +1858,7 @@ class _WhyItMattersState extends State<_WhyItMatters>
     return Semantics(
       key: ImmersiveArticleView.whyItMattersKey,
       container: true,
-      label: '${_WhyItMatters.title}: ${points.join('. ')}',
+      label: '${_WhyItMatters.title}: ${points.join(' ')}',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: _WhyItMatters._padV),

@@ -460,9 +460,9 @@ class _AlertsStepState extends State<_AlertsStep> {
           _AlertChoice(
             key: _AlertsStep.breakingKey,
             icon: Icons.bolt_rounded,
-            title: tr('Breaking alerts'),
+            title: tr('Top story alerts'),
             body: tr(
-              'Breaking stories at any hour; other major stories between 6 AM and 9 PM your time.',
+              'Top stories at any hour; other major stories between 6 AM and 9 PM your time.',
             ),
             value: _wanted[AlertTopic.highPriority]!,
             enabled: available,

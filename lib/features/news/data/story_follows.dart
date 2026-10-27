@@ -152,18 +152,49 @@ class StoryFollows {
     _pendingUnfollows.remove(id);
     await _save({...follows.value, id: story});
 
-    final allowed = await PushNotifications.ensurePermission();
-    if (allowed) await PushNotifications.joinTopic(topicOf(id));
-    if (TokenStorage.isAuthenticated) await _post(story);
-    return allowed ? FollowResult.followed : FollowResult.followedWithoutAlerts;
+    return _inTurn(id, () async {
+      final allowed = await PushNotifications.ensurePermission();
+      // Unfollowed again while an earlier tap's calls were running: the
+      // unfollow queued behind this one does the rest.
+      if (!isFollowing(id)) return FollowResult.followed;
+      if (allowed) await PushNotifications.joinTopic(topicOf(id));
+      if (TokenStorage.isAuthenticated) await _post(story);
+      return allowed
+          ? FollowResult.followed
+          : FollowResult.followedWithoutAlerts;
+    });
   }
 
   static Future<void> unfollow(String incidentId) async {
     final next = {...follows.value}..remove(incidentId);
     _pendingUnfollows.add(incidentId);
     await _save(next);
-    await PushNotifications.leaveTopic(topicOf(incidentId));
-    if (TokenStorage.isAuthenticated) await _delete(incidentId);
+    await _inTurn(incidentId, () async {
+      if (isFollowing(incidentId)) return;
+      await PushNotifications.leaveTopic(topicOf(incidentId));
+      if (TokenStorage.isAuthenticated) await _delete(incidentId);
+    });
+  }
+
+  /// The topic and API calls for each story, one tap's after another's.
+  static final Map<String, Future<void>> _turns = {};
+
+  /// Runs [task] once every earlier tap's calls for [incidentId] are done.
+  ///
+  /// The list changes at once on each tap, but its calls take seconds; run
+  /// side by side, a quick follow, unfollow, follow could finish on the
+  /// leave and stay off the story's topic while the bell shows it followed.
+  /// One at a time, each sees where the reader ended up and does only that.
+  static Future<T> _inTurn<T>(String incidentId, Future<T> Function() task) {
+    final result = (_turns[incidentId] ?? Future<void>.value()).then(
+      (_) => task(),
+    );
+    final done = result.then<void>((_) {}, onError: (_) {});
+    _turns[incidentId] = done;
+    done.whenComplete(() {
+      if (identical(_turns[incidentId], done)) _turns.remove(incidentId);
+    });
+    return result;
   }
 
   /// Brings this device, its topics and the API in line: on launch and when
@@ -217,13 +248,18 @@ class StoryFollows {
     final prefs = await SharedPreferences.getInstance();
     final joined = prefs.getString(_joinedSuffixKey) ?? '';
     final suffix = PushNotifications.languageSuffix();
+    var left = true;
     for (final id in follows.value.keys) {
       // Never on two languages' topics of one story: each update would arrive twice.
-      if (joined != suffix)
-        await PushNotifications.leaveTopic('story-$id$joined');
+      if (joined != suffix &&
+          !await PushNotifications.leaveTopic('story-$id$joined')) {
+        left = false;
+      }
       await PushNotifications.joinTopic(topicOf(id));
     }
-    await prefs.setString(_joinedSuffixKey, suffix);
+    // Only once every old topic is left: one that failed is tried again on
+    // the next launch, rather than forgotten while its alerts keep coming.
+    if (left) await prefs.setString(_joinedSuffixKey, suffix);
   }
 
   static void _sessionChanged() {
@@ -254,10 +290,19 @@ class StoryFollows {
   static Future<void> _moveToLanguage(AppLanguage previous) async {
     if (follows.value.isEmpty) return;
     if (!await PushNotifications.ensurePermission()) return;
+    var left = true;
     for (final id in follows.value.keys) {
-      await PushNotifications.leaveTopic(topicOf(id, language: previous));
+      if (!await PushNotifications.leaveTopic(
+        topicOf(id, language: previous),
+      )) {
+        left = false;
+      }
       await PushNotifications.joinTopic(topicOf(id));
     }
+    // A leave that failed (offline, or no APNs token yet) keeps the old
+    // suffix saved, so the next sync leaves that language's topics again.
+    // Saved as done regardless, the story kept sending in the old language.
+    if (!left) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_joinedSuffixKey, PushNotifications.languageSuffix());
   }

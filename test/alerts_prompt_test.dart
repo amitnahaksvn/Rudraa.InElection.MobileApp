@@ -41,7 +41,7 @@ void main() {
       calls++;
       return PushToggleResult.done;
     });
-    expect(find.text('Breaking election news'), findsOneWidget);
+    expect(find.text('Top election stories'), findsOneWidget);
     expect(find.text('Daily and weekly summary'), findsOneWidget);
 
     await tester.tap(find.byKey(AlertsPromptSheet.enableKey));

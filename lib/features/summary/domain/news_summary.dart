@@ -196,6 +196,7 @@ class SummaryEvent {
         .whereType<String>()
         .map((s) => s.trim())
         .where((s) => s.isNotEmpty)
+        .map(asSentence)
         .toList(growable: false),
     leaders: _list(json['leaders'], SummaryLeader.fromJson),
     related: _list(json['related'], SummaryRelated.fromJson),
