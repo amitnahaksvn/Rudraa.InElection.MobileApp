@@ -826,9 +826,7 @@ class _MinorEventsState extends State<_MinorEvents> {
 ///
 /// The app's own account of the story, not the publisher's page — and straight
 /// into it. A development several outlets reported used to open a panel asking
-/// which of them to read first; now it opens on the first outlet's report, and
-/// every outlet sits along the bottom of the story as a small square mark that
-/// loads its report in place. The reader never leaves the app to compare them.
+/// which of them to read first; now it opens on the first outlet's report.
 ///
 /// Given [chronology] — the developments the sheet has loaded — the story opens
 /// inside it, swipeable to the developments either side. Without a chronology

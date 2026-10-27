@@ -11,7 +11,6 @@ import 'package:in_election/features/news/presentation/pages/article_page.dart';
 import 'package:in_election/features/news/presentation/pages/article_web_page.dart';
 import 'package:in_election/features/news/presentation/pages/story_pager_page.dart';
 import 'package:in_election/features/news/presentation/widgets/source_avatars.dart';
-import 'package:in_election/features/news/presentation/widgets/sourced_article_view.dart';
 import 'package:in_election/features/news/presentation/widgets/story_timeline_sheet.dart';
 import 'package:in_election/features/reels/presentation/bloc/reel_bloc.dart';
 
@@ -101,14 +100,6 @@ class FakeArticles extends NewsRepository {
     calls++;
     return byId[articleId]!;
   }
-}
-
-class _Pushes extends NavigatorObserver {
-  final routes = <Route<dynamic>>[];
-
-  @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      routes.add(route);
 }
 
 Future<void> pump(
@@ -217,8 +208,8 @@ void main() {
     expect(find.text('1 source'), findsNothing);
   });
 
-  testWidgets('A development opens straight onto the story, with every '
-      'outlet along the bottom', (tester) async {
+  testWidgets('A development opens straight onto the story, with no '
+      'outlet marks along the bottom', (tester) async {
     await openEvent(
       tester,
       event,
@@ -229,11 +220,10 @@ void main() {
     expect(find.textContaining('Reported by'), findsNothing);
     expect(find.byType(StoryPagerPage), findsOneWidget);
     expect(find.text(event.title), findsOneWidget);
-    // One square mark per outlet, each named for the reader and for a screen
-    // reader.
-    expect(find.byKey(SourceSwitcher.key_), findsOneWidget);
+    // The outlets are not listed on the story.
+    expect(find.text('Sources'), findsNothing);
     for (final source in sources) {
-      expect(find.byTooltip(source.name), findsOneWidget);
+      expect(find.byTooltip(source.name), findsNothing);
     }
   });
 
@@ -243,49 +233,7 @@ void main() {
     await openEvent(tester, loneEvent);
     expect(find.byType(ArticlePage), findsOneWidget);
     expect(find.text(loneEvent.title), findsOneWidget);
-    expect(find.byKey(SourceSwitcher.key_), findsNothing);
-  });
-
-  testWidgets('A source mark opens that outlet’s page and keeps the event', (
-    tester,
-  ) async {
-    final repository = FakeArticles({'b': ndtvReport});
-    final pushes = _Pushes();
-    await openEvent(
-      tester,
-      event,
-      inChronology: [event, earlierStill],
-      repository: repository,
-      observers: [pushes],
-    );
-    // The event's own words are on screen before anything is tapped.
-    expect(find.text(event.title), findsOneWidget);
-    pushes.routes.clear();
-    await tester.tap(find.byTooltip('NDTV'));
-    await tester.pump();
-    tester.takeException(); // the web view, with no platform to run on
-    // The outlet's own page, in the app's reader, over the story: no report
-    // is fetched, because an outlet has no headline or summary of its own. The
-    // reader is a web view a widget test cannot build, so the route pushed for
-    // it is what is checked.
-    expect(repository.calls, 0);
-    expect(pushes.routes, hasLength(1));
-    final reader =
-        (pushes.routes.single as MaterialPageRoute).builder(
-              tester.element(find.byType(StoryPagerPage)),
-            )
-            as ArticleWebPage;
-    expect(reader.url, sources[1].url);
-    expect(reader.source, 'NDTV');
-    tester.takeException();
-    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
-    await tester.pumpAndSettle();
-
-    // Back: the event is where it was, not swapped for the outlet's words.
-    expect(find.byType(StoryPagerPage), findsOneWidget);
-    expect(find.text(event.title), findsOneWidget);
-    expect(find.text(ndtvReport.title), findsNothing);
-    expect(find.text(earlierStill.title), findsOneWidget);
+    expect(find.text('Sources'), findsNothing);
   });
 
   testWidgets('The promoted report opens without being fetched again', (
