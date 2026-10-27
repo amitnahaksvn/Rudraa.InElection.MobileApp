@@ -153,7 +153,7 @@ void main() {
       expect(find.text('Read more'), findsNothing);
       // Why it matters, where the event says; blank points are dropped.
       expect(find.byKey(ImmersiveArticleView.whyItMattersKey), findsOneWidget);
-      expect(find.text('Sets the next hearing date'), findsOneWidget);
+      expect(find.text('Sets the next hearing date.'), findsOneWidget);
       expect(find.text('What the summary says.'), findsOneWidget);
 
       // "Read source" opens the story's publisher in the app's reader. The reader

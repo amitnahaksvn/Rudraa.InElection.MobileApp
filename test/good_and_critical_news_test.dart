@@ -119,7 +119,7 @@ void main() {
     await tester.pumpWidget(_view(_story(impact: 'Critical')));
     await tester.pump();
     expect(find.byKey(ImmersiveArticleView.criticalBadgeKey), findsOneWidget);
-    expect(find.bySemanticsLabel('Breaking'), findsOneWidget);
+    expect(find.bySemanticsLabel('Top Story'), findsOneWidget);
     // The photograph reddens towards the panel too.
     expect(find.byKey(ImmersiveArticleView.criticalScrimKey), findsOneWidget);
     expect(
@@ -139,7 +139,6 @@ void main() {
     await tester.pump();
     expect(find.byKey(ImmersiveArticleView.criticalBadgeKey), findsOneWidget);
     expect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey), findsNothing);
-    expect(find.byKey(ImmersiveArticleView.criticalTrendingKey), findsNothing);
     expect(find.byKey(ImmersiveArticleView.criticalIconKey), findsOneWidget);
     final pill = tester.widget<DecoratedBox>(
       find
@@ -251,7 +250,7 @@ void main() {
   }
 
   testWidgets(
-    'Critical and trending show one critical badge with the trending mark',
+    'Critical and trending show one critical badge with its star',
     (tester) async {
       await phone(tester);
       await tester.pumpWidget(
@@ -259,12 +258,9 @@ void main() {
       );
       await tester.pump();
       expect(find.byKey(ImmersiveArticleView.criticalBadgeKey), findsOneWidget);
-      // The trend line replaces the burst: one icon in the badge.
-      expect(
-        find.byKey(ImmersiveArticleView.criticalTrendingKey),
-        findsOneWidget,
-      );
-      expect(find.byKey(ImmersiveArticleView.criticalIconKey), findsNothing);
+      // The star, not the trend line: the red pill must not read as the
+      // Trending one.
+      expect(find.byKey(ImmersiveArticleView.criticalIconKey), findsOneWidget);
       expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsNothing);
       expect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey), findsNothing);
       expect(pillColors(tester), [
@@ -277,7 +273,7 @@ void main() {
   );
 
   testWidgets(
-    'Critical, trending and good news show critical with the mark, in green',
+    'Critical, trending and good news show critical with its star, in green',
     (tester) async {
       await phone(tester);
       await tester.pumpWidget(
@@ -285,12 +281,9 @@ void main() {
       );
       await tester.pump();
       expect(find.byKey(ImmersiveArticleView.criticalBadgeKey), findsOneWidget);
-      // The trend line replaces the burst: one icon in the badge.
-      expect(
-        find.byKey(ImmersiveArticleView.criticalTrendingKey),
-        findsOneWidget,
-      );
-      expect(find.byKey(ImmersiveArticleView.criticalIconKey), findsNothing);
+      // The star, not the trend line: the red pill must not read as the
+      // Trending one.
+      expect(find.byKey(ImmersiveArticleView.criticalIconKey), findsOneWidget);
       expect(find.byKey(ImmersiveArticleView.trendingBadgeKey), findsNothing);
       expect(find.byKey(ImmersiveArticleView.goodNewsBadgeKey), findsNothing);
       expect(pillColors(tester), [StoryMark.goodFrom, StoryMark.goodTo]);

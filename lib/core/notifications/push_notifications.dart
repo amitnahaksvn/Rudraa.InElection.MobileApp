@@ -127,7 +127,7 @@ class PushNotifications {
       FirebaseMessaging.onMessage.listen(_showInForeground);
       FirebaseMessaging.onMessageOpenedApp.listen(_onOpened);
       final initial = await messaging.getInitialMessage();
-      if (initial != null) _onOpened(initial);
+      if (initial != null) await _onOpened(initial);
     } catch (error) {
       debugPrint('Push notification handlers failed to start: $error');
     }
@@ -272,10 +272,26 @@ class PushNotifications {
     }
   }
 
-  /// Settles every switch first, then joins or leaves the topics. A topic
-  /// call needs the network and can stall, so it must not keep a later switch
-  /// showing as unavailable.
-  static Future<void> _syncAll() async {
+  /// The sync running now, which the next one waits for.
+  static Future<void> _syncing = Future<void>.value();
+
+  /// Settles every switch first, then joins or leaves the topics, one sync at
+  /// a time.
+  ///
+  /// Launch, every resume and every language change each start one. Side by
+  /// side, two read the same joined topic, each left it and each joined its
+  /// own, and the first one's join was never left: a reader who changed
+  /// language twice, or came back to the app as they changed it, stayed on
+  /// the old language's topic and kept getting its alerts.
+  static Future<void> _syncAll() {
+    final run = _syncing.then((_) => _syncAllNow());
+    _syncing = run.catchError((Object _) {});
+    return run;
+  }
+
+  /// A topic call needs the network and can stall, so it must not keep a
+  /// later switch showing as unavailable.
+  static Future<void> _syncAllNow() async {
     for (final topic in AlertTopic.values) {
       try {
         await _settle(topic);
@@ -436,8 +452,8 @@ class PushNotifications {
         androidChannelId,
         androidChannelName,
         description:
-            'Breaking election stories. Critical ones at any hour, others '
-            'not between 9 PM and 6 AM.',
+            'Top election stories at any hour; other major ones not between '
+            '9 PM and 6 AM.',
         importance: Importance.high,
         playSound: false,
         enableVibration: false,
@@ -488,8 +504,17 @@ class PushNotifications {
     );
   }
 
-  static void _onOpened(RemoteMessage message) =>
-      _emit(linkOf(message.data['link'] as String?));
+  /// Opens a tapped alert's link, once per alert.
+  ///
+  /// The launch alert is read again whenever Android restores the app from
+  /// recent apps, and iOS can report a cold-start tap both here and through
+  /// `onMessageOpenedApp`; either way an alert already opened is dropped, so a
+  /// stale one never opens its story in place of the one just tapped.
+  static Future<void> _onOpened(RemoteMessage message) async {
+    final id = message.messageId;
+    if (id != null && !await NotificationStorage.markOpened(id)) return;
+    _emit(linkOf(message.data['link'] as String?));
+  }
 
   /// The link an alert carries. Only parsed here: DeepLinkListener decides
   /// whether it names one of our articles or the summaries, exactly as for a

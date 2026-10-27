@@ -189,8 +189,8 @@ class _AlertsPromptSheetState extends State<AlertsPromptSheet> {
             const SizedBox(height: 20),
             benefit(
               Icons.notifications_active_outlined,
-              tr('Breaking election news'),
-              tr('Only breaking stories.'),
+              tr('Top election stories'),
+              tr('Only the top stories.'),
             ),
             benefit(
               Icons.summarize_outlined,

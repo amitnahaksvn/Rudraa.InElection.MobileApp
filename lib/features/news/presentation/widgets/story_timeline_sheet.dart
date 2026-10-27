@@ -97,6 +97,20 @@ class _StoryTimelineState extends State<_StoryTimeline> {
   bool _loaded = false;
   String _description = '';
 
+  /// On the row the reader opened the timeline from, so the sheet can open
+  /// scrolled to it.
+  final GlobalKey _currentKey = GlobalKey();
+
+  /// Whether the sheet has been brought to the reader's row, or given up on
+  /// it: done once, so a later "Earlier developments" leaves the reader where
+  /// they scrolled to.
+  bool _placed = false;
+
+  /// How many further pages the sheet fetches by itself looking for the
+  /// reader's row, before opening at the latest development as it did.
+  static const int _pagesToFindCurrent = 4;
+  int _pagesFetchedToFind = 0;
+
   @override
   void initState() {
     super.initState();
@@ -124,6 +138,7 @@ class _StoryTimelineState extends State<_StoryTimeline> {
         _loaded = true;
         _loading = false;
       });
+      _placeCurrent();
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -132,6 +147,40 @@ class _StoryTimelineState extends State<_StoryTimeline> {
         });
       }
     }
+  }
+
+  /// Scrolls to the reader's row once it has loaded.
+  ///
+  /// Opened from a development in the middle of a long story, the sheet used
+  /// to open at the latest one, and the reader had to hunt down the rail for
+  /// "You're here". An older development may sit pages back, so the sheet
+  /// fetches a few more to reach it.
+  void _placeCurrent() {
+    if (_placed) return;
+    final id = widget.article.id;
+    if (!_items.any((a) => a.id == id)) {
+      if (_cursor != null && _pagesFetchedToFind < _pagesToFindCurrent) {
+        _pagesFetchedToFind++;
+        _load();
+      } else {
+        _placed = true;
+      }
+      return;
+    }
+    _placed = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _currentKey.currentContext;
+      if (!mounted || row == null) return;
+      Scrollable.ensureVisible(
+        row,
+        // A little below the top, so the development before it shows too.
+        alignment: 0.2,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    });
   }
 
   /// How long a chronology has to be before it is worth thinning.
@@ -170,6 +219,7 @@ class _StoryTimelineState extends State<_StoryTimeline> {
           _MinorEvents(
             articles: run,
             currentId: widget.article.id,
+            currentKey: _currentKey,
             last: complete && index == _items.length,
             onOpen: _open,
             onSource: _openSource,
@@ -179,6 +229,7 @@ class _StoryTimelineState extends State<_StoryTimeline> {
         final article = _items[index++];
         rows.add(
           _TimelineEntry(
+            key: article.id == widget.article.id ? _currentKey : null,
             article: article,
             current: article.id == widget.article.id,
             compact: thin && !article.impact.isMajor,
@@ -245,108 +296,113 @@ class _StoryTimelineState extends State<_StoryTimeline> {
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
-    child: ListView(
+    // Every row built, not only those in view as a ListView would, so the
+    // reader's row can be scrolled to however far down the rail it is.
+    child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      children: [
-        // The incident's own name is the heading. A "Story so far" title
-        // above it said in three words what the reader had just tapped, and
-        // cost a line of the chronology it was introducing.
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              // The name's first line level with the buttons' middles, and
-              // the whole of it the width left beside two buttons of a fixed
-              // size, whatever the language.
-              child: Padding(
-                padding: const EdgeInsets.only(top: 7, right: 4),
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    final name =
-                        widget.article.incidentName ??
-                        tr('The story behind this article');
-                    TextStyle style(double size) => GoogleFonts.lora(
-                      color: civicColors(context).ink,
-                      fontSize: size,
-                      height: 1.25,
-                      fontWeight: FontWeight.w600,
-                    );
-                    // Stepped down from 19pt, no further than 16pt, until the
-                    // name holds to four lines of the width beside the
-                    // buttons: a long name in Telugu took seven at 19.
-                    var size = 19.0;
-                    final base = DefaultTextStyle.of(context).style;
-                    final scaler = MediaQuery.textScalerOf(context);
-                    while (size > 16) {
-                      final painter = TextPainter(
-                        text: TextSpan(
-                          text: name,
-                          style: base.merge(style(size)),
-                        ),
-                        textDirection: Directionality.of(context),
-                        textScaler: scaler,
-                        maxLines: 4,
-                      )..layout(maxWidth: box.maxWidth);
-                      final fits = !painter.didExceedMaxLines;
-                      painter.dispose();
-                      if (fits) break;
-                      size -= 0.5;
-                    }
-                    return Text(name, style: style(size));
-                  },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The incident's own name is the heading. A "Story so far" title
+          // above it said in three words what the reader had just tapped, and
+          // cost a line of the chronology it was introducing.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                // The name's first line level with the buttons' middles, and
+                // the whole of it the width left beside two buttons of a fixed
+                // size, whatever the language.
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 7, right: 4),
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final name =
+                          widget.article.incidentName ??
+                          tr('The story behind this article');
+                      TextStyle style(double size) => GoogleFonts.lora(
+                        color: civicColors(context).ink,
+                        fontSize: size,
+                        height: 1.25,
+                        fontWeight: FontWeight.w600,
+                      );
+                      // Stepped down from 19pt, no further than 16pt, until the
+                      // name holds to four lines of the width beside the
+                      // buttons: a long name in Telugu took seven at 19.
+                      var size = 19.0;
+                      final base = DefaultTextStyle.of(context).style;
+                      final scaler = MediaQuery.textScalerOf(context);
+                      while (size > 16) {
+                        final painter = TextPainter(
+                          text: TextSpan(
+                            text: name,
+                            style: base.merge(style(size)),
+                          ),
+                          textDirection: Directionality.of(context),
+                          textScaler: scaler,
+                          maxLines: 4,
+                        )..layout(maxWidth: box.maxWidth);
+                        final fits = !painter.didExceedMaxLines;
+                        painter.dispose();
+                        if (fits) break;
+                        size -= 0.5;
+                      }
+                      return Text(name, style: style(size));
+                    },
+                  ),
                 ),
               ),
-            ),
-            if (widget.article.incidentId != null) ...[
+              if (widget.article.incidentId != null) ...[
+                const SizedBox(width: 8),
+                FollowStoryButton(article: widget.article),
+              ],
               const SizedBox(width: 8),
-              FollowStoryButton(article: widget.article),
+              HeaderCloseButton(tooltip: tr('Close timeline')),
             ],
-            const SizedBox(width: 8),
-            HeaderCloseButton(tooltip: tr('Close timeline')),
+          ),
+          if (_description.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              _description,
+              style: TextStyle(
+                color: civicColors(context).inkSoft,
+                height: 1.45,
+                fontSize: 13,
+              ),
+            ),
           ],
-        ),
-        if (_description.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text(
-            _description,
-            style: TextStyle(
-              color: civicColors(context).inkSoft,
-              height: 1.45,
-              fontSize: 13,
+          const SizedBox(height: 12),
+          if (_items.isNotEmpty) ...[
+            const _PriorityLegend(),
+            const SizedBox(height: 16),
+          ] else
+            const SizedBox(height: 6),
+          ..._rows(),
+          if (_loading)
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Center(
+                child: CircularProgressIndicator(color: _accent(context)),
+              ),
             ),
-          ),
+          if (_failed) ...[
+            Text(
+              tr('The timeline couldn’t load. Please try again.'),
+              style: TextStyle(color: civicColors(context).inkSoft),
+            ),
+            TextButton(onPressed: _load, child: Text(tr('Retry'))),
+          ] else if (!_loading && _cursor != null)
+            OutlinedButton(
+              onPressed: _load,
+              child: Text(tr('Earlier developments')),
+            ),
+          if (_loaded && _items.isEmpty)
+            Text(
+              tr('No linked reports are available yet.'),
+              style: TextStyle(color: civicColors(context).inkSoft),
+            ),
         ],
-        const SizedBox(height: 12),
-        if (_items.isNotEmpty) ...[
-          const _PriorityLegend(),
-          const SizedBox(height: 16),
-        ] else
-          const SizedBox(height: 6),
-        ..._rows(),
-        if (_loading)
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Center(
-              child: CircularProgressIndicator(color: _accent(context)),
-            ),
-          ),
-        if (_failed) ...[
-          Text(
-            tr('The timeline couldn’t load. Please try again.'),
-            style: TextStyle(color: civicColors(context).inkSoft),
-          ),
-          TextButton(onPressed: _load, child: Text(tr('Retry'))),
-        ] else if (!_loading && _cursor != null)
-          OutlinedButton(
-            onPressed: _load,
-            child: Text(tr('Earlier developments')),
-          ),
-        if (_loaded && _items.isEmpty)
-          Text(
-            tr('No linked reports are available yet.'),
-            style: TextStyle(color: civicColors(context).inkSoft),
-          ),
-      ],
+      ),
     ),
   );
 }
@@ -414,6 +470,7 @@ class _TimelineEntry extends StatelessWidget {
   final bool last;
 
   const _TimelineEntry({
+    super.key,
     required this.article,
     required this.current,
     required this.last,
@@ -643,7 +700,7 @@ class _PriorityLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bands = [
-      (ArticleImpact.critical, tr('Breaking')),
+      (ArticleImpact.critical, tr('Top Story')),
       (ArticleImpact.high, tr('Major')),
       (ArticleImpact.medium, tr('Notable')),
       (ArticleImpact.low, tr('Minor')),
@@ -693,6 +750,9 @@ class _MinorEvents extends StatefulWidget {
   /// run the run starts open — folding away the reader's own place in the
   /// story would leave them unable to find it.
   final String currentId;
+
+  /// Given to the reader's row when it is in this run.
+  final GlobalKey currentKey;
   final bool last;
   final void Function(NewsArticle) onOpen;
   final void Function(NewsArticle, NewsArticleSource) onSource;
@@ -700,6 +760,7 @@ class _MinorEvents extends StatefulWidget {
   const _MinorEvents({
     required this.articles,
     required this.currentId,
+    required this.currentKey,
     required this.last,
     required this.onOpen,
     required this.onSource,
@@ -719,6 +780,9 @@ class _MinorEventsState extends State<_MinorEvents> {
         children: [
           for (var index = 0; index < widget.articles.length; index++)
             _TimelineEntry(
+              key: widget.articles[index].id == widget.currentId
+                  ? widget.currentKey
+                  : null,
               article: widget.articles[index],
               current: widget.articles[index].id == widget.currentId,
               compact: true,

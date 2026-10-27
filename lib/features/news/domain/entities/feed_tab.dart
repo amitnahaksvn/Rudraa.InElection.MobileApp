@@ -24,6 +24,6 @@ enum FeedTab {
     FeedTab.following => AppLocalizations.current.t('feed.tabFollowing'),
     FeedTab.trending => tr('Trending'),
     FeedTab.goodNews => tr('Good News'),
-    FeedTab.critical => tr('Breaking'),
+    FeedTab.critical => tr('Top Stories'),
   };
 }

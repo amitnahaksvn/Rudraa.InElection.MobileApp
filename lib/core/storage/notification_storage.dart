@@ -63,6 +63,32 @@ class NotificationStorage {
         '${topic.joinedKey}_name',
       );
 
+  /// The alerts whose tap has already opened a page, newest last.
+  static const openedKey = 'alerts_opened_ids';
+
+  /// How many tapped alerts are remembered: far more than are ever still
+  /// sitting in the recent-apps list.
+  static const _openedKept = 30;
+
+  /// Records the tap on the alert [messageId], and returns whether it is the
+  /// first. Android hands an app relaunched from recent apps the intent it
+  /// was first opened with, so the alert that opened it days ago comes back
+  /// as `getInitialMessage` and would open its story again, over the one the
+  /// reader came for.
+  static Future<bool> markOpened(String messageId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final opened = prefs.getStringList(openedKey) ?? const [];
+    if (opened.contains(messageId)) return false;
+    final kept = [...opened, messageId];
+    await prefs.setStringList(
+      openedKey,
+      kept.length > _openedKept
+          ? kept.sublist(kept.length - _openedKept)
+          : kept,
+    );
+    return true;
+  }
+
   static Future<void> setJoined(
     AlertTopic topic,
     bool value, {

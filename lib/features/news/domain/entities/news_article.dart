@@ -79,7 +79,7 @@ enum ArticleImpact {
       };
 
   String get label => switch (this) {
-    critical => tr('Breaking'),
+    critical => tr('Top Story'),
     high => tr('Major'),
     medium => tr('Notable'),
     low => tr('Minor'),
@@ -243,6 +243,7 @@ class NewsArticle {
     whyItMatters: (json['whyItMatters'] as List<dynamic>? ?? const [])
         .map((e) => e?.toString().trim() ?? '')
         .where((e) => e.isNotEmpty)
+        .map(asSentence)
         .toList(),
     sources:
         (json['sources'] as List<dynamic>?)
@@ -274,6 +275,26 @@ String clipToWords(String text, int maxWords) {
   final words = text.trim().split(RegExp(r'\s+'));
   if (words.length <= maxWords) return text.trim();
   return '${words.take(maxWords).join(' ')}…';
+}
+
+/// [text] ending as a sentence does: with a full stop when it has no closing
+/// mark of its own.
+///
+/// "Why it matters" points arrive from the pipeline some with a full stop and
+/// some without, and set one under another the bare ones read as cut off. A
+/// point in Hindi or Odia takes the danda (।), as those languages end a
+/// sentence with it; anything else a full stop. A closing quote or bracket is
+/// looked behind, so `said "we will."` is left as it is.
+String asSentence(String text) {
+  final trimmed = text.trimRight();
+  if (trimmed.isEmpty) return trimmed;
+  final body = trimmed.replaceFirst(RegExp('["\'”’)\\]»]+\$'), '');
+  if (RegExp(r'[.!?।॥…:;]$').hasMatch(body)) return trimmed;
+  // Devanagari (Hindi) and Odia blocks.
+  final last = trimmed.runes.last;
+  final danda =
+      (last >= 0x0900 && last <= 0x097F) || (last >= 0x0B00 && last <= 0x0B7F);
+  return '$trimmed${danda ? '।' : '.'}';
 }
 
 /// The summary to show for [article], clipped to [maxWords] — or an empty string

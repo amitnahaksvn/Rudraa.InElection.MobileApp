@@ -120,6 +120,7 @@ const Map<String, String> kTeluguStrings = {
   '{house}: {n} of {total} seats': '{house}: {total}లో {n} సీట్లు',
   'Show less': 'తక్కువ చూపించు',
   'Read more': 'మరింత చదవండి',
+  'Read source': 'మూలం చదవండి',
   'Show fewer leaders': 'తక్కువ మంది నాయకులను చూపించు',
   'Show all {n} leaders': 'మొత్తం {n} మంది నాయకులను చూపించు',
   'Current': 'ప్రస్తుతం',
@@ -217,7 +218,8 @@ const Map<String, String> kTeluguStrings = {
   '{n} sources': '{n} మూలాలు',
   'This source': 'ఈ మూలం',
   'Sources': 'మూలాలు',
-  'Breaking': 'బ్రేకింగ్',
+  'Top Stories': 'ముఖ్య వార్తలు',
+  'Top Story': 'ముఖ్య వార్త',
   'Major': 'ప్రధాన',
   'Notable': 'గమనించదగిన',
   'Minor': 'చిన్న',
@@ -427,7 +429,8 @@ const Map<String, String> kTeluguStrings = {
   'Blocked in device settings': 'పరికర సెట్టింగ్స్‌లో బ్లాక్ చేశారు',
   'Every evening, and the week on Sundays':
       'ప్రతి సాయంత్రం, ఆదివారం వారపు సారాంశం',
-  'Only breaking news': 'బ్రేకింగ్ వార్తలు మాత్రమే',
+  'Only top stories':
+      'ముఖ్య వార్తలు మాత్రమే',
   'Daily & weekly summary': 'రోజువారీ & వారపు సారాంశం',
   'High-priority alerts': 'అధిక ప్రాధాన్యత అలర్ట్‌లు',
   'Version {v}': 'వెర్షన్ {v}',
@@ -593,8 +596,10 @@ const Map<String, String> kTeluguStrings = {
   'Stay ahead of the news': 'వార్తల్లో ముందుండండి',
   'Get a notification only when it matters.':
       'ముఖ్యమైనప్పుడు మాత్రమే నోటిఫికేషన్ పొందండి.',
-  'Breaking election news': 'బ్రేకింగ్ ఎన్నికల వార్తలు',
-  'Only breaking stories.': 'బ్రేకింగ్ వార్తలు మాత్రమే.',
+  'Top election stories':
+      'ముఖ్య ఎన్నికల వార్తలు',
+  'Only the top stories.':
+      'ముఖ్య వార్తలు మాత్రమే.',
   'Daily and weekly summary': 'రోజువారీ & వారపు సారాంశం',
   'The day in one read each evening, and the week on Sunday.':
       'ప్రతి సాయంత్రం రోజంతా ఒకే చోట, ఆదివారం వారమంతా.',
@@ -672,8 +677,8 @@ const Map<String, String> kTeluguStrings = {
       'మీకు ఏం తెలియజేయాలో ఎంచుకోండి. దీన్ని ఎప్పుడైనా ‘మీరు’ > సెట్టింగ్స్‌లో మార్చవచ్చు.',
   'Alerts are not available on this device right now. You can turn them on later in You > Settings.':
       'ఈ పరికరంలో ప్రస్తుతం అలర్ట్‌లు అందుబాటులో లేవు. తర్వాత ‘మీరు’ > సెట్టింగ్స్‌లో ఆన్ చేయవచ్చు.',
-  'Breaking stories at any hour; other major stories between 6 AM and 9 PM your time.':
-      'బ్రేకింగ్ వార్తలు ఏ సమయంలోనైనా; ఇతర ముఖ్య వార్తలు మీ సమయం ప్రకారం ఉదయం 6 నుంచి రాత్రి 9 మధ్య.',
+  'Top stories at any hour; other major stories between 6 AM and 9 PM your time.':
+      'ముఖ్య వార్తలు ఏ సమయంలోనైనా; ఇతర ప్రధాన వార్తలు మీ సమయం ప్రకారం ఉదయం 6 నుంచి రాత్రి 9 మధ్య.',
   'Country & time zone': 'దేశం & టైమ్ జోన్',
   'COUNTRY': 'దేశం',
   'TIME ZONE': 'టైమ్ జోన్',
@@ -806,9 +811,10 @@ const Map<String, String> kTeluguStrings = {
   'Treasurer': 'కోశాధికారి',
   'Spokesperson': 'అధికార ప్రతినిధి',
   'Independent': 'స్వతంత్ర',
-  'No breaking stories right now': 'ప్రస్తుతం బ్రేకింగ్ వార్తలు లేవు',
-  'Stories marked breaking appear here as they come in.':
-      'బ్రేకింగ్‌గా గుర్తించిన వార్తలు వచ్చినప్పుడే ఇక్కడ కనిపిస్తాయి.',
+  'No top stories right now':
+      'ప్రస్తుతం ముఖ్య వార్తలు లేవు',
+  'Top stories appear here as they come in.':
+      'ముఖ్య వార్తలు వచ్చినప్పుడే ఇక్కడ కనిపిస్తాయి.',
   'Nothing is trending right now': 'ప్రస్తుతం ఏదీ ట్రెండింగ్‌లో లేదు',
   'Stories that are trending appear here while they last.':
       'ట్రెండ్ అవుతున్న వార్తలు ట్రెండ్‌లో ఉన్నంత వరకు ఇక్కడ కనిపిస్తాయి.',
@@ -816,7 +822,8 @@ const Map<String, String> kTeluguStrings = {
   'Catch up\nin minutes.': 'నిమిషాల్లో\nఅన్నీ తెలుసుకోండి.',
   'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':
       'ప్రతి సాయంత్రం రోజంతా ఒకే చదువులో, ఆదివారం వారమంతా. ఏ వార్తనైనా మొదటి నుండి తెలుసుకోవడానికి “ఇప్పటివరకు కథ” నొక్కండి.',
-  'Breaking alerts': 'బ్రేకింగ్ అలర్ట్‌లు',
+  'Top story alerts':
+      'ముఖ్య వార్తల అలర్ట్‌లు',
   'Never miss what matters.': 'ముఖ్యమైన వార్త ఏదీ మిస్ కాకండి.',
   'Monsoon session opens with key bills on the agenda':
       'వర్షాకాల సమావేశాలు ప్రారంభం, కీలక బిల్లులు ఎజెండాలో',
@@ -826,8 +833,8 @@ const Map<String, String> kTeluguStrings = {
       'కొత్త మెట్రో లైన్ ప్రారంభం, ప్రయాణ సమయం తగ్గింది',
   'Fuel prices hold steady as crude oil eases':
       'ముడి చమురు ధరలు తగ్గడంతో ఇంధన ధరలు స్థిరం',
-  'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Breaking.':
-      'ముఖ్యమైన వార్తల చిన్న, స్పష్టమైన సారాంశాలు. తదుపరి వార్త కోసం పైకి స్వైప్ చేయండి, మీ కోసం, ఫాలోయింగ్, శుభవార్తలు, బ్రేకింగ్ మధ్య మారండి.',
+  'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Top Stories.':
+      'ముఖ్యమైన వార్తల చిన్న, స్పష్టమైన సారాంశాలు. తదుపరి వార్త కోసం పైకి స్వైప్ చేయండి, మీ కోసం, ఫాలోయింగ్, శుభవార్తలు, ముఖ్య వార్తలు మధ్య మారండి.',
   'How alerts work': 'అలర్ట్‌లు ఎలా పనిచేస్తాయి',
   'Straight to the story': 'నేరుగా వార్తకు',
   'Tap an alert and the full story opens, with every source that reported it.':

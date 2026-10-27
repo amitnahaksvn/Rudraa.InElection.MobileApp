@@ -118,6 +118,7 @@ const Map<String, String> kHindiStrings = {
   '{house}: {n} of {total} seats': '{house}: {total} में से {n} सीटें',
   'Show less': 'कम दिखाएँ',
   'Read more': 'और पढ़ें',
+  'Read source': 'स्रोत पढ़ें',
   'Show fewer leaders': 'कम नेता दिखाएँ',
   'Show all {n} leaders': 'सभी {n} नेता दिखाएँ',
   'Current': 'वर्तमान',
@@ -217,7 +218,8 @@ const Map<String, String> kHindiStrings = {
   '{n} sources': '{n} स्रोत',
   'This source': 'यह स्रोत',
   'Sources': 'स्रोत',
-  'Breaking': 'ब्रेकिंग',
+  'Top Stories': 'मुख्य ख़बरें',
+  'Top Story': 'मुख्य ख़बर',
   'Major': 'प्रमुख',
   'Notable': 'उल्लेखनीय',
   'Minor': 'मामूली',
@@ -424,7 +426,8 @@ const Map<String, String> kHindiStrings = {
   'Blocked in device settings': 'डिवाइस सेटिंग में बंद',
   'Every evening, and the week on Sundays':
       'हर शाम, और रविवार को पूरे सप्ताह का',
-  'Only breaking news': 'केवल ब्रेकिंग ख़बरें',
+  'Only top stories':
+      'केवल मुख्य ख़बरें',
   'Daily & weekly summary': 'दैनिक और साप्ताहिक सारांश',
   'High-priority alerts': 'उच्च प्राथमिकता अलर्ट',
   'Version {v}': 'संस्करण {v}',
@@ -589,8 +592,10 @@ const Map<String, String> kHindiStrings = {
       'अलर्ट चालू नहीं हो सके। ‘आप’ > सेटिंग्स से फिर कोशिश करें।',
   'Stay ahead of the news': 'ख़बरों से आगे रहें',
   'Get a notification only when it matters.': 'सूचना तभी पाएँ जब वह मायने रखे।',
-  'Breaking election news': 'ब्रेकिंग चुनावी ख़बरें',
-  'Only breaking stories.': 'केवल ब्रेकिंग ख़बरें।',
+  'Top election stories':
+      'मुख्य चुनावी ख़बरें',
+  'Only the top stories.':
+      'केवल मुख्य ख़बरें।',
   'Daily and weekly summary': 'दैनिक और साप्ताहिक सारांश',
   'The day in one read each evening, and the week on Sunday.':
       'हर शाम दिन भर की ख़बरें एक साथ, और रविवार को पूरा सप्ताह।',
@@ -669,8 +674,8 @@ const Map<String, String> kHindiStrings = {
       'चुनें कि आपको किस बारे में बताया जाए। आप इसे कभी भी ‘आप’ > सेटिंग्स में बदल सकते हैं।',
   'Alerts are not available on this device right now. You can turn them on later in You > Settings.':
       'इस डिवाइस पर अभी अलर्ट उपलब्ध नहीं हैं। आप इन्हें बाद में ‘आप’ > सेटिंग्स में चालू कर सकते हैं।',
-  'Breaking stories at any hour; other major stories between 6 AM and 9 PM your time.':
-      'ब्रेकिंग ख़बरें किसी भी समय; बाकी बड़ी ख़बरें आपके समय से सुबह 6 से रात 9 बजे के बीच।',
+  'Top stories at any hour; other major stories between 6 AM and 9 PM your time.':
+      'मुख्य ख़बरें किसी भी समय; बाकी बड़ी ख़बरें आपके समय से सुबह 6 से रात 9 बजे के बीच।',
   'Country & time zone': 'देश और समय क्षेत्र',
   'COUNTRY': 'देश',
   'TIME ZONE': 'समय क्षेत्र',
@@ -802,9 +807,10 @@ const Map<String, String> kHindiStrings = {
   'Treasurer': 'कोषाध्यक्ष',
   'Spokesperson': 'प्रवक्ता',
   'Independent': 'निर्दलीय',
-  'No breaking stories right now': 'अभी कोई ब्रेकिंग ख़बर नहीं',
-  'Stories marked breaking appear here as they come in.':
-      'ब्रेकिंग चिह्नित ख़बरें आते ही यहाँ दिखेंगी।',
+  'No top stories right now':
+      'अभी कोई मुख्य ख़बर नहीं',
+  'Top stories appear here as they come in.':
+      'मुख्य ख़बरें आते ही यहाँ दिखेंगी।',
   'Nothing is trending right now': 'अभी कुछ भी ट्रेंडिंग नहीं है',
   'Stories that are trending appear here while they last.':
       'ट्रेंड कर रही ख़बरें जब तक ट्रेंड में रहेंगी, यहाँ दिखेंगी।',
@@ -812,7 +818,8 @@ const Map<String, String> kHindiStrings = {
   'Catch up\nin minutes.': 'कुछ ही मिनटों में\nसब जानें।',
   'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':
       'हर शाम पूरा दिन एक ही पाठ में, और रविवार को पूरा सप्ताह। किसी भी ख़बर को शुरू से जानने के लिए “अब तक की कहानी” पर टैप करें।',
-  'Breaking alerts': 'ब्रेकिंग अलर्ट',
+  'Top story alerts':
+      'मुख्य ख़बर अलर्ट',
   'Never miss what matters.': 'कोई ज़रूरी ख़बर न छूटे।',
   'Monsoon session opens with key bills on the agenda':
       'मानसून सत्र शुरू, एजेंडे में अहम विधेयक',
@@ -822,8 +829,8 @@ const Map<String, String> kHindiStrings = {
       'नई मेट्रो लाइन शुरू, सफ़र का समय घटा',
   'Fuel prices hold steady as crude oil eases':
       'कच्चे तेल में नरमी, ईंधन के दाम स्थिर',
-  'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Breaking.':
-      'ज़रूरी ख़बरों के छोटे, साफ़ सारांश। अगली ख़बर के लिए ऊपर स्वाइप करें, और आपके लिए, फ़ॉलोइंग, अच्छी ख़बरें और ब्रेकिंग के बीच बदलें।',
+  'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Top Stories.':
+      'ज़रूरी ख़बरों के छोटे, साफ़ सारांश। अगली ख़बर के लिए ऊपर स्वाइप करें, और आपके लिए, फ़ॉलोइंग, अच्छी ख़बरें और मुख्य ख़बरें के बीच बदलें।',
   'How alerts work': 'अलर्ट कैसे काम करते हैं',
   'Straight to the story': 'सीधे ख़बर तक',
   'Tap an alert and the full story opens, with every source that reported it.':

@@ -33,7 +33,7 @@ class _WelcomePageState extends State<WelcomePage> {
     (
       title: tr('Every story,\nin a swipe.'),
       body: tr(
-        'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Breaking.',
+        'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Top Stories.',
       ),
     ),
     (
@@ -348,7 +348,7 @@ class _FeedIllustration extends StatelessWidget {
                     tab(tr('For You'), selected: true),
                     tab(AppLocalizations.current.t('feed.tabFollowing')),
                     tab(tr('Good News')),
-                    tab(tr('Breaking')),
+                    tab(tr('Top Stories')),
                   ],
                 ),
               ),
@@ -386,7 +386,7 @@ class _FeedIllustration extends StatelessWidget {
                         color: Colors.white,
                       ),
                       Text(
-                        tr('Breaking'),
+                        tr('Top Story'),
                         style: GoogleFonts.inter(
                           color: Colors.white,
                           fontSize: 11.5,

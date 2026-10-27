@@ -119,6 +119,7 @@ const Map<String, String> kOdiaStrings = {
   '{house}: {n} of {total} seats': '{house}: {total}ରୁ {n}ଟି ଆସନ',
   'Show less': 'କମ୍ ଦେଖାନ୍ତୁ',
   'Read more': 'ଅଧିକ ପଢ଼ନ୍ତୁ',
+  'Read source': 'ସୂତ୍ର ପଢ଼ନ୍ତୁ',
   'Show fewer leaders': 'କମ୍ ନେତା ଦେଖାନ୍ତୁ',
   'Show all {n} leaders': 'ସମସ୍ତ {n} ଜଣ ନେତା ଦେଖାନ୍ତୁ',
   'Current': 'ବର୍ତ୍ତମାନ',
@@ -217,7 +218,8 @@ const Map<String, String> kOdiaStrings = {
   '{n} sources': '{n}ଟି ସୂତ୍ର',
   'This source': 'ଏହି ସୂତ୍ର',
   'Sources': 'ସୂତ୍ର',
-  'Breaking': 'ବ୍ରେକିଙ୍ଗ',
+  'Top Stories': 'ମୁଖ୍ୟ ଖବର',
+  'Top Story': 'ମୁଖ୍ୟ ଖବର',
   'Major': 'ପ୍ରମୁଖ',
   'Notable': 'ଉଲ୍ଲେଖନୀୟ',
   'Minor': 'ସାମାନ୍ୟ',
@@ -427,7 +429,8 @@ const Map<String, String> kOdiaStrings = {
   'Not available right now': 'ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ ନାହିଁ',
   'Blocked in device settings': 'ଡିଭାଇସ୍ ସେଟିଂସରେ ଅବରୋଧିତ',
   'Every evening, and the week on Sundays': 'ପ୍ରତି ସନ୍ଧ୍ୟା, ଓ ରବିବାର ସପ୍ତାହର',
-  'Only breaking news': 'କେବଳ ବ୍ରେକିଂ ଖବର',
+  'Only top stories':
+      'କେବଳ ମୁଖ୍ୟ ଖବର',
   'Daily & weekly summary': 'ଦୈନିକ ଓ ସାପ୍ତାହିକ ସାରାଂଶ',
   'High-priority alerts': 'ଉଚ୍ଚ ପ୍ରାଥମିକତା ଆଲର୍ଟ',
   'Version {v}': 'ସଂସ୍କରଣ {v}',
@@ -594,8 +597,10 @@ const Map<String, String> kOdiaStrings = {
   'Stay ahead of the news': 'ଖବରରେ ଆଗରେ ରୁହନ୍ତୁ',
   'Get a notification only when it matters.':
       'ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ହେଲେ ହିଁ ବିଜ୍ଞପ୍ତି ପାଆନ୍ତୁ।',
-  'Breaking election news': 'ବ୍ରେକିଂ ନିର୍ବାଚନ ଖବର',
-  'Only breaking stories.': 'କେବଳ ବ୍ରେକିଂ ଖବର।',
+  'Top election stories':
+      'ମୁଖ୍ୟ ନିର୍ବାଚନ ଖବର',
+  'Only the top stories.':
+      'କେବଳ ମୁଖ୍ୟ ଖବର।',
   'Daily and weekly summary': 'ଦୈନିକ ଓ ସାପ୍ତାହିକ ସାରାଂଶ',
   'The day in one read each evening, and the week on Sunday.':
       'ପ୍ରତି ସନ୍ଧ୍ୟାରେ ଦିନସାରା ଖବର ଏକାଠି, ଓ ରବିବାର ସପ୍ତାହସାରା।',
@@ -672,8 +677,8 @@ const Map<String, String> kOdiaStrings = {
       'ଆପଣଙ୍କୁ କେଉଁ ବିଷୟରେ ଜଣାଯିବ ବାଛନ୍ତୁ। ଯେକୌଣସି ସମୟରେ ‘ଆପଣ’ > ସେଟିଂସରେ ବଦଳାଇପାରିବେ।',
   'Alerts are not available on this device right now. You can turn them on later in You > Settings.':
       'ଏହି ଡିଭାଇସରେ ବର୍ତ୍ତମାନ ଆଲର୍ଟ ଉପଲବ୍ଧ ନାହିଁ। ପରେ ‘ଆପଣ’ > ସେଟିଂସରେ ଚାଲୁ କରିପାରିବେ।',
-  'Breaking stories at any hour; other major stories between 6 AM and 9 PM your time.':
-      'ବ୍ରେକିଙ୍ଗ ଖବର ଯେକୌଣସି ସମୟରେ; ଅନ୍ୟ ପ୍ରମୁଖ ଖବର ଆପଣଙ୍କ ସମୟରେ ସକାଳ 6ରୁ ରାତି 9 ମଧ୍ୟରେ।',
+  'Top stories at any hour; other major stories between 6 AM and 9 PM your time.':
+      'ମୁଖ୍ୟ ଖବର ଯେକୌଣସି ସମୟରେ; ଅନ୍ୟ ପ୍ରମୁଖ ଖବର ଆପଣଙ୍କ ସମୟରେ ସକାଳ 6ରୁ ରାତି 9 ମଧ୍ୟରେ।',
   'Country & time zone': 'ଦେଶ ଓ ସମୟ ମଣ୍ଡଳ',
   'COUNTRY': 'ଦେଶ',
   'TIME ZONE': 'ସମୟ ମଣ୍ଡଳ',
@@ -803,9 +808,10 @@ const Map<String, String> kOdiaStrings = {
   'Treasurer': 'କୋଷାଧ୍ୟକ୍ଷ',
   'Spokesperson': 'ମୁଖପାତ୍ର',
   'Independent': 'ନିର୍ଦ୍ଦଳୀୟ',
-  'No breaking stories right now': 'ଏବେ କୌଣସି ବ୍ରେକିଙ୍ଗ ଖବର ନାହିଁ',
-  'Stories marked breaking appear here as they come in.':
-      'ବ୍ରେକିଙ୍ଗ ଭାବେ ଚିହ୍ନିତ ଖବର ଆସିବା ମାତ୍ରେ ଏଠାରେ ଦେଖାଯିବ।',
+  'No top stories right now':
+      'ଏବେ କୌଣସି ମୁଖ୍ୟ ଖବର ନାହିଁ',
+  'Top stories appear here as they come in.':
+      'ମୁଖ୍ୟ ଖବର ଆସିବା ମାତ୍ରେ ଏଠାରେ ଦେଖାଯିବ।',
   'Nothing is trending right now': 'ଏବେ କିଛି ଟ୍ରେଣ୍ଡିଂ ନାହିଁ',
   'Stories that are trending appear here while they last.':
       'ଟ୍ରେଣ୍ଡ କରୁଥିବା ଖବର ଯେତେବେଳ ଯାଏଁ ଟ୍ରେଣ୍ଡରେ ରହିବ, ଏଠାରେ ଦେଖାଯିବ।',
@@ -813,7 +819,8 @@ const Map<String, String> kOdiaStrings = {
   'Catch up\nin minutes.': 'କିଛି ମିନିଟରେ\nସବୁ ଜାଣନ୍ତୁ।',
   'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':
       'ପ୍ରତି ସନ୍ଧ୍ୟାରେ ଦିନଟି ଗୋଟିଏ ପଢ଼ାରେ, ଆଉ ରବିବାର ସପ୍ତାହଟି। ଯେକୌଣସି ଖବରକୁ ଆରମ୍ଭରୁ ଜାଣିବାକୁ “ଏପର୍ଯ୍ୟନ୍ତର କାହାଣୀ” ଟ୍ୟାପ୍ କରନ୍ତୁ।',
-  'Breaking alerts': 'ବ୍ରେକିଂ ଆଲର୍ଟ',
+  'Top story alerts':
+      'ମୁଖ୍ୟ ଖବର ଆଲର୍ଟ',
   'Never miss what matters.': 'କୌଣସି ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ଖବର ଛାଡ଼ନ୍ତୁ ନାହିଁ।',
   'Monsoon session opens with key bills on the agenda':
       'ବର୍ଷା ଅଧିବେଶନ ଆରମ୍ଭ, ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ବିଲ୍ ଏଜେଣ୍ଡାରେ',
@@ -823,8 +830,8 @@ const Map<String, String> kOdiaStrings = {
       'ନୂଆ ମେଟ୍ରୋ ଲାଇନ୍ ଆରମ୍ଭ, ଯାତ୍ରା ସମୟ କମିଲା',
   'Fuel prices hold steady as crude oil eases':
       'ଅଶୋଧିତ ତେଲ ସସ୍ତା, ଇନ୍ଧନ ଦର ସ୍ଥିର',
-  'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Breaking.':
-      'ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ଖବରର ଛୋଟ, ସ୍ପଷ୍ଟ ସାରାଂଶ। ପରବର୍ତ୍ତୀ ଖବର ପାଇଁ ଉପରକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ, ଏବଂ ଆପଣଙ୍କ ପାଇଁ, ଫଲୋଇଂ, ଭଲ ଖବର ଓ ବ୍ରେକିଙ୍ଗ ମଧ୍ୟରେ ବଦଳାନ୍ତୁ।',
+  'Short, clear summaries of the news that matters. Swipe up for the next story, and switch between For You, Following, Good News and Top Stories.':
+      'ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ଖବରର ଛୋଟ, ସ୍ପଷ୍ଟ ସାରାଂଶ। ପରବର୍ତ୍ତୀ ଖବର ପାଇଁ ଉପରକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ, ଏବଂ ଆପଣଙ୍କ ପାଇଁ, ଫଲୋଇଂ, ଭଲ ଖବର ଓ ମୁଖ୍ୟ ଖବର ମଧ୍ୟରେ ବଦଳାନ୍ତୁ।',
   'How alerts work': 'ଆଲର୍ଟ କିପରି କାମ କରେ',
   'Straight to the story': 'ସିଧା ଖବରକୁ',
   'Tap an alert and the full story opens, with every source that reported it.':

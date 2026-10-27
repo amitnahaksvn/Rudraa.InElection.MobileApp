@@ -6,28 +6,20 @@ import '../../../../core/widgets/header_buttons.dart';
 import '../../data/story_follows.dart';
 import '../../domain/entities/news_article.dart';
 
-/// Follows or unfollows [article]'s story, and says what that did.
+/// Follows or unfollows [article]'s story.
+///
+/// Said by the bell alone, which fills or empties at once. A snackbar after
+/// each tap came only once the topic and API calls had finished, seconds
+/// later, and a few taps in a row queued one after another long after the
+/// reader had moved on.
 Future<void> toggleFollow(BuildContext context, NewsArticle article) async {
   final id = article.incidentId;
   if (id == null) return;
-  final messenger = ScaffoldMessenger.maybeOf(context);
   if (StoryFollows.isFollowing(id)) {
     await StoryFollows.unfollow(id);
-    messenger?.showSnackBar(
-      SnackBar(content: Text(tr('You will no longer get updates on this story.'))),
-    );
-    return;
+  } else {
+    await StoryFollows.follow(article);
   }
-  final result = await StoryFollows.follow(article);
-  messenger?.showSnackBar(
-    SnackBar(
-      content: Text(
-        result == FollowResult.followedWithoutAlerts
-            ? tr('Following. Turn on notifications for this app in your device settings to get its updates.')
-            : tr('Following. You will be notified of every major development in this story.'),
-      ),
-    ),
-  );
 }
 
 /// Follows or unfollows the story, from its chronology's header: a round bell,
@@ -72,7 +64,11 @@ class FollowStoryBell extends StatelessWidget {
   final NewsArticle article;
   final Color color;
 
-  const FollowStoryBell({super.key, required this.article, required this.color});
+  const FollowStoryBell({
+    super.key,
+    required this.article,
+    required this.color,
+  });
 
   static const Key bellKey = ValueKey('followStoryBell');
 

@@ -972,7 +972,7 @@ class _AlertsTileState extends State<_AlertsTile> {
           PushStatus.on || PushStatus.off =>
             summaries
                 ? tr('Every evening, and the week on Sundays')
-                : tr('Only breaking news'),
+                : tr('Only top stories'),
         };
         final enabled = status != PushStatus.unavailable && !_busy;
         return MergeSemantics(
