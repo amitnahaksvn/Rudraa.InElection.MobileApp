@@ -202,13 +202,13 @@ void main() {
         final client = _RecordingClient();
         final repo = NewsRepository(client: client);
         await repo.getFeed(tab: FeedTab.goodNews);
-        await repo.getFeed(tab: FeedTab.critical, before: 'c1');
+        await repo.getFeed(tab: FeedTab.top, before: 'c1');
         await repo.getFeed(tab: FeedTab.following, following: ['i1', 'i2']);
         await repo.getFeed();
 
         expect(client.paths, [
           '/api/NewsFeed?limit=25&tab=good',
-          '/api/NewsFeed?limit=25&before=c1&tab=critical',
+          '/api/NewsFeed?limit=25&before=c1&tab=top',
           '/api/NewsFeed?limit=25&tab=following&incidents=i1,i2',
           '/api/NewsFeed?limit=25',
         ]);

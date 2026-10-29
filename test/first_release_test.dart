@@ -24,6 +24,7 @@ import 'package:in_election/features/news/presentation/pages/story_pager_page.da
 import 'package:in_election/features/news/presentation/widgets/story_timeline_sheet.dart';
 import 'package:in_election/features/parties/domain/entities/party_detail.dart';
 import 'package:in_election/features/reels/presentation/bloc/reel_bloc.dart';
+import 'package:in_election/features/reels/presentation/bloc/reel_event.dart';
 
 model.NewsArticle article(
   String id, {
@@ -44,8 +45,12 @@ model.NewsArticle article(
 
 class ReleaseFeed extends NewsRepository {
   int calls = 0;
+  int articleCalls = 0;
   final bool lowFirst;
-  ReleaseFeed({this.lowFirst = false});
+
+  /// Articles that can't be had, as a withdrawn story can't.
+  final Set<String> missing;
+  ReleaseFeed({this.lowFirst = false, this.missing = const {}});
   @override
   Future<model.NewsFeedPage> getFeed({
     String? before,
@@ -89,8 +94,11 @@ class ReleaseFeed extends NewsRepository {
     ],
   );
   @override
-  Future<model.NewsArticle> getArticle(String articleId) async =>
-      article(articleId);
+  Future<model.NewsArticle> getArticle(String articleId) async {
+    articleCalls++;
+    if (missing.contains(articleId)) throw const ApiException(404, '');
+    return article(articleId);
+  }
 }
 
 class ReleaseInteractions extends NewsInteractionRepository {
@@ -234,8 +242,11 @@ void main() {
     },
   );
 
+  List<String> cardIds(ReelBloc bloc) =>
+      bloc.state.cards.map((c) => c.id).toList();
+
   testWidgets(
-    'A tapped alert that ends a long standby stays open over a refreshed feed',
+    'A tapped alert that ends a long standby is the first story of a fresh feed',
     (tester) async {
       mockAppLinks(tester);
       final repo = ReleaseFeed();
@@ -265,34 +276,35 @@ void main() {
       await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      expect(find.byType(ArticlePage), findsOneWidget);
+      expect(find.byType(ArticlePage), findsNothing);
+      expect(cardIds(bloc), ['65f0c0ffee0000000000a1e7', 'high', 'medium']);
+      expect(find.text('Report 65f0c0ffee0000000000a1e7'), findsOneWidget);
+      // The open loaded the feed; the resume did not load it again over it.
       expect(repo.calls, 2);
 
-      // Once closed, an alert for the same story opens it again.
-      navigatorKey.currentState!.pop();
+      // The next story is a swipe away, as anywhere in the feed.
+      await tester.drag(find.byType(PageView), const Offset(0, -500));
       await tester.pumpAndSettle();
-      expect(find.byType(ArticlePage), findsNothing);
-      PushNotifications.debugTap(
-        Uri.parse('civix://article/65f0c0ffee0000000000a1e7'),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(ArticlePage), findsOneWidget);
+      expect(bloc.state.activeIndex, 1);
+      expect(find.text('Report high'), findsOneWidget);
 
-      // A long standby with no tap still returns to the feed.
+      // A long standby with no tap reloads the feed, and the story has had
+      // its turn.
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       now = now.add(const Duration(minutes: 31));
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      expect(find.byType(ArticlePage), findsNothing);
       expect(repo.calls, 3);
+      expect(cardIds(bloc), ['high', 'medium']);
     },
   );
 
   testWidgets(
-    'alerts tapped one after another leave one story over where the reader was',
+    'a tapped alert brings the reader back to For You from any page and tab',
     (tester) async {
       mockAppLinks(tester);
-      final bloc = ReelBloc(ReleaseFeed(), ReleaseInteractions());
+      final repo = ReleaseFeed();
+      final bloc = ReelBloc(repo, ReleaseInteractions());
       addTearDown(bloc.close);
       final navigatorKey = GlobalKey<NavigatorState>();
       await tester.pumpWidget(
@@ -305,6 +317,8 @@ void main() {
           navigatorKey: navigatorKey,
         ),
       );
+      await tester.pumpAndSettle();
+      bloc.add(const ReelFeedTabChanged(FeedTab.goodNews));
       await tester.pumpAndSettle();
       // The reader is somewhere other than Home when the alerts come.
       navigatorKey.currentState!.push(
@@ -322,22 +336,65 @@ void main() {
         PushNotifications.debugTap(Uri.parse('civix://article/$id'));
         await tester.pumpAndSettle();
       }
-      expect(find.byType(ArticlePage), findsOneWidget);
+      expect(find.text('Where I was'), findsNothing);
+      expect(bloc.state.feedTab, FeedTab.forYou);
+      // The last one tapped leads; the ones before it are not stacked up.
+      expect(cardIds(bloc), ['65f0c0ffee0000000000a1e9', 'high', 'medium']);
+      expect(bloc.state.activeIndex, 0);
 
-      // One back press returns to where the reader was, not Home.
-      navigatorKey.currentState!.pop();
-      await tester.pumpAndSettle();
-      expect(find.byType(ArticlePage, skipOffstage: false), findsNothing);
-      expect(find.text('Where I was'), findsOneWidget);
-
-      // The first story, replaced rather than closed, still opens again.
+      // The same alert again, while its story is on screen, changes nothing.
+      final articleCalls = repo.articleCalls;
+      final feedCalls = repo.calls;
       PushNotifications.debugTap(
-        Uri.parse('civix://article/65f0c0ffee0000000000a1e7'),
+        Uri.parse('civix://article/65f0c0ffee0000000000a1e9'),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(ArticlePage), findsOneWidget);
+      expect(repo.articleCalls, articleCalls);
+      expect(repo.calls, feedCalls);
+
+      // The tab the reader left is kept as they left it.
+      bloc.add(const ReelFeedTabChanged(FeedTab.goodNews));
+      await tester.pumpAndSettle();
+      expect(repo.calls, feedCalls);
+      // And For You, gone back to, still leads with the story.
+      bloc.add(const ReelFeedTabChanged(FeedTab.forYou));
+      await tester.pumpAndSettle();
+      expect(cardIds(bloc).first, '65f0c0ffee0000000000a1e9');
+
+      // Home means the latest news: the story has had its turn.
+      bloc.add(const ReelHomeReselected());
+      await tester.pumpAndSettle();
+      expect(cardIds(bloc), ['high', 'medium']);
     },
   );
+
+  testWidgets('an alert for a story that is gone still opens the feed', (
+    tester,
+  ) async {
+    mockAppLinks(tester);
+    final repo = ReleaseFeed(missing: {'65f0c0ffee0000000000a1e7'});
+    final bloc = ReelBloc(repo, ReleaseInteractions());
+    addTearDown(bloc.close);
+    final navigatorKey = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      app(
+        bloc,
+        DeepLinkListener(
+          navigatorKey: navigatorKey,
+          child: NewsFeedPage(now: () => DateTime.utc(2026, 9, 25)),
+        ),
+        navigatorKey: navigatorKey,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    PushNotifications.debugTap(
+      Uri.parse('civix://article/65f0c0ffee0000000000a1e7'),
+    );
+    await tester.pumpAndSettle();
+    expect(cardIds(bloc), ['high', 'medium']);
+    expect(find.text('That story isn’t available any more.'), findsOneWidget);
+  });
 
   for (final kind in ArticleListKind.values) {
     testWidgets(

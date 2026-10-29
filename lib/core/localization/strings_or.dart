@@ -193,8 +193,6 @@ const Map<String, String> kOdiaStrings = {
   'New stories will appear here when they’re ready.':
       'ନୂଆ ଖବର ପ୍ରସ୍ତୁତ ହେଲେ ଏଠାରେ ଦେଖାଯିବ।',
   'Load more stories': 'ଅଧିକ ଖବର ଲୋଡ୍ କରନ୍ତୁ',
-  'It may have been withdrawn, or your connection dropped.':
-      'ଏହା ହୁଏତ ପ୍ରତ୍ୟାହାର ହୋଇଛି, କିମ୍ବା ଆପଣଙ୍କ ସଂଯୋଗ ବିଚ୍ଛିନ୍ନ ହୋଇଛି।',
   'Loading more stories…': 'ଅଧିକ ଖବର ଲୋଡ୍ ହେଉଛି…',
   'You’re up to date': 'ଆପଣ ସବୁ ଦେଖିସାରିଛନ୍ତି',
   'Story so far · {n} developments': 'ଏପର୍ଯ୍ୟନ୍ତର କାହାଣୀ · {n}ଟି ଘଟଣାକ୍ରମ',
@@ -810,11 +808,8 @@ const Map<String, String> kOdiaStrings = {
   'Independent': 'ନିର୍ଦ୍ଦଳୀୟ',
   'No top stories right now':
       'ଏବେ କୌଣସି ମୁଖ୍ୟ ଖବର ନାହିଁ',
-  'Top stories appear here as they come in.':
-      'ମୁଖ୍ୟ ଖବର ଆସିବା ମାତ୍ରେ ଏଠାରେ ଦେଖାଯିବ।',
-  'Nothing is trending right now': 'ଏବେ କିଛି ଟ୍ରେଣ୍ଡିଂ ନାହିଁ',
-  'Stories that are trending appear here while they last.':
-      'ଟ୍ରେଣ୍ଡ କରୁଥିବା ଖବର ଯେତେବେଳ ଯାଏଁ ଟ୍ରେଣ୍ଡରେ ରହିବ, ଏଠାରେ ଦେଖାଯିବ।',
+  'The biggest stories and what is trending now appear here.':
+      'ସବୁଠୁ ବଡ଼ ଖବର ଓ ଏବେ ଟ୍ରେଣ୍ଡିଂ ଖବର ଏଠାରେ ଦେଖାଯିବ।',
   'Every story,\nin a swipe.': 'ପ୍ରତ୍ୟେକ ଖବର,\nଗୋଟିଏ ସ୍ୱାଇପ୍‌ରେ।',
   'Catch up\nin minutes.': 'କିଛି ମିନିଟରେ\nସବୁ ଜାଣନ୍ତୁ।',
   'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':

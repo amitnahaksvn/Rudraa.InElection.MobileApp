@@ -194,8 +194,6 @@ const Map<String, String> kTeluguStrings = {
   'New stories will appear here when they’re ready.':
       'కొత్త వార్తలు సిద్ధమైనప్పుడు ఇక్కడ కనిపిస్తాయి.',
   'Load more stories': 'మరిన్ని వార్తలు లోడ్ చేయండి',
-  'It may have been withdrawn, or your connection dropped.':
-      'ఇది ఉపసంహరించబడి ఉండవచ్చు, లేదా మీ కనెక్షన్ తెగిపోయి ఉండవచ్చు.',
   'Loading more stories…': 'మరిన్ని వార్తలు లోడ్ అవుతున్నాయి…',
   'You’re up to date': 'మీరు అన్నీ చూసేశారు',
   'Story so far · {n} developments': 'ఇప్పటివరకు కథ · {n} పరిణామాలు',
@@ -813,11 +811,8 @@ const Map<String, String> kTeluguStrings = {
   'Independent': 'స్వతంత్ర',
   'No top stories right now':
       'ప్రస్తుతం ముఖ్య వార్తలు లేవు',
-  'Top stories appear here as they come in.':
-      'ముఖ్య వార్తలు వచ్చినప్పుడే ఇక్కడ కనిపిస్తాయి.',
-  'Nothing is trending right now': 'ప్రస్తుతం ఏదీ ట్రెండింగ్‌లో లేదు',
-  'Stories that are trending appear here while they last.':
-      'ట్రెండ్ అవుతున్న వార్తలు ట్రెండ్‌లో ఉన్నంత వరకు ఇక్కడ కనిపిస్తాయి.',
+  'The biggest stories and what is trending now appear here.':
+      'అతి పెద్ద వార్తలు, ఇప్పుడు ట్రెండింగ్‌లో ఉన్న వార్తలు ఇక్కడ కనిపిస్తాయి.',
   'Every story,\nin a swipe.': 'ప్రతి వార్త,\nఒక్క స్వైప్‌లో.',
   'Catch up\nin minutes.': 'నిమిషాల్లో\nఅన్నీ తెలుసుకోండి.',
   'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':

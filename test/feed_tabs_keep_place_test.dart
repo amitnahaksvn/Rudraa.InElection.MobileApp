@@ -81,12 +81,17 @@ void main() {
     StoryFollows.follows.value = {};
   });
 
-  test('The Trending tab asks the API for the trending stories', () async {
+  test('The tabs are For You, Following, Top Stories and Good News', () async {
     final paths = <String>[];
     final client = _PathClient(paths);
-    await NewsRepository(client: client).getFeed(tab: FeedTab.trending);
-    expect(paths, ['/api/NewsFeed?limit=25&tab=trending']);
-    expect(FeedTab.values.indexOf(FeedTab.trending), 2);
+    await NewsRepository(client: client).getFeed(tab: FeedTab.top);
+    expect(paths, ['/api/NewsFeed?limit=25&tab=top']);
+    expect(FeedTab.values.map((t) => t.label), [
+      'For You',
+      'Following',
+      'Top Stories',
+      'Good News',
+    ]);
   });
 
   test(
@@ -170,7 +175,7 @@ void main() {
     final bloc = ReelBloc(feed, _Interactions());
     addTearDown(bloc.close);
     await _settled(bloc);
-    await _switchTo(bloc, FeedTab.trending);
+    await _switchTo(bloc, FeedTab.top);
     bloc.add(const ReelLeftTabsExpired());
     final fetches = feed.askedFor(FeedTab.forYou);
     await _switchTo(bloc, FeedTab.forYou);
@@ -213,10 +218,11 @@ void main() {
 
     // Through the bloc, as the tab does: a tap's ink sparkle needs a shader
     // the test host may not be able to load.
-    expect(find.text('Trending'), findsOneWidget);
-    bloc.add(const ReelFeedTabChanged(FeedTab.trending));
+    expect(find.text('Top Stories'), findsOneWidget);
+    expect(find.text('Trending'), findsNothing);
+    bloc.add(const ReelFeedTabChanged(FeedTab.top));
     await tester.pumpAndSettle();
-    expect(find.text('TRENDING story 0'), findsOneWidget);
+    expect(find.text('TOP story 0'), findsOneWidget);
 
     bloc.add(const ReelFeedTabChanged(FeedTab.forYou));
     await tester.pumpAndSettle();

@@ -77,9 +77,21 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   /// one puts them where they were instead of at its first story again.
   final Map<FeedTab, _LeftTab> _leftTabs = {};
 
-  List<ReelCard> _cardsFromStories() => _clusterer.stories
-      .map((s) => NewsCard(s.primary, related: s.related))
-      .toList(growable: false);
+  /// The story a tapped alert or link opened, shown first in For You until the
+  /// feed is next reloaded.
+  NewsArticle? _pinned;
+
+  /// The article a [ReelArticleOpened] is still fetching.
+  String? _opening;
+
+  List<ReelCard> _cardsFromStories() {
+    final pinned = _pinned;
+    return [
+      if (pinned != null) NewsCard(pinned),
+      for (final s in _clusterer.stories)
+        if (s.primary.id != pinned?.id) NewsCard(s.primary, related: s.related),
+    ];
+  }
 
   ReelBloc(this._newsRepo, this._interactionRepo, {DateTime Function()? now})
     : _now = now ?? DateTime.now,
@@ -108,6 +120,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     on<ReelInteractionErrorCleared>(_onInteractionErrorCleared);
     on<ReelFeedTabChanged>(_onFeedTabChanged);
     on<ReelLeftTabsExpired>((event, emit) => _leftTabs.clear());
+    on<ReelArticleOpened>(_onArticleOpened);
     StoryFollows.follows.addListener(_followsChanged);
     TokenStorage.changes.addListener(_accountChanged);
     add(const ReelNewsRequested());
@@ -227,26 +240,11 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       ),
     );
     try {
-      var page = await _firstPage();
-      if (generation != _generation) return;
-      final seenCursors = <String>{};
-      while (page.items.every((a) => a.impact == ArticleImpact.low) &&
-          page.nextCursor != null &&
-          seenCursors.length < _maxLoadMoreFetches &&
-          seenCursors.add(page.nextCursor!)) {
-        page = await _page(before: page.nextCursor);
-        if (generation != _generation) return;
-      }
-      if (generation != _generation) return;
-
-      // The clusterer is replaced only once the new first page is actually in
-      // hand. Swapping it before the await would let a "load more" still in
-      // flight write its (older) page into the freshly rebuilt feed.
-      final clusterer = NewsClusterer();
-      clusterer.addAll(page.items.where((a) => a.impact != ArticleImpact.low));
-      _clusterer = clusterer;
-      _cursor = page.nextCursor;
-      _hasMore = page.hasMore;
+      final page = await _freshPage(generation);
+      if (page == null) return;
+      // A reload is the latest news: an opened story has had its turn first.
+      _pinned = null;
+      _replaceFeed(page);
 
       emit(
         state.copyWith(
@@ -283,6 +281,130 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     } finally {
       if (generation == _generation) _refreshing = false;
     }
+  }
+
+  /// The tab's first page with a story in it, or null once [generation] has
+  /// been superseded.
+  Future<NewsFeedPage?> _freshPage(int generation) async {
+    var page = await _firstPage();
+    final seenCursors = <String>{};
+    while (page.items.every((a) => a.impact == ArticleImpact.low) &&
+        page.nextCursor != null &&
+        seenCursors.length < _maxLoadMoreFetches &&
+        seenCursors.add(page.nextCursor!)) {
+      if (generation != _generation) return null;
+      page = await _page(before: page.nextCursor);
+    }
+    return generation == _generation ? page : null;
+  }
+
+  /// Rebuilds the feed from [page].
+  ///
+  /// The clusterer is replaced only once the new first page is actually in
+  /// hand. Swapping it before the await would let a "load more" still in
+  /// flight write its (older) page into the freshly rebuilt feed.
+  void _replaceFeed(NewsFeedPage page) {
+    final clusterer = NewsClusterer();
+    clusterer.addAll(page.items.where((a) => a.impact != ArticleImpact.low));
+    _clusterer = clusterer;
+    _cursor = page.nextCursor;
+    _hasMore = page.hasMore;
+  }
+
+  /// Shows [ReelArticleOpened.articleId] as the first story of a fresh For
+  /// You.
+  ///
+  /// The story and the feed are fetched side by side. The story shows the
+  /// moment it arrives, and the feed then fills in under it on the same pager,
+  /// so a reader already on it is not moved. A story that can't be had (it was
+  /// withdrawn, or the connection dropped) still leaves the reader on the
+  /// feed, told why.
+  Future<void> _onArticleOpened(
+    ReelArticleOpened event,
+    Emitter<ReelState> emit,
+  ) async {
+    final id = event.articleId;
+    // iOS hands a launch link over twice, and an alert can be tapped again
+    // while its story is still the one on screen.
+    if (_opening == id ||
+        (_pinned?.id == id &&
+            state.feedTab == FeedTab.forYou &&
+            state.activeIndex == 0)) {
+      return;
+    }
+    _leaveTab();
+    // For You is replaced, not kept for later.
+    _leftTabs.remove(FeedTab.forYou);
+    final generation = ++_generation;
+    // Holds off any other reload (a resume, a Home tap) until this one lands.
+    _refreshing = true;
+    _loadingMore = false;
+    _opening = id;
+    _clusterer = NewsClusterer();
+    _cursor = null;
+    _hasMore = true;
+    _pinned = null;
+    emit(
+      state.copyWith(
+        feedTab: FeedTab.forYou,
+        cards: const [],
+        activeIndex: 0,
+        loading: true,
+        refreshing: true,
+        loadFailed: false,
+        hasMore: true,
+        loadingMore: false,
+        feedToken: state.feedToken + 1,
+      ),
+    );
+    // Caught here so a failure while the story is awaited is not unhandled.
+    final page = _freshPage(
+      generation,
+    ).then<NewsFeedPage?>((page) => page, onError: (Object _) => null);
+    NewsArticle? article;
+    try {
+      article = await _newsRepo.getArticle(id);
+    } catch (_) {}
+    if (generation != _generation) return;
+    if (article != null) {
+      _pinned = article;
+      emit(state.copyWith(cards: _cardsFromStories(), loading: false));
+      _requestCounts(state.cards);
+    }
+    final first = await page;
+    if (generation != _generation) return;
+    _opening = null;
+    _refreshing = false;
+    if (first == null) {
+      _hasMore = false;
+      emit(
+        state.copyWith(
+          loading: false,
+          refreshing: false,
+          loadFailed: state.cards.isEmpty,
+          hasMore: false,
+          interactionError: state.cards.isEmpty
+              ? null
+              : 'The feed couldn’t load. Check your connection.',
+        ),
+      );
+      return;
+    }
+    _replaceFeed(first);
+    final known = state.cards.map((c) => c.id).toSet();
+    emit(
+      state.copyWith(
+        cards: _cardsFromStories(),
+        loading: false,
+        refreshing: false,
+        hasMore: _hasMore,
+        interactionError: article == null
+            ? 'That story isn’t available any more.'
+            : null,
+      ),
+    );
+    _requestCounts(state.cards.where((c) => !known.contains(c.id)));
+    add(const ReelNewsLoadMore());
   }
 
   /// The feed's first page, asked for once more if the first attempt fails.
@@ -336,24 +458,14 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     _generation++;
     _refreshing = false;
     _loadingMore = false;
-    // Only a feed that loaded is worth coming back to; a failed or still
-    // loading one loads afresh next time.
-    if (state.cards.isNotEmpty && !state.loading) {
-      _leftTabs[state.feedTab] = _LeftTab(
-        clusterer: _clusterer,
-        cursor: _cursor,
-        hasMore: _hasMore,
-        cards: state.cards,
-        activeIndex: state.activeIndex,
-      );
-    } else {
-      _leftTabs.remove(state.feedTab);
-    }
+    _opening = null;
+    _leaveTab();
     final left = _leftTabs.remove(event.tab);
     if (left != null) {
       _clusterer = left.clusterer;
       _cursor = left.cursor;
       _hasMore = left.hasMore;
+      _pinned = left.pinned;
       emit(
         state.copyWith(
           feedTab: event.tab,
@@ -376,6 +488,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     _clusterer = NewsClusterer();
     _cursor = null;
     _hasMore = true;
+    _pinned = null;
     emit(
       state.copyWith(
         feedTab: event.tab,
@@ -388,6 +501,24 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       ),
     );
     add(const ReelNewsRequested());
+  }
+
+  /// Keeps the tab on screen to come back to. Only a feed that loaded is
+  /// worth coming back to; a failed or still loading one loads afresh next
+  /// time.
+  void _leaveTab() {
+    if (state.cards.isNotEmpty && !state.loading) {
+      _leftTabs[state.feedTab] = _LeftTab(
+        clusterer: _clusterer,
+        cursor: _cursor,
+        hasMore: _hasMore,
+        cards: state.cards,
+        activeIndex: state.activeIndex,
+        pinned: _pinned,
+      );
+    } else {
+      _leftTabs.remove(state.feedTab);
+    }
   }
 
   Future<void> _onNewsLoadMore(
@@ -724,6 +855,7 @@ class _LeftTab {
   final bool hasMore;
   final List<ReelCard> cards;
   final int activeIndex;
+  final NewsArticle? pinned;
 
   const _LeftTab({
     required this.clusterer,
@@ -731,5 +863,6 @@ class _LeftTab {
     required this.hasMore,
     required this.cards,
     required this.activeIndex,
+    required this.pinned,
   });
 }

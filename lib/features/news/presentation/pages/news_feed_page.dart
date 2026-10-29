@@ -85,11 +85,14 @@ class _NewsFeedPageState extends State<NewsFeedPage>
       // Away this long, the other tabs are stale too: they load afresh when
       // next opened rather than coming back where the reader left them.
       context.read<ReelBloc>().add(const ReelLeftTabsExpired());
-      // A tapped alert or link that brought the app back has already opened
-      // its page, just before this resume. Keep that page; only the feed
-      // underneath is brought up to date.
+      // A tapped alert or link that brought the app back has already been
+      // opened, just before this resume. A story is already the first card of
+      // a fresh For You; a page is kept, and only the feed underneath is
+      // brought up to date.
       if (DeepLinkListener.opens != _opensAtBackground) {
-        context.read<ReelBloc>().add(const ReelNewsRequested());
+        if (!DeepLinkListener.lastOpenedStory) {
+          context.read<ReelBloc>().add(const ReelNewsRequested());
+        }
         return;
       }
       final feedRoute = ModalRoute.of(context);
@@ -480,20 +483,15 @@ class _EmptyFeed extends StatelessWidget {
             'Tap the bell on any story to follow it. Its new developments appear in this tab.',
           ),
         ),
-        FeedTab.trending => (
-          Icons.trending_up_rounded,
-          tr('Nothing is trending right now'),
-          tr('Stories that are trending appear here while they last.'),
+        FeedTab.top => (
+          Icons.star_rounded,
+          tr('No top stories right now'),
+          tr('The biggest stories and what is trending now appear here.'),
         ),
-        FeedTab.goodNews => (
+        _ => (
           Icons.wb_sunny_outlined,
           tr('No good news yet'),
           tr('Stories that are good for people appear here as they come in.'),
-        ),
-        _ => (
-          Icons.bolt_rounded,
-          tr('No top stories right now'),
-          tr('Top stories appear here as they come in.'),
         ),
       };
       return Center(

@@ -2,19 +2,25 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/notifications/push_notifications.dart';
+import '../../reels/presentation/bloc/reel_bloc.dart';
+import '../../reels/presentation/bloc/reel_event.dart';
 import '../../summary/domain/summary_link.dart';
 import '../../summary/presentation/pages/news_summary_page.dart';
 import '../domain/article_link.dart';
-import 'pages/article_page.dart';
 
 /// Opens the story a shared link names, whether the app was already running or
 /// the link is what started it.
 ///
-/// Wraps the app's home rather than living in `main`, because a link has to be
-/// pushed onto a navigator that exists — and because a link can arrive at any
-/// moment while someone is reading, not only at launch.
+/// The story is not a page of its own: the reader is taken back to the feed,
+/// on For You, with the story as its first card ([ReelArticleOpened]), so they
+/// swipe on from it to the latest news rather than closing it to get there.
+///
+/// Wraps the app's home rather than living in `main`, because a link needs a
+/// navigator that exists — and because a link can arrive at any moment while
+/// someone is reading, not only at launch.
 ///
 /// A tapped high-priority alert carries the same `civix://article/<id>` link
 /// and comes through here too, so it is checked exactly as strictly. A tapped
@@ -31,11 +37,16 @@ class DeepLinkListener extends StatefulWidget {
   });
 
   static int _opens = 0;
+  static bool _lastOpenedStory = false;
 
-  /// How many times a link or tapped alert has opened a page. The feed reads
-  /// it across a stay in the background: a tap that brought the app back has
-  /// already opened its page, and the standby reset must not close it.
+  /// How many times a link or tapped alert has opened something. The feed
+  /// reads it across a stay in the background: a tap that brought the app back
+  /// has already opened it, and the standby reset must not undo that.
   static int get opens => _opens;
+
+  /// Whether the last thing opened was a story (put first in the feed) rather
+  /// than a page (the summaries).
+  static bool get lastOpenedStory => _lastOpenedStory;
 
   @override
   State<DeepLinkListener> createState() => _DeepLinkListenerState();
@@ -44,15 +55,6 @@ class DeepLinkListener extends StatefulWidget {
 class _DeepLinkListenerState extends State<DeepLinkListener> {
   StreamSubscription<Uri>? _links;
   StreamSubscription<Uri>? _alerts;
-
-  /// The last article opened from a link. iOS hands the launch link to both
-  /// `getInitialLink` and the stream, so without this a cold start on a shared
-  /// link opens the same story twice, one route on top of the other. Cleared
-  /// once that story is closed, so a later alert for it opens it again.
-  String? _opened;
-
-  /// The page the last article link opened, while it is open.
-  Route<void>? _linkRoute;
 
   @override
   void initState() {
@@ -83,6 +85,7 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
       final navigatorContext = widget.navigatorKey.currentContext;
       if (navigatorContext != null) {
         DeepLinkListener._opens++;
+        DeepLinkListener._lastOpenedStory = false;
         NewsSummaryPage.open(navigatorContext, kind: summaryKind, reopen: true);
       }
       return;
@@ -92,31 +95,15 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
     // dropped rather than guessed at: it arrives from outside the app, so
     // treating a shape we don't recognise as a story id would turn any tapped
     // URL into a lookup we then perform.
-    if (articleId == null || articleId == _opened) return;
+    if (articleId == null) return;
     final navigator = widget.navigatorKey.currentState;
     if (navigator == null) return;
-    _opened = articleId;
     DeepLinkListener._opens++;
-    final route = MaterialPageRoute<void>(
-      builder: (_) => ArticlePage.fromLink(articleId: articleId),
-    );
-    // A story opened by an earlier link that is still open is replaced, not
-    // stacked on: tapping several alerts in a row leaves one story, and one
-    // back press returns to wherever the reader was before the first alert.
-    // Pages opened from within that story go with it.
-    final previous = _linkRoute;
-    _linkRoute = route;
-    final Future<void> closed;
-    if (previous != null && previous.isActive) {
-      navigator.popUntil((r) => r == previous);
-      closed = navigator.pushReplacement(route);
-    } else {
-      closed = navigator.push(route);
-    }
-    closed.whenComplete(() {
-      if (_opened == articleId) _opened = null;
-      if (_linkRoute == route) _linkRoute = null;
-    });
+    DeepLinkListener._lastOpenedStory = true;
+    // Back to the feed from wherever the reader was. The same story arriving
+    // twice (iOS hands a launch link over twice) is dropped by the feed.
+    navigator.popUntil((route) => route.isFirst);
+    context.read<ReelBloc>().add(ReelArticleOpened(articleId));
   }
 
   @override
