@@ -174,3 +174,13 @@ class ReelFeedTabChanged extends ReelEvent {
 class ReelLeftTabsExpired extends ReelEvent {
   const ReelLeftTabsExpired();
 }
+
+/// A tapped alert or a shared link named this article. It becomes the first
+/// story of For You, with the latest feed after it, so the reader swipes on
+/// from it instead of closing it to get to the feed.
+class ReelArticleOpened extends ReelEvent {
+  final String articleId;
+  const ReelArticleOpened(this.articleId);
+  @override
+  List<Object?> get props => [articleId];
+}

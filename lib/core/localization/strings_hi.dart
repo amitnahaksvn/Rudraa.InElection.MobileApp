@@ -193,8 +193,6 @@ const Map<String, String> kHindiStrings = {
   'New stories will appear here when they’re ready.':
       'नई ख़बरें तैयार होते ही यहाँ दिखेंगी।',
   'Load more stories': 'और ख़बरें लोड करें',
-  'It may have been withdrawn, or your connection dropped.':
-      'हो सकता है इसे हटा लिया गया हो, या आपका कनेक्शन टूट गया हो।',
   'Loading more stories…': 'और ख़बरें लोड हो रही हैं…',
   'You’re up to date': 'आप पूरी तरह अपडेट हैं',
   'Story so far · {n} developments': 'अब तक की कहानी · {n} घटनाक्रम',
@@ -809,11 +807,8 @@ const Map<String, String> kHindiStrings = {
   'Independent': 'निर्दलीय',
   'No top stories right now':
       'अभी कोई मुख्य ख़बर नहीं',
-  'Top stories appear here as they come in.':
-      'मुख्य ख़बरें आते ही यहाँ दिखेंगी।',
-  'Nothing is trending right now': 'अभी कुछ भी ट्रेंडिंग नहीं है',
-  'Stories that are trending appear here while they last.':
-      'ट्रेंड कर रही ख़बरें जब तक ट्रेंड में रहेंगी, यहाँ दिखेंगी।',
+  'The biggest stories and what is trending now appear here.':
+      'सबसे बड़ी ख़बरें और अभी ट्रेंड कर रही ख़बरें यहाँ दिखेंगी।',
   'Every story,\nin a swipe.': 'हर ख़बर,\nबस एक स्वाइप में।',
   'Catch up\nin minutes.': 'कुछ ही मिनटों में\nसब जानें।',
   'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':

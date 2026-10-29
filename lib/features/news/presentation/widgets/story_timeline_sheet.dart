@@ -866,11 +866,7 @@ Future<void> openStoredArticle(
   if (chronology == null || index < 0 || incidentId == null) {
     return Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ArticlePage(
-          article: article,
-          report: report,
-          repository: repository,
-        ),
+        builder: (_) => ArticlePage(article: article, report: report),
       ),
     );
   }

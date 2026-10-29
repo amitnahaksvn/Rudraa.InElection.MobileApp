@@ -50,7 +50,7 @@ void main() {
   testWidgets('a slow drag across a fair part of the width switches too', (
     tester,
   ) async {
-    await pumpFeed(tester, FeedTab.trending);
+    await pumpFeed(tester, FeedTab.top);
     await tester.timedDragFrom(
       const Offset(300, 400),
       const Offset(-150, 0),
@@ -61,14 +61,14 @@ void main() {
   });
 
   testWidgets('a short slow nudge does not', (tester) async {
-    await pumpFeed(tester, FeedTab.trending);
+    await pumpFeed(tester, FeedTab.top);
     await tester.timedDragFrom(
       const Offset(300, 400),
       const Offset(-40, 0),
       const Duration(seconds: 1),
     );
     await tester.pumpAndSettle();
-    expect(tab, FeedTab.trending);
+    expect(tab, FeedTab.top);
   });
 
   testWidgets('it stops at the first and the last tab', (tester) async {
@@ -77,10 +77,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(tab, FeedTab.forYou);
 
-    await pumpFeed(tester, FeedTab.critical);
+    await pumpFeed(tester, FeedTab.goodNews);
     await tester.flingFrom(const Offset(300, 400), const Offset(-200, 0), 800);
     await tester.pumpAndSettle();
-    expect(tab, FeedTab.critical);
+    expect(tab, FeedTab.goodNews);
   });
 
   testWidgets('a swipe from the very edge is the system’s, not a tab change', (

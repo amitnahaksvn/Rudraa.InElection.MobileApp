@@ -154,7 +154,7 @@ void main() {
       await shot(tester, 'feed_foryou');
     });
 
-    for (final tab in [FeedTab.critical, FeedTab.goodNews, FeedTab.following]) {
+    for (final tab in [FeedTab.top, FeedTab.goodNews, FeedTab.following]) {
       await step('tab_${tab.name}', () async {
         await tester.tap(find.byKey(ValueKey('feedTab-${tab.name}')));
         await wait(tester, 2);

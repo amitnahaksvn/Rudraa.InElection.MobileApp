@@ -347,8 +347,8 @@ class _FeedIllustration extends StatelessWidget {
                   children: [
                     tab(tr('For You'), selected: true),
                     tab(AppLocalizations.current.t('feed.tabFollowing')),
-                    tab(tr('Good News')),
                     tab(tr('Top Stories')),
+                    tab(tr('Good News')),
                   ],
                 ),
               ),
