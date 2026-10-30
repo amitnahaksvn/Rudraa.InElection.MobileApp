@@ -802,16 +802,66 @@ void main() {
     );
   });
 
+  // A real 75-word summary with three points, from the live feed. The feed
+  // used to clip at 70 words, which cut it (and 40% of stories) with a "…".
+  for (final size in const [Size(390, 844), Size(375, 667)]) {
+    testWidgets('A 75-word summary is never ended with an ellipsis at $size', (
+      tester,
+    ) async {
+      const long = model.NewsArticle(
+        id: 'seventy-five',
+        title:
+            'Madhya Pradesh Reconstitutes Transport Authority, Appoints ACS Home Chairman',
+        summary:
+            'On Thursday, the Madhya Pradesh government reconstituted the State '
+            'Transport Authority, appointing the chief secretary of the home '
+            'department as its chairman. The state launched the Chief '
+            "Minister's Accessible Transport Service, operating 351 buses in "
+            "seven major cities. Digital ticketing and the 'Chalo' mobile app "
+            'now enable online booking in Indore, Bhopal and Jabalpur. The '
+            'Vision 2030-31 plan aims to run 15,000 buses, 5,000 routes, and '
+            'serve 30 lakh passengers, linking 75% of gram panchayats.',
+        whyItMatters: [
+          'New transport authority headed by ACS Home Chairman.',
+          '351 buses launch accessible service in major cities.',
+          'Vision 2030-31 aims 15,000 buses, 5,000 routes.',
+        ],
+        source: 'Example source',
+        url: 'https://example.com/long',
+        category: 'City',
+        newsFeed: true,
+      );
+      await pumpArticle(tester, long, size: size);
+      expect(find.text(long.summary), findsOneWidget);
+      final rendered = tester.widget<Text>(find.text(long.summary));
+      final painter = TextPainter(
+        text: TextSpan(text: long.summary, style: rendered.style),
+        maxLines: rendered.maxLines,
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: tester.getSize(find.text(long.summary)).width);
+      addTearDown(painter.dispose);
+      expect(painter.didExceedMaxLines, isFalse);
+      for (final text in tester.widgetList<Text>(find.byType(Text))) {
+        if (text.maxLines == null) continue;
+        final style = DefaultTextStyle.of(
+          tester.element(find.byWidget(text)),
+        ).style.merge(text.style);
+        final p = TextPainter(
+          text: TextSpan(text: text.data, style: style),
+          maxLines: text.maxLines,
+          textDirection: TextDirection.ltr,
+        )..layout(maxWidth: tester.getSize(find.byWidget(text)).width);
+        addTearDown(p.dispose);
+        expect(p.didExceedMaxLines, isFalse, reason: '"${text.data}" is cut');
+      }
+    });
+  }
+
   testWidgets('The summary arrives whole at the seventy-five word cap', (
     tester,
   ) async {
     await pumpArticle(tester, twelveWordArticle);
-    final shown = articleDisplaySummary(
-      twelveWordArticle,
-      maxWords: ImmersiveArticleView.summaryWordLimit,
-    );
-    // Nothing dropped on the way in: the word budget is a guard against an
-    // outlier, not a trim applied to ordinary articles.
+    final shown = articleDisplaySummary(twelveWordArticle, maxWords: null);
     expect(shown, twelveWordArticle.summary);
 
     final rendered = tester.widget<Text>(find.text(shown));

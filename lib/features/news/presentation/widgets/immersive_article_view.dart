@@ -12,7 +12,6 @@ import '../../../comments/data/comment_live_counts.dart';
 import '../../../comments/data/comment_repository.dart';
 import '../../../comments/presentation/comment_gate.dart';
 import '../../../comments/presentation/comments_sheet.dart';
-import '../../../../core/localization/news_language.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
 import '../pages/article_web_page.dart';
@@ -70,11 +69,6 @@ class ImmersiveArticleView extends StatelessWidget {
 
   /// Share of the screen the photograph takes, leaving the rest to the story.
   static const double photoHeightFraction = 0.40;
-
-  /// Ingestion caps summaries at seventy words, and the panel is sized for
-  /// that, so this holds an outlier to it rather than trimming ordinary
-  /// articles.
-  static const int summaryWordLimit = 70;
 
   /// Headlines run to about twelve words, which fits two lines at this size on
   /// a phone. [_FittedText] steps down from here for the ones that don't.
@@ -171,10 +165,10 @@ class ImmersiveArticleView extends StatelessWidget {
               dark ? StoryMark.lightOrange : StoryMark.orange,
             null => null,
           };
-    final summary = articleDisplaySummary(
-      a,
-      maxWords: newsWordBudget(summaryWordLimit),
-    );
+    // Never clipped to a word count: the panel steps the type down until the
+    // whole summary fits. A 70-word clip here cut 40% of stories (ingestion
+    // writes up to 75) with an ellipsis over room the panel still had.
+    final summary = articleDisplaySummary(a, maxWords: null);
     final safeTop = MediaQuery.paddingOf(context).top;
     final tags = a.tags
         .map((tag) => tag.trim())
@@ -1401,7 +1395,7 @@ class _Tag extends StatelessWidget {
 /// point beneath it — so a story that fits at the reading size keeps it, and
 /// a long one on a smaller phone is set smaller rather than cut. Past
 /// [_keepBoxMinSize] the box gives way, and the summary steps on down alone to
-/// [_FittedSummary.minFontSize]. Only past that does it end in an ellipsis.
+/// [_FittedSummary.floorSize]: smaller type, never a "…".
 class _SummaryAndWhy extends StatelessWidget {
   final String summary;
   final List<String> points;
@@ -1493,7 +1487,7 @@ class _SummaryAndWhy extends StatelessWidget {
             ? ownRowHeight
             : 0.0;
         if (shown.isEmpty) {
-          while (size > _FittedSummary.minFontSize &&
+          while (size > _FittedSummary.floorSize &&
               summaryHeight(size) > room - buttonRow) {
             size -= 0.5;
           }
@@ -1589,8 +1583,7 @@ class WhyItMattersCallout extends StatelessWidget {
   final AppColorScheme colors;
   final double fontSize;
 
-  /// Sets every point whole, for a page that scrolls, instead of holding each
-  /// to two lines.
+  /// Lays the rail to the points' own height, for a page that scrolls.
   final bool whole;
 
   const WhyItMattersCallout({
@@ -1636,7 +1629,7 @@ class _WhyItMatters extends StatefulWidget {
   /// short and the points ran past the bottom of the box.
   final double? height;
 
-  /// The points set whole, not held to [_pointLines] lines each.
+  /// The rail laid to the points' own height rather than the box's.
   final bool whole;
 
   const _WhyItMatters({
@@ -1661,7 +1654,6 @@ class _WhyItMatters extends StatefulWidget {
   static const double _bulb = 18;
   static const double _padV = 2;
   static const double _pointGap = 6;
-  static const int _pointLines = 2;
 
   /// The rail's shortest: the bulb and a stub of rule under it.
   static const double _minHeight = _bulb + 14;
@@ -1689,8 +1681,6 @@ class _WhyItMatters extends StatefulWidget {
         text: TextSpan(text: point, style: base.merge(_pointStyle(size))),
         textDirection: TextDirection.ltr,
         textScaler: scaler,
-        maxLines: _pointLines,
-        ellipsis: '…',
       )..layout(maxWidth: textWidth);
       h += painter.height;
       painter.dispose();
@@ -1833,14 +1823,7 @@ class _WhyItMattersState extends State<_WhyItMatters>
                   ),
                 ),
                 Expanded(
-                  child: Text(
-                    p,
-                    maxLines: widget.whole ? null : _WhyItMatters._pointLines,
-                    overflow: widget.whole
-                        ? TextOverflow.visible
-                        : TextOverflow.ellipsis,
-                    style: style,
-                  ),
+                  child: Text(p, style: style),
                 ),
               ],
             ),
@@ -1935,10 +1918,11 @@ class _FittedSummary extends StatelessWidget {
   // Saved-list card rather than a shade smaller.
   static const double readingSize = 15;
 
-  /// As small as the summary goes to fit whole: what a 70-word summary needs
-  /// on a 667pt-tall screen (an iPhone SE, and the window an iPad gives this
-  /// iPhone app) under a photograph that keeps its share.
-  static const double minFontSize = 11;
+  /// As small as the summary goes to fit whole. 11 is what a 75-word summary
+  /// needs on a 667pt-tall screen (an iPhone SE) with no points beside it;
+  /// below that is for a large text setting. The feed never ends a summary in
+  /// an ellipsis, so it is set smaller instead.
+  static const double floorSize = 8;
 
   static double _lineHeight(double size, TextScaler scaler) =>
       scaler.scale(size * (_summaryStyle(size).height ?? 1));
