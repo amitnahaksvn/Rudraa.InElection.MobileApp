@@ -947,7 +947,7 @@ class _StoryPage extends StatelessWidget {
               // Sunk a quarter of its height, clear of the title, with its foot
               // where it was, so the words below do not move.
               Positioned(
-                top: photoHeight * 0.25,
+                top: photoHeight * 0.15,
                 left: 0,
                 right: 0,
                 height: photoHeight * 0.75,
@@ -1115,7 +1115,7 @@ class _StoryPage extends StatelessWidget {
             ),
             // The words, from near the foot of the photograph down.
             Positioned(
-              top: photoHeight * 0.6,
+              top: photoHeight * 0.68,
               left: 0,
               right: 0,
               bottom: _footRoom + MediaQuery.paddingOf(context).bottom,
@@ -1321,7 +1321,6 @@ class _StoryText extends StatelessWidget {
 
     // Every story is set in full, with nothing cut and nothing to scroll: a
     // long one is scaled down as a whole to fit the room it has.
-    final articleId = event.toArticle().id;
     return LayoutBuilder(
       builder: (context, box) {
         final room = box.maxHeight;
@@ -1368,10 +1367,8 @@ class _StoryText extends StatelessWidget {
                                     : chip,
                               ),
                             ),
-                            _EventActions(
-                              article: event.toArticle(),
-                              bloc: context.read<ReelBloc?>(),
-                            ),
+                            // Hidden here: like/dislike/save/share belong to the feed,
+                            // not this summary card.
                           ],
                         ),
                         const SizedBox(height: 10),
@@ -1416,38 +1413,16 @@ class _StoryText extends StatelessWidget {
                           ),
                       ],
                     ),
-                    // "Why it matters" and the comment button at the foot, set
-                    // whole.
+                    // "Why it matters" now takes the whole row; the comment button is
+                    // hidden here (it stays on the feed's own card).
                     if (why.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 14, bottom: 8),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(
-                              child: WhyItMattersCallout(
-                                points: why,
-                                whole: true,
-                                dark: dark,
-                                colors: civicColors(context),
-                              ),
-                            ),
-                            if (articleId.isNotEmpty) ...[
-                              const SizedBox(width: 8),
-                              FeedCommentButton(
-                                articleId: articleId,
-                                filled: true,
-                              ),
-                            ],
-                          ],
-                        ),
-                      )
-                    else if (articleId.isNotEmpty)
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: FeedCommentButton(
-                          articleId: articleId,
-                          besideWhy: false,
+                        child: WhyItMattersCallout(
+                          points: why,
+                          whole: true,
+                          dark: dark,
+                          colors: civicColors(context),
                         ),
                       ),
                   ],
@@ -1631,90 +1606,6 @@ IconData _tagIcon(String tag) => switch (tag) {
   'Policy' => Icons.description_outlined,
   _ => Icons.place_outlined, // a state
 };
-
-/// Like, dislike, save and share for the story on screen, in a dark pill that
-/// reads on any photograph: the feed's own buttons, doing what they do there.
-class _EventActions extends StatelessWidget {
-  final NewsArticle article;
-  final ReelBloc? bloc;
-  const _EventActions({required this.article, required this.bloc});
-
-  Widget _button(
-    IconData icon,
-    String label,
-    VoidCallback onTap, {
-    bool active = false,
-  }) => IconButton(
-    tooltip: label,
-    onPressed: onTap,
-    style: IconButton.styleFrom(
-      foregroundColor: active ? const Color(0xFF86E6F2) : Colors.white,
-      minimumSize: const Size(42, 44),
-      padding: const EdgeInsets.all(7),
-    ),
-    icon: Icon(icon, size: 21),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final share = Builder(
-      builder: (buttonContext) => _button(
-        Icons.ios_share,
-        tr('Share'),
-        () => shareArticle(buttonContext, article),
-      ),
-    );
-    final bloc = this.bloc;
-    // Liking and saving need the report's own id, and the app's record of
-    // them; sharing needs neither.
-    final canKeep = bloc != null && article.id.isNotEmpty;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: const Color(0x59000000),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: !canKeep
-          ? share
-          : BlocBuilder<ReelBloc, ReelState>(
-              bloc: bloc,
-              builder: (context, state) {
-                final liked = state.isLiked(article.id);
-                final disliked = state.isDisliked(article.id);
-                final saved = state.isSaved(article.id);
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _button(
-                      liked ? Icons.thumb_up : Icons.thumb_up_outlined,
-                      liked ? tr('Unlike') : tr('Like'),
-                      () => interactWithArticle(context, article, save: false),
-                      active: liked,
-                    ),
-                    _button(
-                      disliked ? Icons.thumb_down : Icons.thumb_down_outlined,
-                      disliked ? tr('Remove dislike') : tr('Dislike'),
-                      () => interactWithArticle(
-                        context,
-                        article,
-                        save: false,
-                        dislike: true,
-                      ),
-                      active: disliked,
-                    ),
-                    _button(
-                      saved ? Icons.bookmark : Icons.bookmark_border,
-                      saved ? tr('Unsave') : tr('Save'),
-                      () => interactWithArticle(context, article, save: true),
-                      active: saved,
-                    ),
-                    share,
-                  ],
-                );
-              },
-            ),
-    );
-  }
-}
 
 /// Lays [child] out at its natural size and scales it down, as a whole, to the
 /// height it is given, so a long story is shown whole instead of being cut or
