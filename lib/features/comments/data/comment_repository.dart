@@ -117,6 +117,47 @@ class CommentRepository {
         if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
       });
 
+  // ── Blocked commenters ──────────────────────────────────────────────────
+  //
+  // The API leaves a blocked commenter out of every page it serves this reader;
+  // the live channel is shared by everyone on the article, so what arrives on
+  // it is checked against this list here.
+  final _blocked = <String>{};
+
+  /// Whether the signed-in reader has blocked [authorId].
+  bool isBlocked(String authorId) =>
+      authorId.isNotEmpty && _blocked.contains(authorId);
+
+  /// The commenters the reader has blocked, most recent first.
+  Future<List<BlockedCommenter>> getBlocked() async {
+    final data = await _client.get('$_base/blocks');
+    final list = [
+      for (final e in data as List)
+        BlockedCommenter.fromJson(e as Map<String, dynamic>),
+    ];
+    _blocked
+      ..clear()
+      ..addAll(list.map((b) => b.userId));
+    return list;
+  }
+
+  /// Reads the block list again, quietly: on a failure the last one known stays.
+  Future<void> refreshBlocked() async {
+    try {
+      await getBlocked();
+    } catch (_) {}
+  }
+
+  Future<void> block(String userId) async {
+    await _client.post('$_base/blocks/${Uri.encodeComponent(userId)}', const {});
+    _blocked.add(userId);
+  }
+
+  Future<void> unblock(String userId) async {
+    await _client.delete('$_base/blocks/${Uri.encodeComponent(userId)}');
+    _blocked.remove(userId);
+  }
+
   // ── Counts for the button on the photograph ─────────────────────────────
   //
   // Every story on screen asks for its own count as it is built. They are

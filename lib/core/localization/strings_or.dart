@@ -756,6 +756,14 @@ const Map<String, String> kOdiaStrings = {
   'Add a reply…': 'ଉତ୍ତର ଲେଖନ୍ତୁ…',
   'Post': 'ପୋଷ୍ଟ କରନ୍ତୁ',
   'Thanks — we’ll take a look.': 'ଧନ୍ୟବାଦ — ଆମେ ଦେଖିବୁ।',
+  'Block': 'ବ୍ଲକ୍ କରନ୍ତୁ',
+  'Block {name}?': '{name}ଙ୍କୁ ବ୍ଲକ୍ କରିବେ?',
+  'You won’t see their comments or replies, and they won’t be told. You can unblock them any time from Blocked accounts.': 'ଆପଣ ସେମାନଙ୍କ ମନ୍ତବ୍ୟ କିମ୍ବା ଉତ୍ତର ଦେଖିବେ ନାହିଁ, ଏବଂ ସେମାନଙ୍କୁ ଜଣାଯିବ ନାହିଁ। ବ୍ଲକ୍ କରାଯାଇଥିବା ଆକାଉଣ୍ଟରୁ ଯେକୌଣସି ସମୟରେ ସେମାନଙ୍କୁ ଅନବ୍ଲକ୍ କରିପାରିବେ।',
+  'Blocked. You won’t see their comments.': 'ବ୍ଲକ୍ କରାଗଲା। ଆପଣ ସେମାନଙ୍କ ମନ୍ତବ୍ୟ ଦେଖିବେ ନାହିଁ।',
+  'Blocked accounts': 'ବ୍ଲକ୍ କରାଯାଇଥିବା ଆକାଉଣ୍ଟ',
+  'You haven’t blocked anyone.': 'ଆପଣ କାହାକୁ ବ୍ଲକ୍ କରିନାହାଁନ୍ତି।',
+  'Unblock': 'ଅନବ୍ଲକ୍ କରନ୍ତୁ',
+  'More options': 'ଅଧିକ ବିକଳ୍ପ',
   'Couldn’t load comments. Check your connection.':
       'ମନ୍ତବ୍ୟ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଆପଣଙ୍କ ସଂଯୋଗ ଯାଞ୍ଚ କରନ୍ତୁ।',
   'You’re commenting too fast. Try again in a minute.':

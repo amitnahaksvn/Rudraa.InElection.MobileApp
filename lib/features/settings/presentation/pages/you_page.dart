@@ -12,6 +12,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/storage/onboarding_storage.dart';
 import '../../../news/data/story_follows.dart';
 import '../../../news/presentation/pages/followed_stories_page.dart';
+import '../../../comments/presentation/blocked_accounts_page.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/source_link.dart';
@@ -43,6 +44,7 @@ class YouPage extends StatelessWidget {
 
   static const Key deleteAccountKey = ValueKey('deleteAccount');
   static const Key followedStoriesKey = ValueKey('followedStories');
+  static const Key blockedAccountsKey = ValueKey('blockedAccounts');
   static const Key versionKey = ValueKey('appVersion');
 
   @override
@@ -142,6 +144,19 @@ class YouPage extends StatelessWidget {
                         ),
                       ),
                     ),
+                    // Blocks belong to an account, so a guest has none.
+                    if (TokenStorage.isAuthenticated)
+                      _Tile(
+                        key: YouPage.blockedAccountsKey,
+                        icon: Icons.block,
+                        title: tr('Blocked accounts'),
+                        colors: colors,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const BlockedAccountsPage(),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
 

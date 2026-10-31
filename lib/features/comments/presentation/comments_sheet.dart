@@ -544,7 +544,9 @@ class _CommentTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Name and time on a line of their own, the text under them.
+                  // Name and time on a line of their own, the text under them,
+                  // and the options at its end for anyone who doesn't think to
+                  // press and hold.
                   Row(
                     children: [
                       Flexible(
@@ -569,6 +571,24 @@ class _CommentTile extends StatelessWidget {
                         const SizedBox(width: 2),
                         Text(tr('Pinned'), style: faint),
                       ],
+                      const SizedBox(width: 4),
+                      Semantics(
+                        button: true,
+                        label: tr('More options'),
+                        child: GestureDetector(
+                          key: const ValueKey('comment-more'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _showOptions(context, c),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Icon(
+                              Icons.more_horiz,
+                              size: 16,
+                              color: colors.inkFaint,
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 3),
@@ -703,8 +723,8 @@ class _CommentTile extends StatelessWidget {
   }
 }
 
-/// Long-press menu: copy for anyone, edit and delete on your own comment,
-/// report on someone else's.
+/// The comment's menu, from the ⋯ or a long press: copy for anyone, edit and
+/// delete on your own comment, report and block on someone else's.
 Future<void> _showOptions(BuildContext context, Comment c) async {
   final cubit = context.read<CommentsCubit>();
   final action = await showModalBottomSheet<String>(
@@ -730,12 +750,19 @@ Future<void> _showOptions(BuildContext context, Comment c) async {
               title: Text(tr('Delete')),
               onTap: () => Navigator.pop(sheet, 'delete'),
             ),
-          ] else
+          ] else ...[
             ListTile(
               leading: const Icon(Icons.flag_outlined),
               title: Text(tr('Report')),
               onTap: () => Navigator.pop(sheet, 'report'),
             ),
+            if (c.authorId.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.block),
+                title: Text(tr('Block')),
+                onTap: () => Navigator.pop(sheet, 'block'),
+              ),
+          ],
         ],
       ),
     ),
@@ -794,6 +821,29 @@ Future<void> _showOptions(BuildContext context, Comment c) async {
           ),
         );
         if (reason != null) await cubit.report(c, reason);
+      });
+    case 'block':
+      await _guarded(context, () async {
+        final sure = await showDialog<bool>(
+          context: context,
+          builder: (d) => AlertDialog(
+            title: Text(trf('Block {name}?', {'name': c.authorName})),
+            content: Text(
+              tr('You won’t see their comments or replies, and they won’t be told. You can unblock them any time from Blocked accounts.'),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(d, false),
+                child: Text(tr('Cancel')),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(d, true),
+                child: Text(tr('Block')),
+              ),
+            ],
+          ),
+        );
+        if (sure == true) await cubit.block(c);
       });
   }
 }
