@@ -754,6 +754,14 @@ const Map<String, String> kHindiStrings = {
   'Add a reply…': 'जवाब लिखें…',
   'Post': 'पोस्ट करें',
   'Thanks — we’ll take a look.': 'धन्यवाद — हम इसे देखेंगे।',
+  'Block': 'ब्लॉक करें',
+  'Block {name}?': '{name} को ब्लॉक करें?',
+  'You won’t see their comments or replies, and they won’t be told. You can unblock them any time from Blocked accounts.': 'आपको उनकी टिप्पणियाँ या जवाब नहीं दिखेंगे, और उन्हें इसकी सूचना नहीं दी जाएगी। आप उन्हें कभी भी ब्लॉक किए गए खाते से अनब्लॉक कर सकते हैं।',
+  'Blocked. You won’t see their comments.': 'ब्लॉक कर दिया गया। आपको उनकी टिप्पणियाँ नहीं दिखेंगी।',
+  'Blocked accounts': 'ब्लॉक किए गए खाते',
+  'You haven’t blocked anyone.': 'आपने किसी को ब्लॉक नहीं किया है।',
+  'Unblock': 'अनब्लॉक करें',
+  'More options': 'और विकल्प',
   'Couldn’t load comments. Check your connection.':
       'टिप्पणियाँ लोड नहीं हो सकीं। अपना कनेक्शन जाँचें।',
   'You’re commenting too fast. Try again in a minute.':

@@ -758,6 +758,14 @@ const Map<String, String> kTeluguStrings = {
   'Add a reply…': 'సమాధానం రాయండి…',
   'Post': 'పోస్ట్ చేయండి',
   'Thanks — we’ll take a look.': 'ధన్యవాదాలు — మేము పరిశీలిస్తాం.',
+  'Block': 'బ్లాక్ చేయండి',
+  'Block {name}?': '{name}ను బ్లాక్ చేయాలా?',
+  'You won’t see their comments or replies, and they won’t be told. You can unblock them any time from Blocked accounts.': 'వారి వ్యాఖ్యలు లేదా ప్రత్యుత్తరాలు మీకు కనిపించవు, ఈ విషయం వారికి తెలియజేయబడదు. బ్లాక్ చేసిన ఖాతాలు నుండి ఎప్పుడైనా వారిని అన్‌బ్లాక్ చేయవచ్చు.',
+  'Blocked. You won’t see their comments.': 'బ్లాక్ చేశారు. వారి వ్యాఖ్యలు మీకు కనిపించవు.',
+  'Blocked accounts': 'బ్లాక్ చేసిన ఖాతాలు',
+  'You haven’t blocked anyone.': 'మీరు ఎవరినీ బ్లాక్ చేయలేదు.',
+  'Unblock': 'అన్‌బ్లాక్ చేయండి',
+  'More options': 'మరిన్ని ఎంపికలు',
   'Couldn’t load comments. Check your connection.':
       'వ్యాఖ్యలు లోడ్ కాలేదు. మీ కనెక్షన్ చూడండి.',
   'You’re commenting too fast. Try again in a minute.':

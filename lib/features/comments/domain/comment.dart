@@ -6,6 +6,9 @@ class Comment {
   /// The top-level comment this replies to; null on a top-level comment.
   final int? parentCommentId;
   final String body;
+
+  /// The commenter's account id: what a block is made against.
+  final String authorId;
   final String authorName;
 
   /// Whom a reply answers, when it answers another reply — shown as "@name".
@@ -30,6 +33,7 @@ class Comment {
     required this.body,
     required this.authorName,
     required this.createdAt,
+    this.authorId = '',
     this.parentCommentId,
     this.replyToName,
     this.likeCount = 0,
@@ -49,6 +53,7 @@ class Comment {
     articleId: json['articleId'] as String? ?? '',
     parentCommentId: (json['parentCommentId'] as num?)?.toInt(),
     body: json['body'] as String? ?? '',
+    authorId: json['authorId'] as String? ?? '',
     authorName: json['authorName'] as String? ?? 'User',
     replyToName: json['replyToName'] as String?,
     likeCount: (json['likeCount'] as num?)?.toInt() ?? 0,
@@ -77,6 +82,7 @@ class Comment {
     articleId: articleId,
     parentCommentId: parentCommentId,
     body: body ?? this.body,
+    authorId: authorId,
     authorName: authorName,
     replyToName: replyToName,
     likeCount: likeCount ?? this.likeCount,
@@ -89,6 +95,28 @@ class Comment {
     isEdited: isEdited ?? this.isEdited,
     createdAt: createdAt,
   );
+}
+
+/// A commenter the reader has blocked, as the list to unblock from shows them.
+class BlockedCommenter {
+  final String userId;
+  final String name;
+  final DateTime blockedAt;
+
+  const BlockedCommenter({
+    required this.userId,
+    required this.name,
+    required this.blockedAt,
+  });
+
+  factory BlockedCommenter.fromJson(Map<String, dynamic> json) =>
+      BlockedCommenter(
+        userId: json['userId'] as String? ?? '',
+        name: json['name'] as String? ?? 'User',
+        blockedAt:
+            DateTime.tryParse(json['blockedAt'] as String? ?? '')?.toLocal() ??
+            DateTime.now(),
+      );
 }
 
 /// One page of comments or replies.

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/storage/token_storage.dart';
 import '../data/comment_repository.dart';
 import '../data/comments_realtime.dart';
 import '../domain/comment.dart';
@@ -228,6 +229,8 @@ class CommentsCubit extends Cubit<CommentsState> with WidgetsBindingObserver {
   void _onAdded(Comment comment) {
     // Already on screen — the reader's own post, or one fetched a moment ago.
     if (!_seen.add(comment.id) || _gone.contains(comment.id)) return;
+    // The live channel is the same for everyone on the article; the reader's blocks are not.
+    if (_repo.isBlocked(comment.authorId)) return;
     final parentId = comment.parentCommentId;
     if (parentId == null) {
       // With nothing on screen yet there is nothing to jump: show it. A reader at the top of
@@ -390,6 +393,9 @@ class CommentsCubit extends Cubit<CommentsState> with WidgetsBindingObserver {
     try {
       final page = await _repo.getComments(articleId, sort: sort ?? state.sort);
       if (isClosed) return;
+      // The page already leaves out whoever the reader blocked; comments arriving live don't,
+      // so the list they are checked against is read fresh with each opening.
+      if (TokenStorage.isAuthenticated) unawaited(_repo.refreshBlocked());
       _seen.addAll(page.items.map((c) => c.id));
       emit(
         state.copyWith(
@@ -675,6 +681,53 @@ class CommentsCubit extends Cubit<CommentsState> with WidgetsBindingObserver {
     } catch (e) {
       if (!isClosed) emit(state.copyWith(notice: commentErrorMessage(e)));
     }
+  }
+
+  /// Blocks [comment]'s author for this reader: everything of theirs on screen goes at once, and
+  /// nothing more of theirs arrives live. Their replies under other comments go too, and the
+  /// counts under those comments drop with them.
+  Future<void> block(Comment comment) async {
+    final author = comment.authorId;
+    if (author.isEmpty) return;
+    try {
+      await _repo.block(author);
+    } catch (e) {
+      if (!isClosed) emit(state.copyWith(notice: commentErrorMessage(e)));
+      return;
+    }
+    if (isClosed) return;
+    bool byThem(Comment c) => c.authorId == author;
+    final dropped = <int, int>{};
+    final replies = <int, RepliesState>{
+      for (final e in state.replies.entries)
+        e.key: e.value.copyWith(
+          items: e.value.items.where((c) {
+            if (!byThem(c)) return true;
+            dropped[e.key] = (dropped[e.key] ?? 0) + 1;
+            return false;
+          }).toList(),
+        ),
+    };
+    emit(
+      state.copyWith(
+        items: [
+          for (final c in state.items)
+            if (!byThem(c))
+              dropped.containsKey(c.id)
+                  ? c.copyWith(
+                      replyCount: (c.replyCount - dropped[c.id]!).clamp(
+                        0,
+                        1 << 31,
+                      ),
+                    )
+                  : c,
+        ],
+        pending: state.pending.where((c) => !byThem(c)).toList(),
+        replies: replies,
+        clearReplyingTo: state.replyingTo != null && byThem(state.replyingTo!),
+        notice: 'Blocked. You won’t see their comments.',
+      ),
+    );
   }
 
   void clearNotice() => emit(state.copyWith(clearNotice: true));
