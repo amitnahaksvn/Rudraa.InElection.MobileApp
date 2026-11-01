@@ -12,27 +12,6 @@ String withNewsLanguage(String path) {
   return '$path${path.contains('?') ? '&' : '?'}lang=$code';
 }
 
-/// How many more words than English the reader's language takes to say the
-/// same thing. Hindi writes its particles (का, के, में, को) as words of their
-/// own, so a summary the pipeline caps at 70 English words runs to about 100
-/// in Hindi; Telugu and Odia join them on to the word, and come out near
-/// English in words but longer in letters.
-const Map<String, double> _wordsPerEnglishWord = {
-  'hi': 1.7,
-  'te': 1.3,
-  'or': 1.3,
-};
-
-/// [englishWords], a word budget set with English in mind, in the reader's
-/// language. The budget holds an outlier to the length the screen is sized
-/// for; counted in English words it clipped nearly every Hindi summary
-/// mid-story, though the translation was whole.
-int newsWordBudget(int englishWords, {String? languageCode}) {
-  final factor =
-      _wordsPerEnglishWord[languageCode ?? OnboardingStorage.languageCode] ?? 1;
-  return (englishWords * factor).ceil();
-}
-
 /// Whether a row the API returned has text to show in the reader's language.
 ///
 /// In a language the API returns exactly what the pipeline has translated: a

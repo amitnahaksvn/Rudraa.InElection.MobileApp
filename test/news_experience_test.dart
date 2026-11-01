@@ -861,7 +861,7 @@ void main() {
     tester,
   ) async {
     await pumpArticle(tester, twelveWordArticle);
-    final shown = articleDisplaySummary(twelveWordArticle, maxWords: null);
+    final shown = articleDisplaySummary(twelveWordArticle);
     expect(shown, twelveWordArticle.summary);
 
     final rendered = tester.widget<Text>(find.text(shown));

@@ -223,9 +223,12 @@ const Map<String, String> kHindiStrings = {
   'Minor': 'मामूली',
   'Priority not rated': 'प्राथमिकता तय नहीं',
   'just now': 'अभी-अभी',
-  '{n}m ago': '{n} मिनट पहले',
-  '{n}h ago': '{n} घंटे पहले',
-  '{n}d ago': '{n} दिन पहले',
+  '1 minute ago': '1 मिनट पहले',
+  '{n} minutes ago': '{n} मिनट पहले',
+  '1 hour ago': '1 घंटा पहले',
+  '{n} hours ago': '{n} घंटे पहले',
+  '1 day ago': '1 दिन पहले',
+  '{n} days ago': '{n} दिन पहले',
   'Your account changed. Please sign in again.':
       'आपका खाता बदल गया है। कृपया फिर से साइन इन करें।',
   'You signed in to a different account. Reopen your profile before editing.':
