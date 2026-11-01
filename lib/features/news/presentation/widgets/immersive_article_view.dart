@@ -165,10 +165,8 @@ class ImmersiveArticleView extends StatelessWidget {
               dark ? StoryMark.lightOrange : StoryMark.orange,
             null => null,
           };
-    // Never clipped to a word count: the panel steps the type down until the
-    // whole summary fits. A 70-word clip here cut 40% of stories (ingestion
-    // writes up to 75) with an ellipsis over room the panel still had.
-    final summary = articleDisplaySummary(a, maxWords: null);
+    // The panel steps the type down until the whole summary fits.
+    final summary = articleDisplaySummary(a);
     final safeTop = MediaQuery.paddingOf(context).top;
     final tags = a.tags
         .map((tag) => tag.trim())

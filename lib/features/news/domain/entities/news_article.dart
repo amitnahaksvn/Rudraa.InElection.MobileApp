@@ -253,28 +253,31 @@ class NewsArticle {
   );
 }
 
-/// A compact "time since publish" label (e.g. `5m ago`, `3h ago`, `12 Jul`).
+/// A "time since publish" label: `just now`, `5 minutes ago`, `3 hours ago`,
+/// `1 day ago`, and a date (`12 Jul`) once a story is a week old.
+///
+/// Written out rather than abbreviated. `5m ago` saves a few characters and
+/// spends them on the reader working out whether m is minutes or months; every
+/// other language the app speaks already wrote it out, so English was the odd
+/// one. The same label serves the feed, the chronology and search, so a story's
+/// age reads the same wherever it is met.
 String newsTimeAgo(DateTime? dt) {
   if (dt == null) return '';
   final diff = DateTime.now().toUtc().difference(dt.toUtc());
   if (diff.isNegative || diff.inMinutes < 1) return tr('just now');
-  if (diff.inMinutes < 60) return trf('{n}m ago', {'n': '${diff.inMinutes}'});
-  if (diff.inHours < 24) return trf('{n}h ago', {'n': '${diff.inHours}'});
-  if (diff.inDays < 7) return trf('{n}d ago', {'n': '${diff.inDays}'});
+  if (diff.inMinutes < 60) {
+    final n = diff.inMinutes;
+    return n == 1 ? tr('1 minute ago') : trf('{n} minutes ago', {'n': '$n'});
+  }
+  if (diff.inHours < 24) {
+    final n = diff.inHours;
+    return n == 1 ? tr('1 hour ago') : trf('{n} hours ago', {'n': '$n'});
+  }
+  if (diff.inDays < 7) {
+    final n = diff.inDays;
+    return n == 1 ? tr('1 day ago') : trf('{n} days ago', {'n': '$n'});
+  }
   return englishDate('d MMM').format(dt.toLocal());
-}
-
-/// Clips [text] to at most [maxWords] words, appending an ellipsis if anything
-/// was dropped.
-///
-/// The feed shows the summary in full up to a word budget rather than clipping
-/// it to a fixed number of lines: line-clipping cuts mid-sentence at a point
-/// that depends on the device width, so the same story reads differently on
-/// different phones. A word budget is stable and lands on a word boundary.
-String clipToWords(String text, int maxWords) {
-  final words = text.trim().split(RegExp(r'\s+'));
-  if (words.length <= maxWords) return text.trim();
-  return '${words.take(maxWords).join(' ')}…';
 }
 
 /// [text] ending as a sentence does: with a full stop when it has no closing
@@ -297,17 +300,23 @@ String asSentence(String text) {
   return '$trimmed${danda ? '।' : '.'}';
 }
 
-/// The summary to show for [article], clipped to [maxWords] (whole when null)
-/// — or an empty string when there is nothing worth showing.
+/// The summary to show for [article], whole — or an empty string when there is
+/// nothing worth showing.
+///
+/// Nothing is clipped here any more. Ingestion settles the length now, so a
+/// word budget in the app could only cut a summary the pipeline had already
+/// sized, and it cut differently per language: the budget was counted in
+/// English words and scaled by a per-language factor, which guessed wrong
+/// often enough to end whole Hindi summaries in an ellipsis.
 ///
 /// Some crawled items arrive with the summary set to a copy of the headline. The
 /// feed renders headline and summary one above the other, so passing that through
 /// prints the same sentence twice; better to show nothing.
-String articleDisplaySummary(NewsArticle article, {int? maxWords = 100}) {
+String articleDisplaySummary(NewsArticle article) {
   final summary = article.summary.trim();
   if (summary.isEmpty) return '';
   if (summary.toLowerCase() == article.title.trim().toLowerCase()) return '';
-  return maxWords == null ? summary : clipToWords(summary, maxWords);
+  return summary;
 }
 
 /// A tag as it should be shown: `delhi government` becomes `Delhi Government`.

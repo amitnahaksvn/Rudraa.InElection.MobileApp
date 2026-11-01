@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/full_screen_image_viewer.dart';
-import '../../../../core/localization/news_language.dart';
 import '../../domain/entities/news_article.dart';
 import '../pages/article_web_page.dart';
 import 'article_parts.dart';
@@ -27,7 +26,6 @@ class NewsFeedCard extends StatelessWidget {
 
   /// Summary word budget. Long enough to be a real read, short enough that cards
   /// stay comparable in height as you scroll.
-  static const int summaryWordLimit = 100;
 
   /// Total horizontal margin the list applies around each card, subtracted when
   /// working out the photo's decode width.
@@ -47,10 +45,7 @@ class NewsFeedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = article;
     final hasImage = a.imageUrl != null && a.imageUrl!.trim().isNotEmpty;
-    final summary = articleDisplaySummary(
-      a,
-      maxWords: newsWordBudget(summaryWordLimit),
-    );
+    final summary = articleDisplaySummary(a);
 
     void openArticle() =>
         openArticleUrl(context, url: a.url, source: a.source, colors: colors);

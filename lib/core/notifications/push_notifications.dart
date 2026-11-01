@@ -472,13 +472,30 @@ class PushNotifications {
     );
   }
 
+  /// The tray slot an alert takes: the story it is about, so the same story
+  /// arriving twice replaces itself instead of stacking.
+  ///
+  /// One article reaches a reader by more than one route — the high-priority
+  /// alert everyone on that switch gets, and the story-update alert the people
+  /// following it get. Those are separate sends to separate topics, so neither
+  /// the API's ledger nor FCM can tell they are the same story; the id does.
+  /// Falling back to the message id keeps an alert that carries no article (a
+  /// summary) in a slot of its own.
+  static int _trayId(RemoteMessage message) {
+    final article = message.data['articleId'];
+    final key = article is String && article.isNotEmpty
+        ? article
+        : message.messageId ?? message.notification?.title ?? '';
+    return key.hashCode & 0x7fffffff;
+  }
+
   static Future<void> _showInForeground(RemoteMessage message) async {
     if (kIsWeb || !Platform.isAndroid) return;
     final notification = message.notification;
     if (notification == null) return;
     final summary = message.data['kind'] == 'summary';
     await _local.show(
-      id: (message.messageId ?? notification.title ?? '').hashCode & 0x7fffffff,
+      id: _trayId(message),
       title: notification.title,
       body: notification.body,
       notificationDetails: NotificationDetails(

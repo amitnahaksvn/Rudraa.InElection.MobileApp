@@ -112,7 +112,7 @@ void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   testWidgets(
-    'a story offers sharing and its reason, and "Read source" opens it in full',
+    'a story gives its reason, and "Read source" opens it in full',
     (tester) async {
       tester.view.physicalSize = const Size(400, 880);
       tester.view.devicePixelRatio = 1;
@@ -138,12 +138,10 @@ void main() {
       await tester.drag(find.text('Opening story'), const Offset(-300, 0));
       await tester.pumpAndSettle();
 
-      // Outside the app's own frame there is nowhere to keep a like or a save,
-      // so only sharing is offered.
-      expect(find.byTooltip('Share'), findsOneWidget);
+      // The summary page carries no reaction pill of its own: a story here is
+      // read, not acted on, and the article it came from is a tap away.
+      expect(find.byTooltip('Share'), findsNothing);
       expect(find.byTooltip('Like'), findsNothing);
-      // Comments need only the story's own id, not the app's record of likes.
-      expect(find.byKey(ImmersiveArticleView.commentButtonKey), findsOneWidget);
       // Whose report it is, under the headline, with how long ago.
       expect(find.textContaining(RegExp(r'^NDTV · ')), findsOneWidget);
       // The outlets and "Read more" are not shown on the story itself.
@@ -173,7 +171,7 @@ void main() {
     },
   );
 
-  testWidgets('inside the app an event can be liked, saved and shared', (
+  testWidgets('inside the app an event still offers no reactions', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 880);
@@ -205,10 +203,10 @@ void main() {
     // A swipe from the cover reaches the second story's slide.
     await tester.drag(find.text('Opening story'), const Offset(-300, 0));
     await tester.pumpAndSettle();
+    // No reactions here either, inside the app's own frame or outside it.
     for (final label in ['Like', 'Dislike', 'Save', 'Share']) {
-      expect(find.byTooltip(label), findsOneWidget);
+      expect(find.byTooltip(label), findsNothing);
     }
-    expect(find.byKey(ImmersiveArticleView.commentButtonKey), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

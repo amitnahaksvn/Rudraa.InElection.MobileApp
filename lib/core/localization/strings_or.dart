@@ -223,9 +223,12 @@ const Map<String, String> kOdiaStrings = {
   'Minor': 'ସାମାନ୍ୟ',
   'Priority not rated': 'ପ୍ରାଥମିକତା ସ୍ଥିର ହୋଇନାହିଁ',
   'just now': 'ଏହିକ୍ଷଣି',
-  '{n}m ago': '{n} ମି. ପୂର୍ବେ',
-  '{n}h ago': '{n} ଘଣ୍ଟା ପୂର୍ବେ',
-  '{n}d ago': '{n} ଦିନ ପୂର୍ବେ',
+  '1 minute ago': '1 ମିନିଟ୍ ପୂର୍ବେ',
+  '{n} minutes ago': '{n} ମିନିଟ୍ ପୂର୍ବେ',
+  '1 hour ago': '1 ଘଣ୍ଟା ପୂର୍ବେ',
+  '{n} hours ago': '{n} ଘଣ୍ଟା ପୂର୍ବେ',
+  '1 day ago': '1 ଦିନ ପୂର୍ବେ',
+  '{n} days ago': '{n} ଦିନ ପୂର୍ବେ',
   'Your account changed. Please sign in again.':
       'ଆପଣଙ୍କ ଆକାଉଣ୍ଟ ବଦଳିଛି। ଦୟାକରି ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
   'You signed in to a different account. Reopen your profile before editing.':

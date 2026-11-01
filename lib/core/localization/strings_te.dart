@@ -223,9 +223,12 @@ const Map<String, String> kTeluguStrings = {
   'Minor': 'చిన్న',
   'Priority not rated': 'ప్రాధాన్యత నిర్ణయించలేదు',
   'just now': 'ఇప్పుడే',
-  '{n}m ago': '{n} ని. క్రితం',
-  '{n}h ago': '{n} గం. క్రితం',
-  '{n}d ago': '{n} రోజుల క్రితం',
+  '1 minute ago': '1 నిమిషం క్రితం',
+  '{n} minutes ago': '{n} నిమిషాల క్రితం',
+  '1 hour ago': '1 గంట క్రితం',
+  '{n} hours ago': '{n} గంటల క్రితం',
+  '1 day ago': '1 రోజు క్రితం',
+  '{n} days ago': '{n} రోజుల క్రితం',
   'Your account changed. Please sign in again.':
       'మీ ఖాతా మారింది. దయచేసి మళ్లీ సైన్ ఇన్ చేయండి.',
   'You signed in to a different account. Reopen your profile before editing.':

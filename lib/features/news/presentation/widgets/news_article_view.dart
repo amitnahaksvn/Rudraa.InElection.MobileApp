@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/full_screen_image_viewer.dart';
-import '../../../../core/localization/news_language.dart';
 import '../../domain/entities/news_article.dart';
 import '../pages/article_web_page.dart';
 import 'article_parts.dart';
@@ -30,7 +29,6 @@ class NewsArticleView extends StatelessWidget {
 
   /// Word budget for the summary. The display is additionally bounded by the
   /// space actually available, so on a small screen it clips sooner than this.
-  static const int summaryWordLimit = 100;
 
   const NewsArticleView({
     super.key,
@@ -46,10 +44,7 @@ class NewsArticleView extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = article;
     final hasImage = a.imageUrl != null && a.imageUrl!.trim().isNotEmpty;
-    final summary = articleDisplaySummary(
-      a,
-      maxWords: newsWordBudget(summaryWordLimit),
-    );
+    final summary = articleDisplaySummary(a);
 
     void openArticle() => openArticleUrl(
           context,
