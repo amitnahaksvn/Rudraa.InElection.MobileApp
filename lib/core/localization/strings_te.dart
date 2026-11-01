@@ -338,6 +338,11 @@ const Map<String, String> kTeluguStrings = {
   'No mail app is set up. Write to {email}.':
       'మెయిల్ యాప్ సెటప్ కాలేదు. {email}కు రాయండి.',
   'Feedback & contact': 'అభిప్రాయం & సంప్రదింపు',
+  'Share {app}': '{app} షేర్ చేయండి',
+  'Try {app}': '{app} ప్రయత్నించండి',
+  '{app} — {tagline}': '{app} — {tagline}',
+  'Indian politics, explained: elections, parties, candidates and the money behind them.':
+      'భారత రాజకీయాలు, సులభంగా: ఎన్నికలు, పార్టీలు, అభ్యర్థులు, వాటి వెనుక ఉన్న డబ్బు.',
   'Tell us what you think of {app}, report something that’s wrong, or suggest what we should add. We read every message.':
       '{app} గురించి మీ అభిప్రాయం చెప్పండి, ఏదైనా తప్పు ఉంటే తెలియజేయండి, లేదా ఏం చేర్చాలో సూచించండి. ప్రతి సందేశాన్నీ చదువుతాం.',
   'Write to us': 'మాకు రాయండి',

@@ -28,10 +28,16 @@ const String kNewsBaseUrl = 'https://stream.civixapp.in';
 /// Host that serves shared article links (`/a/{articleId}`) and the platform
 /// association files that let a tapped link open the app instead of a browser.
 ///
-/// The election API serves both, so this follows [kBaseUrl] unless a deployment
-/// puts them behind a shorter, friendlier domain — these URLs are pasted into
-/// chat apps and read by people, and must stay reachable from outside.
-const String kShareBaseUrl = kBaseUrl;
+/// The election API serves both, and this is a custom domain bound to it — these
+/// URLs are pasted into chat apps and read by people, so they are on the app's
+/// own domain rather than the App Service's default hostname.
+const String kShareBaseUrl = 'https://app.civixapp.in';
+
+/// The hostname shares used before [kShareBaseUrl]. Links already passed on
+/// carry it, so the app still claims it and still recognises it — see the
+/// association entries in Runner.entitlements and AndroidManifest.xml.
+const String kLegacyShareHost =
+    'rudraa-webapi-f2adaudhg3cxcbad.southindia-01.azurewebsites.net';
 
 /// The public website, on the app's own domain.
 const String kWebsiteUrl = 'https://www.civixapp.in';

@@ -62,7 +62,7 @@ class ExplorePage extends StatelessWidget {
                   children: [
                     SizedBox(height: compact ? 4 : 8),
                     Text(
-                      tr('Explore'),
+                      tr('Elections'),
                       style: GoogleFonts.lora(
                         color: c.ink,
                         fontSize: compact ? 27 : 32,

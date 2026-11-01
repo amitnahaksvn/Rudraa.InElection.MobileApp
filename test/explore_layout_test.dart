@@ -79,13 +79,13 @@ void main() {
 
   testWidgets('A taller phone keeps the page as it was set', (tester) async {
     await show(tester, const Size(402, 776), 62);
-    final title = tester.widget<Text>(find.text('Explore'));
+    final title = tester.widget<Text>(find.text('Elections'));
     expect(title.style!.fontSize, 32);
   });
 
   testWidgets('A short one sets it closer', (tester) async {
     await show(tester, const Size(375, 579), 24);
-    final title = tester.widget<Text>(find.text('Explore'));
+    final title = tester.widget<Text>(find.text('Elections'));
     expect(title.style!.fontSize, lessThan(32));
   });
 }

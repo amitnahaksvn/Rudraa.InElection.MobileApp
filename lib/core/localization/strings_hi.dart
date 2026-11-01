@@ -335,6 +335,11 @@ const Map<String, String> kHindiStrings = {
   'No mail app is set up. Write to {email}.':
       'कोई मेल ऐप सेट नहीं है। {email} पर लिखें।',
   'Feedback & contact': 'सुझाव और संपर्क',
+  'Share {app}': '{app} साझा करें',
+  'Try {app}': '{app} आज़माएँ',
+  '{app} — {tagline}': '{app} — {tagline}',
+  'Indian politics, explained: elections, parties, candidates and the money behind them.':
+      'भारतीय राजनीति, सरल भाषा में: चुनाव, दल, उम्मीदवार और उनके पीछे का पैसा।',
   'Tell us what you think of {app}, report something that’s wrong, or suggest what we should add. We read every message.':
       'बताएँ कि आपको {app} कैसा लगा, कोई ग़लती बताएँ, या सुझाएँ कि हमें क्या जोड़ना चाहिए। हम हर संदेश पढ़ते हैं।',
   'Write to us': 'हमें लिखें',

@@ -247,7 +247,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ReelBottomNav), findsOneWidget);
 
-      await tester.tap(find.text('Explore'));
+      await tester.tap(find.text('Elections'));
       await tester.pumpAndSettle();
       expect(find.byType(ExplorePage), findsOneWidget);
       expect(find.byType(ReelBottomNav), findsOneWidget);
@@ -300,7 +300,7 @@ void main() {
       await tester.pumpAndSettle();
 
       for (final (tab, type) in [
-        ('Explore', ExplorePage),
+        ('Elections', ExplorePage),
         ('Map', PoliticalMapPage),
         ('You', YouPage),
       ]) {
