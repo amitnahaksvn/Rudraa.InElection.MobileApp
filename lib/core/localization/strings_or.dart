@@ -339,6 +339,11 @@ const Map<String, String> kOdiaStrings = {
   'No mail app is set up. Write to {email}.':
       'କୌଣସି ମେଲ୍ ଆପ୍ ସେଟ୍ ହୋଇନାହିଁ। {email}କୁ ଲେଖନ୍ତୁ।',
   'Feedback & contact': 'ମତାମତ ଓ ଯୋଗାଯୋଗ',
+  'Share {app}': '{app} ସେୟାର୍ କରନ୍ତୁ',
+  'Try {app}': '{app} ଚେଷ୍ଟା କରନ୍ତୁ',
+  '{app} — {tagline}': '{app} — {tagline}',
+  'Indian politics, explained: elections, parties, candidates and the money behind them.':
+      'ଭାରତୀୟ ରାଜନୀତି, ସରଳ ଭାଷାରେ: ନିର୍ବାଚନ, ଦଳ, ପ୍ରାର୍ଥୀ ଏବଂ ସେମାନଙ୍କ ପଛର ଟଙ୍କା।',
   'Tell us what you think of {app}, report something that’s wrong, or suggest what we should add. We read every message.':
       "{app} ବିଷୟରେ ଆପଣଙ୍କ ମତ କୁହନ୍ତୁ, କିଛି ଭୁଲ ଥିଲେ ଜଣାନ୍ତୁ, କିମ୍ବା କ'ଣ ଯୋଡ଼ିବା ଉଚିତ ପରାମର୍ଶ ଦିଅନ୍ତୁ। ଆମେ ପ୍ରତ୍ୟେକ ବାର୍ତ୍ତା ପଢ଼ୁ।",
   'Write to us': 'ଆମକୁ ଲେଖନ୍ତୁ',

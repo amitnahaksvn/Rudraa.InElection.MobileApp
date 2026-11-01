@@ -143,7 +143,7 @@ class ReelBottomNav extends StatelessWidget {
                 ),
                 _NavItem(
                   glyph: _NavGlyphKind.explore,
-                  label: context.l10n.t('nav.explore'),
+                  label: context.l10n.t('nav.elections'),
                   active: active == 1,
                   colors: colors,
                   onTap: () => _openTab(1, (_) => const ExplorePage()),

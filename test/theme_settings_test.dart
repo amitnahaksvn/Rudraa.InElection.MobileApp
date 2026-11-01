@@ -67,7 +67,7 @@ void main() {
         await tester.tap(find.text('Skip').first);
         await tester.pumpAndSettle();
       }
-      await tester.tap(find.text('Explore'));
+      await tester.tap(find.text('Elections'));
       await tester.pumpAndSettle();
       expect(
         SystemChrome.latestStyle?.statusBarIconBrightness,

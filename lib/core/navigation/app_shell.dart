@@ -12,7 +12,7 @@ import '../../features/reels/presentation/widgets/reel_bottom_nav.dart';
 /// from it sits above it on the stack. So the tab being read is the one whose
 /// page is on the stack, and when none is, it is Home.
 class AppTabObserver extends NavigatorObserver {
-  /// The tab the reader is in: 0 Home, 1 Explore, 3 Map, 4 You. (2 was
+  /// The tab the reader is in: 0 Home, 1 Elections, 3 Map, 4 You. (2 was
   /// Saved; the summary button took its place, and opens a page, not a tab.)
   final ValueNotifier<int> activeTab = ValueNotifier(0);
 

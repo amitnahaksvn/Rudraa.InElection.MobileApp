@@ -17,6 +17,12 @@
 #                                   hand (required anyway for the very first
 #                                   release of a new app).
 #
+#   AZURE_CREDENTIALS               service principal JSON (az ad sp create-for-rbac
+#                                   --sdk-auth) with Contributor on the rudraa-webapi
+#                                   App Service. Without it the release still goes out,
+#                                   but AppRelease__Android__LatestVersion must be set
+#                                   by hand or the in-app update prompt stays silent.
+#
 # Optional repository variable:
 #   ANDROID_BUILD_NUMBER_OFFSET     added to github.run_number so versionCode
 #                                   stays above any bundle uploaded by hand
@@ -36,7 +42,7 @@ on:
       track:
         description: "Play track to upload to"
         type: choice
-        options: [internal, alpha, beta]
+        options: [internal, alpha, beta, production]
         default: internal
 
 concurrency:
@@ -155,6 +161,29 @@ jobs:
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
           track: ${{ inputs.track || 'internal' }}
           status: completed
+
+      # Android has no public store-version lookup, so the API cannot work out on
+      # its own that a new build is live and never offers the update prompt. The
+      # release that made it live tells it — which is the only moment the version
+      # is known for certain, and keeps anyone from having to remember.
+      # Only from a production upload: the version the API names is the one every
+      # reader is prompted towards, and an internal or beta build is not that.
+      - name: Tell the API which version is live
+        env:
+          LIVE_VERSION: ${{ steps.version.outputs.build_name }}
+          AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS }}
+        if: env.AZURE_CREDENTIALS != '' && inputs.track == 'production'
+        run: |
+          az login --service-principal \
+            -u "$(jq -r .clientId <<<"$AZURE_CREDENTIALS")" \
+            -p "$(jq -r .clientSecret <<<"$AZURE_CREDENTIALS")" \
+            --tenant "$(jq -r .tenantId <<<"$AZURE_CREDENTIALS")" >/dev/null
+          az account set --subscription "$(jq -r .subscriptionId <<<"$AZURE_CREDENTIALS")"
+          az webapp config appsettings set \
+            --name rudraa-webapi --resource-group civix \
+            --settings "AppRelease__Android__LatestVersion=$LIVE_VERSION" >/dev/null
+          echo "AppRelease__Android__LatestVersion is now $LIVE_VERSION"
+        shell: bash
 
       - name: Clean up signing material
         if: always()

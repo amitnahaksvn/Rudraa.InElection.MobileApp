@@ -224,7 +224,7 @@ void main() {
     await tester.tap(find.text('Map'));
     await tester.pump(const Duration(seconds: 5));
     await shot(tester, '14_map_dark');
-    await tester.tap(find.text('Explore'));
+    await tester.tap(find.text('Elections'));
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('This week in Indian politics'), findsOneWidget);
     await shot(tester, '15_explore_dark');
@@ -239,7 +239,7 @@ void main() {
     await tester.tap(find.text('Map'));
     await tester.pump(const Duration(seconds: 4));
     await shot(tester, '18_map_light');
-    await tester.tap(find.text('Explore'));
+    await tester.tap(find.text('Elections'));
     await tester.pump(const Duration(seconds: 2));
     await shot(tester, '19_explore_light');
     await tester.tap(find.text('This week in Indian politics'));

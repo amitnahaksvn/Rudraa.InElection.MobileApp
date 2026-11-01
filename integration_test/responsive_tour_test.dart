@@ -179,7 +179,7 @@ void main() {
     });
 
     await step('explore', () async {
-      await navTab(tester, 'Explore');
+      await navTab(tester, 'Elections');
       await shot(tester, 'explore');
       await scrollDown(tester);
       await shot(tester, 'explore_scrolled');

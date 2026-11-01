@@ -31,7 +31,7 @@ const Map<String, String> _en = {
 
   // Bottom navigation
   'nav.home': 'Home',
-  'nav.explore': 'Explore',
+  'nav.elections': 'Elections',
   'nav.map': 'Map',
   'nav.you': 'You',
   'feed.tabFollowing': 'Following',
@@ -167,7 +167,7 @@ const Map<String, String> _hi = {
 
   // Bottom navigation
   'nav.home': 'होम',
-  'nav.explore': 'खोजें',
+  'nav.elections': 'चुनाव',
   'nav.map': 'नक्शा',
   'nav.you': 'आप',
   'feed.tabFollowing': 'फ़ॉलोइंग',
@@ -289,7 +289,7 @@ const Map<String, String> _hi = {
 const Map<String, String> _te = {
   'common.save': 'సేవ్ చేయండి',
   'nav.home': 'హోమ్',
-  'nav.explore': 'అన్వేషణ',
+  'nav.elections': 'ఎన్నికలు',
   'nav.map': 'పటం',
   'nav.you': 'మీరు',
   'feed.tabFollowing': 'ఫాలోయింగ్',
@@ -329,7 +329,7 @@ const Map<String, String> _te = {
 const Map<String, String> _or = {
   'common.save': 'ସେଭ୍ କରନ୍ତୁ',
   'nav.home': 'ହୋମ୍',
-  'nav.explore': 'ଅନୁସନ୍ଧାନ',
+  'nav.elections': 'ନିର୍ବାଚନ',
   'nav.map': 'ମାନଚିତ୍ର',
   'nav.you': 'ଆପଣ',
   'feed.tabFollowing': 'ଫଲୋଇଂ',

@@ -6,6 +6,9 @@
 	<string>development</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
+		<string>applinks:app.civixapp.in</string>
+		<!-- The host shares used before app.civixapp.in. Links already passed on
+		     carry it, so it stays claimed. -->
 		<string>applinks:rudraa-webapi-f2adaudhg3cxcbad.southindia-01.azurewebsites.net</string>
 	</array>
 </dict>

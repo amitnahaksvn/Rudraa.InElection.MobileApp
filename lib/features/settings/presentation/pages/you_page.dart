@@ -23,6 +23,7 @@ import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../auth/presentation/pages/phone_page.dart';
 import '../../../profile/presentation/cubit/profile_cubit.dart';
 import '../../../profile/presentation/pages/profile_edit_page.dart';
+import '../share_app.dart';
 import '../../../reels/presentation/bloc/reel_bloc.dart';
 import '../../../reels/presentation/bloc/reel_event.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
@@ -193,6 +194,16 @@ class YouPage extends StatelessWidget {
                 _Group(
                   colors: colors,
                   children: [
+                    Builder(
+                      builder: (context) => _Tile(
+                        icon: Icons.ios_share_rounded,
+                        title: trf('Share {app}', {'app': kAppName}),
+                        // The share sheet is positioned over the tile that
+                        // opened it, which iPad requires of a popover.
+                        colors: colors,
+                        onTap: () => shareApp(context),
+                      ),
+                    ),
                     _Tile(
                       icon: Icons.forum_outlined,
                       title: tr('Feedback & contact'),
