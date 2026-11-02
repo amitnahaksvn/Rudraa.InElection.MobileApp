@@ -547,7 +547,7 @@ class _PeriodPagerState extends State<_PeriodPager> {
         (MediaQuery.sizeOf(context).width *
                 MediaQuery.devicePixelRatioOf(context))
             .round();
-    for (final i in [page - 1, page + 1, page + 2]) {
+    for (final i in [page - 1, page + 1, page + 2, page + 3]) {
       if (i < 0 || i >= events.length) continue;
       final url = events[i].imageUrl;
       if (url == null || url.isEmpty) continue;
