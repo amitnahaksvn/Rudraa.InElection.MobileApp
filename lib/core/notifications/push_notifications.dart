@@ -54,7 +54,7 @@ class PushNotifications {
   /// sound once it exists, so the silent channels have new ids and the old
   /// noisy ones are deleted in [_initLocal].
   static const String androidChannelId = 'high_priority_news_silent';
-  static const String androidChannelName = 'High-priority news';
+  static const String androidChannelName = 'Top story alerts';
 
   /// The summaries' own channel, named by the API in each summary push, so a
   /// reader can silence the digest without losing breaking news.

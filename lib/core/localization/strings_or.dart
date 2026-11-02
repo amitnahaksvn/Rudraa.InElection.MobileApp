@@ -438,7 +438,6 @@ const Map<String, String> kOdiaStrings = {
   'Only top stories':
       'କେବଳ ମୁଖ୍ୟ ଖବର',
   'Daily & weekly summary': 'ଦୈନିକ ଓ ସାପ୍ତାହିକ ସାରାଂଶ',
-  'High-priority alerts': 'ଉଚ୍ଚ ପ୍ରାଥମିକତା ଆଲର୍ଟ',
   'Version {v}': 'ସଂସ୍କରଣ {v}',
   'Terms & Data Sources': 'ସର୍ତ୍ତାବଳୀ ଓ ତଥ୍ୟ ସୂତ୍ର',
   'Read with context': 'ପ୍ରସଙ୍ଗ ସହ ପଢ଼ନ୍ତୁ',

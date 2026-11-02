@@ -1189,8 +1189,7 @@ class _StoryPhoto extends StatelessWidget {
         fit: BoxFit.cover,
         memCacheWidth: (frame.maxWidth * pixels).round(),
         fadeInDuration: const Duration(milliseconds: 200),
-        imageBuilder: (_, image) =>
-            FramedPhoto(image: image, frame: frame.biggest),
+        imageBuilder: (_, image) => FramedPhoto(image: image),
         placeholder: (_, _) => const SizedBox.shrink(),
         errorWidget: (_, _, _) => const SummaryPhoto(url: null),
       ),

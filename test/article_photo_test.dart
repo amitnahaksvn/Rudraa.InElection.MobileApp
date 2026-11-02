@@ -30,7 +30,7 @@ Future<void> show(
       home: Center(
         child: SizedBox.fromSize(
           size: frame,
-          child: FramedPhoto(image: image, frame: frame),
+          child: FramedPhoto(image: image),
         ),
       ),
     ),
@@ -42,43 +42,42 @@ Future<void> show(
   await tester.pumpAndSettle();
 }
 
+/// The photograph is drawn whole: fitted inside the band, never cropped.
+void expectWhole(WidgetTester tester) {
+  final whole = tester.widget<Image>(find.byKey(articlePhotoWholeKey));
+  expect(whole.fit, BoxFit.contain);
+}
+
 void main() {
   testWidgets('A portrait photo is shown whole, not cropped to the band', (
     tester,
   ) async {
     await show(tester, await photo(tester, 60, 120));
-    final whole = tester.widget<Image>(find.byKey(articlePhotoWholeKey));
-    expect(whole.fit, BoxFit.contain);
+    expectWhole(tester);
   });
 
-  testWidgets('A landscape photo still fills the band', (tester) async {
-    await show(tester, await photo(tester, 160, 90));
-    expect(find.byKey(articlePhotoWholeKey), findsNothing);
-    expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.cover);
-  });
-
-  testWidgets('A 3:2 photo in a wider band is shown whole, not cropped', (
+  testWidgets('A 16:9 photo is shown whole, not cropped to the band', (
     tester,
   ) async {
-    // A compact phone's band: wider than 3:2, so covering it with a 3:2 press
-    // photo would cut about a tenth off its top and bottom.
-    await show(
-      tester,
-      await photo(tester, 150, 100),
-      frame: const Size(375, 227),
-    );
-    final whole = tester.widget<Image>(find.byKey(articlePhotoWholeKey));
-    expect(whole.fit, BoxFit.contain);
+    // Press photos cropped tight to a face lost the face when the band was
+    // covered.
+    await show(tester, await photo(tester, 160, 90));
+    expectWhole(tester);
   });
 
-  testWidgets('A photo the band barely crops still fills it', (tester) async {
-    // 1.5 against a 1.52 band: covering trims about one percent.
-    await show(
-      tester,
-      await photo(tester, 150, 100),
-      frame: const Size(390, 257),
+  testWidgets('A panorama is shown whole, not cropped at the sides', (
+    tester,
+  ) async {
+    await show(tester, await photo(tester, 300, 100));
+    expectWhole(tester);
+  });
+
+  testWidgets('A photo of the band\'s own shape fills it', (tester) async {
+    await show(tester, await photo(tester, 390, 300));
+    expectWhole(tester);
+    expect(
+      tester.getSize(find.byKey(articlePhotoWholeKey)),
+      const Size(390, 300),
     );
-    expect(find.byKey(articlePhotoWholeKey), findsNothing);
-    expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.cover);
   });
 }
