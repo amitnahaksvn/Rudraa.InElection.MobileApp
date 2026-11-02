@@ -645,7 +645,7 @@ void main() {
     // The expand button that used to say so covered part of the picture to
     // describe what tapping the picture now does.
     expect(find.byTooltip('View full photo'), findsNothing);
-    await tester.tap(find.byKey(articlePhotoDriftKey));
+    await tester.tap(find.byKey(articlePhotoKey));
     // Pumped rather than settled: the viewer shows a spinner until the photo
     // arrives, which in this process it never does.
     await tester.pump();
@@ -930,7 +930,7 @@ void main() {
       size: const Size(402, 874),
       topInset: cutout,
     );
-    final photo = find.byKey(articlePhotoDriftKey);
+    final photo = find.byKey(articlePhotoKey);
     expect(
       tester.getTopLeft(photo).dy,
       cutout,
@@ -940,45 +940,6 @@ void main() {
       tester.getSize(photo).width,
       402,
       reason: 'the picture should run the full width of the screen',
-    );
-  });
-
-  testWidgets('The photo drifts, so the page does not sit dead still', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(402, 874);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.dark(),
-        home: Scaffold(
-          body: ImmersiveArticleView(
-            article: photoArticle,
-            colors: AppColorScheme.dark,
-            isLiked: false,
-            isSaved: false,
-            onLike: () {},
-            onSave: () {},
-            onNext: () {},
-          ),
-        ),
-      ),
-    );
-    // Never settle here: the drift repeats for as long as the story is on
-    // screen, so pumpAndSettle would wait forever.
-    await tester.pump();
-    double scale() => tester
-        .widget<Transform>(find.byKey(articlePhotoDriftKey))
-        .transform
-        .getMaxScaleOnAxis();
-    final atRest = scale();
-    await tester.pump(const Duration(seconds: 9));
-    expect(
-      scale(),
-      greaterThan(atRest),
-      reason: 'the photo should have grown part way through the drift',
     );
   });
 

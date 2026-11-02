@@ -435,7 +435,6 @@ const Map<String, String> kHindiStrings = {
   'Only top stories':
       'केवल मुख्य ख़बरें',
   'Daily & weekly summary': 'दैनिक और साप्ताहिक सारांश',
-  'High-priority alerts': 'उच्च प्राथमिकता अलर्ट',
   'Version {v}': 'संस्करण {v}',
   'Terms & Data Sources': 'शर्तें और डेटा स्रोत',
   'Read with context': 'संदर्भ के साथ पढ़ें',

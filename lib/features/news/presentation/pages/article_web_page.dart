@@ -45,6 +45,26 @@ class _ArticleWebPageState extends State<ArticleWebPage> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
         NavigationDelegate(
+          // A page that redirects to something other than a web page cannot
+          // be shown here, and the WebView just stays blank. X does this to
+          // every embedded browser on iOS: a tweet answers with a redirect to
+          // `x-safari-https://…`, Apple's "open me in Safari" scheme. Hand
+          // such a link to the system (Safari, or the X app) and leave the
+          // reader, rather than strand the user on an empty page.
+          onNavigationRequest: (request) {
+            final uri = Uri.tryParse(request.url);
+            if (uri == null || uri.scheme == 'http' || uri.scheme == 'https') {
+              return NavigationDecision.navigate;
+            }
+            if (uri.scheme == 'about' ||
+                uri.scheme == 'data' ||
+                uri.scheme == 'blob' ||
+                uri.scheme == 'javascript') {
+              return NavigationDecision.navigate;
+            }
+            if (request.isMainFrame) _handOff(uri);
+            return NavigationDecision.prevent;
+          },
           onProgress: (p) {
             if (mounted) setState(() => _progress = p / 100);
           },
@@ -61,6 +81,43 @@ class _ArticleWebPageState extends State<ArticleWebPage> {
         ),
       )
       ..loadRequest(Uri.parse(widget.url));
+  }
+
+  /// Opens a link the WebView cannot show in whatever the system has for it,
+  /// then returns to the feed. Only the article's own page, before it has
+  /// loaded, is followed out of the app: an ad frame, or a loaded page asking
+  /// for an app scheme, is dropped, so a page cannot bounce the reader into
+  /// another app on its own.
+  bool _handedOff = false;
+  Future<void> _handOff(Uri uri) async {
+    if (_handedOff || _progress >= 1) return;
+    _handedOff = true;
+    // `x-safari-https://…` is `https://…` addressed to Safari.
+    final target = uri.scheme.startsWith('x-safari-')
+        ? uri.replace(scheme: uri.scheme.substring('x-safari-'.length))
+        : uri;
+    var opened = false;
+    try {
+      opened = await launchUrl(target, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (!opened) {
+      // Nothing on the device takes it: try the article's own URL instead.
+      final original = Uri.tryParse(widget.url);
+      if (original != null) {
+        try {
+          opened = await launchUrl(
+            original,
+            mode: LaunchMode.externalApplication,
+          );
+        } catch (_) {}
+      }
+    }
+    if (!mounted) return;
+    if (opened) {
+      Navigator.of(context).maybePop();
+    } else {
+      setState(() => _error = 'unsupported redirect');
+    }
   }
 
   Future<void> _openExternally() async {
@@ -158,8 +215,11 @@ class _LoadError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_outlined,
-                size: 34, color: colors.inkFaint.withValues(alpha: 0.7)),
+            Icon(
+              Icons.cloud_off_outlined,
+              size: 34,
+              color: colors.inkFaint.withValues(alpha: 0.7),
+            ),
             const SizedBox(height: 14),
             Text(
               "Couldn't open this article",
@@ -177,7 +237,10 @@ class _LoadError extends StatelessWidget {
               onTap: onOpenExternally,
               behavior: HitTestBehavior.opaque,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 11,
+                ),
                 decoration: BoxDecoration(
                   color: colors.accent,
                   borderRadius: BorderRadius.circular(999),

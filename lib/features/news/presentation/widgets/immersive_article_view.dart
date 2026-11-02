@@ -204,9 +204,9 @@ class ImmersiveArticleView extends StatelessWidget {
               left: 0,
               right: 0,
               height: photoHeight,
-              // Nothing to fetch, nothing to animate: an article that arrived
-              // without a usable image URL gets the plain panel rather than a
-              // drifting frame around a request that cannot succeed. The feed
+              // Nothing to fetch: an article that arrived without a usable
+              // image URL gets the plain panel rather than an empty frame
+              // around a request that cannot succeed. The feed
               // filters these out, so this is the standalone-story case.
               child: a.hasFetchableImage
                   ? _ArticlePhoto(
@@ -1820,9 +1820,7 @@ class _WhyItMattersState extends State<_WhyItMatters>
                     ),
                   ),
                 ),
-                Expanded(
-                  child: Text(p, style: style),
-                ),
+                Expanded(child: Text(p, style: style)),
               ],
             ),
           ],
@@ -2453,22 +2451,19 @@ String compactCount(int n) {
   return scaled((n ~/ 100000) / 10, 'M');
 }
 
-/// Marks the transform that drifts the photo, so a test can watch the motion
-/// rather than trust that it was wired up.
-const Key articlePhotoDriftKey = ValueKey('articlePhotoDrift');
+/// Marks the photo layer, so a test can find where the picture is drawn.
+const Key articlePhotoKey = ValueKey('articlePhoto');
 
 /// Marks the stand-in shown when a story's photo could not be fetched.
 const Key articlePhotoMissingKey = ValueKey('articlePhotoMissing');
 
-/// The article's photo, filling the band above the story and kept gently in
-/// motion.
+/// The article's photo, in the band above the story, exactly as the source
+/// sent it: scaled to fit, never cropped, never zoomed. See [FramedPhoto].
 ///
-/// Decoded for the width it is actually drawn at rather than for a taller frame
-/// it then has to be upscaled to fill — that upscaling is what made feed photos
-/// look soft next to the same photo elsewhere in the app. Press photos are
-/// overwhelmingly landscape and this band is close to 16:9 on a phone, so
-/// covering it crops very little; the whole frame is one tap away.
-class _ArticlePhoto extends StatefulWidget {
+/// Decoded for the width it is actually drawn at rather than for a larger frame
+/// it then has to be upscaled to — that upscaling is what made feed photos look
+/// soft next to the same photo elsewhere in the app.
+class _ArticlePhoto extends StatelessWidget {
   final String url;
 
   /// Where the status bar and camera cut-out end. The picture starts below it
@@ -2480,75 +2475,35 @@ class _ArticlePhoto extends StatefulWidget {
   const _ArticlePhoto({required this.url, required this.topInset, this.onTap});
 
   @override
-  State<_ArticlePhoto> createState() => _ArticlePhotoState();
-}
-
-class _ArticlePhotoState extends State<_ArticlePhoto>
-    with SingleTickerProviderStateMixin {
-  /// Slow enough to read as the page breathing rather than as an animation.
-  late final AnimationController _drift = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 18),
-  );
-
-  static const double _growth = 0.045;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _drift
-        ..stop()
-        ..value = 0;
-    } else if (!_drift.isAnimating) {
-      _drift.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _drift.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
     return GestureDetector(
-      onTap: widget.onTap,
+      onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Stack(
         fit: StackFit.expand,
         children: [
           const _NoPhoto(),
           Positioned(
-            top: widget.topInset,
+            key: articlePhotoKey,
+            top: topInset,
             left: 0,
             right: 0,
             bottom: 0,
             child: LayoutBuilder(
-              builder: (context, constraints) => ClipRect(
-                child: AnimatedBuilder(
-                  animation: _drift,
-                  builder: (context, child) => Transform.scale(
-                    key: articlePhotoDriftKey,
-                    scale: 1 + _growth * _drift.value,
-                    child: child,
-                  ),
-                  child: CachedNetworkImage(
-                    imageUrl: widget.url,
-                    fit: BoxFit.cover,
-                    memCacheWidth:
-                        (constraints.maxWidth *
-                                devicePixelRatio *
-                                (1 + _growth))
-                            .round(),
-                    imageBuilder: (_, image) =>
-                        FramedPhoto(image: image, frame: constraints.biggest),
-                    placeholder: (_, _) => const SizedBox.shrink(),
-                    errorWidget: (_, _, _) => const _PhotoMissing(),
-                  ),
-                ),
+              builder: (context, constraints) => CachedNetworkImage(
+                imageUrl: url,
+                memCacheWidth: (constraints.maxWidth * devicePixelRatio)
+                    .round(),
+                imageBuilder: (_, image) => FramedPhoto(image: image),
+                placeholder: (_, _) => const SizedBox.shrink(),
+                errorWidget: (_, _, _) => const _PhotoMissing(),
+                // A file that downloaded but would not decode stays in the
+                // disk cache for its max-age, a year for library photos, so
+                // replacing it on the server fixed nothing on a phone that
+                // had already fetched it. A JPEG XL saved as ".jpg" decoded
+                // on iPhone and never on Android.
+                errorListener: (_) => CachedNetworkImage.evictFromCache(url),
               ),
             ),
           ),
@@ -2571,103 +2526,34 @@ class _ArticlePhotoState extends State<_ArticlePhoto>
   }
 }
 
-/// Marks the whole-photo layer drawn for a tall photograph, so a test can
-/// check a portrait picture is shown uncropped.
+/// Marks the photograph itself, drawn whole over its blurred fill.
 const Key articlePhotoWholeKey = ValueKey('articlePhotoWhole');
 
-/// The photograph, fitted to the band by its own shape.
-///
-/// A photo as wide as the band, or wider, fills it edge to edge as it always
-/// has; trimming its sides costs little. A photo taller than the band cannot:
-/// covering a wide band with it keeps a strip through its middle and cuts off
-/// heads and captions — a story about one person showed their chest. The band
-/// is a share of the screen height, so on a short or wide phone even an
-/// ordinary 3:2 press photo is taller than it. So any photo that covering
-/// would crop by more than a sliver of its height is shown whole, centred over
-/// a blurred, darkened fill of itself, which keeps the band full without
-/// cropping the picture.
-class FramedPhoto extends StatefulWidget {
+/// The photograph as the source sent it, scaled to fit the band and never
+/// cropped. Where its shape is not the band's, the space left beside or above
+/// and below it is a blurred, darkened fill of the same picture, so the band
+/// stays full. Covering the band instead cut heads off: a press photo cropped
+/// tight to a face lost the face, and a story about one person showed their
+/// chest.
+class FramedPhoto extends StatelessWidget {
   final ImageProvider image;
-  final Size frame;
 
-  const FramedPhoto({super.key, required this.image, required this.frame});
-
-  /// How much taller than the band a photo can be before covering it would
-  /// crop too much. At 0.95, only a photo losing a twentieth of its height or
-  /// less still fills the band; at the old 0.8, a 3:2 photo on a compact phone
-  /// lost nearly a fifth, top and bottom, and with it the heads in a crowd.
-  static const double coverTolerance = 0.95;
+  const FramedPhoto({super.key, required this.image});
 
   @override
-  State<FramedPhoto> createState() => _FramedPhotoState();
-}
-
-class _FramedPhotoState extends State<FramedPhoto> {
-  ImageStream? _stream;
-  late final ImageStreamListener _listener = ImageStreamListener((info, _) {
-    final size = Size(
-      info.image.width.toDouble(),
-      info.image.height.toDouble(),
-    );
-    info.dispose();
-    if (mounted && size != _size) setState(() => _size = size);
-  });
-  Size? _size;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _resolve();
-  }
-
-  @override
-  void didUpdateWidget(FramedPhoto oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.image != widget.image) _resolve();
-  }
-
-  void _resolve() {
-    final stream = widget.image.resolve(createLocalImageConfiguration(context));
-    if (stream.key == _stream?.key) return;
-    _stream?.removeListener(_listener);
-    _stream = stream..addListener(_listener);
-  }
-
-  @override
-  void dispose() {
-    _stream?.removeListener(_listener);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final size = _size;
-    final frame = widget.frame;
-    final tall =
-        size != null &&
-        size.height > 0 &&
-        frame.height > 0 &&
-        size.width / size.height <
-            (frame.width / frame.height) * FramedPhoto.coverTolerance;
-    if (!tall) return Image(image: widget.image, fit: BoxFit.cover);
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ClipRect(
-          child: ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-            child: Image(image: widget.image, fit: BoxFit.cover),
-          ),
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      ClipRect(
+        child: ImageFiltered(
+          imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: Image(image: image, fit: BoxFit.cover),
         ),
-        const ColoredBox(color: Color(0x66000000)),
-        Image(
-          key: articlePhotoWholeKey,
-          image: widget.image,
-          fit: BoxFit.contain,
-        ),
-      ],
-    );
-  }
+      ),
+      const ColoredBox(color: Color(0x66000000)),
+      Image(key: articlePhotoWholeKey, image: image, fit: BoxFit.contain),
+    ],
+  );
 }
 
 /// Stands in for a photograph that could not be fetched.

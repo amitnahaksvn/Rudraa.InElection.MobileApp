@@ -438,7 +438,6 @@ const Map<String, String> kTeluguStrings = {
   'Only top stories':
       'ముఖ్య వార్తలు మాత్రమే',
   'Daily & weekly summary': 'రోజువారీ & వారపు సారాంశం',
-  'High-priority alerts': 'అధిక ప్రాధాన్యత అలర్ట్‌లు',
   'Version {v}': 'వెర్షన్ {v}',
   'Terms & Data Sources': 'నిబంధనలు & డేటా మూలాలు',
   'Read with context': 'సందర్భంతో చదవండి',

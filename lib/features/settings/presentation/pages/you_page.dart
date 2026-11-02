@@ -1035,7 +1035,7 @@ class _AlertsTileState extends State<_AlertsTile> {
                         Text(
                           summaries
                               ? tr('Daily & weekly summary')
-                              : tr('High-priority alerts'),
+                              : tr('Top story alerts'),
                           style: GoogleFonts.publicSans(
                             color: colors.ink,
                             fontSize: 15,
