@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
+import '../photo_prefetch.dart';
 import '../widgets/sourced_article_view.dart';
 import '../../../../core/localization/app_localizations.dart';
 
@@ -61,6 +62,19 @@ class _SavedStoryPagerPageState extends State<SavedStoryPagerPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _prefetchAround(widget.initialIndex);
+  }
+
+  /// Starts the photos of the stories just after (and before) [index]
+  /// downloading while the reader is still on this one.
+  void _prefetchAround(int index) => prefetchPhotos([
+    for (final i in [index + 1, index + 2, index + 3, index - 1])
+      if (i >= 0 && i < widget.articles.length) widget.articles[i].imageUrl,
+  ]);
+
+  @override
   void dispose() {
     _pager.dispose();
     super.dispose();
@@ -77,6 +91,7 @@ class _SavedStoryPagerPageState extends State<SavedStoryPagerPage> {
             controller: _pager,
             scrollDirection: Axis.vertical,
             itemCount: widget.articles.length,
+            onPageChanged: _prefetchAround,
             itemBuilder: (context, index) {
               final snapshot = widget.articles[index];
               _fetch(snapshot);

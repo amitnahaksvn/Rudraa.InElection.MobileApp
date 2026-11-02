@@ -17,6 +17,7 @@ import '../../domain/entities/feed_tab.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
 import '../deep_link_listener.dart';
+import '../photo_prefetch.dart';
 import '../widgets/immersive_article_view.dart';
 import 'news_search_page.dart';
 import '../../../../core/widgets/civic_widgets.dart';
@@ -314,6 +315,36 @@ class _FeedPagerState extends State<_FeedPager> {
     initialPage: widget.state.activeIndex,
   );
 
+  /// How many stories ahead of the one on screen have their photo downloaded.
+  static const int _photosAhead = 3;
+
+  late int _current = widget.state.activeIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefetchAhead();
+  }
+
+  @override
+  void didUpdateWidget(covariant _FeedPager oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The next page of the feed arrived: its first stories are now "ahead".
+    if (oldWidget.state.cards.length != widget.state.cards.length) {
+      _prefetchAhead();
+    }
+  }
+
+  /// Starts the photos of the next few stories downloading while the reader
+  /// is still on this one.
+  void _prefetchAhead() {
+    final cards = widget.state.cards;
+    prefetchPhotos([
+      for (var i = _current + 1; i <= _current + _photosAhead && i < cards.length; i++)
+        if (cards[i] case NewsCard(:final article)) article.imageUrl,
+    ]);
+  }
+
   @override
   void dispose() {
     _pager.dispose();
@@ -332,8 +363,11 @@ class _FeedPagerState extends State<_FeedPager> {
           itemCount: state.cards.length,
           // Reported to the bloc, which advances activeIndex and prefetches the next
           // page as the end approaches.
-          onPageChanged: (i) =>
-              context.read<ReelBloc>().add(ReelPageChanged(i)),
+          onPageChanged: (i) {
+            _current = i;
+            _prefetchAhead();
+            context.read<ReelBloc>().add(ReelPageChanged(i));
+          },
           itemBuilder: (context, i) => _articleFor(state.cards[i]),
         ),
         // First launch only: shows that the next story is a swipe up.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
+import '../photo_prefetch.dart';
 import '../widgets/immersive_article_view.dart';
 import '../widgets/sourced_article_view.dart';
 import '../../../../core/widgets/civic_widgets.dart';
@@ -114,7 +115,21 @@ class _StoryPagerPageState extends State<StoryPagerPage> {
     }
   }
 
+  @override
+  void initState() {
+    super.initState();
+    _prefetchAround(widget.initialIndex);
+  }
+
+  /// Starts the photos of the developments either side of [index] downloading
+  /// while the reader is still on this one.
+  void _prefetchAround(int index) => prefetchPhotos([
+    for (final i in [index + 1, index - 1, index + 2, index - 2])
+      if (i >= 0 && i < _events.length) _events[i].imageUrl,
+  ]);
+
   void _onPageChanged(int index) {
+    _prefetchAround(index);
     setState(() => _index = index);
     if (index >= _events.length - 1 - _prefetchThreshold) _loadEarlier();
   }
