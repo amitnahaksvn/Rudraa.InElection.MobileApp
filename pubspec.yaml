@@ -106,6 +106,20 @@ flutter:
     - assets/fonts/
     - assets/prime_ministers/
 
+  # Inter, Lora and the rest are found by google_fonts in assets/fonts/. This
+  # one is named by lib/core/theme/script_fonts.dart, so it is declared here.
+  fonts:
+    - family: NotoSansBengali
+      fonts:
+        - asset: assets/fonts/NotoSansBengali-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansBengali-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansBengali-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansBengali-Bold.ttf
+          weight: 700
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

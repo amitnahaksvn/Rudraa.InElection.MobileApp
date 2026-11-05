@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/navigation/app_shell.dart';
 import '../../../../core/notifications/push_notifications.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/core/theme/script_fonts.dart';
 import '../../../../core/branding/app_brand.dart';
 import '../../../../core/branding/app_logo.dart';
 import '../../../../core/branding/app_version.dart';

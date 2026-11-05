@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/core/theme/script_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/branding/app_brand.dart';

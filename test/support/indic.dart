@@ -16,9 +16,19 @@ import 'package:in_election/core/storage/onboarding_storage.dart';
 import 'package:in_election/features/news/domain/entities/news_article.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const indicLanguages = {'hi': 'Hindi', 'te': 'Telugu', 'or': 'Odia'};
+const indicLanguages = {
+  'hi': 'Hindi',
+  'te': 'Telugu',
+  'or': 'Odia',
+  'bn': 'Bengali',
+};
 
-const _fallback = ['NotoSansDevanagari', 'NotoSansTelugu', 'NotoSansOriya'];
+const _fallback = [
+  'NotoSansDevanagari',
+  'NotoSansTelugu',
+  'NotoSansOriya',
+  'NotoSansBengali',
+];
 
 Future<void> _load(String family, List<String> files) async {
   final loader = FontLoader(family);
@@ -49,6 +59,15 @@ Future<void> loadFonts() async {
   await GoogleFonts.pendingFonts();
   await _load('NotoSansDevanagari', ['NotoSansDevanagari-VF.ttf']);
   await _load('NotoSansTelugu', ['NotoSansTelugu-VF.ttf']);
+  // The app's own, not Android's: Bengali is bundled (see script_fonts.dart).
+  final bengali = FontLoader('NotoSansBengali');
+  for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+    final bytes = File(
+      'assets/fonts/NotoSansBengali-$weight.ttf',
+    ).readAsBytesSync();
+    bengali.addFont(Future.value(ByteData.sublistView(bytes)));
+  }
+  await bengali.load();
   await _load('NotoSansOriya', [
     'NotoSansOriya-Regular.ttf',
     'NotoSansOriya-Bold.ttf',
@@ -62,9 +81,14 @@ ThemeData withIndicFallback(ThemeData theme) => theme.copyWith(
   primaryTextTheme: theme.primaryTextTheme.apply(fontFamilyFallback: _fallback),
 );
 
-/// The app set to [code] ('en', 'hi', 'te' or 'or').
+/// The app set to [code] ('en', 'hi', 'te', 'or' or 'bn').
 Future<void> useLanguage(String code) async {
   SharedPreferences.setMockInitialValues({});
+  // Bengali is offered by the API rather than shipped in kAppLanguages.
+  OnboardingStorage.setLanguages([
+    ...kAppLanguages,
+    const AppLanguage(code: 'bn', nativeName: 'বাংলা', englishName: 'Bengali'),
+  ]);
   await OnboardingStorage.init();
   await OnboardingStorage.setLanguage(code);
 }

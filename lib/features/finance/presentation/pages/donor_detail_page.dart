@@ -2,7 +2,7 @@ import '../../../../core/widgets/source_link.dart';
 import 'party_finance_page.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/core/theme/script_fonts.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
