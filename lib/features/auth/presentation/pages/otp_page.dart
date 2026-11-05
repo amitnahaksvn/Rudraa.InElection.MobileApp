@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/core/theme/script_fonts.dart';
 import '../../../../core/branding/app_logo.dart';
 import '../../../../core/theme/login_style.dart';
 import '../bloc/auth_bloc.dart';

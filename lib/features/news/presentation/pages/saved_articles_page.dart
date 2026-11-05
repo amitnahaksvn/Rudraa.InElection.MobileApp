@@ -14,7 +14,7 @@ import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../data/repositories/news_interaction_repository.dart';
 import '../../domain/entities/news_article.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/core/theme/script_fonts.dart';
 import '../../data/repositories/news_repository.dart';
 import 'saved_story_pager_page.dart';
 import '../../../../core/localization/app_localizations.dart';

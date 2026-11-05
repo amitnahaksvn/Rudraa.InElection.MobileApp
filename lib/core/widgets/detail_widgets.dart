@@ -1,6 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/core/theme/script_fonts.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../localization/app_localizations.dart';

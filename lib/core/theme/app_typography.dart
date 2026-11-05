@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/core/theme/script_fonts.dart';
 
 class AppTypography {
   static TextStyle display(Color color) => GoogleFonts.inter(

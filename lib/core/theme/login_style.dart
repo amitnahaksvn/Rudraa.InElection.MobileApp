@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/core/theme/script_fonts.dart';
 import '../branding/app_brand.dart';
 import 'app_backdrop.dart';
 import 'app_colors.dart';
