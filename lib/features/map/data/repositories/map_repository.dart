@@ -5,6 +5,9 @@ class MapRepository {
   final ApiClient _client;
   const MapRepository(this._client);
 
+  /// Election results change when an election is counted, not by the hour.
+  static const _cacheFor = Duration(minutes: 30);
+
   Future<List<StateGovernment>> getStateGovernments({
     int? year,
     String? house,
@@ -15,7 +18,8 @@ class MapRepository {
     ];
     final path =
         '/api/StateGovernments${params.isEmpty ? '' : '?${params.join('&')}'}';
-    final data = await _client.get(path) as List<dynamic>;
+    final data =
+        await _client.getPublic(path, cacheFor: _cacheFor) as List<dynamic>;
     return data
         .map((j) => StateGovernment.fromJson(j as Map<String, dynamic>))
         .toList();
@@ -25,7 +29,8 @@ class MapRepository {
   Future<List<int>> getYears({String? house}) async {
     final path =
         '/api/StateGovernments/years${house == null ? '' : '?house=$house'}';
-    final data = await _client.get(path) as List<dynamic>;
+    final data =
+        await _client.getPublic(path, cacheFor: _cacheFor) as List<dynamic>;
     return data.map((e) => e as int).toList();
   }
 }

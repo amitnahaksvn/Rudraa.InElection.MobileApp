@@ -166,6 +166,9 @@ class FakeAuth extends AuthRepository {
 
 class FakeClient extends ApiClient {
   @override
+  Future<dynamic> getPublic(String path, {Duration? cacheFor}) => get(path);
+
+  @override
   Future<dynamic> get(String path) async => {
     'items': [
       {

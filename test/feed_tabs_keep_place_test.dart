@@ -236,6 +236,8 @@ class _PathClient extends ApiClient {
   final List<String> paths;
   _PathClient(this.paths) : super();
   @override
+  Future<dynamic> getPublic(String path, {Duration? cacheFor}) => get(path);
+  @override
   Future<dynamic> get(String path) async {
     paths.add(path);
     return {'items': <dynamic>[]};

@@ -9,6 +9,7 @@ import 'core/notifications/push_notifications.dart';
 import 'core/storage/token_storage.dart';
 import 'core/storage/onboarding_storage.dart';
 import 'app.dart';
+import 'prefetch.dart';
 import 'features/news/data/story_follows.dart';
 import 'core/branding/app_version.dart';
 import 'core/storage/theme_storage.dart';
@@ -31,4 +32,5 @@ void main() async {
   WidgetsBinding.instance.addObserver(PushLifecycleObserver());
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(const InElectionApp());
+  unawaited(prefetchScreens());
 }

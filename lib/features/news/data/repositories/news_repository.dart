@@ -35,7 +35,9 @@ class NewsRepository {
       if (tab == FeedTab.following) 'incidents=${ids.join(',')}',
     ];
     final data =
-        await _client.get(withNewsLanguage('/api/NewsFeed?${params.join('&')}'))
+        await _client.getPublic(
+              withNewsLanguage('/api/NewsFeed?${params.join('&')}'),
+            )
             as Map<String, dynamic>;
     final page = NewsFeedPage.fromJson(data);
     return NewsFeedPage(
@@ -58,7 +60,7 @@ class NewsRepository {
   /// One article by id, for a shared link opened in the app.
   Future<NewsArticle> getArticle(String articleId) async {
     final data =
-        await _client.get(
+        await _client.getPublic(
               withNewsLanguage(
                 '/api/NewsFeed/articles/${Uri.encodeComponent(articleId)}',
               ),
@@ -74,7 +76,7 @@ class NewsRepository {
         ? ''
         : '?before=${Uri.encodeQueryComponent(before)}';
     final data =
-        await _client.get(
+        await _client.getPublic(
               withNewsLanguage(
                 '/api/NewsFeed/incidents/${Uri.encodeComponent(incidentId)}$query',
               ),

@@ -21,10 +21,11 @@ class NewsSummaryRepository {
       if (before != null) 'before=${Uri.encodeQueryComponent(before)}',
     ];
     final data =
-        await _client.get(
+        await _client.getPublic(
               withNewsLanguage(
                 '/api/NewsSummaries/${kind.path}?${params.join('&')}',
               ),
+              cacheFor: const Duration(minutes: 10),
             )
             as Map<String, dynamic>;
     return SummaryPage.fromJson(data);

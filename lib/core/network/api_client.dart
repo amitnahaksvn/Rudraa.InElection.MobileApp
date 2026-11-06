@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../constants/api_constants.dart';
@@ -39,6 +40,61 @@ class ApiClient {
       ),
     );
     return jsonDecode(res.body);
+  }
+
+  /// Answers read by [getPublic], by address and by which transport asked: a
+  /// client with a transport of its own (a test) never shares an entry with
+  /// another.
+  static final Map<String, ({DateTime at, Future<dynamic> value})> _cache = {};
+
+  /// Reads an endpoint the API answers without a sign-in (the feed, the
+  /// summaries, the map).
+  ///
+  /// Unlike [get] it never waits for the sign-in to be renewed and sends no
+  /// token: after hours away the access token has expired, and every first
+  /// screen used to sit behind a refresh round trip for an answer that is the
+  /// same for everyone. A renewal that is due starts in the background instead,
+  /// so the next call that needs the account finds it done.
+  ///
+  /// With [cacheFor] an answer already read that recently is returned again,
+  /// and a read still in flight is shared, so a screen opened a moment after
+  /// the app warmed it up does not ask twice.
+  Future<dynamic> getPublic(String path, {Duration? cacheFor}) {
+    if (TokenStorage.needsRefresh) {
+      unawaited(
+        _renew(TokenStorage.token).then<void>((_) {}, onError: (Object _) {}),
+      );
+    }
+    Future<dynamic> load() async {
+      final res = await _timed(
+        (transport?.get ?? http.get)(
+          Uri.parse('$baseUrl$path'),
+          headers: const {'Content-Type': 'application/json'},
+        ),
+      );
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        throw ApiException(res.statusCode, res.body);
+      }
+      return jsonDecode(res.body);
+    }
+
+    if (cacheFor == null) return load();
+    final key = '${identityHashCode(transport)}|$baseUrl$path';
+    final now = DateTime.now();
+    final hit = _cache[key];
+    if (hit != null && now.difference(hit.at) < cacheFor) return hit.value;
+    final value = load();
+    _cache[key] = (at: now, value: value);
+    // A failed read is dropped, so the next call tries again.
+    unawaited(
+      value.then<void>(
+        (_) {},
+        onError: (Object _) {
+          if (identical(_cache[key]?.value, value)) _cache.remove(key);
+        },
+      ),
+    );
+    return value;
   }
 
   Future<dynamic> post(String path, Map<String, dynamic> body) async {

@@ -21,6 +21,8 @@ import 'package:in_election/features/news/domain/entities/feed_tab.dart';
 class _RecordingClient extends ApiClient {
   final List<String> paths = [];
   @override
+  Future<dynamic> getPublic(String path, {Duration? cacheFor}) => get(path);
+  @override
   Future<dynamic> get(String path) async {
     paths.add(path);
     return {'items': <dynamic>[], 'nextCursor': null};
