@@ -80,4 +80,73 @@ void main() {
       const Size(390, 300),
     );
   });
+
+  testWidgets('A wide photo fades into the blur at its top and bottom', (
+    tester,
+  ) async {
+    await show(tester, await photo(tester, 160, 90));
+    final mask = find.ancestor(
+      of: find.byKey(articlePhotoWholeKey),
+      matching: find.byType(ShaderMask),
+    );
+    expect(mask, findsOneWidget);
+    // Fitted to the band's width, centred, with the rest left to the blur.
+    expect(tester.getSize(mask), const Size(390, 219.375));
+  });
+
+  testWidgets('A tall photo fades into the blur at its sides', (tester) async {
+    await show(tester, await photo(tester, 60, 120));
+    final mask = find.ancestor(
+      of: find.byKey(articlePhotoWholeKey),
+      matching: find.byType(ShaderMask),
+    );
+    expect(mask, findsOneWidget);
+    expect(tester.getSize(mask), const Size(150, 300));
+  });
+
+  testWidgets('A photo that fills the band has no fade', (tester) async {
+    await show(tester, await photo(tester, 390, 300));
+    expect(
+      find.ancestor(
+        of: find.byKey(articlePhotoWholeKey),
+        matching: find.byType(ShaderMask),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('A photo that all but fits fills the band, with no fade', (
+    tester,
+  ) async {
+    // 380x300 in a 390x300 band: 2.6% short, so scaled to fill, not boxed.
+    await show(tester, await photo(tester, 380, 300));
+    final whole = tester.widget<Image>(find.byKey(articlePhotoWholeKey));
+    expect(whole.fit, BoxFit.cover);
+    expect(
+      tester.getSize(find.byKey(articlePhotoWholeKey)),
+      const Size(390, 300),
+    );
+    expect(
+      find.ancestor(
+        of: find.byKey(articlePhotoWholeKey),
+        matching: find.byType(ShaderMask),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('A photo clearly short of the band is boxed and faded', (
+    tester,
+  ) async {
+    // 300x300 in a 390x300 band: 23% short, past the tolerance.
+    await show(tester, await photo(tester, 300, 300));
+    expectWhole(tester);
+    expect(
+      find.ancestor(
+        of: find.byKey(articlePhotoWholeKey),
+        matching: find.byType(ShaderMask),
+      ),
+      findsOneWidget,
+    );
+  });
 }

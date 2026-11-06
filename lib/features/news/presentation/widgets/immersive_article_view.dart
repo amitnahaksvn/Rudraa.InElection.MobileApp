@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show FontFeature, ImageFilter;
+import 'dart:ui' show FontFeature, ImageFilter, Shader;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -2039,8 +2039,13 @@ class _Action extends StatelessWidget {
       onPressed: onTap,
       style: IconButton.styleFrom(
         foregroundColor: color,
-        minimumSize: const Size(38, 40),
-        padding: const EdgeInsets.all(6),
+        // The pill is as tall as its buttons: without shrinkWrap Flutter pads
+        // each one out to a 48 px touch target, which showed as empty space
+        // inside the pill.
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.standard,
+        minimumSize: const Size(34, 36),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       ),
       icon: n > 0
           ? Row(
@@ -2529,32 +2534,159 @@ class _ArticlePhoto extends StatelessWidget {
 /// Marks the photograph itself, drawn whole over its blurred fill.
 const Key articlePhotoWholeKey = ValueKey('articlePhotoWhole');
 
+/// How much of the photo's height (or width) fades into the blurred fill where
+/// the photo meets it, as a fraction of that side.
+const double framedPhotoEdgeFade = 0.05;
+
+/// A photo that falls short of the band by no more than this fraction on its
+/// short side is scaled up to fill the band instead of being letterboxed. The
+/// crop is at most this fraction of the other side, which no one notices, and
+/// it avoids a sliver of blur with a fade on a photo that all but fits.
+const double framedPhotoFillTolerance = 0.08;
+
 /// The photograph as the source sent it, scaled to fit the band and never
 /// cropped. Where its shape is not the band's, the space left beside or above
-/// and below it is a blurred, darkened fill of the same picture, so the band
+/// and below it is a blurred fill of the same picture, so the band
 /// stays full. Covering the band instead cut heads off: a press photo cropped
 /// tight to a face lost the face, and a story about one person showed their
 /// chest.
-class FramedPhoto extends StatelessWidget {
+///
+/// The photo's edges that meet that fill (top and bottom for a wide photo,
+/// left and right for a tall one) fade out over [framedPhotoEdgeFade] of the
+/// photo, so the sharp picture melts into the blur instead of ending on a hard
+/// line. An edge that already reaches the band's edge is left alone.
+class FramedPhoto extends StatefulWidget {
   final ImageProvider image;
 
   const FramedPhoto({super.key, required this.image});
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      ClipRect(
-        child: ImageFiltered(
-          imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: Image(image: image, fit: BoxFit.cover),
-        ),
-      ),
-      const ColoredBox(color: Color(0x66000000)),
-      Image(key: articlePhotoWholeKey, image: image, fit: BoxFit.contain),
-    ],
-  );
+  State<FramedPhoto> createState() => _FramedPhotoState();
 }
+
+class _FramedPhotoState extends State<FramedPhoto> {
+  ImageStream? _stream;
+  late final ImageStreamListener _listener = ImageStreamListener((info, _) {
+    final size = Size(
+      info.image.width.toDouble(),
+      info.image.height.toDouble(),
+    );
+    if (mounted && size != _size) setState(() => _size = size);
+  }, onError: (_, _) {});
+
+  /// The photo's pixel size, once known. Until then it is drawn without the
+  /// fade, exactly as before.
+  Size? _size;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _listen();
+  }
+
+  @override
+  void didUpdateWidget(FramedPhoto old) {
+    super.didUpdateWidget(old);
+    if (old.image != widget.image) {
+      _size = null;
+      _listen();
+    }
+  }
+
+  void _listen() {
+    final next = widget.image.resolve(createLocalImageConfiguration(context));
+    if (next.key == _stream?.key) return;
+    _stream?.removeListener(_listener);
+    _stream = next..addListener(_listener);
+  }
+
+  @override
+  void dispose() {
+    _stream?.removeListener(_listener);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = widget.image;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ClipRect(
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+            // Stretched to the band, not zoomed to cover it: across the
+            // width a wide photo's blur then sits exactly under the photo's
+            // own columns, so where the photo fades out it takes on its own
+            // colours. No darkening layer either, which read as a shadow.
+            child: Image(image: image, fit: BoxFit.fill),
+          ),
+        ),
+        LayoutBuilder(
+          builder: (context, box) {
+            final photo = Image(
+              key: articlePhotoWholeKey,
+              image: image,
+              fit: BoxFit.contain,
+            );
+            final natural = _size;
+            if (natural == null ||
+                !box.hasBoundedWidth ||
+                !box.hasBoundedHeight) {
+              return photo;
+            }
+            final band = box.biggest;
+            final fitted = applyBoxFit(
+              BoxFit.contain,
+              natural,
+              band,
+            ).destination;
+            // Which sides of the photo meet the blurred fill.
+            final fadeY = band.height - fitted.height > 0.5;
+            final fadeX = band.width - fitted.width > 0.5;
+            if (!fadeX && !fadeY) return photo;
+            final gap = fadeY
+                ? (band.height - fitted.height) / band.height
+                : (band.width - fitted.width) / band.width;
+            if (gap <= framedPhotoFillTolerance) {
+              return Image(
+                key: articlePhotoWholeKey,
+                image: image,
+                fit: BoxFit.cover,
+              );
+            }
+            return Center(
+              child: SizedBox.fromSize(
+                size: fitted,
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (bounds) =>
+                      _edgeFadeShader(bounds, vertical: fadeY),
+                  child: photo,
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// An alpha mask that is opaque in the middle and fades to clear over
+/// [framedPhotoEdgeFade] of the photo at both ends of one axis. A photo fitted
+/// inside a band is only ever left over on one axis, so one gradient is enough.
+Shader _edgeFadeShader(Rect bounds, {required bool vertical}) => LinearGradient(
+  begin: vertical ? Alignment.topCenter : Alignment.centerLeft,
+  end: vertical ? Alignment.bottomCenter : Alignment.centerRight,
+  colors: const [
+    Color(0x00FFFFFF),
+    Color(0xFFFFFFFF),
+    Color(0xFFFFFFFF),
+    Color(0x00FFFFFF),
+  ],
+  stops: const [0, framedPhotoEdgeFade, 1 - framedPhotoEdgeFade, 1],
+).createShader(bounds);
 
 /// Stands in for a photograph that could not be fetched.
 ///

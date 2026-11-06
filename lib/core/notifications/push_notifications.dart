@@ -173,8 +173,18 @@ class PushNotifications {
 
       await NotificationStorage.setEnabled(topic, true);
       await messaging.setAutoInitEnabled(true);
-      await _join(messaging, topic);
       status.value = PushStatus.on;
+      // The topic call is not waited for. On a first launch it can take
+      // seconds (iOS waits for its push token, and the first subscribe also
+      // creates the Firebase registration), and the reader should not sit
+      // behind a spinner for it. It runs in the sync queue, one at a time
+      // with the sync the app starts when it comes back from the permission
+      // dialog, and a failure is retried on the next launch or resume.
+      unawaited(
+        _syncAll().catchError((Object error) {
+          debugPrint('Could not join ${topic.topic} alerts yet: $error');
+        }),
+      );
       return PushToggleResult.done;
     } catch (error) {
       debugPrint('Could not change ${topic.topic} alerts: $error');
