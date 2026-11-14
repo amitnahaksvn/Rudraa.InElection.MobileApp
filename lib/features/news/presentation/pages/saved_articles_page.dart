@@ -456,7 +456,7 @@ class _StoryTile extends StatelessWidget {
                   height: 92,
                   child: hasImage
                       ? CachedNetworkImage(
-                          imageUrl: a.imageUrl!,
+                          imageUrl: a.cardImageUrl!,
                           fit: BoxFit.cover,
                           memCacheWidth:
                               (92 * MediaQuery.devicePixelRatioOf(context))

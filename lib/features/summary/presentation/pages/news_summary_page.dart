@@ -142,6 +142,7 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
         _vertical = PageController();
       }
     });
+    final firstLoad = _periods.isEmpty;
     try {
       final page = await _repository.getPage(_kind, before: _nextBefore);
       if (!mounted) return;
@@ -151,6 +152,10 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
         _exhausted = page.nextBefore == null;
       });
       _precache(_current + 1);
+      // Only on the kind's first page, not on every "load more" as the reader scrolls down.
+      if (firstLoad) {
+        _primeOtherKind(_kind == SummaryKind.day ? SummaryKind.week : SummaryKind.day);
+      }
     } catch (error) {
       if (mounted) setState(() => _error = error);
     } finally {
@@ -164,6 +169,28 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
     if (url != null) {
       precacheImage(CachedNetworkImageProvider(url), context).ignore();
     }
+  }
+
+  /// A tap of the Day/Week switch should feel instant: fetches [other]'s first page in the
+  /// background (the repository caches it for 10 minutes, see NewsSummaryRepository.getPage, so
+  /// a real _switchKind to it moments later is served from that cache) and warms its cover photo,
+  /// the same one [_precache] warms for a vertical swipe within one kind.
+  void _primeOtherKind(SummaryKind other) {
+    _repository
+        .getPage(other)
+        .then((page) {
+          if (!mounted) return;
+          final period = page.items.firstOrNull;
+          for (final url in [
+            period?.heroImageUrl,
+            period?.events.firstOrNull?.imageUrl,
+          ]) {
+            if (url != null) {
+              precacheImage(CachedNetworkImageProvider(url), context).ignore();
+            }
+          }
+        })
+        .ignore();
   }
 
   /// Daily to weekly, or back. The switch moves straight away; the periods
@@ -195,6 +222,8 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
         _vertical = PageController();
       });
       _precache(1);
+      // The kind just left, so switching back again is just as instant.
+      _primeOtherKind(kind == SummaryKind.day ? SummaryKind.week : SummaryKind.day);
     } catch (_) {
       if (!mounted || request != _switching) return;
       // The periods on screen are still good; say so and put the switch back.
@@ -277,6 +306,11 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
           chosen: _chosen,
           newsRepository: widget.newsRepository,
           onKind: _switchKind,
+          // A swipe up or down reaches the adjacent period from ANY of its own stories, always landing on
+          // that period's own cover (its first event) - so that cover's photo needs warming regardless of
+          // which story within THIS period the reader is actually on, not just near the ends of it.
+          previousPeriod: index > 0 ? periods[index - 1] : null,
+          nextPeriod: index + 1 < periods.length ? periods[index + 1] : null,
         );
       },
     );
@@ -503,12 +537,20 @@ class _PeriodPager extends StatefulWidget {
   final NewsRepository? newsRepository;
   final ValueChanged<SummaryKind> onKind;
 
+  /// The period either side of this one in the vertical pager (null at either end of what is
+  /// loaded so far) - a swipe up or down reaches its cover (first event) from anywhere in this
+  /// one, so that cover's photo is warmed alongside this period's own, see _warm.
+  final SummaryPeriod? previousPeriod;
+  final SummaryPeriod? nextPeriod;
+
   const _PeriodPager({
     super.key,
     required this.period,
     required this.chosen,
     required this.newsRepository,
     required this.onKind,
+    this.previousPeriod,
+    this.nextPeriod,
   });
 
   @override
@@ -540,16 +582,22 @@ class _PeriodPagerState extends State<_PeriodPager> {
   }
 
   /// Loads and decodes the pictures of the stories around [page], at the sizes
-  /// the pages draw them.
+  /// the pages draw them - plus the cover of each adjacent period (see
+  /// [_PeriodPager.previousPeriod]/[nextPeriod]), reachable by a vertical swipe
+  /// from ANY page of this one, not only near its own first/last story.
   void _warm(int page) {
     final events = widget.period.events;
     final width =
         (MediaQuery.sizeOf(context).width *
                 MediaQuery.devicePixelRatioOf(context))
             .round();
-    for (final i in [page - 1, page + 1, page + 2, page + 3]) {
-      if (i < 0 || i >= events.length) continue;
-      final url = events[i].imageUrl;
+    final urls = [
+      for (final i in [page - 1, page + 1, page + 2, page + 3])
+        if (i >= 0 && i < events.length) events[i].imageUrl,
+      widget.previousPeriod?.events.firstOrNull?.imageUrl,
+      widget.nextPeriod?.events.firstOrNull?.imageUrl,
+    ];
+    for (final url in urls) {
       if (url == null || url.isEmpty) continue;
       final image = CachedNetworkImageProvider(url);
       for (final size in [width, _StoryPage.blurWidth]) {

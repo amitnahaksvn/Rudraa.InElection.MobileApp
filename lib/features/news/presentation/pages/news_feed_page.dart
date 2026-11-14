@@ -341,7 +341,8 @@ class _FeedPagerState extends State<_FeedPager> {
     final cards = widget.state.cards;
     prefetchPhotos([
       for (var i = _current + 1; i <= _current + _photosAhead && i < cards.length; i++)
-        if (cards[i] case NewsCard(:final article)) article.imageUrl,
+        // The card shows cardImageUrl (NewsFeedCard), so that is what to have ready, not the full picture.
+        if (cards[i] case NewsCard(:final article)) article.cardImageUrl,
     ]);
   }
 

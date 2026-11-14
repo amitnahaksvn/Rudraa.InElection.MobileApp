@@ -149,7 +149,7 @@ class _ResultRow extends StatelessWidget {
                 height: 58,
                 child: hasImage
                     ? CachedNetworkImage(
-                        imageUrl: a.imageUrl!,
+                        imageUrl: a.cardImageUrl!,
                         fit: BoxFit.cover,
                         memCacheWidth: 240,
                         placeholder: (_, _) => Container(color: colors.surface2),

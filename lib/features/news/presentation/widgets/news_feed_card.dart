@@ -63,7 +63,8 @@ class NewsFeedCard extends StatelessWidget {
         children: [
           if (hasImage)
             ArticleCoverPhoto(
-              imageUrl: a.imageUrl!,
+              // The small thumbnail for the card; the full picture is only fetched on tap, below.
+              imageUrl: a.cardImageUrl!,
               colors: colors,
               displayWidth:
                   MediaQuery.sizeOf(context).width - listHorizontalInset,

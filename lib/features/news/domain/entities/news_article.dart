@@ -122,6 +122,12 @@ class NewsArticle {
   final String? language;
   final String? country;
   final String? imageUrl;
+
+  /// A small (480 x 320) copy of [imageUrl] for a feed-list/card view, so a slow connection
+  /// isn't downloading the full picture just to show it in a small card - null for an article
+  /// predating this field, or when [imageUrl] was never one of the service's own storage's
+  /// pictures. Use [cardImageUrl] rather than this directly; it falls back to [imageUrl].
+  final String? thumbnailUrl;
   final String category;
   final List<String> tags;
   final bool isAiProcessed;
@@ -164,6 +170,7 @@ class NewsArticle {
     this.language,
     this.country,
     this.imageUrl,
+    this.thumbnailUrl,
     required this.category,
     this.tags = const [],
     this.isAiProcessed = false,
@@ -191,6 +198,13 @@ class NewsArticle {
   /// presentation and is dropped rather than shown as an empty frame. A URL
   /// that isn't http(s) — a `data:` blob, a path relative to the publisher's
   /// own site — can't be loaded from here, so it counts as absent.
+  /// The picture to request for a small feed-list/card view: [thumbnailUrl] when there is one,
+  /// else the full [imageUrl]. Use [imageUrl] directly for a full-screen/detail view instead.
+  String? get cardImageUrl {
+    final thumb = thumbnailUrl?.trim() ?? '';
+    return thumb.isNotEmpty ? thumb : imageUrl;
+  }
+
   bool get hasFetchableImage {
     final url = imageUrl?.trim() ?? '';
     if (url.isEmpty) return false;
@@ -231,6 +245,7 @@ class NewsArticle {
     language: json['language'] as String?,
     country: json['country'] as String?,
     imageUrl: json['imageUrl'] as String?,
+    thumbnailUrl: json['thumbnailUrl'] as String?,
     category: json['category'] as String? ?? 'General',
     tags:
         (json['tags'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
