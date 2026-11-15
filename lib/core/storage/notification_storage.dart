@@ -63,6 +63,51 @@ class NotificationStorage {
         '${topic.joinedKey}_name',
       );
 
+  /// Every topic name this install may still be on for [topic]: each name is
+  /// added before it is subscribed to and dropped only once it has been left.
+  ///
+  /// [joinedName] alone was not enough. A topic call that outlives its timeout
+  /// still completes in the Firebase SDK, so a Telugu subscribe given up on
+  /// here could land after the reader had moved to English, with nothing on
+  /// this side remembering it: the install stayed on the Telugu topic and got
+  /// both languages' alerts for good.
+  static Future<Set<String>> maybeJoined(AlertTopic topic) async =>
+      ((await SharedPreferences.getInstance()).getStringList(
+                '${topic.joinedKey}_names',
+              ) ??
+              const <String>[])
+          .toSet();
+
+  static Future<void> addMaybeJoined(AlertTopic topic, String name) async {
+    final prefs = await SharedPreferences.getInstance();
+    final names = await maybeJoined(topic);
+    if (names.add(name)) {
+      await prefs.setStringList('${topic.joinedKey}_names', names.toList());
+    }
+  }
+
+  static Future<void> removeMaybeJoined(AlertTopic topic, String name) async {
+    final prefs = await SharedPreferences.getInstance();
+    final names = await maybeJoined(topic);
+    if (names.remove(name)) {
+      await prefs.setStringList('${topic.joinedKey}_names', names.toList());
+    }
+  }
+
+  /// Whether every other language's [topic] has been left once on this
+  /// install, for installs stuck on one from before [maybeJoined] was kept.
+  static Future<bool> languagesSwept(AlertTopic topic) async =>
+      (await SharedPreferences.getInstance()).getBool(
+        '${topic.joinedKey}_languages_swept',
+      ) ??
+      false;
+
+  static Future<void> markLanguagesSwept(AlertTopic topic) async =>
+      (await SharedPreferences.getInstance()).setBool(
+        '${topic.joinedKey}_languages_swept',
+        true,
+      );
+
   /// The alerts whose tap has already opened a page, newest last.
   static const openedKey = 'alerts_opened_ids';
 

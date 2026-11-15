@@ -129,7 +129,6 @@ class ImmersiveArticleView extends StatelessWidget {
   static const Key criticalBadgeKey = ValueKey('articleCriticalBadge');
 
   /// The red wash over a critical story's photograph, for tests to find.
-  static const Key criticalScrimKey = ValueKey('articleCriticalScrim');
 
   /// The star inside the critical badge, for tests to find.
   static const Key criticalIconKey = ValueKey('articleCriticalIcon');
@@ -224,30 +223,6 @@ class ImmersiveArticleView extends StatelessWidget {
                     )
                   : _NoPhoto(light: !dark),
             ),
-            // A critical story's photograph reddens towards the panel, so the
-            // urgency shows before a word of it is read. Under the controls,
-            // which bring their own contrast.
-            if (mark == StoryMark.critical)
-              Positioned(
-                key: ImmersiveArticleView.criticalScrimKey,
-                top: photoHeight * 0.45,
-                left: 0,
-                right: 0,
-                height: photoHeight * 0.55 + 1,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: green
-                            ? const [Color(0x002B8A3E), Color(0x992B8A3E)]
-                            : const [Color(0x00B01515), Color(0x99B01515)],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
             // Like, save and share, on the photograph rather than in the
             // panel. They used to take a third of the panel's first row, which
             // is the row the tags need; over the picture they cost the story
@@ -825,9 +800,9 @@ class _CriticalBadgeState extends State<_CriticalBadge>
             border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
             boxShadow: [
               BoxShadow(
-                color: glow.withValues(alpha: 0.35 + 0.45 * _pulse.value),
-                blurRadius: 8 + 12 * _pulse.value,
-                spreadRadius: 3 * _pulse.value,
+                // Kept small: a wide red halo bled across the photograph.
+                color: glow.withValues(alpha: 0.2 + 0.25 * _pulse.value),
+                blurRadius: 6 + 6 * _pulse.value,
               ),
             ],
           ),
