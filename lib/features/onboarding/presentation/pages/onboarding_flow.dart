@@ -306,67 +306,104 @@ class _LanguageStepState extends State<_LanguageStep> {
         widget.onDone();
       },
       onSkip: widget.onDone,
-      body: Column(
-        children: [
-          for (final language in OnboardingStorage.languages) ...[
-            Material(
-              color: language.code == _selected ? c.accentSoft : c.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: language.code == _selected ? c.accent : c.border,
-                ),
-              ),
-              child: InkWell(
-                key: ValueKey('language:${language.code}'),
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => _choose(language.code),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 14,
+      // A small 2-column grid of cards rather than one full-width row per language: with up to 8+
+      // languages this fits on screen without scrolling (the vertical list needed a scroll past
+      // Tamil/Bengali on a typical phone), and each tile still carries the native name, the English
+      // name where it differs, and a selected state.
+      body: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: OnboardingStorage.languages.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          childAspectRatio: 2.2,
+        ),
+        itemBuilder: (context, i) {
+          final language = OnboardingStorage.languages[i];
+          final selected = language.code == _selected;
+          // The language's own first letter, oversized and faint, stamped in the card's corner - a
+          // quick visual anchor in that script rather than an empty block of colour, and it needs no
+          // per-language artwork: it falls out of the name the picker already shows.
+          final watermark = language.nativeName.characters.first;
+          return Material(
+            color: selected ? c.accentSoft : c.surface,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: selected ? c.accent : c.border),
+            ),
+            child: InkWell(
+              key: ValueKey('language:${language.code}'),
+              onTap: () => _choose(language.code),
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: -10,
+                    bottom: -22,
+                    child: Text(
+                      watermark,
+                      style: GoogleFonts.lora(
+                        color: (selected ? c.accent : c.ink).withValues(
+                          alpha: 0.1,
+                        ),
+                        fontSize: 72,
+                        fontWeight: FontWeight.w700,
+                        height: 1,
+                      ),
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              language.nativeName,
-                              style: GoogleFonts.publicSans(
-                                color: c.ink,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            if (language.nativeName != language.englishName)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
                               Text(
-                                language.englishName,
+                                language.nativeName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.publicSans(
-                                  color: c.inkSoft,
-                                  fontSize: 13,
+                                  color: c.ink,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
-                          ],
+                              if (language.nativeName != language.englishName)
+                                Text(
+                                  language.englishName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.publicSans(
+                                    color: c.inkSoft,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                      Icon(
-                        language.code == _selected
-                            ? Icons.check_circle_rounded
-                            : Icons.circle_outlined,
-                        color: language.code == _selected
-                            ? c.accent
-                            : c.inkFaint,
-                      ),
-                    ],
+                        Icon(
+                          selected
+                              ? Icons.check_circle_rounded
+                              : Icons.circle_outlined,
+                          size: 18,
+                          color: selected ? c.accent : c.inkFaint,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
-            const SizedBox(height: 10),
-          ],
-        ],
+          );
+        },
       ),
     );
   }

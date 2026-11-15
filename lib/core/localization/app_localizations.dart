@@ -96,6 +96,14 @@ String trf(String english, Map<String, String> params) =>
 /// Marks every widget under [context] for a rebuild, as a language change
 /// needs: labels read through [tr] do not depend on [Localizations], so nothing
 /// else would ask them to. State is kept; every label is read again.
+///
+/// This is also the ONLY thing that refreshes a `const`-rooted subtree (see
+/// `_AuthGate` in app.dart): a plain ancestor `setState` skips a `const` child
+/// outright, so onboarding (behind `const _AuthGate()`) depends on this walk
+/// reaching all the way down - confirmed live, Nov 2026: making this stop at
+/// AnimatedSwitcher to fix a cosmetic duplicate-frame glitch (see git history)
+/// silently broke the onboarding language grid never picking up the API's
+/// fuller language list. Keep this unconditional; fix that glitch elsewhere.
 void relabelAll(BuildContext context) {
   if (!context.mounted) return;
   void mark(Element element) {
