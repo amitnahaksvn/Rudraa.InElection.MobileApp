@@ -1357,9 +1357,12 @@ class _StoryText extends StatelessWidget {
       event.source,
       newsTimeAgo(event.date),
     ].where((part) => part.isNotEmpty).join(' · ');
+    // Medium weight, not the plain body's regular: this is the story's own hook, read right
+    // under the headline, and regular weight at this size read as flat/forgettable next to it.
     final summaryStyle = GoogleFonts.inter(
       color: dark ? const Color(0xF2FFFFFF) : SummaryColors.ink,
-      fontSize: 15,
+      fontSize: 15.5,
+      fontWeight: FontWeight.w500,
       height: 1.5,
       shadows: dark
           ? const [Shadow(color: Color(0x66000000), blurRadius: 4)]

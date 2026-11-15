@@ -132,8 +132,12 @@ class _FittedSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = AppTypography.body(colors.inkSoft, size: _fontSize)
-        .copyWith(height: _lineHeight);
+    // Full ink, not the soft/muted body tone, and bodyMed's weight rather than plain body: this
+    // is the hook that makes someone stop on the story, not a footnote - it needs to read as a
+    // deliberate second line under the headline, not a grey afterthought (confirmed live: at the
+    // old inkSoft/w400 treatment it disappeared next to the headline instead of selling the story).
+    final style = AppTypography.bodyMed(colors.ink, size: _fontSize)
+        .copyWith(height: _lineHeight, fontWeight: FontWeight.w500);
 
     return LayoutBuilder(
       builder: (context, constraints) {

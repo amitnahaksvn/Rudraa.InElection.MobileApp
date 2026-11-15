@@ -95,12 +95,14 @@ class NewsFeedCard extends StatelessWidget {
                       ),
                       if (summary.isNotEmpty) ...[
                         const SizedBox(height: 8),
+                        // Full ink + medium weight, not the soft/regular body tone - see
+                        // NewsArticleView's matching treatment for why.
                         Text(
                           summary,
-                          style: AppTypography.body(
-                            colors.inkSoft,
+                          style: AppTypography.bodyMed(
+                            colors.ink,
                             size: 14.5,
-                          ).copyWith(height: 1.52),
+                          ).copyWith(height: 1.52, fontWeight: FontWeight.w500),
                         ),
                       ],
                     ],
