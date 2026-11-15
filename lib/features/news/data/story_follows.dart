@@ -94,6 +94,28 @@ class StoryFollows {
   static String topicOf(String incidentId, {AppLanguage? language}) =>
       'story-$incidentId${PushNotifications.languageSuffix(language)}';
 
+  /// [incidentId]'s topic in every language but the reader's: what is left
+  /// when the reader changes language, so a story is followed in one only.
+  /// Every language, not just the one before: a join that timed out but
+  /// went through anyway can leave this install on a language's topic that
+  /// nothing here remembers.
+  static Iterable<String> _otherTopics(String incidentId) {
+    final current = topicOf(incidentId);
+    return PushNotifications.allLanguageSuffixes()
+        .map((suffix) => 'story-$incidentId$suffix')
+        .where((topic) => topic != current);
+  }
+
+  /// [incidentId]'s topic in every language, for an unfollow.
+  static Iterable<String> _allTopics(String incidentId) => [
+    topicOf(incidentId),
+    ..._otherTopics(incidentId),
+  ];
+
+  /// Set once every followed story's other-language topics have been left on
+  /// this install, for installs stuck on one from before [_otherTopics].
+  static const _sweptKey = 'followed_stories_languages_swept';
+
   /// The followed stories by incident id, for anything that shows them.
   static final ValueNotifier<Map<String, FollowedStory>> follows =
       ValueNotifier(const {});
@@ -171,7 +193,9 @@ class StoryFollows {
     await _save(next);
     await _inTurn(incidentId, () async {
       if (isFollowing(incidentId)) return;
-      await PushNotifications.leaveTopic(topicOf(incidentId));
+      for (final topic in _allTopics(incidentId)) {
+        await PushNotifications.leaveTopic(topic);
+      }
       if (TokenStorage.isAuthenticated) await _delete(incidentId);
     });
   }
@@ -248,18 +272,24 @@ class StoryFollows {
     final prefs = await SharedPreferences.getInstance();
     final joined = prefs.getString(_joinedSuffixKey) ?? '';
     final suffix = PushNotifications.languageSuffix();
+    final sweep = joined != suffix || !(prefs.getBool(_sweptKey) ?? false);
     var left = true;
     for (final id in follows.value.keys) {
-      // Never on two languages' topics of one story: each update would arrive twice.
-      if (joined != suffix &&
-          !await PushNotifications.leaveTopic('story-$id$joined')) {
-        left = false;
+      // Never on two languages' topics of one story: each update would arrive
+      // twice, one of them in a language the reader has left.
+      if (sweep) {
+        for (final topic in _otherTopics(id)) {
+          if (!await PushNotifications.leaveTopic(topic)) left = false;
+        }
       }
       await PushNotifications.joinTopic(topicOf(id));
     }
     // Only once every old topic is left: one that failed is tried again on
     // the next launch, rather than forgotten while its alerts keep coming.
-    if (left) await prefs.setString(_joinedSuffixKey, suffix);
+    if (left) {
+      await prefs.setString(_joinedSuffixKey, suffix);
+      await prefs.setBool(_sweptKey, true);
+    }
   }
 
   static void _sessionChanged() {
@@ -281,21 +311,21 @@ class StoryFollows {
     _pendingUnfollows = {};
     await _save(const {});
     for (final id in ids) {
-      await PushNotifications.leaveTopic(topicOf(id));
+      for (final topic in _allTopics(id)) {
+        await PushNotifications.leaveTopic(topic);
+      }
     }
   }
 
-  /// Leaves each followed story's topic in [previous] and joins it in the
+  /// Leaves each followed story's topic in every other language and joins it in the
   /// reader's language now, so its updates arrive in that language and once.
   static Future<void> _moveToLanguage(AppLanguage previous) async {
     if (follows.value.isEmpty) return;
     if (!await PushNotifications.ensurePermission()) return;
     var left = true;
     for (final id in follows.value.keys) {
-      if (!await PushNotifications.leaveTopic(
-        topicOf(id, language: previous),
-      )) {
-        left = false;
+      for (final topic in _otherTopics(id)) {
+        if (!await PushNotifications.leaveTopic(topic)) left = false;
       }
       await PushNotifications.joinTopic(topicOf(id));
     }

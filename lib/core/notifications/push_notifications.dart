@@ -156,7 +156,15 @@ class PushNotifications {
       if (!value) {
         await NotificationStorage.setEnabled(topic, false);
         status.value = PushStatus.off;
-        await _leave(messaging, topic);
+        // Left in the sync queue, never beside it: run side by side with a
+        // language change's join, the leave could clear the record of a topic
+        // the join had just subscribed to, and that topic's alerts kept
+        // coming with the switch off. A failure is retried on the next sync.
+        unawaited(
+          _syncAll().catchError((Object error) {
+            debugPrint('Could not leave ${topic.topic} alerts yet: $error');
+          }),
+        );
         return PushToggleResult.done;
       }
 
@@ -339,7 +347,8 @@ class PushNotifications {
       // it repairs a reinstall or a token Firebase has rotated.
       await _join(messaging, topic);
     } else if (!await NotificationStorage.enabled(topic) &&
-        await NotificationStorage.joined(topic)) {
+        (await NotificationStorage.joined(topic) ||
+            (await NotificationStorage.maybeJoined(topic)).isNotEmpty)) {
       await _leave(messaging, topic);
     }
   }
@@ -371,6 +380,16 @@ class PushNotifications {
     return l.code == kDefaultLanguage.code || !l.alerts ? '' : '-${l.code}';
   }
 
+  /// What a topic name can end in for any language this app knows of,
+  /// English's plain name included: the shipped languages and the API's.
+  /// Leaving all but the reader's is how an install is made sure to be on
+  /// one language's topic only.
+  static Set<String> allLanguageSuffixes() => {
+    '',
+    for (final l in [...kAppLanguages, ...OnboardingStorage.languages])
+      if (l.code != kDefaultLanguage.code) '-${l.code}',
+  };
+
   static final List<Future<void> Function(AppLanguage previous)>
   _languageListeners = [];
 
@@ -395,31 +414,55 @@ class PushNotifications {
     }
   }
 
-  /// Joins [topic]'s topic, first leaving the one this install was on if it
-  /// has changed: a new time zone, a daylight-saving shift, or the plain topic
-  /// an earlier version joined. Never on both, so no alert arrives twice.
+  /// Joins [topic]'s topic, first leaving every other one this install may be
+  /// on: a new time zone, a daylight-saving shift, another language, the plain
+  /// topic an earlier version joined, or a subscribe that timed out here but
+  /// went through in the Firebase SDK anyway. Never on two, so no alert
+  /// arrives twice or in the wrong language.
   static Future<void> _join(
     FirebaseMessaging messaging,
     AlertTopic topic,
   ) async {
     if (!kIsWeb && Platform.isIOS) await _awaitApnsToken(messaging);
     final name = topicName(topic);
-    final previous =
-        await NotificationStorage.joinedName(topic) ??
-        (await NotificationStorage.joined(topic) ? topic.topic : null);
-    if (previous != null && previous != name) {
-      await messaging.unsubscribeFromTopic(previous).timeout(_topicCallTimeout);
+    final swept = await NotificationStorage.languagesSwept(topic);
+    final stale = <String>{
+      ...await _maybeOn(topic),
+      // Once per install: every language's topic for this zone, for an
+      // install already stuck on one that nothing here remembers.
+      if (!swept)
+        for (final suffix in allLanguageSuffixes())
+          topicName(topic, language: kDefaultLanguage) + suffix,
+    }..remove(name);
+    for (final old in stale) {
+      await messaging.unsubscribeFromTopic(old).timeout(_topicCallTimeout);
+      await NotificationStorage.removeMaybeJoined(topic, old);
     }
+    if (!swept) await NotificationStorage.markLanguagesSwept(topic);
+    // Recorded before the call, so a subscribe that times out here but lands
+    // later is still left by the next sync.
+    await NotificationStorage.addMaybeJoined(topic, name);
     await messaging.subscribeToTopic(name).timeout(_topicCallTimeout);
     await NotificationStorage.setJoined(topic, true, name: name);
   }
+
+  /// Every topic this install may be on for [topic].
+  static Future<Set<String>> _maybeOn(AlertTopic topic) async => {
+    ...await NotificationStorage.maybeJoined(topic),
+    if (await NotificationStorage.joinedName(topic) case final name?)
+      name
+    else if (await NotificationStorage.joined(topic))
+      topic.topic,
+  };
 
   static Future<void> _leave(
     FirebaseMessaging messaging,
     AlertTopic topic,
   ) async {
-    final name = await NotificationStorage.joinedName(topic) ?? topic.topic;
-    await messaging.unsubscribeFromTopic(name).timeout(_topicCallTimeout);
+    for (final name in await _maybeOn(topic)) {
+      await messaging.unsubscribeFromTopic(name).timeout(_topicCallTimeout);
+      await NotificationStorage.removeMaybeJoined(topic, name);
+    }
     await NotificationStorage.setJoined(topic, false);
   }
 
