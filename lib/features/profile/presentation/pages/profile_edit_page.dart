@@ -16,7 +16,11 @@ import '../../../../core/widgets/civic_widgets.dart';
 import '../../../../core/utils/keyboard.dart';
 
 class ProfileEditPage extends StatefulWidget {
-  const ProfileEditPage({super.key});
+  const ProfileEditPage({super.key, this.completingSignIn = false});
+
+  /// Shown as the last step of signing in, to someone whose profile has no
+  /// name or date of birth yet: just the personal details, with a Skip.
+  final bool completingSignIn;
 
   @override
   State<ProfileEditPage> createState() => _ProfileEditPageState();
@@ -84,8 +88,9 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         TokenStorage.accountId != null &&
         _accountId != TokenStorage.accountId) {
       setState(
-        () => _saveError =
-            tr('You signed in to a different account. Reopen your profile before editing.'),
+        () => _saveError = tr(
+          'You signed in to a different account. Reopen your profile before editing.',
+        ),
       );
       return;
     }
@@ -125,8 +130,12 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
       if (!mounted) return;
       setState(
         () => _saveError = error is ApiException && error.statusCode == 401
-            ? tr('Your session has expired. Sign in again to save your profile.')
-            : tr('Could not save your profile. Your changes are still here. Please try again.'),
+            ? tr(
+                'Your session has expired. Sign in again to save your profile.',
+              )
+            : tr(
+                'Could not save your profile. Your changes are still here. Please try again.',
+              ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -177,18 +186,30 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         backgroundColor: colors.page,
         elevation: 0,
         foregroundColor: colors.ink,
+        automaticallyImplyLeading: !widget.completingSignIn,
         title: Text(
-          l.t('profile.edit'),
+          widget.completingSignIn
+              ? tr('Complete your profile')
+              : l.t('profile.edit'),
           style: AppTypography.headline(colors.ink, size: 19),
         ),
         actions: [
-          TextButton(
-            onPressed: _saving ? null : _save,
-            child: Text(
-              l.t('common.save'),
-              style: AppTypography.bodyMed(colors.accent, size: 15),
+          if (widget.completingSignIn)
+            TextButton(
+              onPressed: _saving ? null : () => Navigator.of(context).pop(),
+              child: Text(
+                tr('Skip'),
+                style: AppTypography.bodyMed(colors.inkSoft, size: 15),
+              ),
+            )
+          else
+            TextButton(
+              onPressed: _saving ? null : _save,
+              child: Text(
+                l.t('common.save'),
+                style: AppTypography.bodyMed(colors.accent, size: 15),
+              ),
             ),
-          ),
         ],
       ),
       body: ListView(
@@ -207,6 +228,15 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 child: Text(tr('Sign in')),
               ),
             const SizedBox(height: 12),
+          ],
+          if (widget.completingSignIn) ...[
+            Text(
+              tr(
+                'Tell us a little about yourself. You can change this any time in You > Edit profile.',
+              ),
+              style: AppTypography.body(colors.inkSoft, size: 14.5),
+            ),
+            const SizedBox(height: 8),
           ],
           Text(
             tr('First name, last name and date of birth are required.'),
@@ -241,17 +271,19 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          _Field(
-            label: l.t('profile.phone'),
-            controller: _phone,
-            readOnly: true,
-            colors: colors,
-            keyboardType: TextInputType.phone,
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')),
-            ],
-          ),
+          if (!widget.completingSignIn) ...[
+            const SizedBox(height: 14),
+            _Field(
+              label: l.t('profile.phone'),
+              controller: _phone,
+              readOnly: true,
+              colors: colors,
+              keyboardType: TextInputType.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')),
+              ],
+            ),
+          ],
           const SizedBox(height: 14),
           Text(
             l.t('profile.gender').toUpperCase(),
@@ -266,7 +298,9 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
           const SizedBox(height: 14),
           _PickerTile(
             label: '${l.t('profile.dob')} *',
-            value: _dob != null ? _formatDate(_dob!) : tr('Select date of birth'),
+            value: _dob != null
+                ? _formatDate(_dob!)
+                : tr('Select date of birth'),
             icon: Icons.cake_outlined,
             colors: colors,
             onTap: _pickDob,
@@ -279,15 +313,17 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
               tr('Date of birth is required'),
               style: TextStyle(color: colors.falseColor),
             ),
-          _SectionLabel(l.t('profile.affiliation'), colors),
-          _PickerTile(
-            label: l.t('profile.selectParty'),
-            value: _partyName ?? l.t('profile.noAffiliation'),
-            icon: Icons.how_to_vote_outlined,
-            colors: colors,
-            onTap: _pickParty,
-            muted: _partyName == null,
-          ),
+          if (!widget.completingSignIn) ...[
+            _SectionLabel(l.t('profile.affiliation'), colors),
+            _PickerTile(
+              label: l.t('profile.selectParty'),
+              value: _partyName ?? l.t('profile.noAffiliation'),
+              icon: Icons.how_to_vote_outlined,
+              colors: colors,
+              onTap: _pickParty,
+              muted: _partyName == null,
+            ),
+          ],
 
           const SizedBox(height: 28),
           GestureDetector(

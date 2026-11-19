@@ -851,4 +851,6 @@ const Map<String, String> kHindiStrings = {
   'Always your call': 'फ़ैसला हमेशा आपका',
   'Turn any alert off, or all of them, in You > Settings.':
       'किसी भी अलर्ट को, या सभी को, ‘आप’ > सेटिंग्स में बंद करें।',
+  'Tell us a little about yourself. You can change this any time in You > Edit profile.':
+      'अपने बारे में थोड़ा बताएँ। आप इसे कभी भी ‘आप’ > प्रोफ़ाइल संपादित करें में बदल सकते हैं।',
 };
