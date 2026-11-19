@@ -855,4 +855,6 @@ const Map<String, String> kTeluguStrings = {
   'Always your call': 'నిర్ణయం ఎప్పుడూ మీదే',
   'Turn any alert off, or all of them, in You > Settings.':
       'ఏ అలర్ట్‌నైనా, లేదా అన్నింటినీ, ‘మీరు’ > సెట్టింగ్స్‌లో ఆఫ్ చేయండి.',
+  'Tell us a little about yourself. You can change this any time in You > Edit profile.':
+      'మీ గురించి కొంచెం చెప్పండి. దీన్ని మీరు ఎప్పుడైనా ‘మీరు’ > ప్రొఫైల్ సవరించండిలో మార్చవచ్చు.',
 };

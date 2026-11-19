@@ -6,6 +6,7 @@ import '../../../core/storage/token_storage.dart';
 import '../../auth/presentation/pages/phone_page.dart';
 import '../../profile/presentation/cubit/profile_cubit.dart';
 import '../../profile/presentation/pages/profile_edit_page.dart';
+import '../../profile/presentation/profile_after_sign_in.dart';
 
 /// Whether the reader may open the comments: signed in, with a profile that
 /// has the name their comments will carry.
@@ -33,15 +34,7 @@ Future<bool> ensureCanComment(BuildContext context) async {
   }
 
   final profiles = context.read<ProfileCubit>();
-  var state = profiles.state;
-  if (!state.loaded && state.error == null) {
-    // Just signed in: the profile is on its way. Wait for it rather than ask
-    // someone who has filled theirs in to do it again.
-    if (!state.loading) profiles.load();
-    state = await profiles.stream
-        .firstWhere((s) => s.loaded || s.error != null)
-        .timeout(const Duration(seconds: 10), onTimeout: () => profiles.state);
-  }
+  final state = await settledProfile(profiles);
   if (!context.mounted) return false;
   // A profile that could not be read is not a reason to turn the reader away:
   // the API does not require it, the sheet only uses it to show a name.

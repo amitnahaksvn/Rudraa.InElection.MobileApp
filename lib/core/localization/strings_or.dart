@@ -851,4 +851,6 @@ const Map<String, String> kOdiaStrings = {
   'Always your call': 'ନିଷ୍ପତ୍ତି ସର୍ବଦା ଆପଣଙ୍କର',
   'Turn any alert off, or all of them, in You > Settings.':
       'ଯେକୌଣସି ଆଲର୍ଟ, କିମ୍ବା ସବୁ, ‘ଆପଣ’ > ସେଟିଂସରେ ବନ୍ଦ କରନ୍ତୁ।',
+  'Tell us a little about yourself. You can change this any time in You > Edit profile.':
+      'ଆପଣଙ୍କ ବିଷୟରେ ଟିକେ କୁହନ୍ତୁ। ଏହାକୁ ଆପଣ ଯେକୌଣସି ସମୟରେ ‘ଆପଣ’ > ପ୍ରୋଫାଇଲ୍ ସମ୍ପାଦନରେ ବଦଳାଇପାରିବେ।',
 };

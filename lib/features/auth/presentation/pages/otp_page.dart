@@ -10,6 +10,7 @@ import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import '../../../../core/utils/keyboard.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../profile/presentation/profile_after_sign_in.dart';
 
 /// How many digits the code has: the Verify button is ready at this many, and
 /// the code is sent as the last one is typed.
@@ -31,6 +32,9 @@ class _OtpPageState extends State<OtpPage> {
   /// Whether the code in the box has been sent already, so the sixth digit
   /// sends it once and a rebuild or a held key does not send it again.
   bool _sent = false;
+
+  /// Set once sign-in has gone through, so it is finished only once.
+  bool _finishing = false;
 
   @override
   void initState() {
@@ -76,6 +80,15 @@ class _OtpPageState extends State<OtpPage> {
     context.read<AuthBloc>().add(AuthOtpSubmitted(widget.phoneNumber, code));
   }
 
+  /// Signed in: someone new is asked for their name, gender and date of birth
+  /// (they may skip), and then the sign-in pages close.
+  Future<void> _finishSignIn(BuildContext context) async {
+    if (_finishing) return;
+    _finishing = true;
+    await offerProfileAfterSignIn(context);
+    if (context.mounted) Navigator.of(context).pop(true);
+  }
+
   void _resend(BuildContext context) {
     _controller.clear();
     context.read<AuthBloc>().add(AuthPhoneSubmitted(widget.phoneNumber));
@@ -88,12 +101,15 @@ class _OtpPageState extends State<OtpPage> {
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
         if (state.status == AuthStatus.authenticated) {
-          Navigator.of(context).pop(true);
+          _finishSignIn(context);
           return;
         }
         if (state.status == AuthStatus.error) {
           _controller.clear();
-          showLoginError(context, state.errorMessage ?? tr('Verification failed'));
+          showLoginError(
+            context,
+            state.errorMessage ?? tr('Verification failed'),
+          );
         }
       },
       child: LoginBackground(
