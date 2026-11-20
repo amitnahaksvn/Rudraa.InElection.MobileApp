@@ -9,7 +9,6 @@ import '../../domain/entities/news_article.dart';
 import '../pages/article_page.dart';
 import '../pages/story_pager_page.dart';
 import 'follow_story_button.dart';
-import 'source_avatars.dart';
 import 'story_mark.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/equal_height_row.dart';
@@ -222,7 +221,6 @@ class _StoryTimelineState extends State<_StoryTimeline> {
             currentKey: _currentKey,
             last: complete && index == _items.length,
             onOpen: _open,
-            onSource: _openSource,
           ),
         );
       } else {
@@ -235,7 +233,6 @@ class _StoryTimelineState extends State<_StoryTimeline> {
             compact: thin && !article.impact.isMajor,
             last: complete && index == _items.length,
             onOpen: _open,
-            onSource: _openSource,
           ),
         );
       }
@@ -248,42 +245,6 @@ class _StoryTimelineState extends State<_StoryTimeline> {
   /// Only this sheet knows that chronology — the developments it has loaded and
   /// the cursor to the earlier ones — so the route it opens is built here
   /// rather than from the row.
-  bool _openingSource = false;
-  Future<void> _openSource(
-    NewsArticle article,
-    NewsArticleSource source,
-  ) async {
-    if (_openingSource) return;
-    _openingSource = true;
-    try {
-      final report = source.id == article.id
-          ? article
-          : await _repository.getArticle(source.id);
-      if (!mounted) return;
-      await openStoredArticle(
-        context,
-        article,
-        report: report,
-        chronology: _items,
-        cursor: _cursor,
-        incidentId: widget.article.incidentId,
-        repository: _repository,
-      );
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              "${source.name}'s report couldn't be opened. Try again.",
-            ),
-          ),
-        );
-      }
-    } finally {
-      _openingSource = false;
-    }
-  }
-
   void _open(NewsArticle article) => openEventStory(
     context,
     article,
@@ -459,7 +420,6 @@ class _TimelineEntry extends StatelessWidget {
 
   /// Supplied by the sheet, which knows what surrounds this development.
   final void Function(NewsArticle) onOpen;
-  final void Function(NewsArticle, NewsArticleSource) onSource;
 
   /// A development the story can be told without: set smaller so the eye runs
   /// past it to the ones that matter.
@@ -475,7 +435,6 @@ class _TimelineEntry extends StatelessWidget {
     required this.current,
     required this.last,
     required this.onOpen,
-    required this.onSource,
     this.compact = false,
   });
 
@@ -611,22 +570,6 @@ class _TimelineEntry extends StatelessWidget {
                 height: 1.35,
               ),
             ),
-            SizedBox(height: compact ? 6 : 9),
-            if (article.sources.isNotEmpty)
-              SourceAvatars(
-                sources: article.sources,
-                size: compact ? 18 : 22,
-                countColor: civicColors(context).inkSoft,
-                onSourceTap: (source) => onSource(article, source),
-              )
-            else
-              Text(
-                article.source,
-                style: TextStyle(
-                  color: civicColors(context).inkSoft,
-                  fontSize: compact ? 10 : 11,
-                ),
-              ),
           ],
         ),
       ),
@@ -755,7 +698,6 @@ class _MinorEvents extends StatefulWidget {
   final GlobalKey currentKey;
   final bool last;
   final void Function(NewsArticle) onOpen;
-  final void Function(NewsArticle, NewsArticleSource) onSource;
 
   const _MinorEvents({
     required this.articles,
@@ -763,7 +705,6 @@ class _MinorEvents extends StatefulWidget {
     required this.currentKey,
     required this.last,
     required this.onOpen,
-    required this.onSource,
   });
 
   @override
@@ -788,7 +729,6 @@ class _MinorEventsState extends State<_MinorEvents> {
               compact: true,
               last: widget.last && index == widget.articles.length - 1,
               onOpen: widget.onOpen,
-              onSource: widget.onSource,
             ),
         ],
       );
