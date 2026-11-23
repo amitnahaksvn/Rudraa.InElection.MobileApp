@@ -4,4 +4,8 @@
     <color name="ic_launcher_background">#000000</color>
     <!-- The app's dark navy ground, the colour of its background artwork. -->
     <color name="launch_background">#002336</color>
+    <!-- Tints the alert icon and app name in the notification shade: the app's
+         accent (AppColors.accentLight), so an alert reads as Civix's at a glance.
+         Keep in step with PushNotifications.accentColor. -->
+    <color name="notification_accent">#07759A</color>
 </resources>
