@@ -61,6 +61,11 @@ class PushNotifications {
   static const String summaryChannelId = 'news_summaries_silent';
   static const String summaryChannelName = 'Daily & weekly summary';
 
+  /// Tints an alert's icon and app name in the Android shade: the app's accent,
+  /// the same as `notification_accent`, which does it for an alert delivered
+  /// while the app is closed.
+  static const Color accentColor = Color(0xFF07759A);
+
   /// Channels created by earlier versions, which played a sound.
   static const List<String> _oldChannelIds = [
     'high_priority_news',
@@ -559,6 +564,7 @@ class PushNotifications {
                 playSound: false,
                 enableVibration: false,
                 icon: 'ic_stat_notification',
+                color: accentColor,
               )
             : const AndroidNotificationDetails(
                 androidChannelId,
@@ -568,6 +574,7 @@ class PushNotifications {
                 playSound: false,
                 enableVibration: false,
                 icon: 'ic_stat_notification',
+                color: accentColor,
               ),
       ),
       payload: message.data['link'] as String?,
