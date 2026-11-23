@@ -144,7 +144,6 @@ const Map<String, String> kTeluguStrings = {
   'Est.': 'స్థాపన',
   'Failed to load parties. Please try again.':
       'పార్టీలు లోడ్ కాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.',
-  'Read the full story on {app}': 'పూర్తి వార్త {app}లో చదవండి',
   'Keep this story for later': 'ఈ వార్తను తర్వాత కోసం ఉంచుకోండి',
   'Dislike this story': 'ఈ వార్తను డిస్‌లైక్ చేయండి',
   'Like this story': 'ఈ వార్తను లైక్ చేయండి',
