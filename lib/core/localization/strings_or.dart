@@ -143,7 +143,6 @@ const Map<String, String> kOdiaStrings = {
   'Est.': 'ପ୍ରତିଷ୍ଠା',
   'Failed to load parties. Please try again.':
       'ଦଳଗୁଡ଼ିକ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
-  'Read the full story on {app}': 'ସମ୍ପୂର୍ଣ୍ଣ ଖବର {app}ରେ ପଢ଼ନ୍ତୁ',
   'Keep this story for later': 'ଏହି ଖବରକୁ ପରେ ପାଇଁ ରଖନ୍ତୁ',
   'Dislike this story': 'ଏହି ଖବର ନାପସନ୍ଦ କରନ୍ତୁ',
   'Like this story': 'ଏହି ଖବର ପସନ୍ଦ କରନ୍ତୁ',

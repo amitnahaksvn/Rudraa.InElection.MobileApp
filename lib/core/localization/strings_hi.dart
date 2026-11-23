@@ -142,7 +142,6 @@ const Map<String, String> kHindiStrings = {
   'Est.': 'स्थापना',
   'Failed to load parties. Please try again.':
       'दल लोड नहीं हो सके। कृपया फिर कोशिश करें।',
-  'Read the full story on {app}': 'पूरी ख़बर {app} पर पढ़ें',
   'Keep this story for later': 'इस ख़बर को बाद के लिए रखें',
   'Dislike this story': 'यह ख़बर नापसंद करें',
   'Like this story': 'यह ख़बर पसंद करें',

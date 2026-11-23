@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -508,21 +507,6 @@ void main() {
         null,
       ),
     );
-    // The shared card is written to a temporary file; widget tests have no
-    // platform to ask where.
-    final temp = Directory.systemTemp.createTempSync('share_test');
-    addTearDown(() => temp.deleteSync(recursive: true));
-    const paths = MethodChannel('plugins.flutter.io/path_provider');
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      paths,
-      (_) async => temp.path,
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        paths,
-        null,
-      ),
-    );
     await mount(
       tester,
       const NewsFeedPage(),
@@ -541,21 +525,13 @@ void main() {
       ]),
     );
     await tester.tap(find.byTooltip('Share').hitTestable());
-    // Drawing the story card decodes images and reads back pixels on real
-    // time, while its timeouts run on the test's fake clock; advance both.
-    for (var i = 0; i < 100 && call == null; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-    }
     await tester.pumpAndSettle();
     expect(
       call?.arguments['text'],
       contains(ArticleLink.share(articleId).toString()),
     );
-    // The story goes out as a picture of its card, with the text under it.
-    expect(call?.arguments['paths'], [endsWith('.png')]);
+    // Text only: an app that drops an image's caption must not drop the link.
+    expect(call?.arguments['paths'], isNull);
     expect(call?.arguments['originWidth'], greaterThan(0));
     expect(TokenStorage.isAuthenticated, isFalse);
     // Let the photo cache's housekeeping timers run out before teardown.

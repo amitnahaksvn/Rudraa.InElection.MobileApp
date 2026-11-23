@@ -9,7 +9,6 @@ import '../../reels/presentation/bloc/reel_bloc.dart';
 import '../../reels/presentation/bloc/reel_event.dart';
 import '../domain/article_link.dart';
 import '../domain/entities/news_article.dart';
-import 'share_card.dart';
 import '../../../core/localization/app_localizations.dart';
 
 /// Likes, dislikes ([dislike]) or saves ([save]) [article], asking a guest to
@@ -95,7 +94,8 @@ Future<void> interactWithArticle(
 }
 
 /// The message that goes with a shared story: the headline, our link, and
-/// whose it is — short, because the card above it already tells the story.
+/// whose it is — short, because the recipient's app draws a preview of the
+/// story from the link.
 ///
 /// The link is ours rather than the publisher's. Sharing the source URL sent
 /// the recipient to a page that knows nothing about this app — no timeline, no
@@ -111,33 +111,26 @@ String articleShareText(NewsArticle article) => [
 /// The last line of every shared message.
 const String kShareSignature = '- via $kAppName';
 
-/// Shares [article] as a picture of its story card with [articleShareText]
-/// under it, the way a reader would pass on a story they had just read.
+/// Shares [article] as [articleShareText]: its headline, our link and the
+/// signature, and no picture.
 ///
-/// The card is best-effort: if it cannot be drawn the text still goes out on
-/// its own, since the link is what gets the recipient to the story.
+/// The story used to go out as a picture of its card with this text as the
+/// caption, but several apps (WhatsApp on iPhone the plainest case) keep the
+/// picture and quietly drop the caption, so the recipient got a screenshot
+/// with no way to the story. Sent as text the link always arrives, and chat
+/// apps draw their own preview of it (photo, headline, summary) from the
+/// landing page's Open Graph tags, which is the picture the card was there to
+/// provide.
 Future<void> shareArticle(BuildContext context, NewsArticle article) async {
   final box = context.findRenderObject() as RenderBox?;
   final origin = box == null || !box.hasSize
       ? null
       : box.localToGlobal(Offset.zero) & box.size;
-  final text = articleShareText(article);
-
-  XFile? card;
-  try {
-    final png = await renderShareCard(article);
-    card = XFile.fromData(png, mimeType: 'image/png', name: 'civix-story.png');
-  } catch (_) {
-    card = null;
-  }
-
   try {
     await SharePlus.instance.share(
       ShareParams(
-        text: text,
+        text: articleShareText(article),
         subject: article.title,
-        files: card == null ? null : [card],
-        fileNameOverrides: card == null ? null : ['civix-story.png'],
         sharePositionOrigin: origin,
       ),
     );
