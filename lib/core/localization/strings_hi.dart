@@ -855,4 +855,14 @@ const Map<String, String> kHindiStrings = {
       'किसी भी अलर्ट को, या सभी को, ‘आप’ > सेटिंग्स में बंद करें।',
   'Tell us a little about yourself. You can change this any time in You > Edit profile.':
       'अपने बारे में थोड़ा बताएँ। आप इसे कभी भी ‘आप’ > प्रोफ़ाइल संपादित करें में बदल सकते हैं।',
+  'Notifications': 'सूचनाएँ',
+  'Turn on alerts in You > Settings, or follow a story, and the alerts you get will be kept here.':
+      '‘आप’ > सेटिंग्स में अलर्ट चालू करें, या कोई ख़बर फ़ॉलो करें, और आपको मिलने वाले अलर्ट यहाँ रखे जाएँगे।',
+  'Could not load your notifications.': 'आपकी सूचनाएँ लोड नहीं हो सकीं।',
+  'No notifications in the last 30 days.': 'पिछले 30 दिनों में कोई सूचना नहीं।',
+  'Top story': 'मुख्य ख़बर',
+  'Story update': 'ख़बर अपडेट',
+  'Weekly summary': 'साप्ताहिक सारांश',
+  'Daily summary': 'दैनिक सारांश',
+  'Week ending': 'सप्ताह समाप्त',
 };

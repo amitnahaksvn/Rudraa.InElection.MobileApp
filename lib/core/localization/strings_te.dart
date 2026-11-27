@@ -859,4 +859,15 @@ const Map<String, String> kTeluguStrings = {
       'ఏ అలర్ట్‌నైనా, లేదా అన్నింటినీ, ‘మీరు’ > సెట్టింగ్స్‌లో ఆఫ్ చేయండి.',
   'Tell us a little about yourself. You can change this any time in You > Edit profile.':
       'మీ గురించి కొంచెం చెప్పండి. దీన్ని మీరు ఎప్పుడైనా ‘మీరు’ > ప్రొఫైల్ సవరించండిలో మార్చవచ్చు.',
+  'Notifications': 'నోటిఫికేషన్‌లు',
+  'Turn on alerts in You > Settings, or follow a story, and the alerts you get will be kept here.':
+      '‘మీరు’ > సెట్టింగ్‌లలో అలర్ట్‌లను ఆన్ చేయండి, లేదా ఏదైనా వార్తను ఫాలో చేయండి; మీకు వచ్చే అలర్ట్‌లు ఇక్కడ ఉంచబడతాయి.',
+  'Could not load your notifications.': 'మీ నోటిఫికేషన్‌లను లోడ్ చేయలేకపోయాం.',
+  'No notifications in the last 30 days.':
+      'గత 30 రోజుల్లో నోటిఫికేషన్‌లు లేవు.',
+  'Top story': 'ముఖ్య వార్త',
+  'Story update': 'వార్త అప్‌డేట్',
+  'Weekly summary': 'వారపు సారాంశం',
+  'Daily summary': 'రోజువారీ సారాంశం',
+  'Week ending': 'వారం ముగింపు',
 };
