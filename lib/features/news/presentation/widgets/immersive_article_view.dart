@@ -1,3 +1,4 @@
+import 'event_insight_sheet.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature, ImageFilter, Shader;
@@ -324,7 +325,10 @@ class ImmersiveArticleView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (a.impact.isCritical || a.isGoodNews || a.isTrending)
+                  if (a.impact.isCritical ||
+                      a.isGoodNews ||
+                      a.isTrending ||
+                      a.insight != null)
                     LayoutId(
                       id: _PhotoControls.badges,
                       child: Row(
@@ -355,6 +359,8 @@ class ImmersiveArticleView extends StatelessWidget {
                             const _GoodNewsBadge(
                               key: ImmersiveArticleView.goodNewsBadgeKey,
                             ),
+                          if (a.insight case final insight?)
+                            EventInsightBadge(insight: insight, title: a.title),
                         ],
                       ),
                     ),
