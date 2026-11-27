@@ -865,4 +865,6 @@ const Map<String, String> kHindiStrings = {
   'Weekly summary': 'साप्ताहिक सारांश',
   'Daily summary': 'दैनिक सारांश',
   'Week ending': 'सप्ताह समाप्त',
+  'Sponsored': 'प्रायोजित',
+  'Swipe up to continue': 'आगे पढ़ने के लिए ऊपर स्वाइप करें',
 };

@@ -1,0 +1,164 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+import 'ads_config.dart';
+import 'direct_ads.dart';
+
+/// An ad ready to be shown as a feed page.
+sealed class FeedAd {
+  void dispose() {}
+}
+
+class AdMobFeedAd extends FeedAd {
+  final NativeAd ad;
+  AdMobFeedAd(this.ad);
+  @override
+  void dispose() => ad.dispose();
+}
+
+class DirectFeedAd extends FeedAd {
+  final DirectAd ad;
+  DirectFeedAd(this.ad);
+}
+
+/// Keeps up to [target] ads loaded ahead of the reader, so a slot is only ever
+/// given an ad that is already there to show. Notifies when one becomes ready.
+abstract class FeedAdPool extends ChangeNotifier {
+  /// A ready ad, or null when none has loaded (the slot is then left out).
+  FeedAd? take();
+
+  /// Starts loading until [target] ads are ready.
+  void fill();
+
+  /// The pool the feed uses; replaced in tests.
+  static FeedAdPool Function(AdsConfig config) create = (config) =>
+      MixedFeedAdPool(config);
+}
+
+/// AdMob native ads and direct ads, mixed by [AdsConfig.directSharePercent].
+/// A slot AdMob cannot fill takes a direct ad when one is running.
+class MixedFeedAdPool extends FeedAdPool {
+  final AdsConfig config;
+  final Random _random;
+  final int target;
+  final List<FeedAd> _ready = [];
+  int _loading = 0;
+  int _failuresInARow = 0;
+  bool _disposed = false;
+  List<DirectAd>? _direct;
+  Future<void>? _directLoad;
+  static Future<InitializationStatus>? _sdk;
+
+  MixedFeedAdPool(this.config, {Random? random, this.target = 2})
+    : _random = random ?? Random();
+
+  String get _unitId =>
+      Platform.isIOS ? config.iosNativeUnitId : config.androidNativeUnitId;
+
+  bool get _adMob => config.adMobEnabled && _unitId.isNotEmpty;
+
+  @override
+  FeedAd? take() {
+    if (_ready.isEmpty) return null;
+    final ad = _ready.removeAt(0);
+    // Refilled after the caller has placed this one: a direct ad is ready at
+    // once, and announcing it from inside take() would re-enter the caller.
+    scheduleMicrotask(fill);
+    return ad;
+  }
+
+  @override
+  void fill() {
+    if (_disposed) return;
+    // Knowing which direct ads run comes first: otherwise the first slots all
+    // go to AdMob, whatever share direct ads were given.
+    if (config.directEnabled && _direct == null) {
+      _directLoad ??= DirectAds.running().then((ads) {
+        _direct = ads;
+        if (!_disposed) fill();
+      });
+      return;
+    }
+    while (_ready.length + _loading < target) {
+      final direct = _direct ?? const [];
+      final useDirect =
+          direct.isNotEmpty &&
+          (!_adMob || _random.nextInt(100) < config.directSharePercent);
+      if (useDirect) {
+        _add(DirectFeedAd(direct[_random.nextInt(direct.length)]));
+      } else if (_adMob && _failuresInARow < 3) {
+        _loadAdMob();
+      } else {
+        return;
+      }
+    }
+  }
+
+  void _add(FeedAd ad) {
+    if (_disposed) {
+      ad.dispose();
+      return;
+    }
+    _ready.add(ad);
+    if (_notifyScheduled) return;
+    _notifyScheduled = true;
+    scheduleMicrotask(() {
+      _notifyScheduled = false;
+      if (!_disposed) notifyListeners();
+    });
+  }
+
+  bool _notifyScheduled = false;
+
+  void _loadAdMob() {
+    _loading++;
+    _sdk ??= MobileAds.instance.initialize();
+    _sdk!.then((_) {
+      if (_disposed) {
+        _loading--;
+        return;
+      }
+      NativeAd(
+        adUnitId: _unitId,
+        request: const AdRequest(),
+        nativeTemplateStyle: NativeTemplateStyle(
+          templateType: TemplateType.medium,
+        ),
+        listener: NativeAdListener(
+          onAdLoaded: (ad) {
+            _loading--;
+            _failuresInARow = 0;
+            _add(AdMobFeedAd(ad as NativeAd));
+          },
+          onAdFailedToLoad: (ad, error) {
+            ad.dispose();
+            _loading--;
+            _failuresInARow++;
+            debugPrint('AdMob: no ad ($error)');
+            // A slot AdMob could not fill goes to a direct ad if any runs.
+            final direct = _direct ?? const [];
+            if (direct.isNotEmpty) {
+              _add(DirectFeedAd(direct[_random.nextInt(direct.length)]));
+            } else {
+              fill();
+            }
+          },
+        ),
+      ).load();
+    });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    for (final ad in _ready) {
+      ad.dispose();
+    }
+    _ready.clear();
+    super.dispose();
+  }
+}

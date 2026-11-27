@@ -1,3 +1,4 @@
+import 'features/ads/data/ads_config.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -28,6 +29,8 @@ void main() async {
   await PushNotifications.init();
   await StoryFollows.init();
   unawaited(StoryFollows.sync());
+  // Ads stay off until the API's configuration arrives; never waited for.
+  unawaited(AdsConfig.load());
   await AppVersion.init();
   WidgetsBinding.instance.addObserver(PushLifecycleObserver());
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);

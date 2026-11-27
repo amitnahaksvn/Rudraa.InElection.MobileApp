@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../../core/storage/token_storage.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +21,11 @@ import '../deep_link_listener.dart';
 import '../photo_prefetch.dart';
 import '../widgets/immersive_article_view.dart';
 import 'news_search_page.dart';
+import '../../../ads/data/ads_config.dart';
+import '../../../ads/data/direct_ads.dart';
+import '../../../ads/data/feed_ad_layout.dart';
+import '../../../ads/data/feed_ad_pool.dart';
+import '../../../ads/presentation/feed_ad_page.dart';
 import '../../../../core/notifications/push_notifications.dart';
 import '../../../notifications/data/notification_inbox.dart';
 import '../../../notifications/presentation/notification_inbox_page.dart';
@@ -51,6 +57,9 @@ class _NewsFeedPageState extends State<NewsFeedPage>
     with WidgetsBindingObserver {
   DateTime? _backgroundedAt;
 
+  /// Whether the pager is on an ad page (the header then has no photo behind it).
+  final ValueNotifier<bool> _onAdPage = ValueNotifier(false);
+
   /// [DeepLinkListener.opens] when the app went to the background.
   int _opensAtBackground = 0;
 
@@ -68,6 +77,7 @@ class _NewsFeedPageState extends State<NewsFeedPage>
   @override
   void dispose() {
     PushNotifications.receivedWhileOpen.removeListener(_alertArrived);
+    _onAdPage.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -176,92 +186,102 @@ class _NewsFeedPageState extends State<NewsFeedPage>
       builder: (context, state) {
         final colors = civicColors(context);
 
-        final overPhoto = _articleBehindHeaderHasPhoto(state);
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value:
-              ((Theme.of(context).brightness == Brightness.dark) || overPhoto
-                      ? SystemUiOverlayStyle.light
-                      : SystemUiOverlayStyle.dark)
-                  .copyWith(
-                    statusBarColor: Colors.transparent,
-                    systemNavigationBarColor: colors.bg,
-                    systemNavigationBarIconBrightness:
-                        (Theme.of(context).brightness == Brightness.dark)
-                        ? Brightness.light
-                        : Brightness.dark,
-                  ),
-          child: Scaffold(
-            backgroundColor: colors.page,
-            body: Stack(
-              children: [
-                // The article runs edge to edge, behind the header. The bottom
-                // menu is the app shell's, below this page.
-                Positioned.fill(
-                  child: RefreshIndicator(
-                    onRefresh: _refresh,
-                    edgeOffset: MediaQuery.paddingOf(context).top + 90,
-                    color: colors.accent,
-                    backgroundColor: colors.surface,
-                    child: FeedTabSwipe(
-                      tab: state.feedTab,
-                      onTab: (tab) =>
-                          context.read<ReelBloc>().add(ReelFeedTabChanged(tab)),
-                      child: _body(state, colors),
+        return ValueListenableBuilder<bool>(
+          valueListenable: _onAdPage,
+          builder: (context, onAd, _) {
+            // An ad page has no photo behind the header, whatever story it follows.
+            final overPhoto = !onAd && _articleBehindHeaderHasPhoto(state);
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value:
+                  ((Theme.of(context).brightness == Brightness.dark) ||
+                              overPhoto
+                          ? SystemUiOverlayStyle.light
+                          : SystemUiOverlayStyle.dark)
+                      .copyWith(
+                        statusBarColor: Colors.transparent,
+                        systemNavigationBarColor: colors.bg,
+                        systemNavigationBarIconBrightness:
+                            (Theme.of(context).brightness == Brightness.dark)
+                            ? Brightness.light
+                            : Brightness.dark,
+                      ),
+              child: Scaffold(
+                backgroundColor: colors.page,
+                body: Stack(
+                  children: [
+                    // The article runs edge to edge, behind the header. The bottom
+                    // menu is the app shell's, below this page.
+                    Positioned.fill(
+                      child: RefreshIndicator(
+                        onRefresh: _refresh,
+                        edgeOffset: MediaQuery.paddingOf(context).top + 90,
+                        color: colors.accent,
+                        backgroundColor: colors.surface,
+                        child: FeedTabSwipe(
+                          tab: state.feedTab,
+                          onTab: (tab) => context.read<ReelBloc>().add(
+                            ReelFeedTabChanged(tab),
+                          ),
+                          child: _body(state, colors),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
 
-                // A soft dark fade under the tabs, so they read on a bright
-                // photograph. Only over a photo: elsewhere they take the
-                // theme's ink on the theme's page.
-                if (overPhoto)
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: MediaQuery.paddingOf(context).top + 120,
-                    child: const IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Color(0x8C000000), Color(0x00000000)],
+                    // A soft dark fade under the tabs, so they read on a bright
+                    // photograph. Only over a photo: elsewhere they take the
+                    // theme's ink on the theme's page.
+                    if (overPhoto)
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: MediaQuery.paddingOf(context).top + 120,
+                        child: const IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Color(0x8C000000), Color(0x00000000)],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: NotificationInbox.unread,
+                        builder: (context, unread, _) => ReelTopBar(
+                          isDark:
+                              (Theme.of(context).brightness == Brightness.dark),
+                          colors: colors,
+                          // White chrome only reads against the article's own top scrim.
+                          // Where there's no imagery behind the header — an empty
+                          // feed, a user's own post, or an article that arrived
+                          // without a photo — there's no scrim either, so it falls
+                          // back to theme colours.
+                          overPhoto: overPhoto,
+                          refreshing: state.refreshing,
+                          onSearchTap: kFeedSearchEnabled
+                              ? () => _openSearch(state, colors)
+                              : null,
+                          onInboxTap: () => NotificationInboxPage.push(context),
+                          inboxUnread: unread,
+                          tab: state.feedTab,
+                          onTabSelected: (tab) => context.read<ReelBloc>().add(
+                            ReelFeedTabChanged(tab),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: ValueListenableBuilder<bool>(
-                    valueListenable: NotificationInbox.unread,
-                    builder: (context, unread, _) => ReelTopBar(
-                      isDark: (Theme.of(context).brightness == Brightness.dark),
-                      colors: colors,
-                      // White chrome only reads against the article's own top scrim.
-                      // Where there's no imagery behind the header — an empty
-                      // feed, a user's own post, or an article that arrived
-                      // without a photo — there's no scrim either, so it falls
-                      // back to theme colours.
-                      overPhoto: overPhoto,
-                      refreshing: state.refreshing,
-                      onSearchTap: kFeedSearchEnabled
-                          ? () => _openSearch(state, colors)
-                          : null,
-                      onInboxTap: () => NotificationInboxPage.push(context),
-                      inboxUnread: unread,
-                      tab: state.feedTab,
-                      onTabSelected: (tab) =>
-                          context.read<ReelBloc>().add(ReelFeedTabChanged(tab)),
-                    ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         );
       },
     );
@@ -303,6 +323,7 @@ class _NewsFeedPageState extends State<NewsFeedPage>
               key: ValueKey('feed-${state.feedToken}'),
               state: state,
               colors: colors,
+              onAdPage: _onAdPage,
             ),
     );
   }
@@ -316,8 +337,14 @@ class _NewsFeedPageState extends State<NewsFeedPage>
 class _FeedPager extends StatefulWidget {
   final ReelState state;
   final AppColorScheme colors;
+  final ValueNotifier<bool> onAdPage;
 
-  const _FeedPager({super.key, required this.state, required this.colors});
+  const _FeedPager({
+    super.key,
+    required this.state,
+    required this.colors,
+    required this.onAdPage,
+  });
 
   @override
   State<_FeedPager> createState() => _FeedPagerState();
@@ -335,11 +362,68 @@ class _FeedPagerState extends State<_FeedPager> {
 
   late int _current = widget.state.activeIndex;
 
+  /// The pager's page, which differs from [_current] (a story index) once ad
+  /// pages sit between stories.
+  late int _page = widget.state.activeIndex;
+
+  /// Ad pages between stories, and the ads ready to fill them; null on a tab
+  /// without ads or while ads are off. See [FeedAdLayout].
+  FeedAdLayout<FeedAd>? _ads;
+  FeedAdPool? _adPool;
+
   @override
   void initState() {
     super.initState();
     _prefetchAhead();
+    AdsConfig.current.addListener(_setUpAds);
+    _setUpAds();
   }
+
+  /// Starts ads for this feed once the configuration allows them on its tab.
+  /// A feed already running keeps its layout; a later config change applies
+  /// to the next feed (a refresh or a tab change).
+  void _setUpAds() {
+    if (_adPool != null) return;
+    final config = AdsConfig.current.value;
+    if (!config.showsOn(widget.state.feedTab)) return;
+    _ads = FeedAdLayout<FeedAd>(config.everyN);
+    _adPool = FeedAdPool.create(config)..addListener(_placeAds);
+    _adPool!.fill();
+  }
+
+  /// Gives the next open slot ahead of the reader an ad, if one is ready.
+  void _placeAds() {
+    final ads = _ads;
+    final pool = _adPool;
+    if (ads == null || pool == null || !mounted) return;
+    final slot = ads.nextOpenSlot(widget.state.cards.length, _page);
+    if (slot == null) return;
+    final ad = pool.take();
+    if (ad == null) return;
+    setState(() => ads.place(slot, ad));
+    // Several slots may be open (a page of stories just arrived).
+    scheduleMicrotask(_placeAds);
+  }
+
+  /// The ad page last counted as seen, so settling on it twice is one view.
+  int? _countedAdPage;
+
+  /// Counts a direct ad as seen once the pager comes to rest on it: passing
+  /// halfway through a drag (when [PageView.onPageChanged] fires) is not a view.
+  void _countImpression() {
+    if (!_pager.hasClients) return;
+    final page = _pager.page?.round();
+    if (page == null || page == _countedAdPage) return;
+    final slot = _slotAt(page);
+    _countedAdPage = slot.isAd ? page : null;
+    if (slot.ad case DirectFeedAd(:final ad)) DirectAds.impression(ad);
+  }
+
+  int get _pageCount =>
+      _ads?.pageCount(widget.state.cards.length) ?? widget.state.cards.length;
+
+  FeedSlot<FeedAd> _slotAt(int page) =>
+      _ads?.slotAt(page, widget.state.cards.length) ?? FeedSlot.story(page);
 
   @override
   void didUpdateWidget(covariant _FeedPager oldWidget) {
@@ -347,6 +431,7 @@ class _FeedPagerState extends State<_FeedPager> {
     // The next page of the feed arrived: its first stories are now "ahead".
     if (oldWidget.state.cards.length != widget.state.cards.length) {
       _prefetchAhead();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _placeAds());
     }
   }
 
@@ -367,6 +452,12 @@ class _FeedPagerState extends State<_FeedPager> {
 
   @override
   void dispose() {
+    AdsConfig.current.removeListener(_setUpAds);
+    _adPool?.removeListener(_placeAds);
+    _adPool?.dispose();
+    for (final placed in _ads?.placed ?? const <MapEntry<int, FeedAd>>[]) {
+      placed.value.dispose();
+    }
     _pager.dispose();
     super.dispose();
   }
@@ -376,19 +467,37 @@ class _FeedPagerState extends State<_FeedPager> {
     final state = widget.state;
     return Stack(
       children: [
-        PageView.builder(
-          controller: _pager,
-          physics: const AlwaysScrollableScrollPhysics(),
-          scrollDirection: Axis.vertical,
-          itemCount: state.cards.length,
-          // Reported to the bloc, which advances activeIndex and prefetches the next
-          // page as the end approaches.
-          onPageChanged: (i) {
-            _current = i;
-            _prefetchAhead();
-            context.read<ReelBloc>().add(ReelPageChanged(i));
+        NotificationListener<ScrollEndNotification>(
+          onNotification: (_) {
+            _countImpression();
+            return false;
           },
-          itemBuilder: (context, i) => _articleFor(state.cards[i]),
+          child: PageView.builder(
+            controller: _pager,
+            physics: const AlwaysScrollableScrollPhysics(),
+            scrollDirection: Axis.vertical,
+            itemCount: _pageCount,
+            // A story page is reported to the bloc, which advances activeIndex and
+            // prefetches the next page as the end approaches. An ad page is not a
+            // story: the bloc stays on the one before it.
+            onPageChanged: (page) {
+              _page = page;
+              final slot = _slotAt(page);
+              widget.onAdPage.value = slot.isAd;
+              if (slot.card case final card?) {
+                _current = card;
+                _prefetchAhead();
+                context.read<ReelBloc>().add(ReelPageChanged(card));
+              }
+              _placeAds();
+            },
+            itemBuilder: (context, page) {
+              final slot = _slotAt(page);
+              return slot.ad != null
+                  ? FeedAdPage(ad: slot.ad!, colors: widget.colors)
+                  : _articleFor(state.cards[slot.card!]);
+            },
+          ),
         ),
         // First launch only: shows that the next story is a swipe up.
         if (state.cards.length > 1)

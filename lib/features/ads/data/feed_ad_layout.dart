@@ -1,0 +1,67 @@
+/// Where ad pages sit among the feed's stories.
+///
+/// The feed's stories stay exactly as the bloc holds them; ads exist only in
+/// the pager, as pages between stories. An ad is placed after story `k·N − 1`
+/// (so after every N stories), never as the last page, and only once its ad
+/// has actually loaded and the slot is still ahead of the reader: pages the
+/// reader has already seen never move, and an unfilled slot is simply left out
+/// rather than shown blank.
+class FeedAdLayout<A> {
+  final int everyN;
+
+  /// Story index an ad follows → that ad. Kept sorted by key on read.
+  final Map<int, A> _placed = {};
+
+  /// Slots passed by before an ad was ready: they stay without one.
+  final Set<int> _skipped = {};
+
+  FeedAdLayout(this.everyN) : assert(everyN > 0);
+
+  Iterable<MapEntry<int, A>> get placed => _placed.entries;
+
+  List<int> _positions(int cards) =>
+      (_placed.keys.where((c) => c < cards - 1).toList()..sort());
+
+  int pageCount(int cards) => cards + _positions(cards).length;
+
+  /// What page [page] shows: a story index, or an ad.
+  FeedSlot<A> slotAt(int page, int cards) {
+    var adsBefore = 0;
+    for (final c in _positions(cards)) {
+      final adPage = c + 1 + adsBefore;
+      if (page == adPage) return FeedSlot.ad(_placed[c] as A);
+      if (page < adPage) break;
+      adsBefore++;
+    }
+    return FeedSlot.story(page - adsBefore);
+  }
+
+  /// The page story [card] is on.
+  int pageOfCard(int card, int cards) =>
+      card + _positions(cards).where((c) => c < card).length;
+
+  /// The next slot that may take an ad while the reader is on [currentPage]:
+  /// after a whole group of N stories, followed by at least one more story,
+  /// and at least two pages ahead (the next page may already be built). Slots
+  /// already passed are given up for good.
+  int? nextOpenSlot(int cards, int currentPage) {
+    for (var c = everyN - 1; c < cards - 1; c += everyN) {
+      if (_placed.containsKey(c) || _skipped.contains(c)) continue;
+      final adPage = pageOfCard(c, cards) + 1;
+      if (adPage >= currentPage + 2) return c;
+      _skipped.add(c);
+    }
+    return null;
+  }
+
+  void place(int afterCard, A ad) => _placed[afterCard] = ad;
+}
+
+/// One page of the pager: a story (by its index in the bloc's cards) or an ad.
+class FeedSlot<A> {
+  final int? card;
+  final A? ad;
+  const FeedSlot.story(int this.card) : ad = null;
+  const FeedSlot.ad(A this.ad) : card = null;
+  bool get isAd => ad != null;
+}

@@ -870,4 +870,6 @@ const Map<String, String> kTeluguStrings = {
   'Weekly summary': 'వారపు సారాంశం',
   'Daily summary': 'రోజువారీ సారాంశం',
   'Week ending': 'వారం ముగింపు',
+  'Sponsored': 'ప్రాయోజితం',
+  'Swipe up to continue': 'కొనసాగించడానికి పైకి స్వైప్ చేయండి',
 };
