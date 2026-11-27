@@ -872,4 +872,13 @@ const Map<String, String> kTeluguStrings = {
   'Week ending': 'వారం ముగింపు',
   'Sponsored': 'ప్రాయోజితం',
   'Swipe up to continue': 'కొనసాగించడానికి పైకి స్వైప్ చేయండి',
+  'Who & why': 'ఎవరు, ఎందుకు',
+  'What happened': 'ఏం జరిగింది',
+  'Why': 'ఎందుకు',
+  'Aimed at': 'ఎవరిపై',
+  'People in this story': 'ఈ వార్తలోని వ్యక్తులు',
+  'Taken from the reporting of this story; a reason is shown only where the report gives one.':
+      'ఈ వార్త రిపోర్టింగ్ నుంచి తీసుకున్నది; రిపోర్ట్‌లో కారణం ఉంటేనే అది చూపిస్తాం.',
+  'Acted': 'చేశారు',
+  'Mentioned': 'ప్రస్తావన',
 };

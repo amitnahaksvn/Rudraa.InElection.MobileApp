@@ -867,4 +867,13 @@ const Map<String, String> kHindiStrings = {
   'Week ending': 'सप्ताह समाप्त',
   'Sponsored': 'प्रायोजित',
   'Swipe up to continue': 'आगे पढ़ने के लिए ऊपर स्वाइप करें',
+  'Who & why': 'कौन और क्यों',
+  'What happened': 'क्या हुआ',
+  'Why': 'क्यों',
+  'Aimed at': 'किस पर',
+  'People in this story': 'इस ख़बर के लोग',
+  'Taken from the reporting of this story; a reason is shown only where the report gives one.':
+      'यह इस ख़बर की रिपोर्टिंग से लिया गया है; कारण तभी दिखाया जाता है जब रिपोर्ट में दिया गया हो।',
+  'Acted': 'किया',
+  'Mentioned': 'ज़िक्र',
 };

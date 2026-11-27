@@ -868,4 +868,13 @@ const Map<String, String> kOdiaStrings = {
   'Week ending': 'ସପ୍ତାହ ଶେଷ',
   'Sponsored': 'ପ୍ରାୟୋଜିତ',
   'Swipe up to continue': 'ଆଗକୁ ପଢ଼ିବାକୁ ଉପରକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ',
+  'Who & why': 'କିଏ ଓ କାହିଁକି',
+  'What happened': 'କ’ଣ ହେଲା',
+  'Why': 'କାହିଁକି',
+  'Aimed at': 'କାହା ଉପରେ',
+  'People in this story': 'ଏହି ଖବରର ଲୋକ',
+  'Taken from the reporting of this story; a reason is shown only where the report gives one.':
+      'ଏହା ଏହି ଖବରର ରିପୋର୍ଟରୁ ନିଆଯାଇଛି; ରିପୋର୍ଟରେ କାରଣ ଥିଲେ ହିଁ ଦେଖାଯାଏ।',
+  'Acted': 'କରିଥିଲେ',
+  'Mentioned': 'ଉଲ୍ଲେଖ',
 };

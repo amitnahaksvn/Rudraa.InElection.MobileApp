@@ -1,3 +1,4 @@
+import 'event_insight.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/english_date.dart';
 
@@ -147,6 +148,9 @@ class NewsArticle {
   /// three short points, and empty for most stories.
   final List<String> whyItMatters;
 
+  /// Who, what, why and at whom; null unless the API sent one (see [EventInsight]).
+  final EventInsight? insight;
+
   /// Every outlet that reported this article's event. Populated by the story
   /// timeline; empty everywhere else, because the feed query never looked.
   final List<NewsArticleSource> sources;
@@ -179,6 +183,7 @@ class NewsArticle {
     this.isTrending = false,
     this.isGoodNews = false,
     this.whyItMatters = const [],
+    this.insight,
     this.sources = const [],
   });
 
@@ -260,6 +265,7 @@ class NewsArticle {
         .where((e) => e.isNotEmpty)
         .map(asSentence)
         .toList(),
+    insight: EventInsight.fromJson(json['insight']),
     sources:
         (json['sources'] as List<dynamic>?)
             ?.map((e) => NewsArticleSource.fromJson(e as Map<String, dynamic>))
