@@ -359,7 +359,13 @@ const Map<String, String> kHindiStrings = {
   'Signed in — your account': 'साइन इन — आपका खाता',
   'Guest — sign in from You': 'अतिथि — ‘आप’ से साइन इन करें',
   'Today in politics': 'आज की राजनीति',
-  'Search the feed': 'फ़ीड में खोजें',
+  'Search news': 'समाचार खोजें',
+  'Search news, people, places': 'समाचार, लोग, जगहें खोजें',
+  'Search every story by headline, person, party or place.':
+      'हर ख़बर को शीर्षक, व्यक्ति, पार्टी या जगह से खोजें।',
+  'Search is unavailable right now. Check your connection and try again.':
+      'खोज अभी उपलब्ध नहीं है। अपना कनेक्शन जाँचें और फिर से कोशिश करें।',
+  'No stories match': 'कोई ख़बर मेल नहीं खाती',
   'Something went wrong': 'कुछ गड़बड़ हो गई',
   'Back to reading': 'पढ़ने पर वापस',
   'Sign in to {app}': '{app} में साइन इन करें',
@@ -431,8 +437,7 @@ const Map<String, String> kHindiStrings = {
   'Blocked in device settings': 'डिवाइस सेटिंग में बंद',
   'Every evening, and the week on Sundays':
       'हर शाम, और रविवार को पूरे सप्ताह का',
-  'Only top stories':
-      'केवल मुख्य ख़बरें',
+  'Only top stories': 'केवल मुख्य ख़बरें',
   'Daily & weekly summary': 'दैनिक और साप्ताहिक सारांश',
   'Version {v}': 'संस्करण {v}',
   'Terms & Data Sources': 'शर्तें और डेटा स्रोत',
@@ -596,10 +601,8 @@ const Map<String, String> kHindiStrings = {
       'अलर्ट चालू नहीं हो सके। ‘आप’ > सेटिंग्स से फिर कोशिश करें।',
   'Stay ahead of the news': 'ख़बरों से आगे रहें',
   'Get a notification only when it matters.': 'सूचना तभी पाएँ जब वह मायने रखे।',
-  'Top election stories':
-      'मुख्य चुनावी ख़बरें',
-  'Only the top stories.':
-      'केवल मुख्य ख़बरें।',
+  'Top election stories': 'मुख्य चुनावी ख़बरें',
+  'Only the top stories.': 'केवल मुख्य ख़बरें।',
   'Daily and weekly summary': 'दैनिक और साप्ताहिक सारांश',
   'The day in one read each evening, and the week on Sunday.':
       'हर शाम दिन भर की ख़बरें एक साथ, और रविवार को पूरा सप्ताह।',
@@ -762,8 +765,10 @@ const Map<String, String> kHindiStrings = {
   'Thanks — we’ll take a look.': 'धन्यवाद — हम इसे देखेंगे।',
   'Block': 'ब्लॉक करें',
   'Block {name}?': '{name} को ब्लॉक करें?',
-  'You won’t see their comments or replies, and they won’t be told. You can unblock them any time from Blocked accounts.': 'आपको उनकी टिप्पणियाँ या जवाब नहीं दिखेंगे, और उन्हें इसकी सूचना नहीं दी जाएगी। आप उन्हें कभी भी ब्लॉक किए गए खाते से अनब्लॉक कर सकते हैं।',
-  'Blocked. You won’t see their comments.': 'ब्लॉक कर दिया गया। आपको उनकी टिप्पणियाँ नहीं दिखेंगी।',
+  'You won’t see their comments or replies, and they won’t be told. You can unblock them any time from Blocked accounts.':
+      'आपको उनकी टिप्पणियाँ या जवाब नहीं दिखेंगे, और उन्हें इसकी सूचना नहीं दी जाएगी। आप उन्हें कभी भी ब्लॉक किए गए खाते से अनब्लॉक कर सकते हैं।',
+  'Blocked. You won’t see their comments.':
+      'ब्लॉक कर दिया गया। आपको उनकी टिप्पणियाँ नहीं दिखेंगी।',
   'Blocked accounts': 'ब्लॉक किए गए खाते',
   'You haven’t blocked anyone.': 'आपने किसी को ब्लॉक नहीं किया है।',
   'Unblock': 'अनब्लॉक करें',
@@ -819,16 +824,14 @@ const Map<String, String> kHindiStrings = {
   'Treasurer': 'कोषाध्यक्ष',
   'Spokesperson': 'प्रवक्ता',
   'Independent': 'निर्दलीय',
-  'No top stories right now':
-      'अभी कोई मुख्य ख़बर नहीं',
+  'No top stories right now': 'अभी कोई मुख्य ख़बर नहीं',
   'The biggest stories and what is trending now appear here.':
       'सबसे बड़ी ख़बरें और अभी ट्रेंड कर रही ख़बरें यहाँ दिखेंगी।',
   'Every story,\nin a swipe.': 'हर ख़बर,\nबस एक स्वाइप में।',
   'Catch up\nin minutes.': 'कुछ ही मिनटों में\nसब जानें।',
   'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':
       'हर शाम पूरा दिन एक ही पाठ में, और रविवार को पूरा सप्ताह। किसी भी ख़बर को शुरू से जानने के लिए “अब तक की कहानी” पर टैप करें।',
-  'Top story alerts':
-      'मुख्य ख़बर अलर्ट',
+  'Top story alerts': 'मुख्य ख़बर अलर्ट',
   'Never miss what matters.': 'कोई ज़रूरी ख़बर न छूटे।',
   'Monsoon session opens with key bills on the agenda':
       'मानसून सत्र शुरू, एजेंडे में अहम विधेयक',

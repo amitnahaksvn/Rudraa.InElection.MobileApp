@@ -362,7 +362,13 @@ const Map<String, String> kTeluguStrings = {
   'Signed in — your account': 'సైన్ ఇన్ అయ్యారు — మీ ఖాతా',
   'Guest — sign in from You': 'అతిథి — ‘మీరు’ నుంచి సైన్ ఇన్ చేయండి',
   'Today in politics': 'నేటి రాజకీయాలు',
-  'Search the feed': 'ఫీడ్‌లో వెతకండి',
+  'Search news': 'వార్తలు వెతకండి',
+  'Search news, people, places': 'వార్తలు, వ్యక్తులు, ప్రదేశాలు వెతకండి',
+  'Search every story by headline, person, party or place.':
+      'ప్రతి వార్తను శీర్షిక, వ్యక్తి, పార్టీ లేదా ప్రదేశం ద్వారా వెతకండి.',
+  'Search is unavailable right now. Check your connection and try again.':
+      'ప్రస్తుతం వెతకడం అందుబాటులో లేదు. మీ కనెక్షన్ తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
+  'No stories match': 'ఏ వార్తా సరిపోలలేదు',
   'Something went wrong': 'ఏదో పొరపాటు జరిగింది',
   'Back to reading': 'చదవడానికి వెనక్కి',
   'Sign in to {app}': '{app}లో సైన్ ఇన్ చేయండి',
@@ -434,8 +440,7 @@ const Map<String, String> kTeluguStrings = {
   'Blocked in device settings': 'పరికర సెట్టింగ్స్‌లో బ్లాక్ చేశారు',
   'Every evening, and the week on Sundays':
       'ప్రతి సాయంత్రం, ఆదివారం వారపు సారాంశం',
-  'Only top stories':
-      'ముఖ్య వార్తలు మాత్రమే',
+  'Only top stories': 'ముఖ్య వార్తలు మాత్రమే',
   'Daily & weekly summary': 'రోజువారీ & వారపు సారాంశం',
   'Version {v}': 'వెర్షన్ {v}',
   'Terms & Data Sources': 'నిబంధనలు & డేటా మూలాలు',
@@ -600,10 +605,8 @@ const Map<String, String> kTeluguStrings = {
   'Stay ahead of the news': 'వార్తల్లో ముందుండండి',
   'Get a notification only when it matters.':
       'ముఖ్యమైనప్పుడు మాత్రమే నోటిఫికేషన్ పొందండి.',
-  'Top election stories':
-      'ముఖ్య ఎన్నికల వార్తలు',
-  'Only the top stories.':
-      'ముఖ్య వార్తలు మాత్రమే.',
+  'Top election stories': 'ముఖ్య ఎన్నికల వార్తలు',
+  'Only the top stories.': 'ముఖ్య వార్తలు మాత్రమే.',
   'Daily and weekly summary': 'రోజువారీ & వారపు సారాంశం',
   'The day in one read each evening, and the week on Sunday.':
       'ప్రతి సాయంత్రం రోజంతా ఒకే చోట, ఆదివారం వారమంతా.',
@@ -766,8 +769,10 @@ const Map<String, String> kTeluguStrings = {
   'Thanks — we’ll take a look.': 'ధన్యవాదాలు — మేము పరిశీలిస్తాం.',
   'Block': 'బ్లాక్ చేయండి',
   'Block {name}?': '{name}ను బ్లాక్ చేయాలా?',
-  'You won’t see their comments or replies, and they won’t be told. You can unblock them any time from Blocked accounts.': 'వారి వ్యాఖ్యలు లేదా ప్రత్యుత్తరాలు మీకు కనిపించవు, ఈ విషయం వారికి తెలియజేయబడదు. బ్లాక్ చేసిన ఖాతాలు నుండి ఎప్పుడైనా వారిని అన్‌బ్లాక్ చేయవచ్చు.',
-  'Blocked. You won’t see their comments.': 'బ్లాక్ చేశారు. వారి వ్యాఖ్యలు మీకు కనిపించవు.',
+  'You won’t see their comments or replies, and they won’t be told. You can unblock them any time from Blocked accounts.':
+      'వారి వ్యాఖ్యలు లేదా ప్రత్యుత్తరాలు మీకు కనిపించవు, ఈ విషయం వారికి తెలియజేయబడదు. బ్లాక్ చేసిన ఖాతాలు నుండి ఎప్పుడైనా వారిని అన్‌బ్లాక్ చేయవచ్చు.',
+  'Blocked. You won’t see their comments.':
+      'బ్లాక్ చేశారు. వారి వ్యాఖ్యలు మీకు కనిపించవు.',
   'Blocked accounts': 'బ్లాక్ చేసిన ఖాతాలు',
   'You haven’t blocked anyone.': 'మీరు ఎవరినీ బ్లాక్ చేయలేదు.',
   'Unblock': 'అన్‌బ్లాక్ చేయండి',
@@ -823,16 +828,14 @@ const Map<String, String> kTeluguStrings = {
   'Treasurer': 'కోశాధికారి',
   'Spokesperson': 'అధికార ప్రతినిధి',
   'Independent': 'స్వతంత్ర',
-  'No top stories right now':
-      'ప్రస్తుతం ముఖ్య వార్తలు లేవు',
+  'No top stories right now': 'ప్రస్తుతం ముఖ్య వార్తలు లేవు',
   'The biggest stories and what is trending now appear here.':
       'అతి పెద్ద వార్తలు, ఇప్పుడు ట్రెండింగ్‌లో ఉన్న వార్తలు ఇక్కడ కనిపిస్తాయి.',
   'Every story,\nin a swipe.': 'ప్రతి వార్త,\nఒక్క స్వైప్‌లో.',
   'Catch up\nin minutes.': 'నిమిషాల్లో\nఅన్నీ తెలుసుకోండి.',
   'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':
       'ప్రతి సాయంత్రం రోజంతా ఒకే చదువులో, ఆదివారం వారమంతా. ఏ వార్తనైనా మొదటి నుండి తెలుసుకోవడానికి “ఇప్పటివరకు కథ” నొక్కండి.',
-  'Top story alerts':
-      'ముఖ్య వార్తల అలర్ట్‌లు',
+  'Top story alerts': 'ముఖ్య వార్తల అలర్ట్‌లు',
   'Never miss what matters.': 'ముఖ్యమైన వార్త ఏదీ మిస్ కాకండి.',
   'Monsoon session opens with key bills on the agenda':
       'వర్షాకాల సమావేశాలు ప్రారంభం, కీలక బిల్లులు ఎజెండాలో',

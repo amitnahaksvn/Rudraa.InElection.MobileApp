@@ -69,7 +69,7 @@ class ReelTopBar extends StatelessWidget {
                   const Spacer(),
                 if (onSearchTap != null)
                   IconButton(
-                    tooltip: tr('Search the feed'),
+                    tooltip: tr('Search news'),
                     onPressed: onSearchTap,
                     icon: Icon(Icons.search, color: chrome, size: 26),
                   ),

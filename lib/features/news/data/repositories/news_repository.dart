@@ -57,6 +57,31 @@ class NewsRepository {
     );
   }
 
+  /// Stories matching [query] across the whole archive, best and most recent
+  /// first (matched server-side in Postgres, never by scanning the feed store).
+  /// [before] is the previous page's [NewsFeedPage.nextCursor].
+  Future<NewsFeedPage> search(
+    String query, {
+    String? before,
+    int limit = 20,
+  }) async {
+    final params = <String>[
+      'q=${Uri.encodeQueryComponent(query)}',
+      'limit=$limit',
+      if (before != null) 'before=${Uri.encodeQueryComponent(before)}',
+    ];
+    final data =
+        await _client.getPublic(
+              withNewsLanguage('/api/NewsFeed/search?${params.join('&')}'),
+            )
+            as Map<String, dynamic>;
+    final page = NewsFeedPage.fromJson(data);
+    return NewsFeedPage(
+      items: page.items.where((a) => hasHeadline(a.title)).toList(),
+      nextCursor: page.nextCursor,
+    );
+  }
+
   /// One article by id, for a shared link opened in the app.
   Future<NewsArticle> getArticle(String articleId) async {
     final data =
