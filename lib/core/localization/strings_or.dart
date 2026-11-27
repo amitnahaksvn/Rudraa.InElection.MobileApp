@@ -363,7 +363,13 @@ const Map<String, String> kOdiaStrings = {
   'Signed in — your account': 'ସାଇନ୍ ଇନ୍ — ଆପଣଙ୍କ ଆକାଉଣ୍ଟ',
   'Guest — sign in from You': 'ଅତିଥି — ‘ଆପଣ’ରୁ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ',
   'Today in politics': 'ଆଜିର ରାଜନୀତି',
-  'Search the feed': 'ଫିଡ୍‌ରେ ଖୋଜନ୍ତୁ',
+  'Search news': 'ଖବର ଖୋଜନ୍ତୁ',
+  'Search news, people, places': 'ଖବର, ଲୋକ, ସ୍ଥାନ ଖୋଜନ୍ତୁ',
+  'Search every story by headline, person, party or place.':
+      'ପ୍ରତ୍ୟେକ ଖବରକୁ ଶୀର୍ଷକ, ବ୍ୟକ୍ତି, ଦଳ କିମ୍ବା ସ୍ଥାନ ଦ୍ୱାରା ଖୋଜନ୍ତୁ।',
+  'Search is unavailable right now. Check your connection and try again.':
+      'ଖୋଜ ଏବେ ଉପଲବ୍ଧ ନାହିଁ। ଆପଣଙ୍କ ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'No stories match': 'କୌଣସି ଖବର ମେଳ ଖାଉନାହିଁ',
   'Something went wrong': 'କିଛି ଭୁଲ ହୋଇଗଲା',
   'Back to reading': 'ପଢ଼ିବାକୁ ଫେରନ୍ତୁ',
   'Sign in to {app}': '{app}ରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ',
@@ -434,8 +440,7 @@ const Map<String, String> kOdiaStrings = {
   'Not available right now': 'ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ ନାହିଁ',
   'Blocked in device settings': 'ଡିଭାଇସ୍ ସେଟିଂସରେ ଅବରୋଧିତ',
   'Every evening, and the week on Sundays': 'ପ୍ରତି ସନ୍ଧ୍ୟା, ଓ ରବିବାର ସପ୍ତାହର',
-  'Only top stories':
-      'କେବଳ ମୁଖ୍ୟ ଖବର',
+  'Only top stories': 'କେବଳ ମୁଖ୍ୟ ଖବର',
   'Daily & weekly summary': 'ଦୈନିକ ଓ ସାପ୍ତାହିକ ସାରାଂଶ',
   'Version {v}': 'ସଂସ୍କରଣ {v}',
   'Terms & Data Sources': 'ସର୍ତ୍ତାବଳୀ ଓ ତଥ୍ୟ ସୂତ୍ର',
@@ -601,10 +606,8 @@ const Map<String, String> kOdiaStrings = {
   'Stay ahead of the news': 'ଖବରରେ ଆଗରେ ରୁହନ୍ତୁ',
   'Get a notification only when it matters.':
       'ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ହେଲେ ହିଁ ବିଜ୍ଞପ୍ତି ପାଆନ୍ତୁ।',
-  'Top election stories':
-      'ମୁଖ୍ୟ ନିର୍ବାଚନ ଖବର',
-  'Only the top stories.':
-      'କେବଳ ମୁଖ୍ୟ ଖବର।',
+  'Top election stories': 'ମୁଖ୍ୟ ନିର୍ବାଚନ ଖବର',
+  'Only the top stories.': 'କେବଳ ମୁଖ୍ୟ ଖବର।',
   'Daily and weekly summary': 'ଦୈନିକ ଓ ସାପ୍ତାହିକ ସାରାଂଶ',
   'The day in one read each evening, and the week on Sunday.':
       'ପ୍ରତି ସନ୍ଧ୍ୟାରେ ଦିନସାରା ଖବର ଏକାଠି, ଓ ରବିବାର ସପ୍ତାହସାରା।',
@@ -764,8 +767,10 @@ const Map<String, String> kOdiaStrings = {
   'Thanks — we’ll take a look.': 'ଧନ୍ୟବାଦ — ଆମେ ଦେଖିବୁ।',
   'Block': 'ବ୍ଲକ୍ କରନ୍ତୁ',
   'Block {name}?': '{name}ଙ୍କୁ ବ୍ଲକ୍ କରିବେ?',
-  'You won’t see their comments or replies, and they won’t be told. You can unblock them any time from Blocked accounts.': 'ଆପଣ ସେମାନଙ୍କ ମନ୍ତବ୍ୟ କିମ୍ବା ଉତ୍ତର ଦେଖିବେ ନାହିଁ, ଏବଂ ସେମାନଙ୍କୁ ଜଣାଯିବ ନାହିଁ। ବ୍ଲକ୍ କରାଯାଇଥିବା ଆକାଉଣ୍ଟରୁ ଯେକୌଣସି ସମୟରେ ସେମାନଙ୍କୁ ଅନବ୍ଲକ୍ କରିପାରିବେ।',
-  'Blocked. You won’t see their comments.': 'ବ୍ଲକ୍ କରାଗଲା। ଆପଣ ସେମାନଙ୍କ ମନ୍ତବ୍ୟ ଦେଖିବେ ନାହିଁ।',
+  'You won’t see their comments or replies, and they won’t be told. You can unblock them any time from Blocked accounts.':
+      'ଆପଣ ସେମାନଙ୍କ ମନ୍ତବ୍ୟ କିମ୍ବା ଉତ୍ତର ଦେଖିବେ ନାହିଁ, ଏବଂ ସେମାନଙ୍କୁ ଜଣାଯିବ ନାହିଁ। ବ୍ଲକ୍ କରାଯାଇଥିବା ଆକାଉଣ୍ଟରୁ ଯେକୌଣସି ସମୟରେ ସେମାନଙ୍କୁ ଅନବ୍ଲକ୍ କରିପାରିବେ।',
+  'Blocked. You won’t see their comments.':
+      'ବ୍ଲକ୍ କରାଗଲା। ଆପଣ ସେମାନଙ୍କ ମନ୍ତବ୍ୟ ଦେଖିବେ ନାହିଁ।',
   'Blocked accounts': 'ବ୍ଲକ୍ କରାଯାଇଥିବା ଆକାଉଣ୍ଟ',
   'You haven’t blocked anyone.': 'ଆପଣ କାହାକୁ ବ୍ଲକ୍ କରିନାହାଁନ୍ତି।',
   'Unblock': 'ଅନବ୍ଲକ୍ କରନ୍ତୁ',
@@ -820,16 +825,14 @@ const Map<String, String> kOdiaStrings = {
   'Treasurer': 'କୋଷାଧ୍ୟକ୍ଷ',
   'Spokesperson': 'ମୁଖପାତ୍ର',
   'Independent': 'ନିର୍ଦ୍ଦଳୀୟ',
-  'No top stories right now':
-      'ଏବେ କୌଣସି ମୁଖ୍ୟ ଖବର ନାହିଁ',
+  'No top stories right now': 'ଏବେ କୌଣସି ମୁଖ୍ୟ ଖବର ନାହିଁ',
   'The biggest stories and what is trending now appear here.':
       'ସବୁଠୁ ବଡ଼ ଖବର ଓ ଏବେ ଟ୍ରେଣ୍ଡିଂ ଖବର ଏଠାରେ ଦେଖାଯିବ।',
   'Every story,\nin a swipe.': 'ପ୍ରତ୍ୟେକ ଖବର,\nଗୋଟିଏ ସ୍ୱାଇପ୍‌ରେ।',
   'Catch up\nin minutes.': 'କିଛି ମିନିଟରେ\nସବୁ ଜାଣନ୍ତୁ।',
   'The day in one read each evening, and the week on Sunday. Tap “Story so far” to follow any story from where it began.':
       'ପ୍ରତି ସନ୍ଧ୍ୟାରେ ଦିନଟି ଗୋଟିଏ ପଢ଼ାରେ, ଆଉ ରବିବାର ସପ୍ତାହଟି। ଯେକୌଣସି ଖବରକୁ ଆରମ୍ଭରୁ ଜାଣିବାକୁ “ଏପର୍ଯ୍ୟନ୍ତର କାହାଣୀ” ଟ୍ୟାପ୍ କରନ୍ତୁ।',
-  'Top story alerts':
-      'ମୁଖ୍ୟ ଖବର ଆଲର୍ଟ',
+  'Top story alerts': 'ମୁଖ୍ୟ ଖବର ଆଲର୍ଟ',
   'Never miss what matters.': 'କୌଣସି ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ଖବର ଛାଡ଼ନ୍ତୁ ନାହିଁ।',
   'Monsoon session opens with key bills on the agenda':
       'ବର୍ଷା ଅଧିବେଶନ ଆରମ୍ଭ, ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ବିଲ୍ ଏଜେଣ୍ଡାରେ',

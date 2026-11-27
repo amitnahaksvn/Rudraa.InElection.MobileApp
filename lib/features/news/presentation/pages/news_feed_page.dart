@@ -24,9 +24,9 @@ import '../../../../core/widgets/civic_widgets.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/swipe_hint.dart';
 
-/// Whether the feed's header offers search. Hidden for now; the search page
-/// itself is kept so it can come back by flipping this.
-const bool kFeedSearchEnabled = false;
+/// Whether the feed's header offers search (the whole archive, served by
+/// /api/NewsFeed/search). Flip to false to hide it again.
+const bool kFeedSearchEnabled = true;
 
 /// The app's home screen: one article filling the screen, swipe up for the next.
 ///
