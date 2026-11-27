@@ -855,4 +855,15 @@ const Map<String, String> kOdiaStrings = {
       'ଯେକୌଣସି ଆଲର୍ଟ, କିମ୍ବା ସବୁ, ‘ଆପଣ’ > ସେଟିଂସରେ ବନ୍ଦ କରନ୍ତୁ।',
   'Tell us a little about yourself. You can change this any time in You > Edit profile.':
       'ଆପଣଙ୍କ ବିଷୟରେ ଟିକେ କୁହନ୍ତୁ। ଏହାକୁ ଆପଣ ଯେକୌଣସି ସମୟରେ ‘ଆପଣ’ > ପ୍ରୋଫାଇଲ୍ ସମ୍ପାଦନରେ ବଦଳାଇପାରିବେ।',
+  'Notifications': 'ବିଜ୍ଞପ୍ତି',
+  'Turn on alerts in You > Settings, or follow a story, and the alerts you get will be kept here.':
+      '‘ଆପଣ’ > ସେଟିଂସରେ ଆଲର୍ଟ ଚାଲୁ କରନ୍ତୁ, କିମ୍ବା କୌଣସି ଖବର ଫଲୋ କରନ୍ତୁ; ଆପଣ ପାଉଥିବା ଆଲର୍ଟ ଏଠାରେ ରଖାଯିବ।',
+  'Could not load your notifications.':
+      'ଆପଣଙ୍କ ବିଜ୍ଞପ୍ତି ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।',
+  'No notifications in the last 30 days.': 'ଗତ 30 ଦିନରେ କୌଣସି ବିଜ୍ଞପ୍ତି ନାହିଁ।',
+  'Top story': 'ମୁଖ୍ୟ ଖବର',
+  'Story update': 'ଖବର ଅପଡେଟ୍',
+  'Weekly summary': 'ସାପ୍ତାହିକ ସାରାଂଶ',
+  'Daily summary': 'ଦୈନିକ ସାରାଂଶ',
+  'Week ending': 'ସପ୍ତାହ ଶେଷ',
 };

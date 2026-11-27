@@ -20,6 +20,9 @@ import '../deep_link_listener.dart';
 import '../photo_prefetch.dart';
 import '../widgets/immersive_article_view.dart';
 import 'news_search_page.dart';
+import '../../../../core/notifications/push_notifications.dart';
+import '../../../notifications/data/notification_inbox.dart';
+import '../../../notifications/presentation/notification_inbox_page.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/swipe_hint.dart';
@@ -55,10 +58,16 @@ class _NewsFeedPageState extends State<NewsFeedPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    NotificationInbox.refresh();
+    PushNotifications.receivedWhileOpen.addListener(_alertArrived);
   }
+
+  // The API records an alert before sending it, so asking now finds it.
+  void _alertArrived() => NotificationInbox.refresh();
 
   @override
   void dispose() {
+    PushNotifications.receivedWhileOpen.removeListener(_alertArrived);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -73,6 +82,7 @@ class _NewsFeedPageState extends State<NewsFeedPage>
         _opensAtBackground = DeepLinkListener.opens;
       }
     } else if (state == AppLifecycleState.resumed) {
+      NotificationInbox.refresh();
       if (TokenStorage.token != null && !TokenStorage.isAuthenticated) {
         TokenStorage.clear(expired: true);
       }
@@ -226,22 +236,27 @@ class _NewsFeedPageState extends State<NewsFeedPage>
                   top: 0,
                   left: 0,
                   right: 0,
-                  child: ReelTopBar(
-                    isDark: (Theme.of(context).brightness == Brightness.dark),
-                    colors: colors,
-                    // White chrome only reads against the article's own top scrim.
-                    // Where there's no imagery behind the header — an empty
-                    // feed, a user's own post, or an article that arrived
-                    // without a photo — there's no scrim either, so it falls
-                    // back to theme colours.
-                    overPhoto: overPhoto,
-                    refreshing: state.refreshing,
-                    onSearchTap: kFeedSearchEnabled
-                        ? () => _openSearch(state, colors)
-                        : null,
-                    tab: state.feedTab,
-                    onTabSelected: (tab) =>
-                        context.read<ReelBloc>().add(ReelFeedTabChanged(tab)),
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: NotificationInbox.unread,
+                    builder: (context, unread, _) => ReelTopBar(
+                      isDark: (Theme.of(context).brightness == Brightness.dark),
+                      colors: colors,
+                      // White chrome only reads against the article's own top scrim.
+                      // Where there's no imagery behind the header — an empty
+                      // feed, a user's own post, or an article that arrived
+                      // without a photo — there's no scrim either, so it falls
+                      // back to theme colours.
+                      overPhoto: overPhoto,
+                      refreshing: state.refreshing,
+                      onSearchTap: kFeedSearchEnabled
+                          ? () => _openSearch(state, colors)
+                          : null,
+                      onInboxTap: () => NotificationInboxPage.push(context),
+                      inboxUnread: unread,
+                      tab: state.feedTab,
+                      onTabSelected: (tab) =>
+                          context.read<ReelBloc>().add(ReelFeedTabChanged(tab)),
+                    ),
                   ),
                 ),
               ],
@@ -340,7 +355,11 @@ class _FeedPagerState extends State<_FeedPager> {
   void _prefetchAhead() {
     final cards = widget.state.cards;
     prefetchPhotos([
-      for (var i = _current + 1; i <= _current + _photosAhead && i < cards.length; i++)
+      for (
+        var i = _current + 1;
+        i <= _current + _photosAhead && i < cards.length;
+        i++
+      )
         // The card shows cardImageUrl (NewsFeedCard), so that is what to have ready, not the full picture.
         if (cards[i] case NewsCard(:final article)) article.cardImageUrl,
     ]);

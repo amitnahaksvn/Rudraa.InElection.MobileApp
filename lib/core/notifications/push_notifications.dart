@@ -547,7 +547,12 @@ class PushNotifications {
     return key.hashCode & 0x7fffffff;
   }
 
+  /// Counts alerts that arrived while the app was open, so the inbox's unread
+  /// dot can appear without waiting for the next resume.
+  static final ValueNotifier<int> receivedWhileOpen = ValueNotifier(0);
+
   static Future<void> _showInForeground(RemoteMessage message) async {
+    receivedWhileOpen.value++;
     if (kIsWeb || !Platform.isAndroid) return;
     final notification = message.notification;
     if (notification == null) return;
@@ -607,6 +612,10 @@ class PushNotifications {
   /// Delivers [uri] as if its alert had been tapped.
   @visibleForTesting
   static void debugTap(Uri uri) => _emit(uri);
+
+  /// Opens [uri] exactly as tapping an alert carrying it would: the inbox uses
+  /// this, so an alert opened from there lands where the banner would have.
+  static void open(Uri uri) => _emit(uri);
 
   static void _emit(Uri? uri) {
     if (uri == null) return;

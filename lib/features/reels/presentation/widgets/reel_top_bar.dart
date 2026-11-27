@@ -11,6 +11,14 @@ class ReelTopBar extends StatelessWidget {
   /// Opens the feed's search; no search button when null.
   final VoidCallback? onSearchTap;
 
+  /// Opens the notification inbox; no bell when null. [inboxUnread] puts a
+  /// dot on it.
+  final VoidCallback? onInboxTap;
+  final bool inboxUnread;
+
+  /// Key of the bell, for tests and the tour.
+  static const inboxKey = ValueKey('feed-inbox-button');
+
   /// The feed tab on screen, and what choosing one does. No tabs when
   /// [onTabSelected] is null.
   final FeedTab tab;
@@ -23,6 +31,8 @@ class ReelTopBar extends StatelessWidget {
     required this.colors,
     required this.overPhoto,
     this.onSearchTap,
+    this.onInboxTap,
+    this.inboxUnread = false,
     this.refreshing = false,
     this.tab = FeedTab.forYou,
     this.onTabSelected,
@@ -71,7 +81,35 @@ class ReelTopBar extends StatelessWidget {
                   IconButton(
                     tooltip: tr('Search news'),
                     onPressed: onSearchTap,
-                    icon: Icon(Icons.search, color: chrome, size: 26),
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 40,
+                      height: 44,
+                    ),
+                    padding: EdgeInsets.zero,
+                    icon: Icon(Icons.search, color: chrome, size: 25),
+                  ),
+                if (onInboxTap != null)
+                  IconButton(
+                    key: inboxKey,
+                    tooltip: tr('Notifications'),
+                    onPressed: onInboxTap,
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 40,
+                      height: 44,
+                    ),
+                    padding: EdgeInsets.zero,
+                    icon: Badge(
+                      isLabelVisible: inboxUnread,
+                      smallSize: 9,
+                      backgroundColor: const Color(0xFFE5484D),
+                      child: Icon(
+                        Icons.notifications_none_rounded,
+                        color: chrome,
+                        size: 25,
+                      ),
+                    ),
                   ),
               ],
             ),
