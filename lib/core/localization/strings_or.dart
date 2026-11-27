@@ -866,4 +866,6 @@ const Map<String, String> kOdiaStrings = {
   'Weekly summary': 'ସାପ୍ତାହିକ ସାରାଂଶ',
   'Daily summary': 'ଦୈନିକ ସାରାଂଶ',
   'Week ending': 'ସପ୍ତାହ ଶେଷ',
+  'Sponsored': 'ପ୍ରାୟୋଜିତ',
+  'Swipe up to continue': 'ଆଗକୁ ପଢ଼ିବାକୁ ଉପରକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ',
 };

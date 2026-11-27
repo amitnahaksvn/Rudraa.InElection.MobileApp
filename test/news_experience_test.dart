@@ -443,8 +443,9 @@ void main() {
     expect(find.text(kAppName), findsNothing);
     // Nor on a "For you" tab naming the only feed there is.
     expect(find.text('For you'), findsNothing);
-    // Search is hidden for now.
-    expect(find.byTooltip('Search the feed'), findsNothing);
+    // Search and the notification inbox sit beside the tabs.
+    expect(find.byTooltip('Search news'), findsOneWidget);
+    expect(find.byTooltip('Notifications'), findsOneWidget);
   });
 
   testWidgets('Vertical swipe advances the article; guest can cancel saving', (
