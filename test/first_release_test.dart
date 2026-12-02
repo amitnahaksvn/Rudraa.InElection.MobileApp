@@ -438,7 +438,7 @@ void main() {
   }
 
   testWidgets(
-    'Priority colours the bubble, not the text, and a source opens that report in the story',
+    'Priority colours the bubble, not the text, and a development opens the story',
     (tester) async {
       final repo = ReleaseFeed();
       final bloc = ReelBloc(repo, ReleaseInteractions());
@@ -475,10 +475,13 @@ void main() {
         contains(priorityColor(context, model.ArticleImpact.low)),
       );
 
-      await tester.tap(find.byTooltip('Named publisher'));
+      // A development names no outlet on the rail; the story it opens does.
+      expect(find.byTooltip('Named publisher'), findsNothing);
+      await tester.tap(find.text('Report low'));
       await tester.pumpAndSettle();
-      expect(find.byType(StoryPagerPage), findsOneWidget);
-      expect(find.text('Report report'), findsOneWidget);
+      final pager = tester.widget<StoryPagerPage>(find.byType(StoryPagerPage));
+      expect(pager.events[pager.initialIndex].id, 'low');
+      expect(find.text('Report low'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
