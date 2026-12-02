@@ -71,7 +71,10 @@ class _SavedStoryPagerPageState extends State<SavedStoryPagerPage> {
   /// downloading while the reader is still on this one.
   void _prefetchAround(int index) => prefetchPhotos([
     for (final i in [index + 1, index + 2, index + 3, index - 1])
-      if (i >= 0 && i < widget.articles.length) widget.articles[i].imageUrl,
+      if (i >= 0 && i < widget.articles.length) ...[
+        widget.articles[i].thumbnailUrl,
+        widget.articles[i].imageUrl,
+      ],
   ]);
 
   @override

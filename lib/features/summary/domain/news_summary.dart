@@ -88,6 +88,10 @@ class SummaryEvent {
   final String headline;
   final String summary;
   final String? imageUrl;
+
+  /// A small copy of [imageUrl], shown blurred while the photograph downloads;
+  /// null where the API holds none.
+  final String? thumbnailUrl;
   final DateTime date;
   final String? location;
   final List<String> tags;
@@ -126,6 +130,7 @@ class SummaryEvent {
     required this.source,
     required this.url,
     this.imageUrl,
+    this.thumbnailUrl,
     this.location,
     this.tags = const [],
     this.category = '',
@@ -151,6 +156,7 @@ class SummaryEvent {
     source: source,
     url: url,
     imageUrl: imageUrl,
+    thumbnailUrl: thumbnailUrl,
     category: category,
     tags: tags,
     sources: sources,
@@ -178,6 +184,7 @@ class SummaryEvent {
     headline: _text(json['headline']),
     summary: _text(json['summary']),
     imageUrl: _optional(json['imageUrl']),
+    thumbnailUrl: _optional(json['thumbnailUrl']),
     date: _date(json['date']),
     location: _optional(json['location']),
     tags: (json['tags'] as List<dynamic>? ?? const [])

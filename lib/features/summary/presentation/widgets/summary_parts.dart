@@ -4,6 +4,7 @@ import 'package:in_election/core/theme/script_fonts.dart';
 
 import '../../../../core/branding/app_brand.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/loading_photo.dart';
 import '../../domain/news_summary.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/english_date.dart';
@@ -304,12 +305,22 @@ class SummaryPhoto extends StatelessWidget {
   final Alignment alignment;
   final int? cacheWidth;
 
+  /// For a photograph that only colours the page behind the words, blurred out
+  /// of recognition: it arrives quietly. Any other loads as every story
+  /// photograph does (see [LoadingPhoto]).
+  final bool backdrop;
+
+  /// The small copy of [url], shown blurred until [url] has arrived.
+  final String? previewUrl;
+
   const SummaryPhoto({
     super.key,
     required this.url,
     this.fit = BoxFit.cover,
     this.alignment = Alignment.center,
     this.cacheWidth,
+    this.backdrop = false,
+    this.previewUrl,
   });
 
   @override
@@ -331,14 +342,26 @@ class SummaryPhoto extends StatelessWidget {
     );
     final link = url;
     if (link == null) return blank;
-    return CachedNetworkImage(
-      imageUrl: link,
+    if (backdrop) {
+      // Not a story photo: the wash of colour behind the page.
+      return CachedNetworkImage(
+        imageUrl: link,
+        fit: fit,
+        alignment: alignment,
+        memCacheWidth: cacheWidth,
+        fadeInDuration: const Duration(milliseconds: 200),
+        placeholder: (_, _) => ColoredBox(color: ground),
+        errorWidget: (_, _, _) => blank,
+      );
+    }
+    return LoadingPhoto(
+      url: link,
+      previewUrl: previewUrl,
       fit: fit,
       alignment: alignment,
       memCacheWidth: cacheWidth,
-      fadeInDuration: const Duration(milliseconds: 200),
-      placeholder: (_, _) => ColoredBox(color: ground),
-      errorWidget: (_, _, _) => blank,
+      ground: ground,
+      errorBuilder: (_) => blank,
     );
   }
 }

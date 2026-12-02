@@ -1,10 +1,12 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+
+import 'loading_photo.dart';
 
 /// Opens [imageUrl] full-screen over the current page.
 void showFullScreenImage(
   BuildContext context,
   String imageUrl, {
+  String? previewUrl,
   String? caption,
 }) {
   Navigator.of(context).push(
@@ -16,7 +18,11 @@ void showFullScreenImage(
       barrierColor: Colors.black,
       pageBuilder: (_, animation, _) => FadeTransition(
         opacity: animation,
-        child: FullScreenImageViewer(imageUrl: imageUrl, caption: caption),
+        child: FullScreenImageViewer(
+          imageUrl: imageUrl,
+          previewUrl: previewUrl,
+          caption: caption,
+        ),
       ),
       transitionDuration: const Duration(milliseconds: 180),
     ),
@@ -29,9 +35,17 @@ void showFullScreenImage(
 /// viewer covers the whole screen so it isn't sitting next to themed chrome.
 class FullScreenImageViewer extends StatefulWidget {
   final String imageUrl;
+
+  /// The small copy of [imageUrl], shown blurred until it has arrived.
+  final String? previewUrl;
   final String? caption;
 
-  const FullScreenImageViewer({super.key, required this.imageUrl, this.caption});
+  const FullScreenImageViewer({
+    super.key,
+    required this.imageUrl,
+    this.previewUrl,
+    this.caption,
+  });
 
   @override
   State<FullScreenImageViewer> createState() => _FullScreenImageViewerState();
@@ -113,19 +127,14 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
                   minScale: 1,
                   maxScale: 5,
                   child: Center(
-                    child: CachedNetworkImage(
-                      imageUrl: widget.imageUrl,
+                    child: LoadingPhoto(
+                      url: widget.imageUrl,
+                      previewUrl: widget.previewUrl,
                       // No memCacheWidth: this is the one place the photo should
                       // be decoded at full resolution, since zooming in is the
                       // entire point of the screen.
                       fit: BoxFit.contain,
-                      placeholder: (_, _) => const Center(
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white24,
-                        ),
-                      ),
-                      errorWidget: (_, _, _) => const Center(
+                      errorBuilder: (_) => const Center(
                         child: Icon(Icons.broken_image_outlined,
                             size: 40, color: Colors.white38),
                       ),

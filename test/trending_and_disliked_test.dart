@@ -322,7 +322,10 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // Not pumpAndSettle: the light sweeps for as long as a row's photo is
+    // awaited.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Disliked'), findsOneWidget);
     expect(find.text(_story.title), findsOneWidget);

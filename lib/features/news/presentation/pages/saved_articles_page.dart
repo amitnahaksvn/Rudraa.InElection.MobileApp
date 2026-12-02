@@ -9,11 +9,11 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../article_actions.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/loading_photo.dart';
 import '../../../reels/presentation/bloc/reel_bloc.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../data/repositories/news_interaction_repository.dart';
 import '../../domain/entities/news_article.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:in_election/core/theme/script_fonts.dart';
 import '../../data/repositories/news_repository.dart';
 import 'saved_story_pager_page.dart';
@@ -455,15 +455,15 @@ class _StoryTile extends StatelessWidget {
                   width: 92,
                   height: 92,
                   child: hasImage
-                      ? CachedNetworkImage(
-                          imageUrl: a.cardImageUrl!,
+                      ? LoadingPhoto(
+                          url: a.cardImageUrl!,
+                          previewUrl: a.thumbnailUrl,
                           fit: BoxFit.cover,
                           memCacheWidth:
                               (92 * MediaQuery.devicePixelRatioOf(context))
                                   .round(),
-                          placeholder: (_, _) =>
-                              ColoredBox(color: colors.surface2),
-                          errorWidget: (_, _, _) =>
+                          ground: colors.surface2,
+                          errorBuilder: (_) =>
                               _Thumb(colors: colors, source: a.source),
                         )
                       : _Thumb(colors: colors, source: a.source),
