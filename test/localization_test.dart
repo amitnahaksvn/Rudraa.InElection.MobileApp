@@ -85,7 +85,15 @@ void main() {
 
   test('Only the translated languages can be chosen; anything else is English',
       () async {
-    expect(kAppLanguages.map((l) => l.code), ['en', 'hi', 'te', 'or']);
+    expect(kAppLanguages.map((l) => l.code), [
+      'en',
+      'hi',
+      'te',
+      'or',
+      'kn',
+      'ta',
+      'bn',
+    ]);
     await OnboardingStorage.setLanguage('mr');
     expect(OnboardingStorage.languageCode, 'en');
     await OnboardingStorage.setLanguage('or');

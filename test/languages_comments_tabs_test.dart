@@ -149,12 +149,10 @@ void main() {
         (_) async => throw Exception('offline'),
       );
       await RemoteStrings.refresh('te');
-      expect(OnboardingStorage.languages.map((l) => l.code), [
-        'en',
-        'hi',
-        'te',
-        'or',
-      ]);
+      expect(
+        OnboardingStorage.languages.map((l) => l.code),
+        kAppLanguages.map((l) => l.code),
+      );
     });
   });
 
@@ -183,15 +181,15 @@ void main() {
         OnboardingStorage.setLanguages([
           ...kAppLanguages,
           const AppLanguage(
-            code: 'ta',
-            nativeName: 'தமிழ்',
-            englishName: 'Tamil',
+            code: 'mr',
+            nativeName: 'मराठी',
+            englishName: 'Marathi',
             alerts: false,
             news: false,
           ),
         ]);
-        await OnboardingStorage.setLanguage('ta');
-        expect(OnboardingStorage.languageCode, 'ta');
+        await OnboardingStorage.setLanguage('mr');
+        expect(OnboardingStorage.languageCode, 'mr');
         expect(StoryFollows.topicOf('abc'), 'story-abc');
       },
     );

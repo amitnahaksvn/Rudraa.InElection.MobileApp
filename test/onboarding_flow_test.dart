@@ -105,6 +105,20 @@ void main() {
     expect(await NotificationStorage.offered(), isTrue);
   });
 
+  testWidgets('A first run offers every language at once, before the API has '
+      'answered', (tester) async {
+    // Nothing cached and nothing fetched: only what the app ships.
+    await _start(tester, {});
+    for (final code in ['en', 'hi', 'te', 'or', 'kn', 'ta', 'bn']) {
+      expect(
+        find.byKey(ValueKey('language:$code')),
+        findsOneWidget,
+        reason: code,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Every step can be skipped, leaving the defaults', (
     tester,
   ) async {

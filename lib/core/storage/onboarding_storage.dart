@@ -5,9 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// The app's own labels come in every offered language. [news] and [alerts]
 /// say whether the news and the push alerts do too: the ingestion pipeline
-/// translates every story into Hindi, Telugu and Odia, and a language added
-/// later from the API (see [RemoteStrings]) may have labels before its news is
-/// translated, when its readers get the news in English. [code] follows
+/// translates every story into the languages in [kAppLanguages], and a language
+/// added later from the API (see [RemoteStrings]) may have labels before its
+/// news is translated, when its readers get the news in English. [code] follows
 /// ISO 639-1, which is also what the API's `?lang=` takes.
 class AppLanguage {
   final String code;
@@ -42,13 +42,22 @@ class AppLanguage {
 }
 
 /// The languages the app ships with: English first, then the languages the
-/// news is translated into. What the pickers offer is [OnboardingStorage.languages],
-/// which the API can add to or hold back without a release.
+/// news is translated into, in the API's order. What the pickers offer is
+/// [OnboardingStorage.languages], which the API can add to or hold back
+/// without a release.
+///
+/// Every language the API offers belongs here: one that is missing appears a
+/// moment after the others on a first launch, when the API answers. Labels are
+/// shipped for English, Hindi, Telugu and Odia; the rest come from the API
+/// (see [RemoteStrings]) and read as English until they arrive.
 const List<AppLanguage> kAppLanguages = [
   AppLanguage(code: 'en', nativeName: 'English', englishName: 'English'),
   AppLanguage(code: 'hi', nativeName: 'हिन्दी', englishName: 'Hindi'),
   AppLanguage(code: 'te', nativeName: 'తెలుగు', englishName: 'Telugu'),
   AppLanguage(code: 'or', nativeName: 'ଓଡ଼ିଆ', englishName: 'Odia'),
+  AppLanguage(code: 'kn', nativeName: 'ಕನ್ನಡ', englishName: 'Kannada'),
+  AppLanguage(code: 'ta', nativeName: 'தமிழ்', englishName: 'Tamil'),
+  AppLanguage(code: 'bn', nativeName: 'বাংলা', englishName: 'Bengali'),
 ];
 
 const AppLanguage kDefaultLanguage = AppLanguage(
