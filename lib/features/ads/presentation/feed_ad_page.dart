@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/loading_photo.dart';
 import '../../reels/presentation/widgets/reel_top_bar.dart';
 import '../data/direct_ads.dart';
 import '../data/feed_ad_pool.dart';
@@ -121,11 +121,10 @@ class _DirectAdBody extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               child: AspectRatio(
                 aspectRatio: 3 / 2,
-                child: CachedNetworkImage(
-                  imageUrl: image,
+                child: LoadingPhoto(
+                  url: image,
                   fit: BoxFit.cover,
-                  placeholder: (_, _) => Container(color: colors.surface2),
-                  errorWidget: (_, _, _) => Container(color: colors.surface2),
+                  ground: colors.surface2,
                 ),
               ),
             ),

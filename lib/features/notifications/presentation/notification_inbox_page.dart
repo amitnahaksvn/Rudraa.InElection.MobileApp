@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,6 +7,7 @@ import '../../../core/notifications/push_notifications.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/civic_widgets.dart';
+import '../../../core/widgets/loading_photo.dart';
 import '../../news/domain/entities/news_article.dart';
 import '../data/notification_inbox.dart';
 
@@ -311,14 +311,12 @@ class _InboxRow extends StatelessWidget {
                 width: 64,
                 height: 64,
                 child: image != null && image.trim().isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: image,
+                    ? LoadingPhoto(
+                        url: image,
+                        previewUrl: item.article?.thumbnailUrl,
                         fit: BoxFit.cover,
                         memCacheWidth: 200,
-                        placeholder: (_, _) =>
-                            Container(color: colors.surface2),
-                        errorWidget: (_, _, _) =>
-                            Container(color: colors.surface2),
+                        ground: colors.surface2,
                       )
                     : Container(
                         color: colors.surface2,

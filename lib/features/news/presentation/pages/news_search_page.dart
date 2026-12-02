@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/widgets/loading_photo.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -293,14 +293,12 @@ class _ResultRow extends StatelessWidget {
                 width: 76,
                 height: 58,
                 child: hasImage
-                    ? CachedNetworkImage(
-                        imageUrl: a.cardImageUrl!,
+                    ? LoadingPhoto(
+                        url: a.cardImageUrl!,
+                        previewUrl: a.thumbnailUrl,
                         fit: BoxFit.cover,
                         memCacheWidth: 240,
-                        placeholder: (_, _) =>
-                            Container(color: colors.surface2),
-                        errorWidget: (_, _, _) =>
-                            Container(color: colors.surface2),
+                        ground: colors.surface2,
                       )
                     : Container(
                         color: colors.surface2,

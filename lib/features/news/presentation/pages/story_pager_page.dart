@@ -125,7 +125,10 @@ class _StoryPagerPageState extends State<StoryPagerPage> {
   /// while the reader is still on this one.
   void _prefetchAround(int index) => prefetchPhotos([
     for (final i in [index + 1, index - 1, index + 2, index - 2])
-      if (i >= 0 && i < _events.length) _events[i].imageUrl,
+      if (i >= 0 && i < _events.length) ...[
+        _events[i].thumbnailUrl,
+        _events[i].imageUrl,
+      ],
   ]);
 
   void _onPageChanged(int index) {

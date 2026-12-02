@@ -125,6 +125,7 @@ class SummaryEventPage extends StatelessWidget {
                               SummaryPhoto(
                                 url: event.imageUrl,
                                 alignment: const Alignment(0, -0.35),
+                                previewUrl: event.thumbnailUrl,
                               ),
                               if (inTop)
                                 Positioned(
@@ -593,6 +594,7 @@ class _Leader extends StatelessWidget {
                             ),
                           ),
                         )
+                      // Not a story photo: a small round portrait.
                       : CachedNetworkImage(
                           imageUrl: leader.photoUrl!,
                           fit: BoxFit.cover,
@@ -893,6 +895,7 @@ class _FitBody extends StatelessWidget {
                       SummaryPhoto(
                         url: event.imageUrl,
                         alignment: const Alignment(0, -0.35),
+                        previewUrl: event.thumbnailUrl,
                       ),
                       if (inTop)
                         Positioned(

@@ -84,11 +84,8 @@ ThemeData withIndicFallback(ThemeData theme) => theme.copyWith(
 /// The app set to [code] ('en', 'hi', 'te', 'or' or 'bn').
 Future<void> useLanguage(String code) async {
   SharedPreferences.setMockInitialValues({});
-  // Bengali is offered by the API rather than shipped in kAppLanguages.
-  OnboardingStorage.setLanguages([
-    ...kAppLanguages,
-    const AppLanguage(code: 'bn', nativeName: 'বাংলা', englishName: 'Bengali'),
-  ]);
+  // The shipped list again, whatever an earlier test left offered.
+  OnboardingStorage.setLanguages(kAppLanguages);
   await OnboardingStorage.init();
   await OnboardingStorage.setLanguage(code);
 }

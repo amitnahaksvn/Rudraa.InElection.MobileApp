@@ -3,12 +3,12 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature, ImageFilter, Shader;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:in_election/core/theme/script_fonts.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/full_screen_image_viewer.dart';
+import '../../../../core/widgets/loading_photo.dart';
 import '../../../comments/data/comment_live_counts.dart';
 import '../../../comments/data/comment_repository.dart';
 import '../../../comments/presentation/comment_gate.dart';
@@ -211,6 +211,7 @@ class ImmersiveArticleView extends StatelessWidget {
               child: a.hasFetchableImage
                   ? _ArticlePhoto(
                       url: a.imageUrl!,
+                      previewUrl: a.thumbnailUrl,
                       topInset: safeTop,
                       // The photograph is its own control now: the expand
                       // button that used to sit over the top-right corner
@@ -219,6 +220,7 @@ class ImmersiveArticleView extends StatelessWidget {
                       onTap: () => showFullScreenImage(
                         context,
                         a.imageUrl!,
+                        previewUrl: a.thumbnailUrl,
                         caption: a.title,
                       ),
                     )
@@ -2452,13 +2454,21 @@ const Key articlePhotoMissingKey = ValueKey('articlePhotoMissing');
 class _ArticlePhoto extends StatelessWidget {
   final String url;
 
+  /// The small copy of [url], shown blurred until [url] has arrived.
+  final String? previewUrl;
+
   /// Where the status bar and camera cut-out end. The picture starts below it
   /// so nothing of the photograph is hidden behind the hardware.
   final double topInset;
 
   final VoidCallback? onTap;
 
-  const _ArticlePhoto({required this.url, required this.topInset, this.onTap});
+  const _ArticlePhoto({
+    required this.url,
+    required this.topInset,
+    this.previewUrl,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2477,19 +2487,13 @@ class _ArticlePhoto extends StatelessWidget {
             right: 0,
             bottom: 0,
             child: LayoutBuilder(
-              builder: (context, constraints) => CachedNetworkImage(
-                imageUrl: url,
+              builder: (context, constraints) => LoadingPhoto(
+                url: url,
+                previewUrl: previewUrl,
                 memCacheWidth: (constraints.maxWidth * devicePixelRatio)
                     .round(),
                 imageBuilder: (_, image) => FramedPhoto(image: image),
-                placeholder: (_, _) => const SizedBox.shrink(),
-                errorWidget: (_, _, _) => const _PhotoMissing(),
-                // A file that downloaded but would not decode stays in the
-                // disk cache for its max-age, a year for library photos, so
-                // replacing it on the server fixed nothing on a phone that
-                // had already fetched it. A JPEG XL saved as ".jpg" decoded
-                // on iPhone and never on Android.
-                errorListener: (_) => CachedNetworkImage.evictFromCache(url),
+                errorBuilder: (_) => const _PhotoMissing(),
               ),
             ),
           ),

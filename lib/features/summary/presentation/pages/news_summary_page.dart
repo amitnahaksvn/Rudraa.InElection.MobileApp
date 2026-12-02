@@ -12,6 +12,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/navigation/app_shell.dart';
 import '../../../../core/theme/app_backdrop.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/widgets/loading_photo.dart';
 import '../../../../core/widgets/swipe_hint.dart';
 import '../../../news/data/repositories/news_repository.dart';
 import '../../../news/domain/entities/news_article.dart';
@@ -165,9 +166,23 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
 
   void _precache(int index) {
     if (index < 0 || index >= _periods.length) return;
+    _precachePreview(_periods[index].events.firstOrNull);
     final url = _periods[index].heroImageUrl;
     if (url != null) {
       precacheImage(CachedNetworkImageProvider(url), context).ignore();
+    }
+  }
+
+  /// The small copy of [event]'s picture, so it is there to be blurred the
+  /// moment the story is reached.
+  void _precachePreview(SummaryEvent? event) {
+    final url = event?.thumbnailUrl;
+    if (url != null) {
+      precacheImage(
+        LoadingPhoto.previewImage(url),
+        context,
+        onError: (_, _) {},
+      ).ignore();
     }
   }
 
@@ -181,6 +196,7 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
         .then((page) {
           if (!mounted) return;
           final period = page.items.firstOrNull;
+          _precachePreview(period?.events.firstOrNull);
           for (final url in [
             period?.heroImageUrl,
             period?.events.firstOrNull?.imageUrl,
@@ -591,13 +607,22 @@ class _PeriodPagerState extends State<_PeriodPager> {
         (MediaQuery.sizeOf(context).width *
                 MediaQuery.devicePixelRatioOf(context))
             .round();
-    final urls = [
+    final near = [
       for (final i in [page - 1, page + 1, page + 2, page + 3])
-        if (i >= 0 && i < events.length) events[i].imageUrl,
-      widget.previousPeriod?.events.firstOrNull?.imageUrl,
-      widget.nextPeriod?.events.firstOrNull?.imageUrl,
-    ];
-    for (final url in urls) {
+        if (i >= 0 && i < events.length) events[i],
+      widget.previousPeriod?.events.firstOrNull,
+      widget.nextPeriod?.events.firstOrNull,
+    ].nonNulls;
+    // The small copies first: they are what shows if the reader gets there
+    // before the photographs do.
+    for (final preview in near.map((e) => e.thumbnailUrl).nonNulls) {
+      precacheImage(
+        LoadingPhoto.previewImage(preview),
+        context,
+        onError: (_, _) {},
+      );
+    }
+    for (final url in near.map((e) => e.imageUrl)) {
       if (url == null || url.isEmpty) continue;
       final image = CachedNetworkImageProvider(url);
       for (final size in [width, _StoryPage.blurWidth]) {
@@ -987,6 +1012,7 @@ class _StoryPage extends StatelessWidget {
                   child: SummaryPhoto(
                     url: lead.imageUrl,
                     cacheWidth: blurWidth,
+                    backdrop: true,
                   ),
                 ),
               ),
@@ -1015,7 +1041,10 @@ class _StoryPage extends StatelessWidget {
                       ],
                       stops: [0, 0.12, 0.62, 1],
                     ).createShader(r),
-                    child: _StoryPhoto(url: lead.imageUrl),
+                    child: _StoryPhoto(
+                      url: lead.imageUrl,
+                      previewUrl: lead.thumbnailUrl,
+                    ),
                   ),
                 ),
               ),
@@ -1224,7 +1253,10 @@ class _StoryPage extends StatelessWidget {
 /// in it.
 class _StoryPhoto extends StatelessWidget {
   final String? url;
-  const _StoryPhoto({required this.url});
+
+  /// The small copy of [url], shown blurred until [url] has arrived.
+  final String? previewUrl;
+  const _StoryPhoto({required this.url, this.previewUrl});
 
   @override
   Widget build(BuildContext context) {
@@ -1232,14 +1264,13 @@ class _StoryPhoto extends StatelessWidget {
     if (link == null) return const SummaryPhoto(url: null);
     final pixels = MediaQuery.devicePixelRatioOf(context);
     return LayoutBuilder(
-      builder: (context, frame) => CachedNetworkImage(
-        imageUrl: link,
+      builder: (context, frame) => LoadingPhoto(
+        url: link,
+        previewUrl: previewUrl,
         fit: BoxFit.cover,
         memCacheWidth: (frame.maxWidth * pixels).round(),
-        fadeInDuration: const Duration(milliseconds: 200),
         imageBuilder: (_, image) => FramedPhoto(image: image),
-        placeholder: (_, _) => const SizedBox.shrink(),
-        errorWidget: (_, _, _) => const SummaryPhoto(url: null),
+        errorBuilder: (_) => const SummaryPhoto(url: null),
       ),
     );
   }

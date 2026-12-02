@@ -445,8 +445,11 @@ class _FeedPagerState extends State<_FeedPager> {
         i <= _current + _photosAhead && i < cards.length;
         i++
       )
-        // The card shows cardImageUrl (NewsFeedCard), so that is what to have ready, not the full picture.
-        if (cards[i] case NewsCard(:final article)) article.cardImageUrl,
+        // The preview first, being tiny, then the full photograph the story is drawn with.
+        if (cards[i] case NewsCard(:final article)) ...[
+          article.thumbnailUrl,
+          article.imageUrl,
+        ],
     ]);
   }
 

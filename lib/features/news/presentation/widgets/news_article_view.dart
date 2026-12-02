@@ -59,10 +59,15 @@ class NewsArticleView extends StatelessWidget {
         if (hasImage)
           ArticleCoverPhoto(
             imageUrl: a.imageUrl!,
+            previewUrl: a.thumbnailUrl,
             colors: colors,
             displayWidth: MediaQuery.sizeOf(context).width,
-            onTap: () =>
-                showFullScreenImage(context, a.imageUrl!, caption: a.title),
+            onTap: () => showFullScreenImage(
+              context,
+              a.imageUrl!,
+              previewUrl: a.thumbnailUrl,
+              caption: a.title,
+            ),
           ),
         Expanded(
           child: Padding(

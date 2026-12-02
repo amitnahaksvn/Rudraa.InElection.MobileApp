@@ -65,11 +65,16 @@ class NewsFeedCard extends StatelessWidget {
             ArticleCoverPhoto(
               // The small thumbnail for the card; the full picture is only fetched on tap, below.
               imageUrl: a.cardImageUrl!,
+              previewUrl: a.thumbnailUrl,
               colors: colors,
               displayWidth:
                   MediaQuery.sizeOf(context).width - listHorizontalInset,
-              onTap: () =>
-                  showFullScreenImage(context, a.imageUrl!, caption: a.title),
+              onTap: () => showFullScreenImage(
+                context,
+                a.imageUrl!,
+                previewUrl: a.thumbnailUrl,
+                caption: a.title,
+              ),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),

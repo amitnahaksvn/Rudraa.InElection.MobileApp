@@ -1,8 +1,8 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/loading_photo.dart';
 import '../../domain/entities/news_article.dart';
 import '../../../../core/localization/app_localizations.dart';
 
@@ -19,6 +19,9 @@ import '../../../../core/localization/app_localizations.dart';
 /// made feed photos look soft next to the same photo elsewhere in the app.
 class ArticleCoverPhoto extends StatelessWidget {
   final String imageUrl;
+
+  /// The small copy of the photograph, shown blurred until [imageUrl] arrives.
+  final String? previewUrl;
   final AppColorScheme colors;
   final VoidCallback onTap;
 
@@ -29,6 +32,7 @@ class ArticleCoverPhoto extends StatelessWidget {
   const ArticleCoverPhoto({
     super.key,
     required this.imageUrl,
+    this.previewUrl,
     required this.colors,
     required this.onTap,
     required this.displayWidth,
@@ -47,13 +51,13 @@ class ArticleCoverPhoto extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            CachedNetworkImage(
-              imageUrl: imageUrl,
+            LoadingPhoto(
+              url: imageUrl,
+              previewUrl: previewUrl,
               fit: BoxFit.cover,
               memCacheWidth: decodeWidth,
-              fadeInDuration: const Duration(milliseconds: 200),
-              placeholder: (_, _) => Container(color: colors.surface2),
-              errorWidget: (_, _, _) => Container(
+              ground: colors.surface2,
+              errorBuilder: (_) => Container(
                 color: colors.surface2,
                 child: Icon(
                   Icons.image_not_supported_outlined,
