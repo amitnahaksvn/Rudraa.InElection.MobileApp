@@ -25,7 +25,9 @@ import '../../../ads/data/ads_config.dart';
 import '../../../ads/data/direct_ads.dart';
 import '../../../ads/data/feed_ad_layout.dart';
 import '../../../ads/data/feed_ad_pool.dart';
+import '../../../ads/data/story_badge_ads.dart';
 import '../../../ads/presentation/feed_ad_page.dart';
+import '../../../ads/presentation/story_ad_badge.dart';
 import '../../../../core/notifications/push_notifications.dart';
 import '../../../notifications/data/notification_inbox.dart';
 import '../../../notifications/presentation/notification_inbox_page.dart';
@@ -58,7 +60,7 @@ class _NewsFeedPageState extends State<NewsFeedPage>
   DateTime? _backgroundedAt;
 
   /// Whether the pager is on an ad page (the header then has no photo behind it).
-  final ValueNotifier<bool> _onAdPage = ValueNotifier(false);
+  final ValueNotifier<bool?> _adPhoto = ValueNotifier(null);
 
   /// [DeepLinkListener.opens] when the app went to the background.
   int _opensAtBackground = 0;
@@ -77,7 +79,7 @@ class _NewsFeedPageState extends State<NewsFeedPage>
   @override
   void dispose() {
     PushNotifications.receivedWhileOpen.removeListener(_alertArrived);
-    _onAdPage.dispose();
+    _adPhoto.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -185,12 +187,13 @@ class _NewsFeedPageState extends State<NewsFeedPage>
       },
       builder: (context, state) {
         final colors = civicColors(context);
+        MixedFeedAdPool.dark = Theme.of(context).brightness == Brightness.dark;
 
-        return ValueListenableBuilder<bool>(
-          valueListenable: _onAdPage,
+        return ValueListenableBuilder<bool?>(
+          valueListenable: _adPhoto,
           builder: (context, onAd, _) {
-            // An ad page has no photo behind the header, whatever story it follows.
-            final overPhoto = !onAd && _articleBehindHeaderHasPhoto(state);
+            // On an ad page the ad's own photo decides, not the story before it.
+            final overPhoto = onAd ?? _articleBehindHeaderHasPhoto(state);
             return AnnotatedRegion<SystemUiOverlayStyle>(
               value:
                   ((Theme.of(context).brightness == Brightness.dark) ||
@@ -323,7 +326,7 @@ class _NewsFeedPageState extends State<NewsFeedPage>
               key: ValueKey('feed-${state.feedToken}'),
               state: state,
               colors: colors,
-              onAdPage: _onAdPage,
+              adPhoto: _adPhoto,
             ),
     );
   }
@@ -337,13 +340,15 @@ class _NewsFeedPageState extends State<NewsFeedPage>
 class _FeedPager extends StatefulWidget {
   final ReelState state;
   final AppColorScheme colors;
-  final ValueNotifier<bool> onAdPage;
+
+  /// Null on a story page; on an ad page, whether the ad has a photo.
+  final ValueNotifier<bool?> adPhoto;
 
   const _FeedPager({
     super.key,
     required this.state,
     required this.colors,
-    required this.onAdPage,
+    required this.adPhoto,
   });
 
   @override
@@ -371,6 +376,9 @@ class _FeedPagerState extends State<_FeedPager> {
   FeedAdLayout<FeedAd>? _ads;
   FeedAdPool? _adPool;
 
+  /// AdMob's small ads for stories with room for a badge.
+  StoryBadgeAds? _adMobBadges;
+
   @override
   void initState() {
     super.initState();
@@ -389,6 +397,31 @@ class _FeedPagerState extends State<_FeedPager> {
     _ads = FeedAdLayout<FeedAd>(config.everyN);
     _adPool = FeedAdPool.create(config)..addListener(_placeAds);
     _adPool!.fill();
+    if (config.adMobEnabled) {
+      _adMobBadges = StoryBadgeAds(config)..addListener(_rebuild);
+      _prepareBadges();
+    }
+  }
+
+  void _rebuild() {
+    if (mounted) setState(() {});
+  }
+
+  /// Loads small ads for the stories with room, here and just ahead.
+  void _prepareBadges() {
+    final cards = widget.state.cards;
+    _adMobBadges?.prepare([
+      for (var i = _current; i <= _current + 2 && i < cards.length; i++)
+        if (cards[i] case NewsCard(
+          :final article,
+        ) when ImmersiveArticleView.showsAdBadge(article))
+          i,
+    ], _current);
+  }
+
+  Widget? _badgeWidget(int index) {
+    final ad = _adMobBadges?.at(index);
+    return ad == null ? null : AdMobStoryBadge(ad: ad);
   }
 
   /// Gives the next open slot ahead of the reader an ad, if one is ready.
@@ -455,6 +488,7 @@ class _FeedPagerState extends State<_FeedPager> {
 
   @override
   void dispose() {
+    _adMobBadges?.dispose();
     AdsConfig.current.removeListener(_setUpAds);
     _adPool?.removeListener(_placeAds);
     _adPool?.dispose();
@@ -486,10 +520,13 @@ class _FeedPagerState extends State<_FeedPager> {
             onPageChanged: (page) {
               _page = page;
               final slot = _slotAt(page);
-              widget.onAdPage.value = slot.isAd;
+              widget.adPhoto.value = slot.ad == null
+                  ? null
+                  : FeedAdPage.hasPhoto(slot.ad!);
               if (slot.card case final card?) {
                 _current = card;
                 _prefetchAhead();
+                _prepareBadges();
                 context.read<ReelBloc>().add(ReelPageChanged(card));
               }
               _placeAds();
@@ -529,6 +566,7 @@ class _FeedPagerState extends State<_FeedPager> {
       final index = state.cards.indexOf(card);
       final hasNext = index < state.cards.length - 1;
       return ImmersiveArticleView(
+        adBadge: _badgeWidget(index),
         article: article,
         colors: widget.colors,
         isLiked: state.isLiked(article.id),
