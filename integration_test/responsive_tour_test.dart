@@ -218,7 +218,8 @@ void main() {
     await exploreTile(tester, 'Candidates', 'candidates');
 
     await step('map', () async {
-      await navTab(tester, 'Map');
+      await navTab(tester, 'Elections');
+      await tester.tap(find.text('Election map'));
       await wait(tester, 6);
       await shot(tester, 'map');
     });

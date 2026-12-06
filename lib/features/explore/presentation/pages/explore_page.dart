@@ -11,6 +11,7 @@ import '../../../manifesto/presentation/pages/manifesto_page.dart';
 import '../../../parties/presentation/pages/party_list_page.dart';
 import '../../../schemes/presentation/pages/schemes_page.dart';
 import '../../../summary/presentation/pages/news_summary_page.dart';
+import '../../../map/presentation/pages/political_map_page.dart';
 import 'elections_page.dart';
 import '../../../../core/localization/app_localizations.dart';
 
@@ -72,7 +73,9 @@ class ExplorePage extends StatelessWidget {
                     ),
                     SizedBox(height: compact ? 4 : 8),
                     Text(
-                      tr('Know who represents you. Understand what your vote decides.'),
+                      tr(
+                        'Know who represents you. Understand what your vote decides.',
+                      ),
                       style: GoogleFonts.publicSans(
                         color: c.inkSoft,
                         fontSize: compact ? 14 : 15,
@@ -86,8 +89,9 @@ class ExplorePage extends StatelessWidget {
                         tint: _weekly,
                         eyebrow: tr('Weekly Politics'),
                         title: tr('This week in Indian politics'),
-                        subtitle:
-                            tr('The top ten events, the leaders and what it means'),
+                        subtitle: tr(
+                          'The top ten events, the leaders and what it means',
+                        ),
                         action: tr('Open the summary'),
                         icon: Icons.newspaper_rounded,
                         onTap: () => NewsSummaryPage.open(context),
@@ -100,12 +104,16 @@ class ExplorePage extends StatelessWidget {
                       tint: _elections,
                       eyebrow: tr('Lok Sabha'),
                       title: tr('India General Elections'),
-                      subtitle: tr('Explore the vote that shapes the Lok Sabha'),
+                      subtitle: tr(
+                        'Explore the vote that shapes the Lok Sabha',
+                      ),
                       action: tr('Explore results'),
                       icon: Icons.how_to_vote_rounded,
                       // The house itself, faintly, in place of the icon.
                       art: const _HouseArt(),
                       onTap: () => _open(context, const ElectionsPage()),
+                      secondAction: tr('Election map'),
+                      onSecond: () => _open(context, const PoliticalMapPage()),
                     ),
                     _Section(
                       title: tr('Know your representatives'),
@@ -122,8 +130,9 @@ class ExplorePage extends StatelessWidget {
                             tint: _parties,
                             icon: Icons.flag_rounded,
                             title: tr('Political Parties'),
-                            subtitle:
-                                tr('The ideas, symbols and people behind each party'),
+                            subtitle: tr(
+                              'The ideas, symbols and people behind each party',
+                            ),
                             onTap: () => _open(context, const PartyListPage()),
                           ),
                           _Tile(
@@ -194,7 +203,9 @@ class ExplorePage extends StatelessWidget {
                         tint: _funding,
                         icon: Icons.currency_rupee_rounded,
                         title: tr('Political funding'),
-                        subtitle: tr('Trace contributions to political parties'),
+                        subtitle: tr(
+                          'Trace contributions to political parties',
+                        ),
                         onTap: () => _open(context, const DonorsPage()),
                       ),
                     ],
@@ -421,6 +432,10 @@ class _FeatureCard extends StatelessWidget {
   final Widget? art;
   final VoidCallback onTap;
 
+  /// A second way in, beside [action].
+  final String? secondAction;
+  final VoidCallback? onSecond;
+
   /// Set closer, for a short screen.
   final bool compact;
 
@@ -435,6 +450,8 @@ class _FeatureCard extends StatelessWidget {
     required this.icon,
     this.art,
     required this.onTap,
+    this.secondAction,
+    this.onSecond,
   });
 
   @override
@@ -491,6 +508,48 @@ class _FeatureCard extends StatelessWidget {
                             ),
                           ),
                         ),
+                        // Beside the eyebrow, where it costs no height.
+                        if (secondAction != null)
+                          Flexible(
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: InkWell(
+                                onTap: onSecond,
+                                borderRadius: BorderRadius.circular(999),
+                                child: Container(
+                                  padding: compact
+                                      ? const EdgeInsets.fromLTRB(12, 6, 14, 6)
+                                      : const EdgeInsets.fromLTRB(13, 8, 15, 8),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(999),
+                                    color: c.surface,
+                                    border: Border.all(color: c.accent),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.map_rounded,
+                                        color: c.accent,
+                                        size: 17,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          secondAction!,
+                                          style: GoogleFonts.publicSans(
+                                            color: c.accent,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                     SizedBox(height: compact ? 10 : 16),

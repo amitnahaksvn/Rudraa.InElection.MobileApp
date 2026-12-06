@@ -20,21 +20,29 @@ import '../../../../core/widgets/equal_height_row.dart';
 import '../../../../core/localization/names.dart';
 
 class PartyListPage extends StatelessWidget {
-  const PartyListPage({super.key});
+  /// Where the parties come from; the whole party list where null.
+  final PartyRepository? repository;
+
+  /// A party's seats in past state elections, for each card to show.
+  final List<({int year, int? seats})> Function(Party)? history;
+
+  const PartyListPage({super.key, this.repository, this.history});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) =>
-          PartyBloc(PartyRepository(ApiClient()))
+          PartyBloc(repository ?? PartyRepository(ApiClient()))
             ..add(const PartiesLoadRequested()),
-      child: const _PartyListView(),
+      child: _PartyListView(history),
     );
   }
 }
 
 class _PartyListView extends StatefulWidget {
-  const _PartyListView();
+  final List<({int year, int? seats})> Function(Party)? history;
+
+  const _PartyListView(this.history);
 
   @override
   State<_PartyListView> createState() => _PartyListViewState();
@@ -134,6 +142,7 @@ class _PartyListViewState extends State<_PartyListView> {
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, i) => _PartyCard(
                     party: filtered[i],
+                    history: widget.history?.call(filtered[i]) ?? const [],
                     colors: colors,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
@@ -564,9 +573,11 @@ class _PartyCard extends StatelessWidget {
   final Party party;
   final AppColorScheme colors;
   final VoidCallback onTap;
+  final List<({int year, int? seats})> history;
 
   const _PartyCard({
     required this.party,
+    required this.history,
     required this.colors,
     required this.onTap,
   });
@@ -727,6 +738,30 @@ class _PartyCard extends StatelessWidget {
                           fontSize: 13.5,
                           height: 1.45,
                         ),
+                      ),
+                    ],
+                    if (history.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Assembly seats won',
+                        style: GoogleFonts.publicSans(
+                          color: colors.inkSoft,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          for (final past in history)
+                            Expanded(
+                              child: _Figure(
+                                colors: colors,
+                                value: '${past.seats ?? '—'}',
+                                label: '${past.year}',
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                     if (figures.isNotEmpty) ...[
