@@ -59,6 +59,10 @@ class ImmersiveArticleView extends StatelessWidget {
   /// would point at the screen the reader has just come from.
   final Widget? footer;
 
+  /// A small ad, drawn only on a story with neither "Why it matters" nor
+  /// "Story so far" in that place.
+  final Widget? adBadge;
+
   /// Whether this is a page of the feed's Good News tab, where a story carries
   /// only the good-news badge, whatever else it is.
   final bool goodNewsTab;
@@ -113,11 +117,16 @@ class ImmersiveArticleView extends StatelessWidget {
     this.hasNext = true,
     this.inFeed = true,
     this.footer,
+    this.adBadge,
     this.showTags = false,
     this.goodNewsTab = false,
   });
 
   static const accent = AppColors.accentDark;
+
+  /// Whether [article] leaves room for [adBadge].
+  static bool showsAdBadge(NewsArticle article) =>
+      article.whyItMatters.isEmpty && !article.hasTimeline;
 
   /// Marks the panel the story is told in, so a test can check the share of
   /// the screen it and the photograph above it are each given.
@@ -569,6 +578,8 @@ class ImmersiveArticleView extends StatelessWidget {
                             : null,
                       ),
                     ],
+                    if (adBadge != null && showsAdBadge(a) && footer == null)
+                      adBadge!,
                     // Once the next story is loaded the swipe needs no caption.
                     // Keep the row only when it reports progress, the end of
                     // the feed, or offers the tap that loads more.

@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import 'ads_config.dart';
 import 'direct_ads.dart';
 
@@ -52,6 +53,9 @@ class MixedFeedAdPool extends FeedAdPool {
   List<DirectAd>? _direct;
   Future<void>? _directLoad;
   static Future<InitializationStatus>? _sdk;
+
+  /// The app's theme, set by the feed: a native ad is coloured as it loads.
+  static bool dark = true;
 
   MixedFeedAdPool(this.config, {Random? random, this.target = 2})
     : _random = random ?? Random();
@@ -125,9 +129,9 @@ class MixedFeedAdPool extends FeedAdPool {
       NativeAd(
         adUnitId: _unitId,
         request: const AdRequest(),
-        nativeTemplateStyle: NativeTemplateStyle(
-          templateType: TemplateType.medium,
-        ),
+        // Drawn natively like a story page (AppDelegate / MainActivity).
+        factoryId: 'feedStory',
+        customOptions: {'dark': dark, 'label': tr('Sponsored')},
         listener: NativeAdListener(
           onAdLoaded: (ad) {
             _loading--;
