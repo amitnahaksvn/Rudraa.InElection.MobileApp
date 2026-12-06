@@ -257,111 +257,136 @@ class _StoryTimelineState extends State<_StoryTimeline> {
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
-    // Every row built, not only those in view as a ListView would, so the
-    // reader's row can be scrolled to however far down the rail it is.
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      child: Column(
+    // The heading stays put while the chronology under it scrolls.
+    child: LayoutBuilder(
+      builder: (context, sheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // The incident's own name is the heading. A "Story so far" title
-          // above it said in three words what the reader had just tapped, and
-          // cost a line of the chronology it was introducing.
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                // The name's first line level with the buttons' middles, and
-                // the whole of it the width left beside two buttons of a fixed
-                // size, whatever the language.
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 7, right: 4),
-                  child: LayoutBuilder(
-                    builder: (context, box) {
-                      final name =
-                          widget.article.incidentName ??
-                          tr('The story behind this article');
-                      TextStyle style(double size) => GoogleFonts.lora(
-                        color: civicColors(context).ink,
-                        fontSize: size,
-                        height: 1.25,
-                        fontWeight: FontWeight.w600,
-                      );
-                      // Stepped down from 19pt, no further than 16pt, until the
-                      // name holds to four lines of the width beside the
-                      // buttons: a long name in Telugu took seven at 19.
-                      var size = 19.0;
-                      final base = DefaultTextStyle.of(context).style;
-                      final scaler = MediaQuery.textScalerOf(context);
-                      while (size > 16) {
-                        final painter = TextPainter(
-                          text: TextSpan(
-                            text: name,
-                            style: base.merge(style(size)),
+          // Never more than half the sheet: a long description at a large
+          // text size scrolls within its own half.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: sheet.maxHeight / 2),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // The incident's own name is the heading. A "Story so far" title
+                  // above it said in three words what the reader had just tapped, and
+                  // cost a line of the chronology it was introducing.
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        // The name's first line level with the buttons' middles, and
+                        // the whole of it the width left beside two buttons of a fixed
+                        // size, whatever the language.
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 7, right: 4),
+                          child: LayoutBuilder(
+                            builder: (context, box) {
+                              final name =
+                                  widget.article.incidentName ??
+                                  tr('The story behind this article');
+                              TextStyle style(double size) => GoogleFonts.lora(
+                                color: civicColors(context).ink,
+                                fontSize: size,
+                                height: 1.25,
+                                fontWeight: FontWeight.w600,
+                              );
+                              // Stepped down from 19pt, no further than 16pt, until the
+                              // name holds to four lines of the width beside the
+                              // buttons: a long name in Telugu took seven at 19.
+                              var size = 19.0;
+                              final base = DefaultTextStyle.of(context).style;
+                              final scaler = MediaQuery.textScalerOf(context);
+                              while (size > 16) {
+                                final painter = TextPainter(
+                                  text: TextSpan(
+                                    text: name,
+                                    style: base.merge(style(size)),
+                                  ),
+                                  textDirection: Directionality.of(context),
+                                  textScaler: scaler,
+                                  maxLines: 4,
+                                )..layout(maxWidth: box.maxWidth);
+                                final fits = !painter.didExceedMaxLines;
+                                painter.dispose();
+                                if (fits) break;
+                                size -= 0.5;
+                              }
+                              return Text(name, style: style(size));
+                            },
                           ),
-                          textDirection: Directionality.of(context),
-                          textScaler: scaler,
-                          maxLines: 4,
-                        )..layout(maxWidth: box.maxWidth);
-                        final fits = !painter.didExceedMaxLines;
-                        painter.dispose();
-                        if (fits) break;
-                        size -= 0.5;
-                      }
-                      return Text(name, style: style(size));
-                    },
+                        ),
+                      ),
+                      if (widget.article.incidentId != null) ...[
+                        const SizedBox(width: 8),
+                        FollowStoryButton(article: widget.article),
+                      ],
+                      const SizedBox(width: 8),
+                      HeaderCloseButton(tooltip: tr('Close timeline')),
+                    ],
                   ),
-                ),
+                  if (_description.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _description,
+                      style: TextStyle(
+                        color: civicColors(context).inkSoft,
+                        height: 1.45,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  if (_items.isNotEmpty) ...[
+                    const _PriorityLegend(),
+                    const SizedBox(height: 16),
+                  ] else
+                    const SizedBox(height: 6),
+                ],
               ),
-              if (widget.article.incidentId != null) ...[
-                const SizedBox(width: 8),
-                FollowStoryButton(article: widget.article),
-              ],
-              const SizedBox(width: 8),
-              HeaderCloseButton(tooltip: tr('Close timeline')),
-            ],
+            ),
           ),
-          if (_description.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              _description,
-              style: TextStyle(
-                color: civicColors(context).inkSoft,
-                height: 1.45,
-                fontSize: 13,
+          Expanded(
+            // Every row built, not only those in view as a ListView would, so
+            // the reader's row can be scrolled to however far down the rail.
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ..._rows(),
+                  if (_loading)
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: _accent(context),
+                        ),
+                      ),
+                    ),
+                  if (_failed) ...[
+                    Text(
+                      tr('The timeline couldn’t load. Please try again.'),
+                      style: TextStyle(color: civicColors(context).inkSoft),
+                    ),
+                    TextButton(onPressed: _load, child: Text(tr('Retry'))),
+                  ] else if (!_loading && _cursor != null)
+                    OutlinedButton(
+                      onPressed: _load,
+                      child: Text(tr('Earlier developments')),
+                    ),
+                  if (_loaded && _items.isEmpty)
+                    Text(
+                      tr('No linked reports are available yet.'),
+                      style: TextStyle(color: civicColors(context).inkSoft),
+                    ),
+                ],
               ),
             ),
-          ],
-          const SizedBox(height: 12),
-          if (_items.isNotEmpty) ...[
-            const _PriorityLegend(),
-            const SizedBox(height: 16),
-          ] else
-            const SizedBox(height: 6),
-          ..._rows(),
-          if (_loading)
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Center(
-                child: CircularProgressIndicator(color: _accent(context)),
-              ),
-            ),
-          if (_failed) ...[
-            Text(
-              tr('The timeline couldn’t load. Please try again.'),
-              style: TextStyle(color: civicColors(context).inkSoft),
-            ),
-            TextButton(onPressed: _load, child: Text(tr('Retry'))),
-          ] else if (!_loading && _cursor != null)
-            OutlinedButton(
-              onPressed: _load,
-              child: Text(tr('Earlier developments')),
-            ),
-          if (_loaded && _items.isEmpty)
-            Text(
-              tr('No linked reports are available yet.'),
-              style: TextStyle(color: civicColors(context).inkSoft),
-            ),
+          ),
         ],
       ),
     ),

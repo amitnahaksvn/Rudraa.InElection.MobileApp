@@ -365,6 +365,9 @@ class _FeedPagerState extends State<_FeedPager> {
   /// How many stories ahead of the one on screen have their photo downloaded.
   static const int _photosAhead = 3;
 
+  /// How many of those are also decoded; each holds a few MB of memory.
+  static const int _photosDecodedAhead = 2;
+
   late int _current = widget.state.activeIndex;
 
   /// The pager's page, which differs from [_current] (a story index) once ad
@@ -484,6 +487,18 @@ class _FeedPagerState extends State<_FeedPager> {
           article.imageUrl,
         ],
     ]);
+    // After this frame: at the first story there is no screen size to read yet.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      precachePhotos(context, [
+        for (
+          var i = _current + 1;
+          i <= _current + _photosDecodedAhead && i < cards.length;
+          i++
+        )
+          if (cards[i] case NewsCard(:final article)) article.imageUrl,
+      ]);
+    });
   }
 
   @override

@@ -18,7 +18,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # of the product and file versions while build-number is used as the build suffix.
 # Release builds take their version name from the git tag (v1.0.11 -> 1.0.11)
 # and their build number from the CI run; this line only names local builds.
-version: 1.0.52+77
+version: 1.0.53+78
 
 environment:
   sdk: ^3.10.7
@@ -106,6 +106,8 @@ flutter:
     - assets/branding/
     - assets/fonts/
     - assets/prime_ministers/
+    - assets/spotlight/
+    - assets/pulse/
 
   # Inter, Lora and the rest are found by google_fonts in assets/fonts/. This
   # one is named by lib/core/theme/script_fonts.dart, so it is declared here.

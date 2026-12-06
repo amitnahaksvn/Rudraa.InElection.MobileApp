@@ -19,7 +19,6 @@ import 'package:in_election/features/candidates/presentation/pages/candidate_det
 import 'package:in_election/features/explore/presentation/pages/explore_page.dart';
 import 'package:in_election/features/feedback/data/feedback_repository.dart';
 import 'package:in_election/features/feedback/presentation/pages/feedback_page.dart';
-import 'package:in_election/features/map/presentation/pages/political_map_page.dart';
 import 'package:in_election/features/news/data/repositories/news_interaction_repository.dart';
 import 'package:in_election/features/news/data/repositories/news_repository.dart';
 import 'package:in_election/features/news/domain/entities/news_article.dart'
@@ -31,6 +30,7 @@ import 'package:in_election/features/news/presentation/pages/saved_story_pager_p
 import 'package:in_election/features/news/presentation/pages/article_web_page.dart';
 import 'package:in_election/features/reels/presentation/bloc/reel_bloc.dart';
 import 'package:in_election/features/reels/presentation/widgets/reel_bottom_nav.dart';
+import 'package:in_election/features/pulse/presentation/pulse_page.dart';
 import 'package:in_election/features/settings/presentation/pages/you_page.dart';
 
 NewsArticle saved(String id) => NewsArticle(
@@ -252,9 +252,9 @@ void main() {
       expect(find.byType(ExplorePage), findsOneWidget);
       expect(find.byType(ReelBottomNav), findsOneWidget);
 
-      await tester.tap(find.text('Map'));
+      await tester.tap(find.text('You'));
       await tester.pumpAndSettle();
-      expect(find.byType(PoliticalMapPage), findsOneWidget);
+      expect(find.byType(YouPage), findsOneWidget);
       expect(find.byType(ReelBottomNav), findsOneWidget);
 
       // Back from a tab is the feed, not the tab before it.
@@ -301,7 +301,7 @@ void main() {
 
       for (final (tab, type) in [
         ('Elections', ExplorePage),
-        ('Map', PoliticalMapPage),
+        ('Pulse', PulsePage),
         ('You', YouPage),
       ]) {
         await tester.tap(

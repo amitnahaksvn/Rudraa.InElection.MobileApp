@@ -8,9 +8,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/heartbeat.dart';
 import '../../../../features/explore/presentation/pages/explore_page.dart';
-import '../../../../features/map/presentation/pages/political_map_page.dart';
 import '../../../../features/settings/presentation/pages/you_page.dart';
+import '../../../../features/pulse/presentation/pulse_page.dart';
 import '../../../../core/navigation/app_shell.dart';
 import '../bloc/reel_bloc.dart';
 import '../bloc/reel_event.dart';
@@ -142,21 +143,21 @@ class ReelBottomNav extends StatelessWidget {
                   },
                 ),
                 _NavItem(
-                  glyph: _NavGlyphKind.explore,
-                  label: context.l10n.t('nav.elections'),
-                  active: active == 1,
+                  glyph: _NavGlyphKind.pulse,
+                  label: context.l10n.t('nav.pulse'),
+                  active: active == 3,
                   colors: colors,
-                  onTap: () => _openTab(1, (_) => const ExplorePage()),
+                  onTap: () => _openTab(3, (_) => const PulsePage()),
                 ),
                 // The summary button's place; the button itself is the app
                 // shell's, above the menu (see [ReelSummaryButton]).
                 const Expanded(child: SizedBox()),
                 _NavItem(
-                  glyph: _NavGlyphKind.map,
-                  label: context.l10n.t('nav.map'),
-                  active: active == 3,
+                  glyph: _NavGlyphKind.explore,
+                  label: context.l10n.t('nav.elections'),
+                  active: active == 1,
                   colors: colors,
-                  onTap: () => _openTab(3, (_) => const PoliticalMapPage()),
+                  onTap: () => _openTab(1, (_) => const ExplorePage()),
                 ),
                 ValueListenableBuilder<int>(
                   valueListenable: TokenStorage.changes,
@@ -435,14 +436,20 @@ class _NavItem extends StatelessWidget {
                       AnimatedSlide(
                         duration: const Duration(milliseconds: 180),
                         offset: Offset(0, active ? -2 / 24 : 0),
-                        child: CustomPaint(
-                          size: const Size.square(24),
-                          painter: _NavGlyphPainter(
-                            kind: glyph,
-                            filled: active,
-                            color: color,
-                          ),
-                        ),
+                        child: glyph == _NavGlyphKind.pulse
+                            // Alive like a monitor, selected or not.
+                            ? Heartbeat(
+                                color: active ? accent : color,
+                                strokeWidth: active ? 2.4 : 1.8,
+                              )
+                            : CustomPaint(
+                                size: const Size.square(24),
+                                painter: _NavGlyphPainter(
+                                  kind: glyph,
+                                  filled: active,
+                                  color: color,
+                                ),
+                              ),
                       ),
                     ],
                   ),
@@ -466,7 +473,7 @@ class _NavItem extends StatelessWidget {
 
 /// The menu's icons, drawn here on a 24-point grid: outline when the tab is not
 /// selected, solid when it is.
-enum _NavGlyphKind { home, explore, map, you, shield }
+enum _NavGlyphKind { home, explore, pulse, you, shield }
 
 class _NavGlyphPainter extends CustomPainter {
   final _NavGlyphKind kind;
@@ -548,33 +555,9 @@ class _NavGlyphPainter extends CustomPainter {
           canvas.drawPath(ring, stroke);
           canvas.drawPath(needle, stroke);
         }
-      case _NavGlyphKind.map:
-        final body = _poly(const [
-          Offset(9, 4),
-          Offset(3, 6.2),
-          Offset(3, 20),
-          Offset(9, 17.8),
-          Offset(15, 20),
-          Offset(21, 17.8),
-          Offset(21, 4),
-          Offset(15, 6.2),
-        ]);
-        final folds = [
-          Path()
-            ..moveTo(9, 4)
-            ..lineTo(9, 17.8),
-          Path()
-            ..moveTo(15, 6.2)
-            ..lineTo(15, 20),
-        ];
-        if (filled) {
-          solid(body, lines: folds);
-        } else {
-          canvas.drawPath(body, stroke);
-          for (final f in folds) {
-            canvas.drawPath(f, stroke);
-          }
-        }
+      // Drawn by [Heartbeat], which moves.
+      case _NavGlyphKind.pulse:
+        break;
       case _NavGlyphKind.you:
         final head = Path()
           ..addOval(
