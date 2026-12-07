@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/civic_widgets.dart';
 import '../../../core/theme/script_fonts.dart';
 import '../../news/domain/entities/news_article.dart';
 import '../../news/presentation/widgets/story_timeline_sheet.dart';
@@ -9,15 +11,15 @@ import 'state_election_page.dart';
 
 export 'state_election_page.dart';
 
-const _ground = Color(0xFF04151C);
-const _panel = Color(0xFF0A232D);
-const _soft = Color(0xFFC3CEDD);
-const _cyan = Color(0xFF22DDEB);
-const _amber = Color(0xFFF5B942);
+/// What lies on a photograph keeps these in both themes.
+const _night = Color(0xFF04151C);
+const _nightSoft = Color(0xFFC3CEDD);
+const _glow = Color(0xFF22DDEB);
+const _gold = Color(0xFFF5B942);
 
 TextStyle _sans(
   double size, {
-  Color color = Colors.white,
+  Color? color,
   FontWeight weight = FontWeight.w500,
 }) => GoogleFonts.inter(
   color: color,
@@ -26,27 +28,27 @@ TextStyle _sans(
   height: 1.35,
 );
 
-TextStyle _serif(double size) => GoogleFonts.lora(
-  color: Colors.white,
-  fontSize: size,
-  fontWeight: FontWeight.w700,
-  height: 1.2,
-);
+TextStyle _serif(double size) =>
+    GoogleFonts.lora(fontSize: size, fontWeight: FontWeight.w700, height: 1.2);
 
 /// Opens the page made for the event's type. A type without one of its own
 /// gets the plain page, so a new type still opens something.
 void openPulseEvent(BuildContext context, PulseEvent event) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => switch (event.type) {
+      builder: (context) => switch (event.type) {
         'ParliamentSession' => ParliamentSessionPage(event: event),
         'StateElection' => StateElectionPage(event: event),
         'UnionBudget' => _EventPage(
           event: event,
-          accent: _amber,
+          accent: civicColors(context).highlight,
           label: 'Union Budget',
         ),
-        _ => _EventPage(event: event, accent: _cyan, label: 'Event'),
+        _ => _EventPage(
+          event: event,
+          accent: civicColors(context).accent,
+          label: 'Event',
+        ),
       },
     ),
   );
@@ -61,9 +63,10 @@ class ParliamentSessionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final start = event.start, end = event.end;
+    final c = civicColors(context);
     return _EventPage(
       event: event,
-      accent: _amber,
+      accent: c.highlight,
       label: 'Parliament Session',
       sections: [
         _Facts([
@@ -75,7 +78,7 @@ class ParliamentSessionPage extends StatelessWidget {
                 ? 'TBA'
                 : '${DateUtils.dateOnly(end).difference(start).inDays + 1}',
           ),
-        ], _amber),
+        ], c.highlight),
         if (start != null && end != null) ...[
           const _Heading('Session calendar'),
           _Calendar(start: start, end: end),
@@ -105,6 +108,8 @@ class _EventPage extends StatefulWidget {
 }
 
 class _EventPageState extends State<_EventPage> {
+  AppColorScheme get c => civicColors(context);
+
   late final Future<List<NewsArticle>> _news = PulseEvent.news(
     widget.event.incidentId,
   );
@@ -127,7 +132,7 @@ class _EventPageState extends State<_EventPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: _ground,
+    backgroundColor: c.bg,
     body: ListView(
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewPaddingOf(context).bottom + 24,
@@ -147,20 +152,15 @@ class _EventPageState extends State<_EventPage> {
                 onPressed: _story,
                 style: FilledButton.styleFrom(
                   backgroundColor: widget.accent,
-                  foregroundColor: _ground,
+                  foregroundColor: c.onAccent,
                   padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
                 icon: const Icon(Icons.timeline_rounded),
                 label: Text(
                   'Full story so far · ${event.developments} updates',
-                  style: _sans(13, color: _ground, weight: FontWeight.w700),
+                  style: _sans(13, color: c.onAccent, weight: FontWeight.w700),
                 ),
               ),
-              // The photograph's licence asks that its author be named.
-              if (event.imageCredit case final credit?) ...[
-                const SizedBox(height: 14),
-                Text(credit, style: _sans(10, color: Colors.white54)),
-              ],
             ],
           ),
         ),
@@ -172,64 +172,70 @@ class _EventPageState extends State<_EventPage> {
     final fallback = event.fallbackImage;
     final url = event.imageUrl;
     final top = MediaQuery.viewPaddingOf(context).top;
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: url == null
-              ? Image.asset(fallback, fit: BoxFit.cover)
-              : Image.network(
-                  url,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) =>
-                      Image.asset(fallback, fit: BoxFit.cover),
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: url == null
+                ? Image.asset(fallback, fit: BoxFit.cover)
+                : Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) =>
+                        Image.asset(fallback, fit: BoxFit.cover),
+                  ),
+          ),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x6604151C), Color(0x8004151C), _night],
+                  stops: [0, 0.5, 1],
                 ),
-        ),
-        const Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x6604151C), Color(0x8004151C), _ground],
-                stops: [0, 0.5, 1],
               ),
             ),
           ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(16, top + 6, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              IconButton.filledTonal(
-                tooltip: 'Back',
-                onPressed: () => Navigator.of(context).pop(),
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0x99000000),
-                  foregroundColor: Colors.white,
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, top + 6, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IconButton.filledTonal(
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: IconButton.styleFrom(
+                    backgroundColor: const Color(0x99000000),
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.arrow_back_rounded),
                 ),
-                icon: const Icon(Icons.arrow_back_rounded),
-              ),
-              const SizedBox(height: 80),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  _chip(widget.label, widget.accent),
-                  _chip(event.status, _cyan),
-                  if (_countdown case final days?) _chip(days, _amber),
+                const SizedBox(height: 80),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    _chip(widget.label, _gold),
+                    _chip(event.status, _glow),
+                    if (_countdown case final days?) _chip(days, _gold),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  event.title,
+                  style: _serif(27).copyWith(color: Colors.white),
+                ),
+                if (event.tagline case final line?) ...[
+                  const SizedBox(height: 4),
+                  Text(line, style: _sans(13.5, color: _nightSoft)),
                 ],
-              ),
-              const SizedBox(height: 8),
-              Text(event.title, style: _serif(27)),
-              if (event.tagline case final line?) ...[
-                const SizedBox(height: 4),
-                Text(line, style: _sans(13.5, color: _soft)),
               ],
-            ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -245,7 +251,7 @@ class _EventPageState extends State<_EventPage> {
   Widget _chip(String text, Color color) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
     decoration: BoxDecoration(
-      color: _ground.withValues(alpha: 0.8),
+      color: _night.withValues(alpha: 0.8),
       border: Border.all(color: color),
       borderRadius: BorderRadius.circular(999),
     ),
@@ -271,7 +277,7 @@ class _EventPageState extends State<_EventPage> {
             snapshot.hasError
                 ? 'The developments could not be loaded.'
                 : 'No developments to show yet.',
-            style: _sans(12.5, color: _soft),
+            style: _sans(12.5, color: c.inkSoft),
           ),
         );
       }
@@ -279,7 +285,7 @@ class _EventPageState extends State<_EventPage> {
         child: Column(
           children: [
             for (final (i, article) in items.indexed) ...[
-              if (i > 0) const Divider(color: Colors.white12, height: 18),
+              if (i > 0) Divider(color: c.border, height: 18),
               InkWell(
                 onTap: _story,
                 child: Row(
@@ -301,7 +307,7 @@ class _EventPageState extends State<_EventPage> {
                           if (article.displayTime case final at?)
                             Text(
                               DateFormat('MMM d').format(at.toLocal()),
-                              style: _sans(11, color: _soft),
+                              style: _sans(11, color: c.inkSoft),
                             ),
                         ],
                       ),
@@ -338,9 +344,9 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: _panel,
+      color: civicColors(context).surface,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: _cyan.withValues(alpha: 0.2)),
+      border: Border.all(color: civicColors(context).border),
     ),
     child: Material(type: MaterialType.transparency, child: child),
   );
@@ -371,7 +377,10 @@ class _Facts extends StatelessWidget {
                       style: _sans(20, color: color, weight: FontWeight.w800),
                     ),
                   ),
-                  Text(label, style: _sans(11, color: _soft)),
+                  Text(
+                    label,
+                    style: _sans(11, color: civicColors(context).inkSoft),
+                  ),
                 ],
               ),
             ),
@@ -394,6 +403,7 @@ class _Calendar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final today = DateUtils.dateOnly(DateTime.now());
+    final c = civicColors(context);
     return _Card(
       child: Wrap(
         spacing: 8,
@@ -410,25 +420,25 @@ class _Calendar extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(10),
                 color: day == today
-                    ? _amber.withValues(alpha: 0.3)
-                    : Colors.white.withValues(alpha: _off(day) ? 0.02 : 0.08),
+                    ? c.highlight.withValues(alpha: 0.3)
+                    : c.ink.withValues(alpha: _off(day) ? 0.02 : 0.07),
                 border: Border.all(
                   color: _off(day)
-                      ? Colors.white12
-                      : _amber.withValues(alpha: 0.55),
+                      ? c.border
+                      : c.highlight.withValues(alpha: 0.55),
                 ),
               ),
               child: Column(
                 children: [
                   Text(
                     DateFormat('E').format(day),
-                    style: _sans(10, color: _soft),
+                    style: _sans(10, color: c.inkSoft),
                   ),
                   Text(
                     '${day.day}',
                     style: _sans(
                       16,
-                      color: _off(day) ? Colors.white38 : Colors.white,
+                      color: _off(day) ? c.inkFaint : c.ink,
                       weight: FontWeight.w700,
                     ),
                   ),

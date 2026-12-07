@@ -5,6 +5,8 @@ import 'package:in_election/features/pulse/data/pulse_event.dart';
 import 'package:in_election/features/pulse/presentation/pulse_page.dart';
 
 void main() {
+  // Hidden in the app for now; the view behind it is still checked.
+  setUpAll(() => PulsePage.showViewSwitch = true);
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   testWidgets('Pulse switches between its two views, and fits a small phone', (

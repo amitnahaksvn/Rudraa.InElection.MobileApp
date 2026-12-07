@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:in_election/core/theme/script_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/widgets/destination_art.dart';
 import '../../../../core/widgets/equal_height_row.dart';
 import '../../../candidates/presentation/pages/candidates_page.dart';
 import '../../../finance/presentation/pages/donors_page.dart';
@@ -223,99 +224,6 @@ class ExplorePage extends StatelessWidget {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 }
 
-/// A destination's icon: white on a tile of its two colours, lit from above
-/// and glowing beneath.
-class _IconBadge extends StatelessWidget {
-  final IconData icon;
-  final List<Color> tint;
-  final double size;
-  const _IconBadge({
-    required this.icon,
-    required this.tint,
-    required this.size,
-  });
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(size * 0.3),
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: tint,
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: tint.first.withValues(alpha: 0.45),
-          blurRadius: size * 0.3,
-          offset: Offset(0, size * 0.12),
-        ),
-      ],
-    ),
-    foregroundDecoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(size * 0.3),
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.center,
-        colors: [
-          Colors.white.withValues(alpha: 0.28),
-          Colors.white.withValues(alpha: 0),
-        ],
-      ),
-    ),
-    child: Icon(icon, color: Colors.white, size: size * 0.54),
-  );
-}
-
-/// The light a destination casts on its card, from the top right corner.
-class _Glow extends StatelessWidget {
-  final Color color;
-  const _Glow(this.color);
-
-  @override
-  Widget build(BuildContext context) => Positioned.fill(
-    child: IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(1, -1),
-            radius: 1.25,
-            colors: [color.withValues(alpha: 0.26), color.withValues(alpha: 0)],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// A destination's icon again, huge and faint, tilted into a card's corner.
-class _Watermark extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final double size;
-  const _Watermark({
-    required this.icon,
-    required this.color,
-    required this.size,
-  });
-
-  @override
-  Widget build(BuildContext context) => Positioned(
-    right: -size * 0.16,
-    bottom: -size * 0.2,
-    child: IgnorePointer(
-      child: ExcludeSemantics(
-        child: Transform.rotate(
-          angle: -0.2,
-          child: Icon(icon, size: size, color: color.withValues(alpha: 0.11)),
-        ),
-      ),
-    ),
-  );
-}
-
 /// The Lok Sabha as it sits, in rows of dots: the elections card's artwork.
 ///
 /// Kept to the corner under the subtitle and beside the button: drawn larger,
@@ -482,8 +390,8 @@ class _FeatureCard extends StatelessWidget {
           onTap: onTap,
           child: Stack(
             children: [
-              _Glow(tint.last),
-              art ?? _Watermark(icon: icon, color: tint.last, size: 150),
+              CardGlow(tint.last),
+              art ?? CardWatermark(icon: icon, color: tint.last, size: 150),
               Padding(
                 padding: EdgeInsets.all(compact ? 16 : 20),
                 child: Column(
@@ -491,7 +399,7 @@ class _FeatureCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        _IconBadge(
+                        IconBadge(
                           icon: icon,
                           tint: tint,
                           size: compact ? 42 : 54,
@@ -661,8 +569,8 @@ class _Tile extends StatelessWidget {
             // very bottom.
             fit: StackFit.passthrough,
             children: [
-              _Glow(tint.last),
-              _Watermark(icon: icon, color: tint.last, size: 96),
+              CardGlow(tint.last),
+              CardWatermark(icon: icon, color: tint.last, size: 96),
               Padding(
                 padding: EdgeInsets.all(compact ? 12 : 16),
                 child: Column(
@@ -673,7 +581,7 @@ class _Tile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _IconBadge(
+                        IconBadge(
                           icon: icon,
                           tint: tint,
                           size: compact ? 38 : 48,
@@ -758,7 +666,7 @@ class _Row extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           child: Row(
             children: [
-              _IconBadge(icon: icon, tint: tint, size: 42),
+              IconBadge(icon: icon, tint: tint, size: 42),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(

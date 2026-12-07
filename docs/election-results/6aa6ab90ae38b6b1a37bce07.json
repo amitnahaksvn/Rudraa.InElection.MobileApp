@@ -1,0 +1,1491 @@
+{
+ "incidentId": "6aa6ab90ae38b6b1a37bce07",
+ "state": "Uttar Pradesh",
+ "source": "Wikipedia, Uttar Pradesh Legislative Assembly election pages",
+ "elections": [
+  {
+   "year": 2022,
+   "totalSeats": 403,
+   "majority": 202,
+   "largestParty": "BJP",
+   "governmentParty": "BJP",
+   "chiefMinister": {
+    "name": "Yogi Adityanath",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/yogi-adityanath.jpg",
+    "photoCredit": "Photo: Prime Minister's Office / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 255
+    },
+    {
+     "code": "SP",
+     "name": "Samajwadi Party",
+     "abbreviation": "SP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SP_logo.png",
+     "colors": "Red and Green",
+     "seats": 111
+    },
+    {
+     "code": "ADS",
+     "name": "Apna Dal (Soneylal)",
+     "abbreviation": "AD(S)",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/ADS_logo.png",
+     "colors": "Orange and Blue",
+     "seats": 12
+    },
+    {
+     "code": "RLD",
+     "name": "Rashtriya Lok Dal",
+     "abbreviation": "RLD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/RLD_logo.png",
+     "colors": "White and Green",
+     "seats": 8
+    },
+    {
+     "code": "NISHAD",
+     "name": "NISHAD Party",
+     "abbreviation": "NISHAD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 6
+    },
+    {
+     "code": "SBSP",
+     "name": "Suheldev Bharatiya Samaj Party",
+     "abbreviation": "SBSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SBSP_logo.png",
+     "colors": "Yellow",
+     "seats": 6
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 2
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 1
+    },
+    {
+     "code": "AIMIM",
+     "name": "All India Majlis-e-Ittehadul Muslimeen",
+     "abbreviation": "AIMIM",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/AIMIM_logo.png",
+     "colors": "Green",
+     "seats": 0
+    },
+    {
+     "code": "AAP",
+     "name": "Aam Aadmi Party",
+     "abbreviation": "AAP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/APP_logo.png",
+     "colors": "Blue",
+     "seats": 0
+    },
+    {
+     "code": "ASPKR",
+     "name": "Aazad Samaj Party (Kanshi Ram)",
+     "abbreviation": "ASP(KR)",
+     "logoUrl": null,
+     "colors": "Blue",
+     "seats": 0
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6aa6ab90ae38b6b1a37bce07/2022.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6aa6ab90ae38b6b1a37bce07.json"
+  },
+  {
+   "year": 2017,
+   "totalSeats": 403,
+   "majority": 202,
+   "largestParty": "BJP",
+   "governmentParty": "BJP",
+   "chiefMinister": {
+    "name": "Yogi Adityanath",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/yogi-adityanath.jpg",
+    "photoCredit": "Photo: Prime Minister's Office / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 312
+    },
+    {
+     "code": "SP",
+     "name": "Samajwadi Party",
+     "abbreviation": "SP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SP_logo.png",
+     "colors": "Red and Green",
+     "seats": 47
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 19
+    },
+    {
+     "code": "ADS",
+     "name": "Apna Dal (Soneylal)",
+     "abbreviation": "AD(S)",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/ADS_logo.png",
+     "colors": "Orange and Blue",
+     "seats": 9
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 7
+    },
+    {
+     "code": "SBSP",
+     "name": "Suheldev Bharatiya Samaj Party",
+     "abbreviation": "SBSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SBSP_logo.png",
+     "colors": "Yellow",
+     "seats": 4
+    },
+    {
+     "code": "RLD",
+     "name": "Rashtriya Lok Dal",
+     "abbreviation": "RLD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/RLD_logo.png",
+     "colors": "White and Green",
+     "seats": 1
+    },
+    {
+     "code": "NISHAD",
+     "name": "NISHAD Party",
+     "abbreviation": "NISHAD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    },
+    {
+     "code": "AIMIM",
+     "name": "All India Majlis-e-Ittehadul Muslimeen",
+     "abbreviation": "AIMIM",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/AIMIM_logo.png",
+     "colors": "Green",
+     "seats": 0
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6aa6ab90ae38b6b1a37bce07/2017.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6aa6ab90ae38b6b1a37bce07.json"
+  },
+  {
+   "year": 2012,
+   "totalSeats": 403,
+   "majority": 202,
+   "largestParty": "SP",
+   "governmentParty": "SP",
+   "chiefMinister": {
+    "name": "Akhilesh Yadav",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/akhilesh-yadav.png",
+    "photoCredit": "Photo: Harshv7777 / CC0 / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "SP",
+     "name": "Samajwadi Party",
+     "abbreviation": "SP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SP_logo.png",
+     "colors": "Red and Green",
+     "seats": 224
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 80
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 47
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 28
+    },
+    {
+     "code": "RLD",
+     "name": "Rashtriya Lok Dal",
+     "abbreviation": "RLD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/RLD_logo.png",
+     "colors": "White and Green",
+     "seats": 9
+    },
+    {
+     "code": "ADS",
+     "name": "Apna Dal (Soneylal)",
+     "abbreviation": "AD(S)",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/ADS_logo.png",
+     "colors": "Orange and Blue",
+     "seats": 1
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6aa6ab90ae38b6b1a37bce07/2012.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6aa6ab90ae38b6b1a37bce07.json"
+  },
+  {
+   "year": 2007,
+   "totalSeats": 403,
+   "majority": 202,
+   "largestParty": "BSP",
+   "governmentParty": "BSP",
+   "chiefMinister": {
+    "name": "Mayawati",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/mayawati.jpg",
+    "photoCredit": "Photo: BSP Supremo Mayawati / CC BY-SA 2.0 / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 206
+    },
+    {
+     "code": "SP",
+     "name": "Samajwadi Party",
+     "abbreviation": "SP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SP_logo.png",
+     "colors": "Red and Green",
+     "seats": 97
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 51
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 22
+    },
+    {
+     "code": "RLD",
+     "name": "Rashtriya Lok Dal",
+     "abbreviation": "RLD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/RLD_logo.png",
+     "colors": "White and Green",
+     "seats": 10
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6aa6ab90ae38b6b1a37bce07/2007.json"
+  }
+ ],
+ "earlierElections": [
+  {
+   "year": 2002,
+   "totalSeats": 403,
+   "majority": 202,
+   "largestParty": "SP",
+   "governmentParty": "BSP",
+   "chiefMinister": {
+    "name": "Mayawati",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "SP",
+     "name": "Samajwadi Party",
+     "abbreviation": "SP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SP_logo.png",
+     "colors": "Red and Green",
+     "seats": 143
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 98
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 88
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 25
+    },
+    {
+     "code": "RLD",
+     "name": "Rashtriya Lok Dal",
+     "abbreviation": "RLD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/RLD_logo.png",
+     "colors": "White and Green",
+     "seats": 14
+    },
+    {
+     "code": "RKP",
+     "name": "Rashtriya Kranti Party",
+     "abbreviation": "RKP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    },
+    {
+     "code": "AD",
+     "name": "Apna Dal",
+     "abbreviation": "AD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "JDU",
+     "name": "Janata Dal (United)",
+     "abbreviation": "JD(U)",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/JDU_logo.png",
+     "colors": "Green and White",
+     "seats": 2
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1996,
+   "totalSeats": 425,
+   "majority": 213,
+   "largestParty": "BJP",
+   "governmentParty": "BSP",
+   "chiefMinister": {
+    "name": "Mayawati",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 174
+    },
+    {
+     "code": "SP",
+     "name": "Samajwadi Party",
+     "abbreviation": "SP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SP_logo.png",
+     "colors": "Red and Green",
+     "seats": 110
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 67
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 33
+    },
+    {
+     "code": "JD",
+     "name": "Janata Dal",
+     "abbreviation": "JD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 7
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    },
+    {
+     "code": "SAP",
+     "name": "Samata Party",
+     "abbreviation": "SAP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1993,
+   "totalSeats": 425,
+   "majority": 213,
+   "largestParty": "BJP",
+   "governmentParty": "SP",
+   "chiefMinister": {
+    "name": "Mulayam Singh Yadav",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 177
+    },
+    {
+     "code": "SP",
+     "name": "Samajwadi Party",
+     "abbreviation": "SP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SP_logo.png",
+     "colors": "Red and Green",
+     "seats": 109
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 67
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 28
+    },
+    {
+     "code": "JD",
+     "name": "Janata Dal",
+     "abbreviation": "JD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 27
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    },
+    {
+     "code": "JP",
+     "name": "Janata Party",
+     "abbreviation": "JP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    },
+    {
+     "code": "UKD",
+     "name": "Uttarakhand Kranti Dal",
+     "abbreviation": "UKD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1991,
+   "totalSeats": 425,
+   "majority": 213,
+   "largestParty": "BJP",
+   "governmentParty": "BJP",
+   "chiefMinister": {
+    "name": "Kalyan Singh",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 221
+    },
+    {
+     "code": "JD",
+     "name": "Janata Dal",
+     "abbreviation": "JD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 92
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 46
+    },
+    {
+     "code": "JP",
+     "name": "Janata Party",
+     "abbreviation": "JP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 34
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 12
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1989,
+   "totalSeats": 425,
+   "majority": 213,
+   "largestParty": "JD",
+   "governmentParty": "JD",
+   "chiefMinister": {
+    "name": "Mulayam Singh Yadav",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "JD",
+     "name": "Janata Dal",
+     "abbreviation": "JD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 208
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 94
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 57
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 13
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 6
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "JP",
+     "name": "Janata Party",
+     "abbreviation": "JP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1985,
+   "totalSeats": 425,
+   "majority": 213,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Narayan Datt Tiwari",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 269
+    },
+    {
+     "code": "LKD",
+     "name": "Lok Dal",
+     "abbreviation": "LKD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 84
+    },
+    {
+     "code": "JP",
+     "name": "Janata Party",
+     "abbreviation": "JP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 20
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 16
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 6
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1980,
+   "totalSeats": 425,
+   "majority": 213,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Vishwanath Pratap Singh",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 309
+    },
+    {
+     "code": "JPS",
+     "name": "Janata Party (Secular)",
+     "abbreviation": "JP(S)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 59
+    },
+    {
+     "code": "INCU",
+     "name": "Indian National Congress (Urs)",
+     "abbreviation": "INC(U)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 13
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 11
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 7
+    },
+    {
+     "code": "JP",
+     "name": "Janata Party",
+     "abbreviation": "JP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1977,
+   "totalSeats": 425,
+   "majority": 213,
+   "largestParty": "JP",
+   "governmentParty": "JP",
+   "chiefMinister": {
+    "name": "Ram Naresh Yadav",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "JP",
+     "name": "Janata Party",
+     "abbreviation": "JP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 352
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 47
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 9
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1974,
+   "totalSeats": 424,
+   "majority": 213,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Hemwati Nandan Bahuguna",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 215
+    },
+    {
+     "code": "BKD",
+     "name": "Bharatiya Kranti Dal",
+     "abbreviation": "BKD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 106
+    },
+    {
+     "code": "BJS",
+     "name": "Bharatiya Jana Sangh",
+     "abbreviation": "BJS",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 61
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 16
+    },
+    {
+     "code": "NCO",
+     "name": "Indian National Congress (Organisation)",
+     "abbreviation": "INC(O)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 10
+    },
+    {
+     "code": "SOC",
+     "name": "Socialist Party",
+     "abbreviation": "SP(Soc)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 5
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "SWA",
+     "name": "Swatantra Party",
+     "abbreviation": "SWA",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1969,
+   "totalSeats": 425,
+   "majority": 213,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Chandra Bhanu Gupta",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 211
+    },
+    {
+     "code": "BKD",
+     "name": "Bharatiya Kranti Dal",
+     "abbreviation": "BKD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 98
+    },
+    {
+     "code": "BJS",
+     "name": "Bharatiya Jana Sangh",
+     "abbreviation": "BJS",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 49
+    },
+    {
+     "code": "SSP",
+     "name": "Samyukta Socialist Party",
+     "abbreviation": "SSP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 33
+    },
+    {
+     "code": "SWA",
+     "name": "Swatantra Party",
+     "abbreviation": "SWA",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 5
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    },
+    {
+     "code": "PSP",
+     "name": "Praja Socialist Party",
+     "abbreviation": "PSP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    },
+    {
+     "code": "RPI",
+     "name": "Republican Party of India",
+     "abbreviation": "RPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1967,
+   "totalSeats": 425,
+   "majority": 213,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Chandra Bhanu Gupta",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 199
+    },
+    {
+     "code": "BJS",
+     "name": "Bharatiya Jana Sangh",
+     "abbreviation": "BJS",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 98
+    },
+    {
+     "code": "SSP",
+     "name": "Samyukta Socialist Party",
+     "abbreviation": "SSP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 44
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 13
+    },
+    {
+     "code": "SWA",
+     "name": "Swatantra Party",
+     "abbreviation": "SWA",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 12
+    },
+    {
+     "code": "PSP",
+     "name": "Praja Socialist Party",
+     "abbreviation": "PSP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 11
+    },
+    {
+     "code": "RPI",
+     "name": "Republican Party of India",
+     "abbreviation": "RPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 10
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1962,
+   "totalSeats": 430,
+   "majority": 216,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Chandra Bhanu Gupta",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 249
+    },
+    {
+     "code": "BJS",
+     "name": "Bharatiya Jana Sangh",
+     "abbreviation": "BJS",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 49
+    },
+    {
+     "code": "PSP",
+     "name": "Praja Socialist Party",
+     "abbreviation": "PSP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 38
+    },
+    {
+     "code": "SOC",
+     "name": "Socialist Party",
+     "abbreviation": "SP(Soc)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 24
+    },
+    {
+     "code": "SWA",
+     "name": "Swatantra Party",
+     "abbreviation": "SWA",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 15
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 14
+    },
+    {
+     "code": "RPI",
+     "name": "Republican Party of India",
+     "abbreviation": "RPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 8
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1957,
+   "totalSeats": 430,
+   "majority": 216,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Sampurnanand",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 286
+    },
+    {
+     "code": "PSP",
+     "name": "Praja Socialist Party",
+     "abbreviation": "PSP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 44
+    },
+    {
+     "code": "BJS",
+     "name": "Bharatiya Jana Sangh",
+     "abbreviation": "BJS",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 17
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 9
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1952,
+   "totalSeats": 430,
+   "majority": 216,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Govind Ballabh Pant",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 388
+    },
+    {
+     "code": "SOC",
+     "name": "Socialist Party",
+     "abbreviation": "SP(Soc)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 20
+    },
+    {
+     "code": "BJS",
+     "name": "Bharatiya Jana Sangh",
+     "abbreviation": "BJS",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  }
+ ],
+ "manifestos": [
+  {
+   "party": "Samajwadi Party",
+   "releasedOn": "26 Nov 2026",
+   "url": "https://odishabytes.com/samajwadi-partys-2027-up-poll-manifesto-25-lakh-jobs-msp-law-caste-census-rs-10-lakh-health-cover/",
+   "points": [
+    "25 lakh government jobs over five years",
+    "Unemployment allowance of ₹5,000 for unemployed youth",
+    "₹40,000 a year for elderly women",
+    "Meals at ₹5 in Samajwadi canteens",
+    "Health insurance of ₹10 lakh for poor families",
+    "10 grams of gold to a family on the birth of a girl",
+    "300 units of free electricity for rural homes",
+    "Laptops for students after Class 12",
+    "Farm loan waiver",
+    "Return of the Old Pension Scheme"
+   ],
+   "note": "Summarised from news reports. The full manifesto is on the party's website.",
+   "website": "https://samajwadiparty.in/main",
+   "summary": "Built around jobs, farm debt relief, a caste census and welfare for the PDA communities.",
+   "sections": [
+    {
+     "title": "Jobs",
+     "points": [
+      "25 lakh government jobs over five years",
+      "Fill 10 lakh vacant government posts",
+      "A yearly recruitment calendar with fixed exam timelines",
+      "₹5,000 a month for unemployed graduates",
+      "₹2 lakh for rural youth starting their own work",
+      "Over 1 crore jobs in small industry by 2032",
+      "End contract outsourcing and act on paper leaks"
+     ]
+    },
+    {
+     "title": "Farmers",
+     "points": [
+      "Waive farm loans",
+      "Waive farmers' pending electricity bills within three months",
+      "Legal guarantee of MSP for 23 crops and milk",
+      "₹15,000 crore fund to clear sugarcane dues",
+      "Free power for irrigation"
+     ]
+    },
+    {
+     "title": "Power and villages",
+     "points": [
+      "Up to 300 units of free home electricity",
+      "Round-the-clock supply and paved village roads",
+      "₹1.5 lakh crore for rural infrastructure",
+      "Four-lane roads to all tehsil headquarters"
+     ]
+    },
+    {
+     "title": "Social justice",
+     "points": [
+      "A statewide caste census",
+      "50% reservation for Dalit and PDA communities in contracts up to ₹50 crore",
+      "20% share for SC/ST welfare",
+      "Special drive to fill reserved vacancies"
+     ]
+    },
+    {
+     "title": "Education",
+     "points": [
+      "Reopen 26,000 primary schools",
+      "Laptops for students who pass Class 12",
+      "Wi-Fi in all primary and secondary schools",
+      "6% spending on education",
+      "Limits on private school fees"
+     ]
+    },
+    {
+     "title": "Health",
+     "points": [
+      "₹10 lakh health insurance for poor families",
+      "ICUs and ventilators in all district hospitals",
+      "Super-speciality hospitals in all 18 divisions",
+      "Limits on private hospital bills"
+     ]
+    },
+    {
+     "title": "Women and safety",
+     "points": [
+      "₹40,000 a year for women (some reports say elderly women artisans)",
+      "10 grams of gold on the birth of a girl",
+      "33% reservation for women in police hiring",
+      "A task force against land grabbing"
+     ]
+    },
+    {
+     "title": "Pensions and prices",
+     "points": [
+      "Bring back the Old Pension Scheme",
+      "₹5 meals at Samajwadi canteens",
+      "Markets selling essentials at capped prices"
+     ]
+    }
+   ]
+  }
+ ],
+ "opinionPolls": [
+  {
+   "agency": "SCORE Intelligence",
+   "publishedOn": "23 Nov 2026",
+   "url": "https://www.scoreintelligence.in/uttar-pradesh/",
+   "house": 403,
+   "sample": 91429,
+   "note": "Assumes an SP–Congress alliance. Figures as reported in news coverage.",
+   "seats": [
+    {
+     "party": "NDA",
+     "low": 181,
+     "high": 226
+    },
+    {
+     "party": "SP + Congress",
+     "low": 174,
+     "high": 219
+    }
+   ]
+  },
+  {
+   "agency": "Matrize",
+   "publishedOn": "29 Sep 2026",
+   "url": "https://www.theweek.in/news/india/2026/09/29/new-survey-predicts-results-of-2027-uttar-pradesh-elections-decisive-victory.html",
+   "house": 403,
+   "seats": [
+    {
+     "party": "NDA",
+     "low": 267,
+     "high": 267
+    },
+    {
+     "party": "INDIA",
+     "low": 132,
+     "high": 132
+    },
+    {
+     "party": "BSP",
+     "low": 2,
+     "high": 2
+    },
+    {
+     "party": "Others",
+     "low": 2,
+     "high": 2
+    }
+   ]
+  },
+  {
+   "agency": "Spick Media",
+   "publishedOn": "13 Sep 2026",
+   "url": "https://spickmediagroup.in/Home/2026/09/13/spick-medias-uttar-pradesh-survey-nda-projected-to-win-193-seats-india-156/",
+   "house": 403,
+   "note": "The published figures cover 349 of the 403 seats.",
+   "seats": [
+    {
+     "party": "NDA",
+     "low": 193,
+     "high": 193
+    },
+    {
+     "party": "INDIA",
+     "low": 156,
+     "high": 156
+    }
+   ]
+  },
+  {
+   "agency": "Survey Sarva",
+   "publishedOn": "10 Sep 2026",
+   "url": "https://www.pollswatch.com/uttar-pradesh/assembly-2027/surveys/survey-sarva",
+   "house": 403,
+   "seats": [
+    {
+     "party": "NDA",
+     "low": 179,
+     "high": 189
+    },
+    {
+     "party": "INDIA",
+     "low": 209,
+     "high": 219
+    }
+   ]
+  }
+ ]
+}

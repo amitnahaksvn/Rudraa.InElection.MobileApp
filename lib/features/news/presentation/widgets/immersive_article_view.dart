@@ -149,6 +149,10 @@ class ImmersiveArticleView extends StatelessWidget {
   /// Marks the "Why it matters" box, shown after the summary.
   static const Key whyItMattersKey = ValueKey('articleWhyItMatters');
 
+  /// Whether a story shows the comment button. Off for now; the tests of the
+  /// button and its layout turn it on.
+  static bool showCommentButton = false;
+
   /// The comment button's circle, for tests to find.
   static const Key commentButtonKey = ValueKey('articleCommentButton');
 
@@ -197,7 +201,7 @@ class ImmersiveArticleView extends StatelessWidget {
         // story has one, and otherwise under the summary — beside "Why it
         // matters" when there is one, on a row of its own at the right when
         // there is not.
-        final hasId = a.id.isNotEmpty;
+        final hasId = showCommentButton && a.id.isNotEmpty;
         final commentInStatusRow = hasId && footer == null && a.hasTimeline;
         final commentWithSummary = hasId && !commentInStatusRow;
         // A space as set on a regular, a compact and a tight screen.

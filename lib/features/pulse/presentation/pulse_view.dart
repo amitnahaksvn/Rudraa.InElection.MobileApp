@@ -3,19 +3,21 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/civic_widgets.dart';
 import '../../../core/theme/script_fonts.dart';
 import '../data/pulse_event.dart';
 import 'pulse_category_page.dart';
 import 'pulse_data.dart';
 import 'pulse_event_pages.dart';
 
-const _cyan = Color(0xFF22DDEB);
-const _ground = Color(0xFF04151C);
-const _soft = Color(0xFFC3CEDD);
+/// What lies on a photograph keeps these in both themes.
+const _night = Color(0xFF04151C);
+const _nightSoft = Color(0xFFC3CEDD);
 
 TextStyle _sans(
   double size, {
-  Color color = Colors.white,
+  Color? color,
   FontWeight weight = FontWeight.w500,
 }) => GoogleFonts.inter(
   color: color,
@@ -24,12 +26,8 @@ TextStyle _sans(
   height: 1.3,
 );
 
-TextStyle _serif(double size) => GoogleFonts.lora(
-  color: Colors.white,
-  fontSize: size,
-  fontWeight: FontWeight.w700,
-  height: 1.2,
-);
+TextStyle _serif(double size) =>
+    GoogleFonts.lora(fontSize: size, fontWeight: FontWeight.w700, height: 1.2);
 
 /// "The Pulse" on one screen: the topics, the session in focus taking whatever
 /// room is left, and the things to watch. Every event is the server's.
@@ -47,6 +45,8 @@ class PulseView extends StatefulWidget {
 }
 
 class _PulseViewState extends State<PulseView> {
+  AppColorScheme get c => civicColors(context);
+
   String _topic = 'Upcoming';
   List<PulseEvent> _events = const [];
   bool _loading = true, _failed = false;
@@ -82,9 +82,9 @@ class _PulseViewState extends State<PulseView> {
           for (final flex in [5, 3, 3])
             Expanded(
               flex: flex,
-              child: const DecoratedBox(
+              child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Color(0xFF0A232D),
+                  color: c.surface,
                   borderRadius: BorderRadius.all(Radius.circular(18)),
                 ),
                 child: SizedBox.expand(),
@@ -99,10 +99,10 @@ class _PulseViewState extends State<PulseView> {
               onPressed: _load,
               child: Text(
                 'Could not load the events. Try again',
-                style: _sans(13, color: _cyan),
+                style: _sans(13, color: c.accent),
               ),
             )
-          : Text('No events yet', style: _sans(13, color: _soft)),
+          : Text('No events yet', style: _sans(13, color: c.inkSoft)),
     );
   }
 
@@ -138,7 +138,7 @@ class _PulseViewState extends State<PulseView> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: _ground,
+      backgroundColor: c.bg,
       showDragHandle: true,
       builder: (sheet) => ConstrainedBox(
         constraints: BoxConstraints(
@@ -158,7 +158,7 @@ class _PulseViewState extends State<PulseView> {
                     Navigator.of(sheet).pop();
                     _open(e);
                   },
-                  tileColor: const Color(0xFF0A232D),
+                  tileColor: c.surface,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                     side: BorderSide(
@@ -168,9 +168,9 @@ class _PulseViewState extends State<PulseView> {
                   title: Text(e.title, style: _serif(14)),
                   subtitle: Text(
                     '${e.when} · ${e.status} · ${e.developments} updates',
-                    style: _sans(11.5, color: _soft),
+                    style: _sans(11.5, color: c.inkSoft),
                   ),
-                  trailing: const Icon(Icons.chevron_right, color: _cyan),
+                  trailing: Icon(Icons.chevron_right, color: c.accent),
                 ),
               ),
           ],
@@ -258,12 +258,12 @@ class _PulseViewState extends State<PulseView> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(width: 24, height: 3, color: _cyan),
+        Container(width: 24, height: 3, color: c.accent),
         const SizedBox(height: 4),
         Text('The Pulse', style: _sans(26, weight: FontWeight.w800)),
         Text(
           'Major developments, what’s happening\nnow, and what’s ahead.',
-          style: _sans(11.5, color: _soft),
+          style: _sans(11.5, color: c.inkSoft),
         ),
       ],
     ),
@@ -273,7 +273,7 @@ class _PulseViewState extends State<PulseView> {
   static const _drop = [20.0, 8.0, 0.0, 0.0, 8.0, 20.0];
 
   Widget _topics() => CustomPaint(
-    painter: const _ArcPainter(),
+    painter: _ArcPainter(c.accent),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -288,7 +288,10 @@ class _PulseViewState extends State<PulseView> {
     ),
   );
 
-  Widget _circle(IconData icon, String label, Color color) {
+  Widget _circle(IconData icon, String label, Color tint) {
+    final color = Theme.of(context).brightness == Brightness.dark
+        ? tint
+        : Color.lerp(tint, Colors.black, 0.35)!;
     final on = _topic == label;
     return Semantics(
       button: true,
@@ -323,9 +326,9 @@ class _PulseViewState extends State<PulseView> {
                   colors: [
                     Color.alphaBlend(
                       color.withValues(alpha: on ? 0.55 : 0.34),
-                      _ground,
+                      c.bg,
                     ),
-                    _ground,
+                    c.bg,
                   ],
                 ),
                 border: Border.all(
@@ -360,7 +363,7 @@ class _PulseViewState extends State<PulseView> {
     required List<double> stops,
     required Widget child,
     Alignment alignment = Alignment.center,
-    Color foot = _ground,
+    Color foot = _night,
     required VoidCallback onTap,
   }) => Container(
     clipBehavior: Clip.antiAlias,
@@ -395,7 +398,13 @@ class _PulseViewState extends State<PulseView> {
         ),
         Material(
           type: MaterialType.transparency,
-          child: InkWell(onTap: onTap, child: child),
+          child: InkWell(
+            onTap: onTap,
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(color: Colors.white),
+              child: child,
+            ),
+          ),
         ),
       ],
     ),
@@ -408,14 +417,14 @@ class _PulseViewState extends State<PulseView> {
   (String, Color) _sessionState() {
     final today = DateUtils.dateOnly(DateTime.now());
     final begins = _sessionStart;
-    if (begins == null) return ('UPCOMING', const Color(0xFFF5B942));
+    if (begins == null) return ('UPCOMING', c.highlight);
     final days = (begins.difference(today).inHours / 24).round();
-    if (days > 1) return ('IN $days DAYS', const Color(0xFFF5B942));
-    if (days == 1) return ('TOMORROW', const Color(0xFFF5B942));
+    if (days > 1) return ('IN $days DAYS', c.highlight);
+    if (days == 1) return ('TOMORROW', c.highlight);
     if (!today.isAfter(_sessionEnd ?? begins)) {
-      return ('LIVE NOW', const Color(0xFFE5374B));
+      return ('LIVE NOW', c.falseColor);
     }
-    return ('ENDED', const Color(0xFF8A9BB0));
+    return ('ENDED', c.inkFaint);
   }
 
   /// The session in focus: its picture beside what it is and when.
@@ -426,23 +435,23 @@ class _PulseViewState extends State<PulseView> {
       padding: const EdgeInsets.all(1.5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(19),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [_cyan, Color(0xFF14505E), Color(0xFFF5B942)],
+          colors: [c.accent, c.border, c.highlight],
         ),
         boxShadow: [
-          BoxShadow(color: _cyan.withValues(alpha: 0.35), blurRadius: 18),
+          BoxShadow(color: c.accent.withValues(alpha: 0.35), blurRadius: 18),
         ],
       ),
       child: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF0C2D38), Color(0xFF061B23)],
+            colors: [c.surface, c.surface],
           ),
         ),
         child: Material(
@@ -527,7 +536,11 @@ class _PulseViewState extends State<PulseView> {
                       padding: const EdgeInsets.fromLTRB(5, 0, 0, 7),
                       child: Text(
                         days == 1 ? 'DAY\nTO GO' : 'DAYS\nTO GO',
-                        style: _sans(9.5, weight: FontWeight.w700),
+                        style: _sans(
+                          9.5,
+                          color: Colors.white,
+                          weight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
@@ -576,21 +589,17 @@ class _PulseViewState extends State<PulseView> {
             height: 28,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: _cyan.withValues(alpha: 0.16),
-              border: Border.all(color: _cyan.withValues(alpha: 0.7)),
+              color: c.accent.withValues(alpha: 0.16),
+              border: Border.all(color: c.accent.withValues(alpha: 0.7)),
             ),
-            child: const Icon(
-              Icons.chevron_right_rounded,
-              color: _cyan,
-              size: 20,
-            ),
+            child: Icon(Icons.chevron_right_rounded, color: c.accent, size: 20),
           ),
         ],
       ),
       const SizedBox(height: 8),
       Text(_lead!.title, style: _serif(19)),
       const SizedBox(height: 4),
-      Text(_lead!.tagline ?? '', style: _sans(11.5, color: _soft)),
+      Text(_lead!.tagline ?? '', style: _sans(11.5, color: c.inkSoft)),
       const SizedBox(height: 8),
       _Timeline(
         start: _sessionStart,
@@ -605,7 +614,7 @@ class _PulseViewState extends State<PulseView> {
     padding: const EdgeInsets.fromLTRB(2, 8, 0, 4),
     child: Row(
       children: [
-        const Icon(Icons.visibility_rounded, color: _cyan, size: 20),
+        Icon(Icons.visibility_rounded, color: c.accent, size: 20),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -622,7 +631,7 @@ class _PulseViewState extends State<PulseView> {
           ),
           child: Text(
             'View all →',
-            style: _sans(12.5, color: _cyan, weight: FontWeight.w600),
+            style: _sans(12.5, color: c.accent, weight: FontWeight.w600),
           ),
         ),
       ],
@@ -645,7 +654,7 @@ class _PulseViewState extends State<PulseView> {
     image: item.image,
     border: item.color.withValues(alpha: 0.75),
     onTap: () => _open(item.event!),
-    foot: Color.alphaBlend(item.color.withValues(alpha: 0.26), _ground),
+    foot: Color.alphaBlend(item.color.withValues(alpha: 0.26), _night),
     stops: const [0, 0.55, 1],
     child: Padding(
       padding: const EdgeInsets.all(9),
@@ -662,7 +671,7 @@ class _PulseViewState extends State<PulseView> {
                 padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: _ground.withValues(alpha: 0.75),
+                  color: _night.withValues(alpha: 0.75),
                   border: Border.all(color: item.color),
                   boxShadow: [
                     BoxShadow(
@@ -689,7 +698,7 @@ class _PulseViewState extends State<PulseView> {
                   item.when,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: _sans(10, color: _soft),
+                  style: _sans(10, color: _nightSoft),
                 ),
               ),
               // A narrow card has room for the date, not the status too.
@@ -719,7 +728,9 @@ class _PulseViewState extends State<PulseView> {
 
 /// The thin lit line the topic circles sit on.
 class _ArcPainter extends CustomPainter {
-  const _ArcPainter();
+  final Color color;
+
+  const _ArcPainter(this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -731,12 +742,12 @@ class _ArcPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2
-        ..color = _cyan.withValues(alpha: 0.5),
+        ..color = color.withValues(alpha: 0.5),
     );
   }
 
   @override
-  bool shouldRepaint(_ArcPainter old) => false;
+  bool shouldRepaint(_ArcPainter old) => old.color != color;
 }
 
 /// The session's start, length and end.
@@ -765,52 +776,58 @@ class _Timeline extends StatelessWidget {
       );
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      const SizedBox(
-        height: 16,
-        width: double.infinity,
-        child: CustomPaint(painter: _TrackPainter()),
-      ),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _label(
-            start == null ? 'Expected' : 'Starts',
-            start == null ? expected : _date(start),
-            CrossAxisAlignment.start,
-            _cyan,
-          ),
-          _label(
-            developments == null ? 'Sittings' : 'Updates',
-            '${developments ?? 7}',
-            CrossAxisAlignment.center,
-            _soft,
-          ),
-          _label('Ends', _date(end), CrossAxisAlignment.end, _soft),
-        ],
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final c = civicColors(context);
+    return Column(
+      children: [
+        SizedBox(
+          height: 16,
+          width: double.infinity,
+          child: CustomPaint(painter: _TrackPainter(c.accent, c.inkFaint)),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _label(
+              start == null ? 'Expected' : 'Starts',
+              start == null ? expected : _date(start),
+              CrossAxisAlignment.start,
+              c.accent,
+            ),
+            _label(
+              developments == null ? 'Sittings' : 'Updates',
+              '${developments ?? 7}',
+              CrossAxisAlignment.center,
+              c.inkSoft,
+            ),
+            _label('Ends', _date(end), CrossAxisAlignment.end, c.inkSoft),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _TrackPainter extends CustomPainter {
-  const _TrackPainter();
+  final Color accent, rest;
+
+  const _TrackPainter(this.accent, this.rest);
 
   @override
   void paint(Canvas canvas, Size size) {
     final y = size.height / 2;
     final line = Paint()
       ..strokeWidth = 2.5
-      ..color = Colors.white30;
+      ..color = rest.withValues(alpha: 0.5);
     canvas.drawLine(Offset(7, y), Offset(size.width - 7, y), line);
-    canvas.drawCircle(Offset(7, y), 7, Paint()..color = _cyan);
+    canvas.drawCircle(Offset(7, y), 7, Paint()..color = accent);
     canvas.drawCircle(Offset(7, y), 3, Paint()..color = Colors.white);
     for (final x in [size.width / 2, size.width - 7]) {
-      canvas.drawCircle(Offset(x, y), 6, Paint()..color = Colors.white38);
+      canvas.drawCircle(Offset(x, y), 6, Paint()..color = rest);
     }
   }
 
   @override
-  bool shouldRepaint(_TrackPainter old) => false;
+  bool shouldRepaint(_TrackPainter old) =>
+      old.accent != accent || old.rest != rest;
 }

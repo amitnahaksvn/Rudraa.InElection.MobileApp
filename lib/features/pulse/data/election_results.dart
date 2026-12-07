@@ -55,11 +55,18 @@ class ElectionResult {
   PartySeats? party(String code) =>
       parties.where((p) => p.code == code).firstOrNull;
 
-  /// Newest first.
-  static List<ElectionResult> parse(String body) => [
-    for (final e in (jsonDecode(body) as Map)['elections'] as List)
-      ElectionResult.fromJson(e as Map<String, dynamic>),
-  ]..sort((a, b) => b.year.compareTo(a.year));
+  /// Newest first. The elections before 2007 are listed apart, where app
+  /// versions made for four years alone do not look.
+  static List<ElectionResult> parse(String body) {
+    final file = jsonDecode(body) as Map;
+    return [
+      for (final e in [
+        ...file['elections'] as List,
+        ...file['earlierElections'] as List? ?? const [],
+      ])
+        ElectionResult.fromJson(e as Map<String, dynamic>),
+    ]..sort((a, b) => b.year.compareTo(a.year));
+  }
 
   /// Reads a results file; tests replace it.
   static Future<List<ElectionResult>> Function(String url) load = fetch;

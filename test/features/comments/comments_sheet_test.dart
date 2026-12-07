@@ -135,6 +135,8 @@ Future<void> _open(
 }
 
 void main() {
+  // Hidden in the app for now; its behaviour and layout are still checked.
+  setUpAll(() => ImmersiveArticleView.showCommentButton = true);
   testWidgets('lists comments for the article with likes and reply counts', (
     tester,
   ) async {
