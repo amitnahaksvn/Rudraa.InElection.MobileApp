@@ -19,6 +19,7 @@ void main() {
     WidgetTester tester,
     PulseEvent event, {
     Size size = const Size(360, 1600),
+    Brightness brightness = Brightness.light,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -42,6 +43,7 @@ void main() {
           NewsInteractionRepository(const ApiClient()),
         ),
         child: MaterialApp(
+          theme: ThemeData(brightness: brightness),
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () => openPulseEvent(context, event),
@@ -90,10 +92,11 @@ void main() {
       ),
     );
     expect(find.byType(StateElectionPage), findsOneWidget);
-    expect(find.textContaining('Goa Assembly'), findsOneWidget);
+    expect(find.text('Goa'), findsOneWidget);
+    expect(find.text('Assembly Election 2027'), findsOneWidget);
     expect(find.text('40'), findsOneWidget);
     expect(find.text('Key Stories'), findsOneWidget);
-    expect(find.text('Important Milestones'), findsOneWidget);
+    expect(find.text('Milestones'), findsOneWidget);
     expect(find.byTooltip('Back'), findsOneWidget);
     expect(find.byKey(FollowStoryButton.buttonKey), findsOneWidget);
     expect(find.text('Get important updates'), findsNothing);
@@ -157,7 +160,11 @@ void main() {
     expect(PulseEvent.isKey(a(ArticleImpact.medium)), isFalse);
   });
 
-  for (final size in const [Size(320, 568), Size(402, 780), Size(800, 600)]) {
+  for (final (size, brightness) in const [
+    (Size(320, 568), Brightness.light),
+    (Size(402, 780), Brightness.dark),
+    (Size(800, 600), Brightness.light),
+  ]) {
     testWidgets('The state page fits $size without scrolling', (tester) async {
       await open(
         tester,
@@ -169,9 +176,10 @@ void main() {
           seats: 40,
         ),
         size: size,
+        brightness: brightness,
       );
       final screen = Offset.zero & size;
-      for (final text in ['Key Stories', 'Follow a Constituency']) {
+      for (final text in ['Key Stories', 'Past Results']) {
         final box = tester.getRect(find.text(text));
         expect(screen.contains(box.topLeft), isTrue, reason: text);
         expect(screen.contains(box.bottomRight), isTrue, reason: text);

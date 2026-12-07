@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/civic_widgets.dart';
 import '../data/election_map.dart';
 
 /// A state drawn seat by seat, each filled by [colorOf]; pinch to zoom, tap a
@@ -71,7 +72,13 @@ class ConstituencyMap extends StatelessWidget {
           },
           child: CustomPaint(
             size: box.biggest,
-            painter: _MapPainter(paths, colorOf, selected),
+            painter: _MapPainter(
+              paths,
+              colorOf,
+              selected,
+              civicColors(context).surface,
+              civicColors(context).ink,
+            ),
           ),
         ),
       );
@@ -84,14 +91,22 @@ class _MapPainter extends CustomPainter {
   final Color Function(int seat) colorOf;
   final int? selected;
 
-  const _MapPainter(this.paths, this.colorOf, this.selected);
+  final Color between, picked;
+
+  const _MapPainter(
+    this.paths,
+    this.colorOf,
+    this.selected,
+    this.between,
+    this.picked,
+  );
 
   @override
   void paint(Canvas canvas, Size size) {
     final edge = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.5
-      ..color = const Color(0xCC03121F);
+      ..color = between;
     for (final seat in paths.entries) {
       canvas
         ..drawPath(seat.value, Paint()..color = colorOf(seat.key))
@@ -107,7 +122,7 @@ class _MapPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2
-            ..color = Colors.white,
+            ..color = picked,
         );
     }
   }

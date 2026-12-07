@@ -1,0 +1,1103 @@
+{
+ "incidentId": "6aa815e8e729634f9fcb754a",
+ "state": "Punjab",
+ "source": "Wikipedia, Punjab Legislative Assembly election pages",
+ "elections": [
+  {
+   "year": 2022,
+   "totalSeats": 117,
+   "majority": 59,
+   "largestParty": "AAP",
+   "governmentParty": "AAP",
+   "chiefMinister": {
+    "name": "Bhagwant Mann",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/bhagwant-mann.jpg",
+    "photoCredit": "Photo: Press Information Bureau / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "AAP",
+     "name": "Aam Aadmi Party",
+     "abbreviation": "AAP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/APP_logo.png",
+     "colors": "Blue",
+     "seats": 92
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 18
+    },
+    {
+     "code": "SAD",
+     "name": "Shiromani Akali Dal",
+     "abbreviation": "SAD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SAD_logo.png",
+     "colors": "Navy Blue and Saffron",
+     "seats": 3
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 2
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 1
+    },
+    {
+     "code": "SADA",
+     "name": "Shiromani Akali Dal (Amritsar)",
+     "abbreviation": "SAD(A)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 0
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6aa815e8e729634f9fcb754a/2022.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6aa815e8e729634f9fcb754a.json"
+  },
+  {
+   "year": 2017,
+   "totalSeats": 117,
+   "majority": 59,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Amarinder Singh",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/amarinder-singh.jpg",
+    "photoCredit": "Photo: Ministry of Home Affairs / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 77
+    },
+    {
+     "code": "AAP",
+     "name": "Aam Aadmi Party",
+     "abbreviation": "AAP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/APP_logo.png",
+     "colors": "Blue",
+     "seats": 20
+    },
+    {
+     "code": "SAD",
+     "name": "Shiromani Akali Dal",
+     "abbreviation": "SAD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SAD_logo.png",
+     "colors": "Navy Blue and Saffron",
+     "seats": 15
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 3
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 0
+    },
+    {
+     "code": "SADA",
+     "name": "Shiromani Akali Dal (Amritsar)",
+     "abbreviation": "SAD(A)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 0
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6aa815e8e729634f9fcb754a/2017.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6aa815e8e729634f9fcb754a.json"
+  },
+  {
+   "year": 2012,
+   "totalSeats": 117,
+   "majority": 59,
+   "largestParty": "SAD",
+   "governmentParty": "SAD",
+   "chiefMinister": {
+    "name": "Parkash Singh Badal",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/parkash-singh-badal.jpg",
+    "photoCredit": "Photo: Ministry of Information and Broadcasting / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "SAD",
+     "name": "Shiromani Akali Dal",
+     "abbreviation": "SAD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SAD_logo.png",
+     "colors": "Navy Blue and Saffron",
+     "seats": 56
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 46
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 12
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6aa815e8e729634f9fcb754a/2012.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6aa815e8e729634f9fcb754a.json"
+  },
+  {
+   "year": 2007,
+   "totalSeats": 117,
+   "majority": 59,
+   "largestParty": "SAD",
+   "governmentParty": "SAD",
+   "chiefMinister": {
+    "name": "Parkash Singh Badal",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/parkash-singh-badal.jpg",
+    "photoCredit": "Photo: Ministry of Information and Broadcasting / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "SAD",
+     "name": "Shiromani Akali Dal",
+     "abbreviation": "SAD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SAD_logo.png",
+     "colors": "Navy Blue and Saffron",
+     "seats": 48
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 44
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 19
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6aa815e8e729634f9fcb754a/2007.json"
+  }
+ ],
+ "earlierElections": [
+  {
+   "year": 2002,
+   "totalSeats": 117,
+   "majority": 59,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Amarinder Singh",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 62
+    },
+    {
+     "code": "SAD",
+     "name": "Shiromani Akali Dal",
+     "abbreviation": "SAD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SAD_logo.png",
+     "colors": "Navy Blue and Saffron",
+     "seats": 41
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 3
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1997,
+   "totalSeats": 117,
+   "majority": 59,
+   "largestParty": "SAD",
+   "governmentParty": "SAD",
+   "chiefMinister": {
+    "name": "Parkash Singh Badal",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "SAD",
+     "name": "Shiromani Akali Dal",
+     "abbreviation": "SAD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SAD_logo.png",
+     "colors": "Navy Blue and Saffron",
+     "seats": 75
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 18
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 14
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1992,
+   "totalSeats": 117,
+   "majority": 59,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Beant Singh",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 87
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 9
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 6
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    },
+    {
+     "code": "SAD",
+     "name": "Shiromani Akali Dal",
+     "abbreviation": "SAD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SAD_logo.png",
+     "colors": "Navy Blue and Saffron",
+     "seats": 3
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    },
+    {
+     "code": "JD",
+     "name": "Janata Dal",
+     "abbreviation": "JD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1985,
+   "totalSeats": 117,
+   "majority": 59,
+   "largestParty": "SAD",
+   "governmentParty": "SAD",
+   "chiefMinister": {
+    "name": "Surjit Singh Barnala",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "SAD",
+     "name": "Shiromani Akali Dal",
+     "abbreviation": "SAD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SAD_logo.png",
+     "colors": "Navy Blue and Saffron",
+     "seats": 73
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 32
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 6
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    },
+    {
+     "code": "JP",
+     "name": "Janata Party",
+     "abbreviation": "JP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1980,
+   "totalSeats": 117,
+   "majority": 59,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Darbara Singh",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 63
+    },
+    {
+     "code": "SAD",
+     "name": "Shiromani Akali Dal",
+     "abbreviation": "SAD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SAD_logo.png",
+     "colors": "Navy Blue and Saffron",
+     "seats": 37
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 9
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 5
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1977,
+   "totalSeats": 117,
+   "majority": 59,
+   "largestParty": "SAD",
+   "governmentParty": "SAD",
+   "chiefMinister": {
+    "name": "Parkash Singh Badal",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "SAD",
+     "name": "Shiromani Akali Dal",
+     "abbreviation": "SAD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SAD_logo.png",
+     "colors": "Navy Blue and Saffron",
+     "seats": 58
+    },
+    {
+     "code": "JP",
+     "name": "Janata Party",
+     "abbreviation": "JP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 25
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 17
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 8
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 7
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1972,
+   "totalSeats": 104,
+   "majority": 53,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Zail Singh",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 66
+    },
+    {
+     "code": "SAD",
+     "name": "Shiromani Akali Dal",
+     "abbreviation": "SAD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SAD_logo.png",
+     "colors": "Navy Blue and Saffron",
+     "seats": 24
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 10
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1969,
+   "totalSeats": 104,
+   "majority": 53,
+   "largestParty": "SAD",
+   "governmentParty": "SAD",
+   "chiefMinister": {
+    "name": "Gurnam Singh",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "SAD",
+     "name": "Shiromani Akali Dal",
+     "abbreviation": "SAD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SAD_logo.png",
+     "colors": "Navy Blue and Saffron",
+     "seats": 43
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 38
+    },
+    {
+     "code": "BJS",
+     "name": "Bharatiya Jana Sangh",
+     "abbreviation": "BJS",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 8
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1967,
+   "totalSeats": 104,
+   "majority": 53,
+   "largestParty": "INC",
+   "governmentParty": "SADS",
+   "chiefMinister": {
+    "name": "Gurnam Singh",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 48
+    },
+    {
+     "code": "SADS",
+     "name": "Akali Dal (Sant Fateh Singh)",
+     "abbreviation": "AD(S)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 24
+    },
+    {
+     "code": "BJS",
+     "name": "Bharatiya Jana Sangh",
+     "abbreviation": "BJS",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 9
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 5
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    },
+    {
+     "code": "RPI",
+     "name": "Republican Party of India",
+     "abbreviation": "RPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    },
+    {
+     "code": "SADM",
+     "name": "Akali Dal (Master Tara Singh)",
+     "abbreviation": "AD(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "SOC",
+     "name": "Socialist Party",
+     "abbreviation": "SP(Soc)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1962,
+   "totalSeats": 154,
+   "majority": 78,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Partap Singh Kairon",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 90
+    },
+    {
+     "code": "SAD",
+     "name": "Shiromani Akali Dal",
+     "abbreviation": "SAD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SAD_logo.png",
+     "colors": "Navy Blue and Saffron",
+     "seats": 16
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 12
+    },
+    {
+     "code": "BJS",
+     "name": "Bharatiya Jana Sangh",
+     "abbreviation": "BJS",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 8
+    },
+    {
+     "code": "SOC",
+     "name": "Socialist Party",
+     "abbreviation": "SP(Soc)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    },
+    {
+     "code": "SWA",
+     "name": "Swatantra Party",
+     "abbreviation": "SWA",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    },
+    {
+     "code": "HLS",
+     "name": "Haryana Lok Samiti",
+     "abbreviation": "HLS",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1957,
+   "totalSeats": 154,
+   "majority": 78,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Partap Singh Kairon",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 120
+    },
+    {
+     "code": "BJS",
+     "name": "Bharatiya Jana Sangh",
+     "abbreviation": "BJS",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 9
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 6
+    },
+    {
+     "code": "SCF",
+     "name": "Scheduled Caste Federation",
+     "abbreviation": "SCF",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 5
+    },
+    {
+     "code": "PSP",
+     "name": "Praja Socialist Party",
+     "abbreviation": "PSP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1952,
+   "totalSeats": 126,
+   "majority": 64,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Bhim Sen Sachar",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 96
+    },
+    {
+     "code": "SAD",
+     "name": "Shiromani Akali Dal",
+     "abbreviation": "SAD",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/SAD_logo.png",
+     "colors": "Navy Blue and Saffron",
+     "seats": 13
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    },
+    {
+     "code": "ZP",
+     "name": "Zamindar Party",
+     "abbreviation": "ZP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  }
+ ],
+ "manifestos": [
+  {
+   "party": "Shiromani Akali Dal",
+   "releasedOn": "1 Dec 2026",
+   "note": "Announced in speeches. No manifesto released yet.",
+   "url": "https://www.bozokmedia.com/en/politics/2026/12/01/punjab-elections-2027-sukhbir-badal-announces-massive-welfare-package-including-free-electricity-450256/",
+   "points": [
+    "5,000 units of free electricity a year for every family",
+    "50 kg of wheat under the Aata-Daal scheme",
+    "Shagun scheme benefit raised to ₹1 lakh",
+    "Old-age pension raised to ₹3,100 a month",
+    "Drug mafia dismantled within three months of taking office"
+   ],
+   "kind": "Announced promises",
+   "summary": "A welfare package on power, food, family support and law and order.",
+   "sections": [
+    {
+     "title": "Power",
+     "points": [
+      "5,000 units of free electricity a year for every household"
+     ]
+    },
+    {
+     "title": "Food and family support",
+     "points": [
+      "50 kg of wheat under the Aata-Daal scheme",
+      "Shagun scheme benefit raised to ₹1 lakh"
+     ]
+    },
+    {
+     "title": "Pensions",
+     "points": [
+      "Old-age pension raised to ₹3,100 a month"
+     ]
+    },
+    {
+     "title": "Law and order",
+     "points": [
+      "Dismantle the drug mafia within three months",
+      "End extortion and targeted killings"
+     ]
+    }
+   ]
+  }
+ ],
+ "opinionPolls": [
+  {
+   "agency": "SCORE Intelligence",
+   "publishedOn": "15 Nov 2026",
+   "url": "https://www.scoreintelligence.in/",
+   "house": 117,
+   "sample": 28186,
+   "note": "SAD and BJP counted separately. They have since allied; as one alliance SCORE gives AAP 62–74, SAD–BJP 24–39 and Congress 8–13.",
+   "seats": [
+    {
+     "party": "AAP",
+     "low": 66,
+     "high": 79
+    },
+    {
+     "party": "Congress",
+     "low": 12,
+     "high": 29
+    },
+    {
+     "party": "SAD",
+     "low": 5,
+     "high": 9
+    },
+    {
+     "party": "BJP",
+     "low": 4,
+     "high": 12
+    },
+    {
+     "party": "Others",
+     "low": 1,
+     "high": 5
+    }
+   ]
+  },
+  {
+   "agency": "News Leader – Matrize",
+   "publishedOn": "21 Sep 2026",
+   "url": "https://www.youtube.com/watch?v=IB3zBVvizNQ",
+   "house": 117,
+   "note": "Published on video. Sample size not given.",
+   "seats": [
+    {
+     "party": "AAP",
+     "low": 40,
+     "high": 45
+    },
+    {
+     "party": "Congress",
+     "low": 35,
+     "high": 40
+    },
+    {
+     "party": "SAD",
+     "low": 15,
+     "high": 25
+    },
+    {
+     "party": "BJP",
+     "low": 22,
+     "high": 27
+    },
+    {
+     "party": "Others",
+     "low": 5,
+     "high": 10
+    }
+   ]
+  },
+  {
+   "agency": "Inside Election",
+   "publishedOn": "21 Sep 2026",
+   "url": "https://x.com/InsideElection/status/2102082531034272075/photo/1",
+   "house": 117,
+   "note": "Published on social media. Sample size not given.",
+   "seats": [
+    {
+     "party": "AAP",
+     "low": 44,
+     "high": 44
+    },
+    {
+     "party": "Congress",
+     "low": 41,
+     "high": 41
+    },
+    {
+     "party": "SAD",
+     "low": 17,
+     "high": 17
+    },
+    {
+     "party": "BJP",
+     "low": 11,
+     "high": 11
+    },
+    {
+     "party": "Others",
+     "low": 4,
+     "high": 4
+    }
+   ]
+  },
+  {
+   "agency": "People's Pulse",
+   "publishedOn": "31 Jul 2026",
+   "url": "https://peoplespulse.in/pdf/reports/Punjab%20Mood%20Report%202026.pdf",
+   "house": 117,
+   "seats": [
+    {
+     "party": "AAP",
+     "low": 58,
+     "high": 63
+    },
+    {
+     "party": "Congress",
+     "low": 36,
+     "high": 43
+    },
+    {
+     "party": "SAD",
+     "low": 2,
+     "high": 4
+    },
+    {
+     "party": "BJP",
+     "low": 2,
+     "high": 6
+    },
+    {
+     "party": "Others",
+     "low": 5,
+     "high": 9
+    }
+   ]
+  }
+ ]
+}

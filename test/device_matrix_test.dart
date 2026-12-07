@@ -156,6 +156,8 @@ Finder _type(String name) =>
     find.byWidgetPredicate((w) => w.runtimeType.toString() == name);
 
 void main() {
+  // Hidden in the app for now; its behaviour and layout are still checked.
+  setUpAll(() => ImmersiveArticleView.showCommentButton = true);
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   Future<void> show(

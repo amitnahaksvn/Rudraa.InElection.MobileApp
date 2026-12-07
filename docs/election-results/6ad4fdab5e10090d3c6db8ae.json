@@ -1,0 +1,953 @@
+{
+ "incidentId": "6ad4fdab5e10090d3c6db8ae",
+ "state": "Manipur",
+ "source": "Wikipedia, Manipur Legislative Assembly election pages",
+ "elections": [
+  {
+   "year": 2022,
+   "totalSeats": 60,
+   "majority": 31,
+   "largestParty": "BJP",
+   "governmentParty": "BJP",
+   "chiefMinister": {
+    "name": "N. Biren Singh",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/n-biren-singh.jpg",
+    "photoCredit": "Photo: Vice President's Secretariat / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 32
+    },
+    {
+     "code": "NPP",
+     "name": "National People's Party",
+     "abbreviation": "NPP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/NPP_logo.png",
+     "colors": "Green and White",
+     "seats": 7
+    },
+    {
+     "code": "JDU",
+     "name": "Janata Dal (United)",
+     "abbreviation": "JD(U)",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/JDU_logo.png",
+     "colors": "Green and White",
+     "seats": 6
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 5
+    },
+    {
+     "code": "NPF",
+     "name": "Naga People's Front",
+     "abbreviation": "NPF",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/NPF_logo.png",
+     "colors": "Dark blue and Red",
+     "seats": 5
+    },
+    {
+     "code": "KPA",
+     "name": "Kuki People's Alliance",
+     "abbreviation": "KPA",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6ad4fdab5e10090d3c6db8ae/2022.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6ad4fdab5e10090d3c6db8ae.json"
+  },
+  {
+   "year": 2017,
+   "totalSeats": 60,
+   "majority": 31,
+   "largestParty": "INC",
+   "governmentParty": "BJP",
+   "chiefMinister": {
+    "name": "N. Biren Singh",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/n-biren-singh.jpg",
+    "photoCredit": "Photo: Vice President's Secretariat / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 28
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 21
+    },
+    {
+     "code": "NPF",
+     "name": "Naga People's Front",
+     "abbreviation": "NPF",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/NPF_logo.png",
+     "colors": "Dark blue and Red",
+     "seats": 4
+    },
+    {
+     "code": "NPP",
+     "name": "National People's Party",
+     "abbreviation": "NPP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/NPP_logo.png",
+     "colors": "Green and White",
+     "seats": 4
+    },
+    {
+     "code": "AITC",
+     "name": "All India Trinamool Congress",
+     "abbreviation": "AITC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/AITC_logo.png",
+     "colors": "Green",
+     "seats": 1
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6ad4fdab5e10090d3c6db8ae/2017.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6ad4fdab5e10090d3c6db8ae.json"
+  },
+  {
+   "year": 2012,
+   "totalSeats": 60,
+   "majority": 31,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Okram Ibobi Singh",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/okram-ibobi-singh.jpg",
+    "photoCredit": "Photo: Ministry of Information and Broadcasting / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 42
+    },
+    {
+     "code": "AITC",
+     "name": "All India Trinamool Congress",
+     "abbreviation": "AITC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/AITC_logo.png",
+     "colors": "Green",
+     "seats": 7
+    },
+    {
+     "code": "NPF",
+     "name": "Naga People's Front",
+     "abbreviation": "NPF",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/NPF_logo.png",
+     "colors": "Dark blue and Red",
+     "seats": 4
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6ad4fdab5e10090d3c6db8ae/2012.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6ad4fdab5e10090d3c6db8ae.json"
+  },
+  {
+   "year": 2007,
+   "totalSeats": 60,
+   "majority": 31,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Okram Ibobi Singh",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/okram-ibobi-singh.jpg",
+    "photoCredit": "Photo: Ministry of Information and Broadcasting / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 30
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6ad4fdab5e10090d3c6db8ae/2007.json"
+  }
+ ],
+ "earlierElections": [
+  {
+   "year": 2002,
+   "totalSeats": 60,
+   "majority": 31,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Okram Ibobi Singh",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 20
+    },
+    {
+     "code": "FPM",
+     "name": "Federal Party of Manipur",
+     "abbreviation": "FPM",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 13
+    },
+    {
+     "code": "MSCP",
+     "name": "Manipur State Congress Party",
+     "abbreviation": "MSCP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 7
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 5
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 4
+    },
+    {
+     "code": "NCP",
+     "name": "Nationalist Congress Party",
+     "abbreviation": "NCP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    },
+    {
+     "code": "SAP",
+     "name": "Samata Party",
+     "abbreviation": "SAP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    },
+    {
+     "code": "DRPP",
+     "name": "Democratic Revolutionary Peoples Party",
+     "abbreviation": "DRPP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "MPP",
+     "name": "Manipur Peoples Party",
+     "abbreviation": "MPP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "MNC",
+     "name": "Manipur National Conference",
+     "abbreviation": "MNC",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 2000,
+   "totalSeats": 60,
+   "majority": 31,
+   "largestParty": "MSCP",
+   "governmentParty": "MSCP",
+   "chiefMinister": {
+    "name": "Wahengbam Nipamacha Singh",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "MSCP",
+     "name": "Manipur State Congress Party",
+     "abbreviation": "MSCP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 23
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 11
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 6
+    },
+    {
+     "code": "FPM",
+     "name": "Federal Party of Manipur",
+     "abbreviation": "FPM",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 6
+    },
+    {
+     "code": "NCP",
+     "name": "Nationalist Congress Party",
+     "abbreviation": "NCP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 5
+    },
+    {
+     "code": "MPP",
+     "name": "Manipur Peoples Party",
+     "abbreviation": "MPP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    },
+    {
+     "code": "SAP",
+     "name": "Samata Party",
+     "abbreviation": "SAP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    },
+    {
+     "code": "RJD",
+     "name": "Rashtriya Janata Dal",
+     "abbreviation": "RJD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    },
+    {
+     "code": "JDU",
+     "name": "Janata Dal (United)",
+     "abbreviation": "JD(U)",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/JDU_logo.png",
+     "colors": "Green and White",
+     "seats": 1
+    },
+    {
+     "code": "JDS",
+     "name": "Janata Dal (Secular)",
+     "abbreviation": "JD(S)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1995,
+   "totalSeats": 60,
+   "majority": 31,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Rishang Keishing",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 22
+    },
+    {
+     "code": "MPP",
+     "name": "Manipur Peoples Party",
+     "abbreviation": "MPP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 18
+    },
+    {
+     "code": "JD",
+     "name": "Janata Dal",
+     "abbreviation": "JD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 7
+    },
+    {
+     "code": "SAP",
+     "name": "Samata Party",
+     "abbreviation": "SAP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "FPM",
+     "name": "Federal Party of Manipur",
+     "abbreviation": "FPM",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "MSCP",
+     "name": "Manipur State Congress Party",
+     "abbreviation": "MSCP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "ICS",
+     "name": "Indian Congress (Socialist)",
+     "abbreviation": "IC(S)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1990,
+   "totalSeats": 60,
+   "majority": 31,
+   "largestParty": "INC",
+   "governmentParty": "MPP",
+   "chiefMinister": {
+    "name": "Raj Kumar Ranbir Singh",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 24
+    },
+    {
+     "code": "JD",
+     "name": "Janata Dal",
+     "abbreviation": "JD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 11
+    },
+    {
+     "code": "MPP",
+     "name": "Manipur Peoples Party",
+     "abbreviation": "MPP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 10
+    },
+    {
+     "code": "ICS",
+     "name": "Indian Congress (Socialist)",
+     "abbreviation": "IC(S)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    },
+    {
+     "code": "KNA",
+     "name": "Kuki National Assembly",
+     "abbreviation": "KNA",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1984,
+   "totalSeats": 60,
+   "majority": 31,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Rishang Keishing",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 30
+    },
+    {
+     "code": "JP",
+     "name": "Janata Party",
+     "abbreviation": "JP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    },
+    {
+     "code": "MPP",
+     "name": "Manipur Peoples Party",
+     "abbreviation": "MPP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    },
+    {
+     "code": "KNA",
+     "name": "Kuki National Assembly",
+     "abbreviation": "KNA",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1980,
+   "totalSeats": 60,
+   "majority": 31,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Raj Kumar Dorendra Singh",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 13
+    },
+    {
+     "code": "JP",
+     "name": "Janata Party",
+     "abbreviation": "JP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 10
+    },
+    {
+     "code": "INCU",
+     "name": "Indian National Congress (Urs)",
+     "abbreviation": "INC(U)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 6
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 5
+    },
+    {
+     "code": "MPP",
+     "name": "Manipur Peoples Party",
+     "abbreviation": "MPP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    },
+    {
+     "code": "KNA",
+     "name": "Kuki National Assembly",
+     "abbreviation": "KNA",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "CPM",
+     "name": "Communist Party of India (Marxist)",
+     "abbreviation": "CPI(M)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1974,
+   "totalSeats": 60,
+   "majority": 31,
+   "largestParty": "MPP",
+   "governmentParty": "MPP",
+   "chiefMinister": {
+    "name": "Mohammed Alimuddin",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "MPP",
+     "name": "Manipur Peoples Party",
+     "abbreviation": "MPP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 20
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 13
+    },
+    {
+     "code": "MHU",
+     "name": "Manipur Hills Union",
+     "abbreviation": "MHU",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 12
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 6
+    },
+    {
+     "code": "SOC",
+     "name": "Socialist Party",
+     "abbreviation": "SP(Soc)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "KNA",
+     "name": "Kuki National Assembly",
+     "abbreviation": "KNA",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1972,
+   "totalSeats": 60,
+   "majority": 31,
+   "largestParty": "INC",
+   "governmentParty": "MPP",
+   "chiefMinister": {
+    "name": "Mohammed Alimuddin",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 17
+    },
+    {
+     "code": "MPP",
+     "name": "Manipur Peoples Party",
+     "abbreviation": "MPP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 15
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 5
+    },
+    {
+     "code": "SOC",
+     "name": "Socialist Party",
+     "abbreviation": "SP(Soc)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    },
+    {
+     "code": "NCO",
+     "name": "Indian National Congress (Organisation)",
+     "abbreviation": "INC(O)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1967,
+   "totalSeats": 30,
+   "majority": 16,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Mairembam Koireng Singh",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 16
+    },
+    {
+     "code": "SSP",
+     "name": "Samyukta Socialist Party",
+     "abbreviation": "SSP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    },
+    {
+     "code": "CPI",
+     "name": "Communist Party of India",
+     "abbreviation": "CPI",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  }
+ ],
+ "manifestos": [
+  {
+   "party": "People's Reformation Party",
+   "releasedOn": "24 Sep 2026",
+   "url": "https://www.indiatodayne.in/manipur/video/manipur-gets-new-political-party-ahead-of-2027-assembly-polls-prp-unveils-manifesto-1454735-2026-09-24",
+   "title": "Manifesto for the first five-year term, 2027–32",
+   "summary": "A deliberately limited set of commitments built around peace, progress and prosperity, led by restoring order and rehabilitating people displaced since May 2023.",
+   "pdf": "https://prpmanipur.org/files/prp-election-manifesto-2026.pdf",
+   "sections": [
+    {
+     "title": "Peace and public order",
+     "points": [
+      "Work from day one for peace and reconciliation",
+      "Lawful disarmament towards a gun-free Manipur",
+      "Pursue removal of AFSPA as conditions permit",
+      "Uphold Manipur's territorial integrity",
+      "Lawful measures against illegal immigration and settlement",
+      "Stronger framework against coercive bandhs and blockades",
+      "Time-bound review of all FIRs"
+     ]
+    },
+    {
+     "title": "Relief and rehabilitation",
+     "points": [
+      "Pucca housing for internally displaced people, with safe return or resettlement",
+      "Priority for displaced families' safety, health, education and livelihoods"
+     ]
+    },
+    {
+     "title": "Governance",
+     "points": [
+      "End VIP culture",
+      "Measurable performance and timely services",
+      "Transparent, eligibility-based choice of scheme beneficiaries",
+      "Strict fiscal discipline"
+     ]
+    },
+    {
+     "title": "Youth and jobs",
+     "points": [
+      "Better government schools, with working toilets and water",
+      "Merit-based government recruitment",
+      "Jobs through skills, industry and enterprise",
+      "Japanese, Korean and other language skills for work and study abroad",
+      "Support for young entrepreneurs and small businesses"
+     ]
+    },
+    {
+     "title": "Women",
+     "points": [
+      "Safety, health, education and economic opportunity",
+      "A larger part in enterprise, peace-building and politics",
+      "At least 33% of the party's candidates to be women, subject to its screening"
+     ]
+    },
+    {
+     "title": "Health and senior citizens",
+     "points": [
+      "Stronger government hospitals and health schemes, including mental health",
+      "Preventive, maternal and reproductive healthcare",
+      "Old-age homes and care services"
+     ]
+    },
+    {
+     "title": "Infrastructure",
+     "points": [
+      "Flood prevention and drainage",
+      "Regular upkeep of roads and bridges",
+      "Reliable drinking water and electricity",
+      "Safer, more reliable public transport"
+     ]
+    },
+    {
+     "title": "Economy",
+     "points": [
+      "Agriculture, fisheries, handloom, manufacturing, IT, tourism and sport",
+      "Government support aimed at self-reliance, not dependence"
+     ]
+    },
+    {
+     "title": "Internet access",
+     "points": [
+      "Treat internet access as an essential service",
+      "Try to keep the state connected during crises",
+      "Seek early restoration if the Union government suspends it"
+     ]
+    },
+    {
+     "title": "Culture and sport",
+     "points": [
+      "Protect Manipur's languages, arts and traditions",
+      "Better sports infrastructure and training"
+     ]
+    },
+    {
+     "title": "The North East",
+     "points": [
+      "Cooperation with neighbouring states",
+      "Pursue a study of a separate time zone for the North East",
+      "Revive Moreh–Tamu border trade once peace returns"
+     ]
+    },
+    {
+     "title": "Citizenship and representation",
+     "points": [
+      "Pursue Scheduled Tribe listing for Meitei/Meetei and other eligible communities",
+      "Update the NRC for Manipur before the Census",
+      "Push for fair delimitation on verified population data"
+     ]
+    },
+    {
+     "title": "Environment",
+     "points": [
+      "Restore forests, hills and wetlands",
+      "Protect rivers and water bodies",
+      "Climate-resilient land-use planning",
+      "Community role in pollution and waste management"
+     ]
+    }
+   ],
+   "points": [
+    "Work towards a gun-free Manipur",
+    "Pursue removal of AFSPA as conditions permit",
+    "Pucca housing for internally displaced people",
+    "At least 33% of the party's candidates to be women",
+    "Update the NRC before the Census"
+   ]
+  }
+ ]
+}

@@ -105,6 +105,18 @@ class LoadingPhoto extends StatelessWidget {
   );
 }
 
+/// The same light on its own, for a frame whose photograph is not known yet:
+/// the card of a story that is still being fetched.
+class PhotoLoading extends StatelessWidget {
+  final Color? ground;
+
+  const PhotoLoading({super.key, this.ground});
+
+  @override
+  Widget build(BuildContext context) =>
+      _Loading(previewUrl: null, alignment: Alignment.center, ground: ground);
+}
+
 /// What stands where the photograph is downloading: its small copy, blurred,
 /// under a passing light, and the light alone where there is no small copy.
 class _Loading extends StatelessWidget {

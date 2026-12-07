@@ -4,22 +4,16 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/party_colors.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/civic_widgets.dart';
 import '../../../core/theme/script_fonts.dart';
 import '../data/election_results.dart';
 import '../data/election_seats.dart';
 import 'seat_views.dart';
 
-const _ground = Color(0xFF03121F);
-const _panel = Color(0xFF0A2132);
-const _edge = Color(0xFF1B3A52);
-const _soft = Color(0xFFA9BCD0);
-const _cyan = Color(0xFF3FC8F4);
-const _up = Color(0xFF4FE3A8);
-const _down = Color(0xFFFF7A85);
-
 TextStyle _sans(
   double size, {
-  Color color = Colors.white,
+  Color? color,
   FontWeight weight = FontWeight.w500,
 }) => GoogleFonts.inter(
   color: color,
@@ -44,6 +38,8 @@ class ElectionResultsPage extends StatefulWidget {
 }
 
 class _ElectionResultsPageState extends State<ElectionResultsPage> {
+  AppColorScheme get c => civicColors(context);
+
   late Future<List<ElectionResult>> _results = _load();
   int _selected = 0;
 
@@ -60,7 +56,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: _ground,
+    backgroundColor: c.bg,
     body: SafeArea(
       bottom: false,
       child: Column(
@@ -72,14 +68,14 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                 IconButton(
                   tooltip: 'Back',
                   onPressed: () => Navigator.of(context).maybePop(),
-                  color: Colors.white,
+                  color: c.ink,
                   icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
                 ),
                 Expanded(
                   child: Text(
                     widget.title,
                     style: GoogleFonts.lora(
-                      color: Colors.white,
+                      color: c.ink,
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                     ),
@@ -106,7 +102,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                 height: height,
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: _panel,
+                  color: c.surface,
                   borderRadius: BorderRadius.circular(18),
                 ),
               ),
@@ -121,7 +117,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
             }),
             child: Text(
               'Could not load the results. Try again',
-              style: _sans(14, color: _cyan),
+              style: _sans(14, color: c.accent),
             ),
           ),
         );
@@ -129,7 +125,10 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
       final results = snapshot.requireData;
       if (results.isEmpty) {
         return Center(
-          child: Text('No past results yet', style: _sans(14, color: _soft)),
+          child: Text(
+            'No past results yet',
+            style: _sans(14, color: c.inkSoft),
+          ),
         );
       }
       final index = _selected.clamp(0, results.length - 1);
@@ -145,10 +144,6 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
           _house(result),
           const SizedBox(height: 14),
           _parties(result, before),
-          if (result.photoCredit case final credit?) ...[
-            const SizedBox(height: 10),
-            Text(credit, style: _sans(10, color: _soft)),
-          ],
         ],
       );
     },
@@ -158,10 +153,10 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: _panel,
+          color: c.surface,
           gradient: gradient,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: edge ?? _edge),
+          border: Border.all(color: edge ?? c.border),
         ),
         child: child,
       );
@@ -192,56 +187,76 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
     );
   }
 
-  /// One tile a year, each saying who governed: the four read as a trend.
-  Widget _years(List<ElectionResult> results, int index) => Row(
-    spacing: 8,
-    children: [
-      for (final (i, r) in results.indexed)
-        Expanded(
-          child: Semantics(
-            button: true,
-            selected: i == index,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => _selected = i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(
-                  color: i == index ? const Color(0xFF0A3A63) : _panel,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: i == index ? _cyan : _edge),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      '${r.year}',
-                      style: _sans(15, weight: FontWeight.w800),
+  /// One tile a year, each saying who governed: side by side they
+  /// read as a trend. Four share the width; older ones are a swipe along.
+  Widget _years(List<ElectionResult> results, int index) => LayoutBuilder(
+    builder: (context, box) {
+      // With more than four, part of the next tile shows there is more.
+      final shown = results.length > 4 ? 4.35 : results.length.toDouble();
+      final width = (box.maxWidth - 8 * (shown.ceil() - 1)) / shown;
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              for (final (i, r) in results.indexed)
+                SizedBox(
+                  width: width,
+                  child: Semantics(
+                    button: true,
+                    selected: i == index,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => _selected = i),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: i == index ? c.accentSoft : c.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: i == index ? c.accent : c.border,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              '${r.year}',
+                              style: _sans(15, weight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 6),
+                            if (r.party(r.governmentParty) case final p?) ...[
+                              _logo(p, 28),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${p.seats}',
+                                style: _sans(12, color: c.inkSoft),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 6),
-                    if (r.party(r.governmentParty) case final p?) ...[
-                      _logo(p, 28),
-                      const SizedBox(height: 4),
-                      Text('${p.seats}', style: _sans(12, color: _soft)),
-                    ],
-                  ],
+                  ),
                 ),
-              ),
-            ),
+            ],
           ),
         ),
-    ],
+      );
+    },
   );
 
   /// The chief minister and the party that formed the government.
   Widget _winner(ElectionResult r) {
     final government = r.party(r.governmentParty);
-    final color = government == null ? _cyan : _colorOf(government);
+    final color = government == null ? c.accent : _colorOf(government);
     final seats = government?.seats ?? 0;
     final largest = r.party(r.largestParty);
-    const person = ColoredBox(
-      color: _edge,
-      child: Icon(Icons.person_rounded, size: 56, color: _soft),
+    final person = ColoredBox(
+      color: c.border,
+      child: Icon(Icons.person_rounded, size: 56, color: c.inkSoft),
     );
     return _card(
       edge: color.withValues(alpha: 0.8),
@@ -249,8 +264,8 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          Color.alphaBlend(color.withValues(alpha: 0.4), _panel),
-          _panel,
+          Color.alphaBlend(color.withValues(alpha: 0.4), c.surface),
+          c.surface,
         ],
       ),
       child: Row(
@@ -275,11 +290,11 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('CHIEF MINISTER', style: _sans(10.5, color: _soft)),
+                Text('CHIEF MINISTER', style: _sans(10.5, color: c.inkSoft)),
                 Text(
                   r.chiefMinister,
                   style: GoogleFonts.lora(
-                    color: Colors.white,
+                    color: c.ink,
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                     height: 1.2,
@@ -304,7 +319,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                     children: [
                       TextSpan(
                         text: ' of ${r.totalSeats} seats',
-                        style: _sans(12.5, color: _soft),
+                        style: _sans(12.5, color: c.inkSoft),
                       ),
                     ],
                   ),
@@ -318,7 +333,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                       : '${r.majority - seats} short of a majority on its own',
                   style: _sans(
                     11.5,
-                    color: seats >= r.majority ? _up : const Color(0xFFF5B942),
+                    color: seats >= r.majority ? c.verified : c.highlight,
                     weight: FontWeight.w700,
                   ),
                 ),
@@ -372,7 +387,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                 ),
                 Text(
                   '${r.majority} for a majority',
-                  style: _sans(12, color: _soft),
+                  style: _sans(12, color: c.inkSoft),
                 ),
               ],
             ),
@@ -409,7 +424,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                               '${r.totalSeats}',
                               style: _sans(24, weight: FontWeight.w800),
                             ),
-                            Text('seats', style: _sans(11, color: _soft)),
+                            Text('seats', style: _sans(11, color: c.inkSoft)),
                           ],
                         ),
                       ],
@@ -420,7 +435,10 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
             ),
             if (book != null) ...[
               const SizedBox(height: 10),
-              Text('Tap a dot to see its seat', style: _sans(11, color: _soft)),
+              Text(
+                'Tap a dot to see its seat',
+                style: _sans(11, color: c.inkSoft),
+              ),
               TextButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -433,7 +451,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                 ),
                 child: Text(
                   'See all ${book.seats.length} seats →',
-                  style: _sans(13, color: _cyan, weight: FontWeight.w700),
+                  style: _sans(13, color: c.accent, weight: FontWeight.w700),
                 ),
               ),
             ],
@@ -454,7 +472,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
           if (before != null)
             Text(
               'Change is against ${before.year}',
-              style: _sans(11.5, color: _soft),
+              style: _sans(11.5, color: c.inkSoft),
             ),
           const SizedBox(height: 12),
           for (final p in r.parties.where((p) => p.seats > 0))
@@ -462,7 +480,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
           if (r.totalSeats > counted)
             Text(
               'Others and independents: ${r.totalSeats - counted}',
-              style: _sans(12, color: _soft),
+              style: _sans(12, color: c.inkSoft),
             ),
         ],
       ),
@@ -491,7 +509,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                     ),
                     Text(
                       '${(p.seats * 100 / total).round()}% of seats',
-                      style: _sans(11, color: _soft),
+                      style: _sans(11, color: c.inkSoft),
                     ),
                   ],
                 ),
@@ -501,7 +519,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                   minHeight: 7,
                   borderRadius: BorderRadius.circular(4),
                   color: _colorOf(p),
-                  backgroundColor: _edge,
+                  backgroundColor: c.border,
                 ),
               ],
             ),
@@ -517,7 +535,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                     '${change > 0 ? '▲' : '▼'} ${change.abs()}',
                     style: _sans(
                       11,
-                      color: change > 0 ? _up : _down,
+                      color: change > 0 ? c.verified : c.falseColor,
                       weight: FontWeight.w700,
                     ),
                   ),

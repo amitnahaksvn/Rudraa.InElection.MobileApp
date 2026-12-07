@@ -1,0 +1,116 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/features/pulse/data/election_outlook.dart';
+import 'package:in_election/features/pulse/data/election_results.dart';
+import 'package:in_election/features/pulse/presentation/election_outlook_pages.dart';
+
+void main() {
+  setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
+  tearDown(() => ElectionOutlook.load = ElectionOutlook.fetch);
+
+  test('A file with only results has no manifestos or polls', () {
+    final outlook = ElectionOutlook.parse('{"elections": []}');
+    expect(outlook.manifestos, isEmpty);
+    expect(outlook.before, isEmpty);
+    expect(outlook.after, isEmpty);
+  });
+
+  testWidgets('Polls show their seat ranges, and what is still to come', (
+    tester,
+  ) async {
+    ElectionOutlook.load = (_) async => ElectionOutlook.parse(
+      '{"opinionPolls": [{"agency": "Sample Agency", "seats": '
+      '[{"party": "AAA", "low": 10, "high": 20}, '
+      '{"party": "BBB", "low": 5}]}]}',
+    );
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: PollsPage(title: 'Goa polls', url: 'x'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sample Agency'), findsOneWidget);
+    expect(find.text('10–20'), findsWidgets);
+    expect(find.text('5'), findsOneWidget);
+    expect(find.text('No exit polls yet'), findsOneWidget);
+  });
+
+  testWidgets('Manifestos say so while there are none', (tester) async {
+    ElectionOutlook.load = (_) async => const ElectionOutlook();
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ManifestosPage(title: 'Goa', url: 'x'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No manifestos yet'), findsOneWidget);
+  });
+
+  for (final (name, file) in const [
+    ('Uttar Pradesh', '6aa6ab90ae38b6b1a37bce07'),
+    ('Punjab', '6aa815e8e729634f9fcb754a'),
+    ('Uttarakhand', '6aa7a8dee729634f9fcb6d11'),
+  ]) {
+    testWidgets('The published $name polls fit a small phone', (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final body = File('docs/election-results/$file.json').readAsStringSync();
+      ElectionOutlook.load = (_) async => ElectionOutlook.parse(body);
+      ElectionResult.load = (_) async => const [];
+      addTearDown(() => ElectionResult.load = ElectionResult.fetch);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: Brightness.dark),
+          home: const PollsPage(title: 'Polls', url: 'x'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byType(SingleChildScrollView).first,
+        const Offset(0, -3000),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final (name, file) in const [
+    ('Manipur', '6ad4fdab5e10090d3c6db8ae'),
+    ('Uttar Pradesh', '6aa6ab90ae38b6b1a37bce07'),
+    ('Goa', '6a9ffc57066dccc65fc97baf'),
+  ]) {
+    testWidgets('The published $name manifesto fits a small phone', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final body = File('docs/election-results/$file.json').readAsStringSync();
+      ElectionOutlook.load = (_) async => ElectionOutlook.parse(body);
+      ElectionResult.load = (_) async => const [];
+      addTearDown(() => ElectionResult.load = ElectionResult.fetch);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: ManifestosPage(title: 'Manifestos', url: 'x'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final topic = switch (name) {
+        'Manipur' => 'Relief and rehabilitation',
+        'Goa' => 'Land and planning',
+        _ => 'Social justice',
+      };
+      expect(find.text(topic), findsWidgets);
+      await tester.drag(
+        find.byType(SingleChildScrollView).first,
+        const Offset(0, -3000),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

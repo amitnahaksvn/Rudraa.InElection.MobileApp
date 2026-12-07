@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/civic_widgets.dart';
 import '../../../core/theme/script_fonts.dart';
 import '../../../core/widgets/heartbeat.dart';
 import 'pulse_data.dart';
 import 'pulse_view.dart';
 
-const _ground = Color(0xFF04151C);
-const _panel = Color(0xFF0A232D);
-const _cyan = Color(0xFF22DDEB);
-const _soft = Color(0xFFB4BED3);
-const _line = Color(0x3322DDEB);
+/// What lies on a photograph keeps these in both themes.
+const _night = Color(0xFF04151C);
+const _nightSoft = Color(0xFFC3CEDD);
+const _glow = Color(0xFF22DDEB);
 
 TextStyle _type(
   double size, {
-  Color color = Colors.white,
+  Color? color,
   FontWeight weight = FontWeight.w500,
   double height = 1.3,
 }) => GoogleFonts.inter(
@@ -26,15 +27,21 @@ TextStyle _type(
 
 /// The Pulse tab, with two views to switch between: The Pulse and What's
 /// Happening. Both are placeholder data (pulse_data.dart) until the server has
-/// them. Always dark, as the night-sky artwork is.
+/// them. The artwork is the same in both themes.
 class PulsePage extends StatefulWidget {
   const PulsePage({super.key});
+
+  /// Whether the switch to What's Happening is shown. Off for now, so The Pulse
+  /// has the room; the tests of that view turn it on.
+  static bool showViewSwitch = false;
 
   @override
   State<PulsePage> createState() => _PulsePageState();
 }
 
 class _PulsePageState extends State<PulsePage> {
+  AppColorScheme get c => civicColors(context);
+
   int _view = 0;
   int _filter = 0;
   int _slide = 0;
@@ -52,16 +59,19 @@ class _PulsePageState extends State<PulsePage> {
         if (filter == 'All' || filter == 'Upcoming' || e.tags.contains(filter))
           e,
     ];
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: _ground,
+        backgroundColor: c.bg,
         body: Stack(
           children: [
-            const Positioned.fill(child: _Backdrop()),
+            if (dark) const Positioned.fill(child: _Backdrop()),
             if (_view == 0) ...[
               Positioned(
-                top: MediaQuery.viewPaddingOf(context).top + 40,
+                top:
+                    MediaQuery.viewPaddingOf(context).top +
+                    (PulsePage.showViewSwitch ? 40 : 0),
                 left: 0,
                 right: 0,
                 child: const _Hero(),
@@ -87,7 +97,11 @@ class _PulsePageState extends State<PulsePage> {
                       onPressed: _soon,
                       child: Text(
                         'View All →',
-                        style: _type(13, color: _cyan, weight: FontWeight.w700),
+                        style: _type(
+                          13,
+                          color: c.accent,
+                          weight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -105,7 +119,7 @@ class _PulsePageState extends State<PulsePage> {
                 left: 0,
                 right: 0,
                 height: MediaQuery.viewPaddingOf(context).top,
-                child: const ColoredBox(color: Color(0xD904151C)),
+                child: ColoredBox(color: c.bg.withValues(alpha: 0.9)),
               ),
           ],
         ),
@@ -140,21 +154,21 @@ class _PulsePageState extends State<PulsePage> {
           18,
           MediaQuery.viewPaddingOf(context).top + 8,
           10,
-          18,
+          PulsePage.showViewSwitch ? 18 : 0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _switch(),
+            if (PulsePage.showViewSwitch) _switch(),
             if (_view == 1) ...[
               const SizedBox(height: 18),
               Text.rich(
                 TextSpan(
                   text: 'What’s\nHappening',
-                  children: const [
+                  children: [
                     TextSpan(
                       text: '.',
-                      style: TextStyle(color: _cyan),
+                      style: TextStyle(color: c.accent),
                     ),
                   ],
                 ),
@@ -163,7 +177,7 @@ class _PulsePageState extends State<PulsePage> {
               const SizedBox(height: 10),
               Text(
                 'The moments, events and\nstories shaping our world.',
-                style: _type(13.5, color: _soft),
+                style: _type(13.5, color: c.inkSoft),
               ),
             ],
           ],
@@ -177,9 +191,9 @@ class _PulsePageState extends State<PulsePage> {
     margin: const EdgeInsets.only(right: 8),
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(
-      color: _panel,
+      color: c.surface,
       borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: _line),
+      border: Border.all(color: c.border),
     ),
     child: Row(
       children: [
@@ -193,17 +207,17 @@ class _PulsePageState extends State<PulsePage> {
               selected: _view == i,
               child: DecoratedBox(
                 decoration: ShapeDecoration(
-                  color: _view == i ? const Color(0xFF0B3844) : null,
+                  color: _view == i ? c.accentSoft : null,
                   shape: StadiumBorder(
                     side: BorderSide(
-                      color: _view == i ? _cyan : Colors.transparent,
+                      color: _view == i ? c.accent : Colors.transparent,
                       width: 1.4,
                     ),
                   ),
                   shadows: [
                     if (_view == i)
                       BoxShadow(
-                        color: _cyan.withValues(alpha: 0.45),
+                        color: c.accent.withValues(alpha: 0.45),
                         blurRadius: 12,
                       ),
                   ],
@@ -219,7 +233,7 @@ class _PulsePageState extends State<PulsePage> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           if (i == 0) ...[
-                            Heartbeat(size: 18, color: _cyan),
+                            Heartbeat(size: 18, color: c.accent),
                             const SizedBox(width: 6),
                           ],
                           Flexible(
@@ -228,7 +242,7 @@ class _PulsePageState extends State<PulsePage> {
                               textAlign: TextAlign.center,
                               style: _type(
                                 13,
-                                color: Colors.white,
+                                color: c.ink,
                                 weight: FontWeight.w700,
                               ),
                             ),
@@ -253,9 +267,9 @@ class _PulsePageState extends State<PulsePage> {
       children: [
         for (final (i, (icon, label)) in spotlightFilters.indexed)
           Material(
-            color: i == _filter ? _cyan : _panel,
+            color: i == _filter ? c.accent : c.surface,
             shape: StadiumBorder(
-              side: BorderSide(color: i == _filter ? _cyan : _line),
+              side: BorderSide(color: i == _filter ? c.accent : c.border),
             ),
             child: InkWell(
               customBorder: const StadiumBorder(),
@@ -270,14 +284,14 @@ class _PulsePageState extends State<PulsePage> {
                     Icon(
                       icon,
                       size: 16,
-                      color: i == _filter ? _ground : Colors.white,
+                      color: i == _filter ? c.onAccent : c.ink,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       label,
                       style: _type(
                         13,
-                        color: i == _filter ? _ground : Colors.white,
+                        color: i == _filter ? c.onAccent : c.ink,
                         weight: FontWeight.w600,
                       ),
                     ),
@@ -309,7 +323,7 @@ class _PulsePageState extends State<PulsePage> {
     padding: const EdgeInsets.fromLTRB(18, 18, 8, 10),
     child: Row(
       children: [
-        Icon(icon, color: _cyan, size: 21),
+        Icon(icon, color: c.accent, size: 21),
         const SizedBox(width: 10),
         Expanded(
           child: Text(title, style: _type(17, weight: FontWeight.w700)),
@@ -323,7 +337,7 @@ class _PulsePageState extends State<PulsePage> {
     if (events.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18),
-        child: Text('Nothing here yet.', style: _type(13, color: _soft)),
+        child: Text('Nothing here yet.', style: _type(13, color: c.inkSoft)),
       );
     }
     return SizedBox(
@@ -352,7 +366,11 @@ class _PulsePageState extends State<PulsePage> {
                     e.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: _type(13.5, weight: FontWeight.w700),
+                    style: _type(
+                      13.5,
+                      color: Colors.white,
+                      weight: FontWeight.w700,
+                    ),
                   ),
                   Row(
                     children: [
@@ -361,11 +379,14 @@ class _PulsePageState extends State<PulsePage> {
                             ? Icons.location_on_outlined
                             : Icons.language,
                         size: 12,
-                        color: _soft,
+                        color: _nightSoft,
                       ),
                       const SizedBox(width: 4),
                       Expanded(
-                        child: Text(e.place, style: _type(11, color: _soft)),
+                        child: Text(
+                          e.place,
+                          style: _type(11, color: _nightSoft),
+                        ),
                       ),
                       InkResponse(
                         onTap: () => setState(
@@ -418,12 +439,12 @@ class _PulsePageState extends State<PulsePage> {
           child: Column(
             spacing: 8,
             children: [
-              for (final c in spotlightCategories)
+              for (final item in spotlightCategories)
                 Material(
                   borderRadius: BorderRadius.circular(12),
                   color: Color.alphaBlend(
-                    c.color.withValues(alpha: 0.28),
-                    _ground,
+                    item.color.withValues(alpha: 0.28),
+                    c.bg,
                   ),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
@@ -433,33 +454,29 @@ class _PulsePageState extends State<PulsePage> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: c.color.withValues(alpha: 0.6),
+                          color: item.color.withValues(alpha: 0.6),
                         ),
                       ),
                       child: Row(
                         children: [
-                          Icon(c.icon, color: c.color, size: 24),
+                          Icon(item.icon, color: item.color, size: 24),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  c.title,
+                                  item.title,
                                   style: _type(12, weight: FontWeight.w700),
                                 ),
                                 Text(
-                                  c.subtitle,
-                                  style: _type(10, color: _soft),
+                                  item.subtitle,
+                                  style: _type(10, color: c.inkSoft),
                                 ),
                               ],
                             ),
                           ),
-                          const Icon(
-                            Icons.arrow_forward,
-                            size: 16,
-                            color: Colors.white,
-                          ),
+                          Icon(Icons.arrow_forward, size: 16, color: c.ink),
                         ],
                       ),
                     ),
@@ -477,10 +494,8 @@ class _PulsePageState extends State<PulsePage> {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: _line),
-      gradient: const LinearGradient(
-        colors: [Color(0xFF0B3844), Color(0xFF3A2352)],
-      ),
+      border: Border.all(color: c.border),
+      gradient: LinearGradient(colors: [c.accentSoft, c.surface]),
     ),
     child: Wrap(
       alignment: WrapAlignment.spaceBetween,
@@ -503,7 +518,7 @@ class _PulsePageState extends State<PulsePage> {
                   ),
                   Text(
                     'Follow your favourite events and get updates.',
-                    style: _type(11, color: _soft),
+                    style: _type(11, color: c.inkSoft),
                   ),
                 ],
               ),
@@ -513,12 +528,12 @@ class _PulsePageState extends State<PulsePage> {
         FilledButton(
           onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
           style: FilledButton.styleFrom(
-            backgroundColor: _cyan,
-            foregroundColor: _ground,
+            backgroundColor: c.accent,
+            foregroundColor: c.onAccent,
           ),
           child: Text(
             'Explore Your Feed →',
-            style: _type(12.5, color: _ground, weight: FontWeight.w700),
+            style: _type(12.5, color: c.onAccent, weight: FontWeight.w700),
           ),
         ),
       ],
@@ -536,7 +551,7 @@ class _Backdrop extends StatelessWidget {
       gradient: RadialGradient(
         center: Alignment(0.7, -0.75),
         radius: 1.3,
-        colors: [Color(0xFF0C3A4C), Color(0xFF062029), _ground],
+        colors: [Color(0xFF0C3A4C), Color(0xFF062029), _night],
         stops: [0, 0.45, 1],
       ),
     ),
@@ -551,50 +566,56 @@ class _Hero extends StatelessWidget {
     AlignmentGeometry from,
     AlignmentGeometry to,
     double solid,
-    Widget child,
-  ) => ShaderMask(
+    Widget child, {
+    double clear = 0.04,
+  }) => ShaderMask(
     blendMode: BlendMode.dstIn,
     shaderCallback: (r) => LinearGradient(
       begin: from,
       end: to,
       colors: const [Colors.transparent, Colors.white],
-      stops: [0.04, solid],
+      stops: [clear, solid],
     ).createShader(r),
     child: child,
   );
 
   @override
-  Widget build(BuildContext context) => Center(
-    // The masks leave the last row as a faint line, so it is cut off.
-    child: ClipRect(
-      child: Align(
-        alignment: Alignment.topCenter,
-        heightFactor: 0.985,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: AspectRatio(
-            aspectRatio: 519 / 212,
-            child: _fade(
-              Alignment.centerLeft,
-              Alignment.centerRight,
-              0.35,
-              _fade(
-                Alignment.bottomCenter,
-                Alignment.topCenter,
-                0.4,
+  Widget build(BuildContext context) {
+    // On a light page the dark sky stays further from the words on its left.
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Center(
+      // The masks leave the last row as a faint line, so it is cut off.
+      child: ClipRect(
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: 0.985,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: AspectRatio(
+              aspectRatio: 519 / 212,
+              child: _fade(
+                Alignment.centerLeft,
+                Alignment.centerRight,
+                dark ? 0.35 : 0.72,
+                clear: dark ? 0.04 : 0.36,
                 _fade(
-                  Alignment.topCenter,
                   Alignment.bottomCenter,
-                  0.18,
-                  Image.asset('assets/pulse/hero.jpg', fit: BoxFit.cover),
+                  Alignment.topCenter,
+                  0.4,
+                  _fade(
+                    Alignment.topCenter,
+                    Alignment.bottomCenter,
+                    0.18,
+                    Image.asset('assets/pulse/hero.jpg', fit: BoxFit.cover),
+                  ),
                 ),
               ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A rounded card of artwork, darkened at the foot for the words on it.
@@ -619,7 +640,7 @@ class _Art extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     foregroundDecoration: BoxDecoration(
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: _line),
+      border: Border.all(color: civicColors(context).border),
     ),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(18),
@@ -691,27 +712,35 @@ class _SlideCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       slide.kicker,
-                      style: _type(22, weight: FontWeight.w800),
+                      style: _type(
+                        22,
+                        color: Colors.white,
+                        weight: FontWeight.w800,
+                      ),
                     ),
                     Text(
                       slide.title,
                       style: _type(
                         36,
-                        color: _cyan,
+                        color: _glow,
                         weight: FontWeight.w800,
                         height: 1.1,
                       ),
                     ),
-                    Text(slide.text, style: _type(12.5)),
+                    Text(slide.text, style: _type(12.5, color: Colors.white)),
                     const SizedBox(height: 10),
                     OutlinedButton(
                       onPressed: onExplore,
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: _cyan),
+                        side: const BorderSide(color: _glow),
                       ),
                       child: Text(
                         '${slide.action} →',
-                        style: _type(12.5, weight: FontWeight.w700),
+                        style: _type(
+                          12.5,
+                          color: Colors.white,
+                          weight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
@@ -731,7 +760,7 @@ class _SlideCard extends StatelessWidget {
                       width: i == current ? 14 : 7,
                       height: 7,
                       decoration: BoxDecoration(
-                        color: i == current ? _cyan : Colors.white38,
+                        color: i == current ? _glow : Colors.white38,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -743,7 +772,7 @@ class _SlideCard extends StatelessWidget {
               bottom: 10,
               child: Text(
                 '${index + 1} / $count',
-                style: _type(12, weight: FontWeight.w700),
+                style: _type(12, color: Colors.white, weight: FontWeight.w700),
               ),
             ),
           ],
@@ -774,7 +803,10 @@ class _Pill extends StatelessWidget {
           Icon(icon, size: 13, color: Colors.white),
           const SizedBox(width: 4),
         ],
-        Text(label, style: _type(11, weight: FontWeight.w700)),
+        Text(
+          label,
+          style: _type(11, color: Colors.white, weight: FontWeight.w700),
+        ),
       ],
     ),
   );

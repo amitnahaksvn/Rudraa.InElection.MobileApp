@@ -1,0 +1,388 @@
+{
+ "incidentId": "6aa7a8dee729634f9fcb6d11",
+ "state": "Uttarakhand",
+ "source": "Wikipedia, Uttarakhand Legislative Assembly election pages",
+ "elections": [
+  {
+   "year": 2022,
+   "totalSeats": 70,
+   "majority": 36,
+   "largestParty": "BJP",
+   "governmentParty": "BJP",
+   "chiefMinister": {
+    "name": "Pushkar Singh Dhami",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/pushkar-singh-dhami.jpg",
+    "photoCredit": "Photo: Prime Minister's Office / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 47
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 19
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 2
+    },
+    {
+     "code": "AAP",
+     "name": "Aam Aadmi Party",
+     "abbreviation": "AAP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/APP_logo.png",
+     "colors": "Blue",
+     "seats": 0
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6aa7a8dee729634f9fcb6d11/2022.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6aa7a8dee729634f9fcb6d11.json"
+  },
+  {
+   "year": 2017,
+   "totalSeats": 70,
+   "majority": 36,
+   "largestParty": "BJP",
+   "governmentParty": "BJP",
+   "chiefMinister": {
+    "name": "Trivendra Singh Rawat",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/trivendra-singh-rawat.jpg",
+    "photoCredit": "Photo: Ministry of Home Affairs / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 57
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 11
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 0
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6aa7a8dee729634f9fcb6d11/2017.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6aa7a8dee729634f9fcb6d11.json"
+  },
+  {
+   "year": 2012,
+   "totalSeats": 70,
+   "majority": 36,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Vijay Bahuguna",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/vijay-bahuguna.jpg",
+    "photoCredit": "Photo: Ministry of Commerce and Industry (India) / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 32
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 31
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 3
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6aa7a8dee729634f9fcb6d11/2012.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6aa7a8dee729634f9fcb6d11.json"
+  },
+  {
+   "year": 2007,
+   "totalSeats": 70,
+   "majority": 36,
+   "largestParty": "BJP",
+   "governmentParty": "BJP",
+   "chiefMinister": {
+    "name": "B. C. Khanduri",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/b-c-khanduri.jpg",
+    "photoCredit": "Photo: Ministry of Petroleum and Natural Gas / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 35
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 21
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 8
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6aa7a8dee729634f9fcb6d11/2007.json"
+  }
+ ],
+ "earlierElections": [
+  {
+   "year": 2002,
+   "totalSeats": 70,
+   "majority": 36,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Narayan Datt Tiwari",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 36
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 19
+    },
+    {
+     "code": "BSP",
+     "name": "Bahujan Samaj Party",
+     "abbreviation": "BSP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BSP_logo.png",
+     "colors": "Blue",
+     "seats": 7
+    },
+    {
+     "code": "UKD",
+     "name": "Uttarakhand Kranti Dal",
+     "abbreviation": "UKD",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 4
+    },
+    {
+     "code": "NCP",
+     "name": "Nationalist Congress Party",
+     "abbreviation": "NCP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  }
+ ],
+ "opinionPolls": [
+  {
+   "agency": "DeKoder",
+   "publishedOn": "22 Nov 2026",
+   "url": "https://en.wikipedia.org/wiki/2027_Uttarakhand_Legislative_Assembly_election",
+   "house": 70,
+   "note": "As listed on Wikipedia, which gives no original source.",
+   "seats": [
+    {
+     "party": "Congress",
+     "low": 46,
+     "high": 46
+    },
+    {
+     "party": "BJP",
+     "low": 22,
+     "high": 22
+    },
+    {
+     "party": "Others",
+     "low": 2,
+     "high": 2
+    }
+   ]
+  },
+  {
+   "agency": "Tehelka Digital",
+   "publishedOn": "27 Sep 2026",
+   "url": "https://www.facebook.com/tehelkadigital/videos/2617323012051524/",
+   "house": 70,
+   "note": "Published on social media. Sample size not given.",
+   "seats": [
+    {
+     "party": "Congress",
+     "low": 38,
+     "high": 38
+    },
+    {
+     "party": "BJP",
+     "low": 29,
+     "high": 29
+    },
+    {
+     "party": "Others",
+     "low": 3,
+     "high": 3
+    }
+   ]
+  },
+  {
+   "agency": "Times Now Navbharat",
+   "publishedOn": "13 Sep 2026",
+   "url": "https://www.timesnownews.com/india/bjp-projected-to-retain-power-in-uttarakhand-assembly-polls-next-year-times-now-navbharat-survey-article-156158129",
+   "house": 70,
+   "seats": [
+    {
+     "party": "BJP",
+     "low": 54,
+     "high": 54
+    },
+    {
+     "party": "Congress",
+     "low": 14,
+     "high": 14
+    },
+    {
+     "party": "Others",
+     "low": 2,
+     "high": 2
+    }
+   ]
+  },
+  {
+   "agency": "Inside Election",
+   "publishedOn": "10 Sep 2026",
+   "url": "https://x.com/InsideElection/status/2098092454260175358",
+   "house": 70,
+   "note": "Published on social media. Sample size not given.",
+   "seats": [
+    {
+     "party": "Congress",
+     "low": 37,
+     "high": 37
+    },
+    {
+     "party": "BJP",
+     "low": 31,
+     "high": 31
+    },
+    {
+     "party": "Others",
+     "low": 2,
+     "high": 2
+    }
+   ]
+  },
+  {
+   "agency": "Poll Mitra",
+   "publishedOn": "25 Jul 2026",
+   "url": "https://x.com/PollMitra/status/2081230723701477529",
+   "house": 70,
+   "note": "Published on social media. Sample size not given.",
+   "seats": [
+    {
+     "party": "Congress",
+     "low": 38,
+     "high": 40
+    },
+    {
+     "party": "BJP",
+     "low": 28,
+     "high": 32
+    },
+    {
+     "party": "Others",
+     "low": 0,
+     "high": 4
+    }
+   ]
+  }
+ ],
+ "manifestos": [
+  {
+   "party": "Aam Aadmi Party",
+   "releasedOn": "6 Dec 2026",
+   "kind": "Announced promises",
+   "note": "Proposals reported in the press. No manifesto released yet.",
+   "summary": "Education, healthcare and public services at the centre of its campaign.",
+   "url": "https://sundayguardianlive.com/news/aap-to-contest-all-70-uttarakhand-seats-331966/",
+   "points": [
+    "300 units of free electricity",
+    "Mohalla clinics",
+    "Free school education"
+   ],
+   "sections": [
+    {
+     "title": "Power",
+     "points": [
+      "300 units of free electricity"
+     ]
+    },
+    {
+     "title": "Health",
+     "points": [
+      "Mohalla clinics"
+     ]
+    },
+    {
+     "title": "Education",
+     "points": [
+      "Free school education"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -3,21 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/party_colors.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/civic_widgets.dart';
 import '../../../core/theme/script_fonts.dart';
 import '../data/election_map.dart';
 import '../data/election_results.dart';
 import '../data/election_seats.dart';
 import 'constituency_map.dart';
 
-const _ground = Color(0xFF03121F);
-const _panel = Color(0xFF0A2132);
-const _edge = Color(0xFF1B3A52);
-const _soft = Color(0xFFA9BCD0);
-const _cyan = Color(0xFF3FC8F4);
-
 TextStyle _sans(
   double size, {
-  Color color = Colors.white,
+  Color? color,
   FontWeight weight = FontWeight.w500,
 }) => GoogleFonts.inter(
   color: color,
@@ -27,7 +23,7 @@ TextStyle _sans(
 );
 
 Color seatColor(ElectionSeats book, String? party) => party == null
-    ? _soft
+    ? const Color(0xFF8A9BB0)
     : partyBrandColor(
         book.parties[party]?.colors,
         fallback: party == 'IND'
@@ -66,6 +62,7 @@ Widget _logo(ElectionSeats book, String party, double size) {
 /// One seat: who won it, who came second, and by how much.
 Future<void> showSeat(BuildContext context, ElectionSeats book, Seat seat) {
   final number = NumberFormat.decimalPattern('en_IN');
+  final c = civicColors(context);
   Widget candidate(
     String heading,
     String name,
@@ -76,7 +73,7 @@ Future<void> showSeat(BuildContext context, ElectionSeats book, Seat seat) {
     margin: const EdgeInsets.only(bottom: 10),
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: _panel,
+      color: c.surface,
       borderRadius: BorderRadius.circular(14),
       border: Border.all(color: seatColor(book, party).withValues(alpha: 0.8)),
     ),
@@ -90,12 +87,12 @@ Future<void> showSeat(BuildContext context, ElectionSeats book, Seat seat) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(heading, style: _sans(10.5, color: _soft)),
+              Text(heading, style: _sans(10.5, color: c.inkSoft)),
               Text(name, style: _sans(15, weight: FontWeight.w700)),
               if (party != null)
                 Text(
                   book.parties[party]?.name ?? party,
-                  style: _sans(11.5, color: _soft),
+                  style: _sans(11.5, color: c.inkSoft),
                 ),
             ],
           ),
@@ -110,7 +107,7 @@ Future<void> showSeat(BuildContext context, ElectionSeats book, Seat seat) {
                   style: _sans(15, weight: FontWeight.w800),
                 ),
               if (share != null)
-                Text('$share%', style: _sans(11.5, color: _soft)),
+                Text('$share%', style: _sans(11.5, color: c.inkSoft)),
             ],
           ),
       ],
@@ -121,7 +118,7 @@ Future<void> showSeat(BuildContext context, ElectionSeats book, Seat seat) {
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    backgroundColor: _ground,
+    backgroundColor: c.bg,
     builder: (sheet) => SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
       child: Column(
@@ -130,7 +127,7 @@ Future<void> showSeat(BuildContext context, ElectionSeats book, Seat seat) {
           Text(
             seat.name,
             style: GoogleFonts.lora(
-              color: Colors.white,
+              color: c.ink,
               fontSize: 20,
               fontWeight: FontWeight.w700,
             ),
@@ -142,7 +139,7 @@ Future<void> showSeat(BuildContext context, ElectionSeats book, Seat seat) {
               '${book.year}',
               if (seat.turnout != null) 'Turnout ${seat.turnout}%',
             ].join(' · '),
-            style: _sans(12, color: _soft),
+            style: _sans(12, color: c.inkSoft),
           ),
           const SizedBox(height: 14),
           candidate('WINNER', seat.winner, seat.party, seat.votes, seat.share),
@@ -157,7 +154,7 @@ Future<void> showSeat(BuildContext context, ElectionSeats book, Seat seat) {
           if (seat.margin != null)
             Text(
               'Won by ${number.format(seat.margin)} votes',
-              style: _sans(13, color: _cyan, weight: FontWeight.w700),
+              style: _sans(13, color: c.accent, weight: FontWeight.w700),
             ),
         ],
       ),
@@ -187,6 +184,8 @@ class SeatsPage extends StatefulWidget {
 typedef _Loaded = ({ElectionSeats book, ElectionMap? map});
 
 class _SeatsPageState extends State<SeatsPage> {
+  AppColorScheme get c => civicColors(context);
+
   late Future<_Loaded?> _data = _load();
   String _query = '';
   String? _party;
@@ -217,7 +216,7 @@ class _SeatsPageState extends State<SeatsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: _ground,
+    backgroundColor: c.bg,
     body: SafeArea(
       bottom: false,
       child: Column(
@@ -229,14 +228,14 @@ class _SeatsPageState extends State<SeatsPage> {
                 IconButton(
                   tooltip: 'Back',
                   onPressed: () => Navigator.of(context).maybePop(),
-                  color: Colors.white,
+                  color: c.ink,
                   icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
                 ),
                 Expanded(
                   child: Text(
                     widget.title,
                     style: GoogleFonts.lora(
-                      color: Colors.white,
+                      color: c.ink,
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                     ),
@@ -263,7 +262,7 @@ class _SeatsPageState extends State<SeatsPage> {
                 height: height,
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: _panel,
+                  color: c.surface,
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
@@ -278,7 +277,7 @@ class _SeatsPageState extends State<SeatsPage> {
             }),
             child: Text(
               'Could not load the seats. Try again',
-              style: _sans(14, color: _cyan),
+              style: _sans(14, color: c.accent),
             ),
           ),
         );
@@ -286,7 +285,10 @@ class _SeatsPageState extends State<SeatsPage> {
       final data = snapshot.data;
       if (data == null) {
         return Center(
-          child: Text('No seat results yet', style: _sans(14, color: _soft)),
+          child: Text(
+            'No seat results yet',
+            style: _sans(14, color: c.inkSoft),
+          ),
         );
       }
       return _seats(data.book, data.map);
@@ -349,7 +351,7 @@ class _SeatsPageState extends State<SeatsPage> {
                             bottom: 0,
                             child: Text(
                               map.attribution,
-                              style: _sans(9, color: _soft),
+                              style: _sans(9, color: c.inkSoft),
                             ),
                           ),
                           if (chosen != null)
@@ -380,7 +382,7 @@ class _SeatsPageState extends State<SeatsPage> {
   /// A party and its seats; picking it lights its seats on the map.
   Widget _chip(ElectionSeats book, String? party, int count) {
     final on = _party == party;
-    final color = party == null ? _cyan : seatColor(book, party);
+    final color = party == null ? c.accent : seatColor(book, party);
     return Padding(
       padding: const EdgeInsets.only(right: 8, bottom: 6),
       child: Semantics(
@@ -396,10 +398,10 @@ class _SeatsPageState extends State<SeatsPage> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: on
-                  ? Color.alphaBlend(color.withValues(alpha: 0.35), _panel)
-                  : _panel,
+                  ? Color.alphaBlend(color.withValues(alpha: 0.35), c.surface)
+                  : c.surface,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: on ? color : _edge),
+              border: Border.all(color: on ? color : c.border),
             ),
             child: Row(
               children: [
@@ -428,7 +430,7 @@ class _SeatsPageState extends State<SeatsPage> {
   Widget _picked(ElectionSeats book, Seat seat) => Material(
     color: Color.alphaBlend(
       seatColor(book, seat.party).withValues(alpha: 0.28),
-      _panel,
+      c.surface,
     ),
     elevation: 8,
     shape: RoundedRectangleBorder(
@@ -454,14 +456,14 @@ class _SeatsPageState extends State<SeatsPage> {
                   ),
                   Text(
                     '${seat.winner} · ${seat.party ?? ''}',
-                    style: _sans(12, color: _soft),
+                    style: _sans(12, color: c.inkSoft),
                   ),
                 ],
               ),
             ),
             Text(
               'Details →',
-              style: _sans(12.5, color: _cyan, weight: FontWeight.w700),
+              style: _sans(12.5, color: c.accent, weight: FontWeight.w700),
             ),
           ],
         ),
@@ -482,11 +484,11 @@ class _SeatsPageState extends State<SeatsPage> {
           s,
     ];
     return Material(
-      color: const Color(0xFF071B2B),
+      color: c.surface2,
       clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        side: BorderSide(color: _edge),
+        side: BorderSide(color: c.border),
       ),
       child: ListView.builder(
         controller: scroll,
@@ -503,7 +505,7 @@ class _SeatsPageState extends State<SeatsPage> {
                   height: 4,
                   margin: const EdgeInsets.symmetric(vertical: 10),
                   decoration: BoxDecoration(
-                    color: _soft.withValues(alpha: 0.5),
+                    color: c.inkSoft.withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -514,10 +516,10 @@ class _SeatsPageState extends State<SeatsPage> {
                 decoration: InputDecoration(
                   isDense: true,
                   hintText: 'Search seat, district, winner or party',
-                  hintStyle: _sans(13, color: _soft),
-                  prefixIcon: const Icon(Icons.search, color: _soft),
+                  hintStyle: _sans(13, color: c.inkSoft),
+                  prefixIcon: Icon(Icons.search, color: c.inkSoft),
                   filled: true,
-                  fillColor: _panel,
+                  fillColor: c.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
@@ -528,7 +530,7 @@ class _SeatsPageState extends State<SeatsPage> {
                 padding: const EdgeInsets.fromLTRB(2, 8, 0, 8),
                 child: Text(
                   '${seats.length} seats · ${book.year} result',
-                  style: _sans(12, color: _soft),
+                  style: _sans(12, color: c.inkSoft),
                 ),
               ),
             ],
@@ -548,11 +550,11 @@ class _SeatsPageState extends State<SeatsPage> {
       padding: const EdgeInsets.only(bottom: 10),
       // Its own surface, so a row scrolled away is clipped with it.
       child: Material(
-        color: _panel,
+        color: c.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: _edge),
+          side: BorderSide(color: c.border),
         ),
         child: InkWell(
           onTap: () => showSeat(context, book, seat),
@@ -583,7 +585,7 @@ class _SeatsPageState extends State<SeatsPage> {
                           if (seat.district != null)
                             Text(
                               seat.district!,
-                              style: _sans(11, color: _soft),
+                              style: _sans(11, color: c.inkSoft),
                             ),
                         ],
                       ),
@@ -596,7 +598,7 @@ class _SeatsPageState extends State<SeatsPage> {
                             number.format(seat.margin),
                             style: _sans(15, weight: FontWeight.w800),
                           ),
-                          Text('margin', style: _sans(10.5, color: _soft)),
+                          Text('margin', style: _sans(10.5, color: c.inkSoft)),
                         ],
                       ),
                   ],

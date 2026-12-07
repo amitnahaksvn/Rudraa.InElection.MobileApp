@@ -1,0 +1,676 @@
+{
+ "incidentId": "6a9ffc57066dccc65fc97baf",
+ "state": "Goa",
+ "source": "Wikipedia, Goa Legislative Assembly election pages",
+ "elections": [
+  {
+   "year": 2022,
+   "totalSeats": 40,
+   "majority": 21,
+   "largestParty": "BJP",
+   "governmentParty": "BJP",
+   "chiefMinister": {
+    "name": "Pramod Sawant",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/pramod-sawant.jpg",
+    "photoCredit": "Photo: Goa University / CC BY 2.0 / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 20
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 11
+    },
+    {
+     "code": "AAP",
+     "name": "Aam Aadmi Party",
+     "abbreviation": "AAP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/APP_logo.png",
+     "colors": "Blue",
+     "seats": 2
+    },
+    {
+     "code": "MGP",
+     "name": "Maharashtrawadi Gomantak Party",
+     "abbreviation": "MGP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/MGP_logo.png",
+     "colors": "Saffron",
+     "seats": 2
+    },
+    {
+     "code": "GFP",
+     "name": "Goa Forward Party",
+     "abbreviation": "GFP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/GFP_logo.png",
+     "colors": null,
+     "seats": 1
+    },
+    {
+     "code": "RGP",
+     "name": "Revolutionary Goans Party",
+     "abbreviation": "RGP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    },
+    {
+     "code": "AITC",
+     "name": "All India Trinamool Congress",
+     "abbreviation": "AITC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/AITC_logo.png",
+     "colors": "Green",
+     "seats": 0
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6a9ffc57066dccc65fc97baf/2022.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6a9ffc57066dccc65fc97baf.json"
+  },
+  {
+   "year": 2017,
+   "totalSeats": 40,
+   "majority": 21,
+   "largestParty": "INC",
+   "governmentParty": "BJP",
+   "chiefMinister": {
+    "name": "Manohar Parrikar",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/manohar-parrikar.jpg",
+    "photoCredit": "Photo: Ministry of Defence / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 17
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 13
+    },
+    {
+     "code": "MGP",
+     "name": "Maharashtrawadi Gomantak Party",
+     "abbreviation": "MGP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/MGP_logo.png",
+     "colors": "Saffron",
+     "seats": 3
+    },
+    {
+     "code": "GFP",
+     "name": "Goa Forward Party",
+     "abbreviation": "GFP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/GFP_logo.png",
+     "colors": null,
+     "seats": 3
+    },
+    {
+     "code": "AAP",
+     "name": "Aam Aadmi Party",
+     "abbreviation": "AAP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/APP_logo.png",
+     "colors": "Blue",
+     "seats": 0
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6a9ffc57066dccc65fc97baf/2017.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6a9ffc57066dccc65fc97baf.json"
+  },
+  {
+   "year": 2012,
+   "totalSeats": 40,
+   "majority": 21,
+   "largestParty": "BJP",
+   "governmentParty": "BJP",
+   "chiefMinister": {
+    "name": "Manohar Parrikar",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/manohar-parrikar.jpg",
+    "photoCredit": "Photo: Ministry of Defence / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 21
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 9
+    },
+    {
+     "code": "MGP",
+     "name": "Maharashtrawadi Gomantak Party",
+     "abbreviation": "MGP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/MGP_logo.png",
+     "colors": "Saffron",
+     "seats": 3
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6a9ffc57066dccc65fc97baf/2012.json",
+   "mapUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionMaps/6a9ffc57066dccc65fc97baf.json"
+  },
+  {
+   "year": 2007,
+   "totalSeats": 40,
+   "majority": 21,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Digambar Kamat",
+    "photoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalLeader/digambar-kamat.jpg",
+    "photoCredit": "Photo: Ministry of Commerce and Industry (India) / GODL-India / Wikimedia Commons"
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 16
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 14
+    },
+    {
+     "code": "MGP",
+     "name": "Maharashtrawadi Gomantak Party",
+     "abbreviation": "MGP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/MGP_logo.png",
+     "colors": "Saffron",
+     "seats": 2
+    }
+   ],
+   "seatsUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionSeats/6a9ffc57066dccc65fc97baf/2007.json"
+  }
+ ],
+ "earlierElections": [
+  {
+   "year": 2002,
+   "totalSeats": 40,
+   "majority": 21,
+   "largestParty": "BJP",
+   "governmentParty": "BJP",
+   "chiefMinister": {
+    "name": "Manohar Parrikar",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 17
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 16
+    },
+    {
+     "code": "UGDP",
+     "name": "United Goans Democratic Party",
+     "abbreviation": "UGDP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    },
+    {
+     "code": "MGP",
+     "name": "Maharashtrawadi Gomantak Party",
+     "abbreviation": "MGP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/MGP_logo.png",
+     "colors": "Saffron",
+     "seats": 2
+    },
+    {
+     "code": "NCP",
+     "name": "Nationalist Congress Party",
+     "abbreviation": "NCP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1999,
+   "totalSeats": 40,
+   "majority": 21,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Luizinho Faleiro",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 21
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 10
+    },
+    {
+     "code": "MGP",
+     "name": "Maharashtrawadi Gomantak Party",
+     "abbreviation": "MGP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/MGP_logo.png",
+     "colors": "Saffron",
+     "seats": 4
+    },
+    {
+     "code": "UGDP",
+     "name": "United Goans Democratic Party",
+     "abbreviation": "UGDP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    },
+    {
+     "code": "GRCP",
+     "name": "Goa Rajiv Congress Party",
+     "abbreviation": "GRCP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 2
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1994,
+   "totalSeats": 40,
+   "majority": 21,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Pratapsingh Rane",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 18
+    },
+    {
+     "code": "MGP",
+     "name": "Maharashtrawadi Gomantak Party",
+     "abbreviation": "MGP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/MGP_logo.png",
+     "colors": "Saffron",
+     "seats": 12
+    },
+    {
+     "code": "BJP",
+     "name": "Bharatiya Janata Party",
+     "abbreviation": "BJP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/BJP_logo.png",
+     "colors": "Saffron",
+     "seats": 4
+    },
+    {
+     "code": "UGDP",
+     "name": "United Goans Democratic Party",
+     "abbreviation": "UGDP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1989,
+   "totalSeats": 40,
+   "majority": 21,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Pratapsingh Rane",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 20
+    },
+    {
+     "code": "MGP",
+     "name": "Maharashtrawadi Gomantak Party",
+     "abbreviation": "MGP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/MGP_logo.png",
+     "colors": "Saffron",
+     "seats": 18
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1984,
+   "totalSeats": 30,
+   "majority": 16,
+   "largestParty": "INC",
+   "governmentParty": "INC",
+   "chiefMinister": {
+    "name": "Pratapsingh Rane",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 18
+    },
+    {
+     "code": "MGP",
+     "name": "Maharashtrawadi Gomantak Party",
+     "abbreviation": "MGP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/MGP_logo.png",
+     "colors": "Saffron",
+     "seats": 8
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1980,
+   "totalSeats": 30,
+   "majority": 16,
+   "largestParty": "INCU",
+   "governmentParty": "INCU",
+   "chiefMinister": {
+    "name": "Pratapsingh Rane",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "INCU",
+     "name": "Indian National Congress (Urs)",
+     "abbreviation": "INC(U)",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 20
+    },
+    {
+     "code": "MGP",
+     "name": "Maharashtrawadi Gomantak Party",
+     "abbreviation": "MGP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/MGP_logo.png",
+     "colors": "Saffron",
+     "seats": 7
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1977,
+   "totalSeats": 30,
+   "majority": 16,
+   "largestParty": "MGP",
+   "governmentParty": "MGP",
+   "chiefMinister": {
+    "name": "Shashikala Kakodkar",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "MGP",
+     "name": "Maharashtrawadi Gomantak Party",
+     "abbreviation": "MGP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/MGP_logo.png",
+     "colors": "Saffron",
+     "seats": 15
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 10
+    },
+    {
+     "code": "JP",
+     "name": "Janata Party",
+     "abbreviation": "JP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 3
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1972,
+   "totalSeats": 30,
+   "majority": 16,
+   "largestParty": "MGP",
+   "governmentParty": "MGP",
+   "chiefMinister": {
+    "name": "Dayanand Bandodkar",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "MGP",
+     "name": "Maharashtrawadi Gomantak Party",
+     "abbreviation": "MGP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/MGP_logo.png",
+     "colors": "Saffron",
+     "seats": 18
+    },
+    {
+     "code": "UGP",
+     "name": "United Goans Party",
+     "abbreviation": "UGP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 10
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1967,
+   "totalSeats": 30,
+   "majority": 16,
+   "largestParty": "MGP",
+   "governmentParty": "MGP",
+   "chiefMinister": {
+    "name": "Dayanand Bandodkar",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "MGP",
+     "name": "Maharashtrawadi Gomantak Party",
+     "abbreviation": "MGP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/MGP_logo.png",
+     "colors": "Saffron",
+     "seats": 16
+    },
+    {
+     "code": "UGP",
+     "name": "United Goans Party",
+     "abbreviation": "UGP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 12
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  },
+  {
+   "year": 1963,
+   "totalSeats": 30,
+   "majority": 16,
+   "largestParty": "MGP",
+   "governmentParty": "MGP",
+   "chiefMinister": {
+    "name": "Dayanand Bandodkar",
+    "photoUrl": null,
+    "photoCredit": null
+   },
+   "parties": [
+    {
+     "code": "MGP",
+     "name": "Maharashtrawadi Gomantak Party",
+     "abbreviation": "MGP",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/MGP_logo.png",
+     "colors": "Saffron",
+     "seats": 14
+    },
+    {
+     "code": "UGP",
+     "name": "United Goans Party",
+     "abbreviation": "UGP",
+     "logoUrl": null,
+     "colors": null,
+     "seats": 12
+    },
+    {
+     "code": "INC",
+     "name": "Indian National Congress",
+     "abbreviation": "INC",
+     "logoUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/PoliticalParty/INC_Logo.png",
+     "colors": "Sky blue (customary)",
+     "seats": 1
+    }
+   ],
+   "seatsUrl": null,
+   "mapUrl": null
+  }
+ ],
+ "manifestos": [
+  {
+   "party": "Aam Aadmi Party",
+   "releasedOn": "9 Oct 2026",
+   "note": "Announced in speeches. No manifesto released yet.",
+   "url": "https://nenews.in/goa/aap-announces-six-guarantees-for-goa-ahead-of-2027-assembly-elections/67224/",
+   "points": [
+    "300 units of free electricity and round-the-clock supply",
+    "₹3,000 a month for every woman",
+    "Health insurance of ₹10 lakh for every family",
+    "Scrap Section 39A of the Town and Country Planning Act within a month",
+    "Free bus travel for women",
+    "A sports ground in every village"
+   ],
+   "kind": "Announced promises",
+   "summary": "Six guarantees on power, women, health, land planning and sport.",
+   "sections": [
+    {
+     "title": "Power",
+     "points": [
+      "300 units of free electricity",
+      "Round-the-clock supply"
+     ]
+    },
+    {
+     "title": "Women",
+     "points": [
+      "₹3,000 a month for every woman",
+      "Free bus travel for women"
+     ]
+    },
+    {
+     "title": "Health",
+     "points": [
+      "₹10 lakh health insurance for every family"
+     ]
+    },
+    {
+     "title": "Land and planning",
+     "points": [
+      "Scrap Section 39A of the Town and Country Planning Act within a month"
+     ]
+    },
+    {
+     "title": "Sport",
+     "points": [
+      "A sports ground in every village"
+     ]
+    }
+   ]
+  }
+ ]
+}

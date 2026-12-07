@@ -23,6 +23,8 @@ import 'support/indic.dart';
 import 'support/screens.dart';
 
 void main() {
+  // Hidden in the app for now; its behaviour and layout are still checked.
+  setUpAll(() => ImmersiveArticleView.showCommentButton = true);
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   for (final MapEntry(key: code, value: language) in indicLanguages.entries) {

@@ -1,9 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/script_fonts.dart';
+import '../../../core/widgets/civic_widgets.dart';
+import '../../../core/widgets/destination_art.dart';
+import '../../../core/widgets/loading_photo.dart';
 import '../../news/domain/entities/news_article.dart';
 import '../../news/presentation/pages/story_pager_page.dart';
 import '../../news/presentation/widgets/follow_story_button.dart';
@@ -11,18 +16,13 @@ import '../../news/presentation/widgets/story_timeline_sheet.dart';
 import '../../parties/presentation/pages/party_list_page.dart';
 import '../data/election_parties.dart';
 import '../data/pulse_event.dart';
+import 'election_outlook_pages.dart';
 import 'election_results_page.dart';
 import 'seat_views.dart';
 
-const _ground = Color(0xFF03121F);
-const _panel = Color(0xFF0A2132);
-const _edge = Color(0xFF1B3A52);
-const _soft = Color(0xFFA9BCD0);
-const _cyan = Color(0xFF3FC8F4);
-
 TextStyle _sans(
   double size, {
-  Color color = Colors.white,
+  required Color color,
   FontWeight weight = FontWeight.w500,
   double height = 1.3,
 }) => GoogleFonts.inter(
@@ -32,32 +32,57 @@ TextStyle _sans(
   height: height,
 );
 
-/// A rounded, outlined, tappable box.
-Widget _box({
+/// A rounded, outlined surface, tappable when [onTap] is given.
+Widget _card(AppColorScheme c, {required Widget child, VoidCallback? onTap}) =>
+    Material(
+      color: c.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: c.border, width: 1.5),
+      ),
+      child: onTap == null ? child : InkWell(onTap: onTap, child: child),
+    );
+
+/// A way further in, drawn as the Elections tab draws its tiles: an edge and a
+/// light in its own colours, with its icon faint in the corner.
+Widget _tile(
+  AppColorScheme c, {
+  required List<Color> tint,
+  required IconData icon,
+  required VoidCallback onTap,
   required Widget child,
-  required VoidCallback? onTap,
-  Color color = _panel,
-  Color edge = _edge,
-  double radius = 14,
-  double edgeWidth = 1.3,
-  EdgeInsets padding = EdgeInsets.zero,
-}) => Material(
-  color: color,
-  clipBehavior: Clip.antiAlias,
-  shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(radius),
-    side: BorderSide(color: edge, width: edgeWidth),
+}) => Container(
+  decoration: BoxDecoration(
+    borderRadius: BorderRadius.circular(32),
+    gradient: LinearGradient(
+      begin: Alignment.topRight,
+      end: Alignment.bottomLeft,
+      colors: [tint.last.withValues(alpha: 0.85), c.border, c.border],
+    ),
   ),
-  child: InkWell(
-    onTap: onTap,
-    child: Padding(padding: padding, child: child),
+  padding: const EdgeInsets.all(2.4),
+  child: Material(
+    color: c.surface,
+    borderRadius: BorderRadius.circular(29.6),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CardGlow(tint.last),
+          CardWatermark(icon: icon, color: tint.last, size: 150),
+          child,
+        ],
+      ),
+    ),
   ),
 );
 
-/// The one template for every state's election, laid out as its design is
-/// drawn, in the design's own units. It fills the screen without scrolling:
-/// spare height goes to the stories and the information cards, and a short
-/// screen shrinks the whole page together.
+/// The one template for every state's election, in light and dark. It is laid
+/// out on a fixed width and fills the screen without scrolling: spare height
+/// goes to the stories, and a short screen shrinks the whole page together.
 ///
 /// All it says of the election is the server's: a figure it does not have shows
 /// as a dash.
@@ -66,16 +91,12 @@ class StateElectionPage extends StatelessWidget {
 
   const StateElectionPage({super.key, required this.event});
 
-  /// The design's width, and the least height all of it needs.
+  /// The layout's width, and the least height all of it needs.
   static const double _width = 853;
-  static const double _height = 1320;
+  static const double _height = 1440;
 
   /// The side margin of every section, and the space between two of them.
-  static const double _margin = 24, _gap = 22;
-
-  void _soon(BuildContext context) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(const SnackBar(content: Text('Coming soon')));
+  static const double _margin = 32, _gap = 26;
 
   /// The whole story, as an article, for its timeline and for following it.
   NewsArticle get _article => NewsArticle(
@@ -121,242 +142,186 @@ class StateElectionPage extends StatelessWidget {
     ),
   );
 
+  void _openOutlook(BuildContext context, {required bool polls}) {
+    final state = event.title.replaceFirst(' Assembly Election', '');
+    final url = event.election.resultsUrl;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => polls
+            ? PollsPage(title: '$state polls', url: url)
+            : ManifestosPage(title: '$state manifestos', url: url),
+      ),
+    );
+  }
+
   void _story(BuildContext context) => showStoryTimeline(context, _article);
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: _ground,
-    body: Padding(
-      padding: EdgeInsets.only(
-        top: MediaQuery.viewPaddingOf(context).top,
-        // Clear of the menu's raised middle button.
-        bottom: 22,
-      ),
-      child: LayoutBuilder(
-        builder: (context, room) {
-          final scale = math.min(
-            room.maxWidth / _width,
-            room.maxHeight / _height,
-          );
-          return FittedBox(
-            child: SizedBox(
-              width: room.maxWidth / scale,
-              height: room.maxHeight / scale,
-              // The design fixes every size, so text size is not applied twice.
-              child: MediaQuery.withNoTextScaling(
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: _page(context),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    ),
-  );
-
-  Widget _page(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _hero(context),
-      _stats(context),
-      const SizedBox(height: _gap),
-      _tabs(context),
-      const SizedBox(height: _gap),
-      _heading('Key Stories', link: 'See all →', onLink: () => _story(context)),
-      Expanded(flex: 400, child: _KeyStories(incidentId: event.incidentId)),
-      const SizedBox(height: _gap),
-      _heading('Explore Election Information'),
-      Expanded(flex: 320, child: _explore(context)),
-      const SizedBox(height: _gap),
-      _heading(
-        'Important Milestones',
-        link: 'View full timeline →',
-        onLink: () => _story(context),
-      ),
-      if (event.election.milestones.isNotEmpty) _milestones(),
-    ],
-  );
-
-  Widget _hero(BuildContext context) => SizedBox(
-    height: 224,
-    child: Stack(
-      children: [
-        Positioned(
-          right: 0,
-          top: 0,
-          width: 398,
-          height: 224,
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (r) => const LinearGradient(
-              colors: [Colors.transparent, Colors.white],
-              stops: [0, 0.35],
-            ).createShader(r),
-            child: event.imageUrl == null
-                ? Image.asset(event.fallbackImage, fit: BoxFit.cover)
-                : Image.network(
-                    event.imageUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox(),
+  Widget build(BuildContext context) {
+    final c = civicColors(context);
+    final inset = MediaQuery.viewPaddingOf(context).top;
+    // The photograph runs under the status bar, so its icons stay light.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: c.bg,
+        body: Padding(
+          // Clear of the menu's raised middle button.
+          padding: const EdgeInsets.only(bottom: 22),
+          child: LayoutBuilder(
+            builder: (context, room) {
+              final scale = math.min(
+                room.maxWidth / _width,
+                (room.maxHeight - inset) / _height,
+              );
+              return FittedBox(
+                child: SizedBox(
+                  width: room.maxWidth / scale,
+                  height: room.maxHeight / scale,
+                  // The layout fixes every size, so text size is not applied
+                  // twice.
+                  child: MediaQuery.withNoTextScaling(
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: _page(context, c, inset / scale),
+                    ),
                   ),
-          ),
-        ),
-        if (event.imageCredit case final credit?)
-          Positioned(
-            right: 8,
-            bottom: 2,
-            width: 390,
-            child: Text(
-              credit,
-              maxLines: 1,
-              textAlign: TextAlign.right,
-              overflow: TextOverflow.ellipsis,
-              style: _sans(12, color: Colors.white70),
-            ),
-          ),
-        Positioned(
-          left: 14,
-          top: 4,
-          width: 600,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              IconButton(
-                tooltip: 'Back',
-                onPressed: () => Navigator.of(context).pop(),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints.tightFor(
-                  width: 48,
-                  height: 48,
                 ),
-                iconSize: 32,
-                color: Colors.white,
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      event.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.lora(
-                        color: Colors.white,
-                        fontSize: 37,
-                        fontWeight: FontWeight.w700,
-                        height: 1.16,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      event.election.description ?? '',
-                      maxLines: 2,
-                      style: _sans(19, color: const Color(0xFFD5E2EE)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              );
+            },
           ),
-        ),
-        // The app's own follow bell, in its dark colours, on a solid disc with a
-        // bright rim so it stands out from any photograph.
-        Positioned(
-          right: _margin,
-          top: 8,
-          width: 96,
-          height: 96,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: _ground,
-              border: Border.all(color: _cyan, width: 4),
-              boxShadow: const [
-                BoxShadow(color: Color(0xB3000000), blurRadius: 18),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(5),
-              child: FittedBox(
-                child: Theme(
-                  data: ThemeData(brightness: Brightness.dark),
-                  child: FollowStoryButton(article: _article),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _stats(BuildContext context) {
-    Widget stat(
-      IconData icon,
-      Color color,
-      String label,
-      String value, {
-      VoidCallback? onTap,
-    }) => Expanded(
-      child: _box(
-        onTap: onTap,
-        color: const Color(0xE60A2132),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 32),
-            const SizedBox(height: 8),
-            Text(label, maxLines: 1, style: _sans(18, color: _soft)),
-            const SizedBox(height: 2),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(value, style: _sans(26, weight: FontWeight.w800)),
-            ),
-          ],
         ),
       ),
     );
-    final election = event.election;
-    return SizedBox(
-      height: 126,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _margin),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
+  }
+
+  Widget _page(BuildContext context, AppColorScheme c, double inset) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _hero(context, c, inset),
+      const SizedBox(height: _gap),
+      _heading(c, 'Key Stories'),
+      Expanded(child: _KeyStories(incidentId: event.incidentId)),
+      const SizedBox(height: _gap),
+      _heading(c, 'Explore'),
+      _explore(context, c),
+      const SizedBox(height: 16),
+      _outlook(context, c),
+      const SizedBox(height: _gap),
+      _heading(
+        c,
+        'Milestones',
+        link: 'Full timeline',
+        onLink: () => _story(context),
+      ),
+      if (event.election.milestones.isNotEmpty) _milestones(c),
+    ],
+  );
+
+  /// The photograph across the whole width, with the state's name over its
+  /// foot. It is darkened in both themes, so what lies on it is always white.
+  Widget _hero(BuildContext context, AppColorScheme c, double inset) {
+    Widget fallback(BuildContext _) =>
+        Image.asset(event.fallbackImage, fit: BoxFit.cover);
+    // "Goa" over "Assembly Election 2027", so a long name never breaks badly.
+    final at = event.name.indexOf(' Assembly Election');
+    final name = at < 0 ? event.name : event.name.substring(0, at);
+    final kind = at < 0 ? null : event.name.substring(at + 1);
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
+      child: SizedBox(
+        height: 330 + inset,
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            stat(
-              Icons.calendar_month_rounded,
-              const Color(0xFF8C9BFF),
-              // The announced date takes over from the estimate.
-              event.start == null ? 'Expected' : 'Date',
-              event.start == null ? election.expectedLabel ?? '—' : event.when,
-              onTap: () => _soon(context),
+            event.imageUrl == null
+                ? fallback(context)
+                : LoadingPhoto(
+                    url: event.imageUrl!,
+                    fit: BoxFit.cover,
+                    ground: c.surface2,
+                    errorBuilder: fallback,
+                  ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x99000F18),
+                    Color(0x00000F18),
+                    Color(0x00000F18),
+                    Color(0xE6000F18),
+                  ],
+                  stops: [0, 0.35, 0.45, 1],
+                ),
+              ),
             ),
-            stat(
-              Icons.location_on_outlined,
-              const Color(0xFF4FE3A8),
-              'Seats',
-              '${event.seats ?? '—'}',
-              onTap: () => _openSeats(context),
+            Positioned(
+              left: _margin,
+              right: _margin,
+              top: inset + 8,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _onPhoto(
+                    IconButton(
+                      tooltip: 'Back',
+                      onPressed: () => Navigator.of(context).pop(),
+                      iconSize: 36,
+                      color: Colors.white,
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    ),
+                  ),
+                  _onPhoto(
+                    FittedBox(
+                      child: Theme(
+                        data: ThemeData(brightness: Brightness.dark),
+                        child: FollowStoryButton(article: _article),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            stat(
-              Icons.groups_rounded,
-              const Color(0xFFB69CFF),
-              'Voters',
-              election.voters ?? '—',
-            ),
-            stat(
-              Icons.bar_chart_rounded,
-              _soft,
-              '${election.lastResultYear ?? 'Last'} Result',
-              election.lastResult ?? '—',
-              onTap: () => _openResults(context),
+            Positioned(
+              left: _margin,
+              right: _margin,
+              bottom: 22,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      style: GoogleFonts.lora(
+                        color: Colors.white,
+                        fontSize: 64,
+                        fontWeight: FontWeight.w700,
+                        height: 1.15,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    [
+                      ?kind,
+                      // Only an announced date: the estimate is left to the
+                      // milestones.
+                      if (event.start != null) event.when,
+                      if (event.election.voters case final voters?)
+                        '$voters voters',
+                    ].join('  ·  '),
+                    style: _sans(
+                      26,
+                      color: Colors.white,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -364,270 +329,304 @@ class StateElectionPage extends StatelessWidget {
     );
   }
 
-  Widget _tabs(BuildContext context) => Container(
-    height: 82,
-    margin: const EdgeInsets.symmetric(horizontal: _margin),
-    decoration: BoxDecoration(
-      color: _panel,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: _edge),
+  /// A dark disc that keeps a button readable on any photograph.
+  Widget _onPhoto(Widget child) => Container(
+    width: 90,
+    height: 90,
+    decoration: const BoxDecoration(
+      shape: BoxShape.circle,
+      color: Color(0x8C000F18),
     ),
-    child: Row(
-      children: [
-        for (final (i, (icon, label, flex)) in const [
-          (Icons.grid_view_rounded, 'Overview', 116),
-          (Icons.newspaper_rounded, 'Latest', 102),
-          (Icons.schedule_rounded, 'Timeline', 102),
-          (Icons.map_rounded, 'Constituencies', 154),
-          (Icons.flag_rounded, 'Parties', 108),
-          (Icons.description_rounded, 'Manifesto', 120),
-        ].indexed)
+    child: child,
+  );
+
+  Widget _heading(
+    AppColorScheme c,
+    String text, {
+    String? link,
+    VoidCallback? onLink,
+  }) => SizedBox(
+    height: 56,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _margin),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Expanded(
-            flex: flex,
-            child: InkWell(
-              onTap: () => switch (label) {
-                'Overview' => null,
-                'Latest' || 'Timeline' => _story(context),
-                'Parties' => _openParties(context),
-                'Constituencies' => _openSeats(context),
-                _ => _soon(context),
-              },
-              child: Container(
-                decoration: i == 0
-                    ? BoxDecoration(
-                        color: const Color(0xFF0A3A63),
-                        borderRadius: BorderRadius.circular(13),
-                        border: const Border(
-                          bottom: BorderSide(color: _cyan, width: 3),
-                        ),
-                      )
-                    : null,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: 30, color: i == 0 ? _cyan : _soft),
-                    const SizedBox(height: 6),
-                    Text(
-                      label,
-                      style: _sans(
-                        18,
-                        color: i == 0 ? Colors.white : _soft,
-                        weight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+            child: Text(
+              text,
+              style: _sans(32, color: c.ink, weight: FontWeight.w800),
+            ),
+          ),
+          if (link != null)
+            InkWell(
+              onTap: onLink,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  link,
+                  style: _sans(24, color: c.accent, weight: FontWeight.w700),
                 ),
               ),
             ),
-          ),
-      ],
-    ),
-  );
-
-  Widget _heading(String text, {String? link, VoidCallback? onLink}) => Padding(
-    padding: const EdgeInsets.fromLTRB(_margin, 0, _margin - 6, 14),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(text, style: _sans(26, weight: FontWeight.w800)),
-        ),
-        if (link != null)
-          InkWell(
-            onTap: onLink,
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Text(
-                link,
-                style: _sans(17, color: _cyan, weight: FontWeight.w600),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-
-  /// An icon in a coloured square, a title with two lines under it, a chevron.
-  Widget _link(
-    BuildContext context,
-    IconData icon,
-    Color color,
-    String title,
-    String detail, {
-    VoidCallback? onTap,
-  }) => _box(
-    onTap: onTap ?? () => _soon(context),
-    padding: const EdgeInsets.symmetric(horizontal: 14),
-    child: Row(
-      children: [
-        Container(
-          width: 62,
-          height: 62,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.45),
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: Icon(
-            icon,
-            size: 36,
-            color: Color.lerp(color, Colors.white, 0.55),
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(title, style: _sans(22, weight: FontWeight.w700)),
-              ),
-              const SizedBox(height: 4),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(detail, style: _sans(18, color: _soft)),
-              ),
-            ],
-          ),
-        ),
-        const Icon(Icons.chevron_right, color: _soft, size: 28),
-      ],
-    ),
-  );
-
-  Widget _explore(BuildContext context) {
-    final cards = [
-      _link(
-        context,
-        Icons.calendar_month_rounded,
-        const Color(0xFFD6457A),
-        'Election Timeline',
-        'From announcement to results',
-        onTap: () => _story(context),
+        ],
       ),
-      _link(
-        context,
-        Icons.map_rounded,
-        const Color(0xFF14A877),
+    ),
+  );
+
+  /// The three ways further in, each headed by its own figure.
+  Widget _explore(BuildContext context, AppColorScheme c) {
+    final election = event.election;
+    final parties = election.partyCodes.length;
+    final tiles = [
+      (
+        Icons.map_outlined,
+        '${event.seats ?? '—'}',
+        'Seats',
         'Constituencies',
-        event.seats == null
-            ? 'Maps and past results'
-            : '${event.seats} seats, maps, past results',
-        onTap: () => _openSeats(context),
+        const [Color(0xFF3B82F6), Color(0xFF8B5CF6)],
+        () => _openSeats(context),
       ),
-      _link(
-        context,
-        Icons.flag_rounded,
-        const Color(0xFFD2582A),
-        'Political Parties',
-        event.election.partyCodes.isEmpty
-            ? 'State units and alliances'
-            : '${event.election.partyCodes.length} parties',
-        onTap: () => _openParties(context),
+      (
+        Icons.flag_outlined,
+        parties == 0 ? '—' : '$parties',
+        'In the contest',
+        'Parties',
+        const [Color(0xFFEC4899), Color(0xFFF97316)],
+        () => _openParties(context),
       ),
-      _link(
-        context,
-        Icons.description_rounded,
-        const Color(0xFFB98A1E),
-        'Manifestos',
-        'Compare promises and issues',
-      ),
-      _link(
-        context,
+      (
         Icons.bar_chart_rounded,
-        const Color(0xFF1767D2),
+        election.lastResult ?? '—',
+        'Won in ${election.lastResultYear ?? 'the last election'}',
         'Past Results',
-        event.election.pastResultYears.isEmpty
-            ? 'Seat-wise data'
-            : event.election.pastResultYears.join(', '),
-        onTap: () => _openResults(context),
-      ),
-      _link(
-        context,
-        Icons.notifications_none_rounded,
-        const Color(0xFF7B4DD8),
-        'Follow a Constituency',
-        'Updates on your seat',
+        const [Color(0xFF14B8A6), Color(0xFF22C55E)],
+        () => _openResults(context),
       ),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: _margin),
-      child: Column(
-        spacing: 14,
-        children: [
-          for (var row = 0; row < cards.length; row += 2)
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 14,
-                children: [
-                  for (final card in cards.skip(row).take(2))
-                    Expanded(child: card),
-                ],
+      child: SizedBox(
+        height: 232,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 16,
+          children: [
+            for (final (icon, figure, caption, title, tint, open) in tiles)
+              Expanded(
+                child: _tile(
+                  c,
+                  tint: tint,
+                  icon: icon,
+                  onTap: open,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 14, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        IconBadge(icon: icon, tint: tint, size: 68),
+                        const Spacer(),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            figure,
+                            style: _sans(
+                              40,
+                              color: c.ink,
+                              weight: FontWeight.w800,
+                              height: 1.15,
+                            ),
+                          ),
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            caption,
+                            style: _sans(21, color: c.inkSoft),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            children: [
+                              Text(
+                                title,
+                                style: _sans(
+                                  23,
+                                  color: c.accent,
+                                  weight: FontWeight.w700,
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right,
+                                size: 28,
+                                color: c.accent,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _milestones() {
-    final steps = event.election.milestones;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: _margin - 12),
-      child: Stack(
+  /// What is promised and what is forecast for the coming vote.
+  Widget _outlook(BuildContext context, AppColorScheme c) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: _margin),
+    child: SizedBox(
+      height: 108,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
         children: [
-          const Positioned(
-            left: 12,
-            right: 12,
-            top: 15,
-            child: Divider(height: 2, thickness: 1.5, color: _edge),
-          ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final step in steps)
-                Expanded(
-                  child: Column(
+          for (final (icon, title, detail, polls, tint) in const [
+            (
+              Icons.description_rounded,
+              'Manifestos',
+              'Party promises',
+              false,
+              [Color(0xFF8B5CF6), Color(0xFFEC4899)],
+            ),
+            (
+              Icons.poll_rounded,
+              'Polls',
+              'Opinion and exit',
+              true,
+              [Color(0xFFF59E0B), Color(0xFFF97316)],
+            ),
+          ])
+            Expanded(
+              child: _tile(
+                c,
+                tint: tint,
+                icon: icon,
+                onTap: () => _openOutlook(context, polls: polls),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
                     children: [
-                      Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: step.done ? _cyan : _ground,
-                          border: Border.all(
-                            color: step.done ? _cyan : _soft,
-                            width: 2,
-                          ),
-                        ),
-                        child: step.done
-                            ? const Icon(Icons.check, size: 20, color: _ground)
-                            : null,
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 44,
-                        child: Text(
-                          step.name,
-                          textAlign: TextAlign.center,
-                          style: _sans(
-                            18,
-                            color: step.done ? _cyan : Colors.white,
-                            weight: FontWeight.w700,
-                            height: 1.15,
+                      IconBadge(icon: icon, tint: tint, size: 62),
+                      const SizedBox(width: 18),
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: _sans(
+                                  26,
+                                  color: c.ink,
+                                  weight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(detail, style: _sans(21, color: c.inkSoft)),
+                            ],
                           ),
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Text(step.date, style: _sans(17, color: _soft)),
+                      Icon(Icons.chevron_right, size: 30, color: c.inkFaint),
                     ],
                   ),
                 ),
-            ],
-          ),
+              ),
+            ),
         ],
+      ),
+    ),
+  );
+
+  Widget _milestones(AppColorScheme c) {
+    final steps = event.election.milestones;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _margin - 16),
+      child: SizedBox(
+        height: 160,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, step) in steps.indexed)
+              Expanded(
+                child: Column(
+                  children: [
+                    // The line runs from the first dot to the last.
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            height: 2,
+                            color: i == 0 ? null : c.border,
+                          ),
+                        ),
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: step.done ? c.accent : c.surface,
+                            border: Border.all(
+                              color: step.done ? c.accent : c.inkFaint,
+                              width: 2.5,
+                            ),
+                          ),
+                          child: step.done
+                              ? Icon(Icons.check, size: 20, color: c.onAccent)
+                              : null,
+                        ),
+                        Expanded(
+                          child: Container(
+                            height: 2,
+                            color: i == steps.length - 1 ? null : c.border,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: 52,
+                            child: Text(
+                              step.name,
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              style: _sans(
+                                21,
+                                color: c.ink,
+                                weight: FontWeight.w700,
+                                height: 1.15,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            step.date,
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            style: _sans(20, color: c.inkSoft, height: 1.2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -657,6 +656,7 @@ class _KeyStoriesState extends State<_KeyStories> {
   Widget build(BuildContext context) => FutureBuilder(
     future: _stories,
     builder: (context, snapshot) {
+      final c = civicColors(context);
       if (snapshot.connectionState != ConnectionState.done) {
         return const _StorySkeletons();
       }
@@ -666,7 +666,7 @@ class _KeyStoriesState extends State<_KeyStories> {
             onPressed: _retry,
             child: Text(
               'Could not load the stories. Try again',
-              style: _sans(18, color: _cyan),
+              style: _sans(24, color: c.accent),
             ),
           ),
         );
@@ -674,32 +674,34 @@ class _KeyStoriesState extends State<_KeyStories> {
       final stories = snapshot.requireData;
       if (stories.isEmpty) {
         return Center(
-          child: Text('No key stories yet', style: _sans(18, color: _soft)),
+          child: Text('No key stories yet', style: _sans(24, color: c.inkSoft)),
         );
       }
       return ListView.builder(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 32),
         itemCount: stories.length,
         itemBuilder: (context, index) => Padding(
-          padding: const EdgeInsets.only(right: 14),
-          child: SizedBox(width: 270, child: _card(context, stories, index)),
+          padding: const EdgeInsets.only(right: 18),
+          child: SizedBox(width: 340, child: _story(context, stories, index)),
         ),
       );
     },
   );
 
-  Widget _card(BuildContext context, List<NewsArticle> stories, int index) {
+  Widget _story(BuildContext context, List<NewsArticle> stories, int index) {
+    final c = civicColors(context);
     final story = stories[index];
-    final image = story.thumbnailUrl ?? story.imageUrl;
-    const blank = ColoredBox(
-      color: Color(0xFF10304A),
+    final image = story.imageUrl ?? story.thumbnailUrl;
+    final blank = ColoredBox(
+      color: c.surface2,
       child: Center(
-        child: Icon(Icons.newspaper_rounded, color: _soft, size: 48),
+        child: Icon(Icons.newspaper_rounded, color: c.inkFaint, size: 48),
       ),
     );
     final at = story.displayTime;
-    return _box(
+    return _card(
+      c,
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => StoryPagerPage(
@@ -715,27 +717,35 @@ class _KeyStoriesState extends State<_KeyStories> {
           Expanded(
             child: image == null
                 ? blank
-                : Image.network(
-                    image,
+                : LoadingPhoto(
+                    url: image,
+                    previewUrl: story.thumbnailUrl,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => blank,
+                    memCacheWidth: 800,
+                    ground: c.surface2,
+                    errorBuilder: (_) => blank,
                   ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  height: 84,
+                  height: 100,
                   child: Text(
                     story.title,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: _sans(21, weight: FontWeight.w700),
+                    style: _sans(
+                      25,
+                      color: c.ink,
+                      weight: FontWeight.w700,
+                      height: 1.3,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
                   [
                     if (story.source.isNotEmpty) story.source,
@@ -743,7 +753,7 @@ class _KeyStoriesState extends State<_KeyStories> {
                   ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: _sans(18, color: _soft),
+                  style: _sans(21, color: c.inkSoft),
                 ),
               ],
             ),
@@ -754,75 +764,25 @@ class _KeyStoriesState extends State<_KeyStories> {
   }
 }
 
-/// Empty story cards, gently pulsing, while the stories load.
-class _StorySkeletons extends StatefulWidget {
+/// Empty story cards, with the feed's light passing over them, while the
+/// stories load.
+class _StorySkeletons extends StatelessWidget {
   const _StorySkeletons();
-
-  @override
-  State<_StorySkeletons> createState() => _StorySkeletonsState();
-}
-
-class _StorySkeletonsState extends State<_StorySkeletons>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-    lowerBound: 0.45,
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  static Widget _bar(double width) => Container(
-    width: width,
-    height: 16,
-    margin: const EdgeInsets.only(top: 12),
-    decoration: BoxDecoration(
-      color: _edge,
-      borderRadius: BorderRadius.circular(6),
-    ),
-  );
 
   @override
   Widget build(BuildContext context) => Semantics(
     label: 'Loading stories',
-    child: FadeTransition(
-      opacity: _pulse,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        itemCount: 4,
-        itemBuilder: (context, _) => Container(
-          width: 270,
-          margin: const EdgeInsets.only(right: 14),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: _panel,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Expanded(
-                child: ColoredBox(
-                  color: Color(0xFF10304A),
-                  child: SizedBox.expand(),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 2, 14, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [_bar(220), _bar(180), _bar(100)],
-                ),
-              ),
-            ],
-          ),
-        ),
+    child: ListView.builder(
+      scrollDirection: Axis.horizontal,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      itemCount: 3,
+      itemBuilder: (context, _) => Container(
+        width: 340,
+        margin: const EdgeInsets.only(right: 18),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(24)),
+        child: PhotoLoading(ground: civicColors(context).surface2),
       ),
     ),
   );
