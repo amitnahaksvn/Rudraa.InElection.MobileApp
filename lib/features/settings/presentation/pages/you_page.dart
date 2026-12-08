@@ -31,6 +31,7 @@ import '../widgets/language_picker_sheet.dart';
 import '../../../feedback/presentation/pages/feedback_page.dart';
 import 'terms_page.dart';
 import '../../../news/presentation/pages/saved_articles_page.dart';
+import '../../../news/presentation/widgets/immersive_article_view.dart';
 
 /// The "You" hub: who you are, what you've kept, and how the app behaves.
 ///
@@ -145,8 +146,10 @@ class YouPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // Blocks belong to an account, so a guest has none.
-                    if (TokenStorage.isAuthenticated)
+                    // Blocks belong to an account, so a guest has none, and
+                    // they only matter while comments are shown.
+                    if (TokenStorage.isAuthenticated &&
+                        ImmersiveArticleView.showCommentButton)
                       _Tile(
                         key: YouPage.blockedAccountsKey,
                         icon: Icons.block,
