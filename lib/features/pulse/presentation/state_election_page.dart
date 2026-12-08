@@ -148,8 +148,21 @@ class StateElectionPage extends StatelessWidget {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => polls
-            ? PollsPage(title: '$state polls', url: url)
-            : ManifestosPage(title: '$state manifestos', url: url),
+            ? PollsPage(
+                title: '$state Polls',
+                url: url,
+                photo: event.imageUrl,
+                expected: event.election.expectedLabel,
+                fallback: event.fallbackImage,
+                article: _article,
+              )
+            : ManifestosPage(
+                title: '$state manifestos',
+                url: url,
+                photo: event.imageUrl,
+                expected: event.election.expectedLabel,
+                fallback: event.fallbackImage,
+              ),
       ),
     );
   }

@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/notifications/push_notifications.dart';
+import '../../pulse/data/manifesto_link.dart';
+import '../../pulse/data/pulse_event.dart';
+import '../../pulse/presentation/election_outlook_pages.dart';
 import '../../reels/presentation/bloc/reel_bloc.dart';
 import '../../reels/presentation/bloc/reel_event.dart';
 import '../../summary/domain/summary_link.dart';
@@ -90,6 +93,11 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
       }
       return;
     }
+    final incidentId = ManifestoLink.incidentIdOf(uri);
+    if (incidentId != null) {
+      _openManifestos(incidentId);
+      return;
+    }
     final articleId = ArticleLink.articleIdOf(uri);
     // Anything else is not ours to act on. A link that names no article is
     // dropped rather than guessed at: it arrives from outside the app, so
@@ -104,6 +112,39 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
     // twice (iOS hands a launch link over twice) is dropped by the feed.
     navigator.popUntil((route) => route.isFirst);
     context.read<ReelBloc>().add(ReelArticleOpened(articleId));
+  }
+
+  /// iOS hands a launch link over twice.
+  String? _opening;
+
+  Future<void> _openManifestos(String incidentId) async {
+    if (_opening == incidentId) return;
+    _opening = incidentId;
+    try {
+      final events = await PulseEvent.load();
+      final event = events.where((e) => e.incidentId == incidentId).firstOrNull;
+      final navigator = widget.navigatorKey.currentState;
+      if (event == null || navigator == null) return;
+      DeepLinkListener._opens++;
+      DeepLinkListener._lastOpenedStory = false;
+      navigator.popUntil((route) => route.isFirst);
+      final state = event.title.replaceFirst(' Assembly Election', '');
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => ManifestosPage(
+            title: '$state manifestos',
+            url: event.election.resultsUrl,
+            photo: event.imageUrl,
+            expected: event.election.expectedLabel,
+            fallback: event.fallbackImage,
+          ),
+        ),
+      );
+    } catch (_) {
+      // Left on the feed; the link can be tapped again.
+    } finally {
+      _opening = null;
+    }
   }
 
   @override

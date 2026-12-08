@@ -18,7 +18,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # of the product and file versions while build-number is used as the build suffix.
 # Release builds take their version name from the git tag (v1.0.11 -> 1.0.11)
 # and their build number from the CI run; this line only names local builds.
-version: 1.0.54+79
+version: 1.0.55+80
 
 environment:
   sdk: ^3.10.7

@@ -299,6 +299,20 @@
      "low": 2,
      "high": 2
     }
+   ],
+   "voteShare": [
+    {
+     "party": "BJP",
+     "pct": 42.06
+    },
+    {
+     "party": "Congress",
+     "pct": 33.39
+    },
+    {
+     "party": "Others",
+     "pct": 24.55
+    }
    ]
   },
   {
@@ -347,6 +361,23 @@
      "low": 0,
      "high": 4
     }
+   ],
+   "voteShare": [
+    {
+     "party": "Congress",
+     "pct": 43,
+     "high": 44.5
+    },
+    {
+     "party": "BJP",
+     "pct": 41,
+     "high": 42.5
+    },
+    {
+     "party": "Others",
+     "pct": 13,
+     "high": 15
+    }
    ]
   }
  ],
@@ -383,6 +414,118 @@
      ]
     }
    ]
+  }
+ ],
+ "keyIssues": {
+  "items": [
+   "Jobs 26%",
+   "Inflation 19%",
+   "Schools, health 13%"
+  ],
+  "source": "Vote Vibe",
+  "url": "https://votevibe.in/wp-content/uploads/2026/11/Vote-Vibe-State-Vibe-Uttarakhand-Assembly-Elections-2027-Tracker-2-11th-Nov-2026-8.pdf"
+ },
+ "voteSharePolls": [
+  {
+   "agency": "Vote Vibe",
+   "publishedOn": "11 Nov 2026",
+   "url": "https://votevibe.in/wp-content/uploads/2026/11/Vote-Vibe-State-Vibe-Uttarakhand-Assembly-Elections-2027-Tracker-2-11th-Nov-2026-8.pdf",
+   "sample": 3127,
+   "method": "Telephone",
+   "marginOfError": 3,
+   "voteShare": [
+    {
+     "party": "BJP",
+     "pct": 39.2
+    },
+    {
+     "party": "Congress",
+     "pct": 35.6
+    },
+    {
+     "party": "UKD",
+     "pct": 8.7
+    },
+    {
+     "party": "BSP",
+     "pct": 2.0
+    },
+    {
+     "party": "AAP",
+     "pct": 1.7
+    }
+   ],
+   "leaders": [
+    {
+     "name": "Pushkar Singh Dhami",
+     "party": "BJP",
+     "pct": 32.3
+    },
+    {
+     "name": "Harish Rawat",
+     "party": "Congress",
+     "pct": 20.0
+    },
+    {
+     "name": "Ganesh Godiyal",
+     "party": "Congress",
+     "pct": 13.2
+    },
+    {
+     "name": "Anil Baluni",
+     "party": "BJP",
+     "pct": 12.4
+    }
+   ]
+  },
+  {
+   "agency": "News18",
+   "publishedOn": "20 Nov 2026",
+   "sample": 10235,
+   "voteShare": [
+    {
+     "party": "BJP",
+     "pct": 53.4
+    },
+    {
+     "party": "Congress",
+     "pct": 36.6
+    }
+   ],
+   "note": "Figures as listed by Chunaav.",
+   "url": "https://chunaav.cloud/analytics/uttarakhand/desk"
+  }
+ ],
+ "estimates": [
+  {
+   "agency": "Billion Ballots",
+   "kind": "Seat model",
+   "publishedOn": "15 Nov 2026",
+   "house": 70,
+   "seats": [
+    {
+     "party": "NDA",
+     "low": 45,
+     "high": 45
+    },
+    {
+     "party": "INDIA",
+     "low": 22,
+     "high": 22
+    },
+    {
+     "party": "BSP",
+     "low": 1,
+     "high": 1
+    },
+    {
+     "party": "Others",
+     "low": 2,
+     "high": 2
+    }
+   ],
+   "note": "Not a survey. Billion Ballots' own seat map applied to the Vote Vibe 11 Nov figures.",
+   "url": "https://billionballots.com/opinion-polls/uttarakhand-2027/"
   }
  ]
 }
