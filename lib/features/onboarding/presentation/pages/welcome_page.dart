@@ -5,6 +5,7 @@ import '../../../../core/branding/app_logo.dart';
 import '../../../../core/storage/onboarding_storage.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../../news/presentation/pages/news_feed_page.dart';
+import '../../../news/presentation/widgets/immersive_article_view.dart';
 import '../../../../core/localization/app_localizations.dart';
 
 /// First-run introduction. Reading never depends on creating an account.
@@ -507,8 +508,10 @@ class _FeedIllustration extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            const _MockCommentButton(size: 26),
+                            if (ImmersiveArticleView.showCommentButton) ...[
+                              const SizedBox(width: 8),
+                              const _MockCommentButton(size: 26),
+                            ],
                           ],
                         ),
                       ],
@@ -720,8 +723,10 @@ class _SummaryIllustration extends StatelessWidget {
                 ),
               ),
               Icon(Icons.chevron_right_rounded, color: c.accent, size: 20),
-              const SizedBox(width: 8),
-              const _MockCommentButton(size: 28),
+              if (ImmersiveArticleView.showCommentButton) ...[
+                const SizedBox(width: 8),
+                const _MockCommentButton(size: 28),
+              ],
             ],
           ),
         ),
