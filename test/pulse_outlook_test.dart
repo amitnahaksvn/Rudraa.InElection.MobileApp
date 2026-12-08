@@ -35,7 +35,15 @@ void main() {
     expect(find.text('Sample Agency'), findsOneWidget);
     expect(find.text('10–20'), findsWidgets);
     expect(find.text('5'), findsOneWidget);
+    expect(find.text('No exit polls yet'), findsNothing);
+    await tester.tap(find.text('Post-poll'));
+    await tester.pumpAndSettle();
     expect(find.text('No exit polls yet'), findsOneWidget);
+    // The survey is named again below, as how things stood before the vote.
+    expect(find.text('Before the vote'), findsOneWidget);
+    await tester.tap(find.text('Sample Agency'));
+    await tester.pumpAndSettle();
+    expect(find.text('No exit polls yet'), findsNothing);
   });
 
   testWidgets('Manifestos say so while there are none', (tester) async {
@@ -79,6 +87,49 @@ void main() {
   }
 
   for (final (name, file) in const [
+    ('Goa', '6a9ffc57066dccc65fc97baf'),
+    ('Manipur', '6ad4fdab5e10090d3c6db8ae'),
+    ('Punjab', '6aa815e8e729634f9fcb754a'),
+    ('Uttar Pradesh', '6aa6ab90ae38b6b1a37bce07'),
+    ('Uttarakhand', '6aa7a8dee729634f9fcb6d11'),
+  ]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('$name has its facts and issues, ${brightness.name}', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final body = File(
+          'docs/election-results/$file.json',
+        ).readAsStringSync();
+        ElectionOutlook.load = (_) async => ElectionOutlook.parse(body);
+        ElectionResult.load = (_) async => ElectionResult.parse(body);
+        addTearDown(() => ElectionResult.load = ElectionResult.fetch);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(brightness: brightness),
+            home: PollsPage(title: '$name polls', url: 'x'),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        // Manipur has no poll yet, so last time's result stands in.
+        final none = name == 'Manipur';
+        expect(
+          find.textContaining('Party-wise'),
+          none ? findsNothing : findsOneWidget,
+        );
+        expect(
+          find.text('No opinion polls yet'),
+          none ? findsOneWidget : findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  for (final (name, file) in const [
     ('Manipur', '6ad4fdab5e10090d3c6db8ae'),
     ('Uttar Pradesh', '6aa6ab90ae38b6b1a37bce07'),
     ('Goa', '6a9ffc57066dccc65fc97baf'),
@@ -105,11 +156,10 @@ void main() {
         _ => 'Social justice',
       };
       expect(find.text(topic), findsWidgets);
-      await tester.drag(
-        find.byType(SingleChildScrollView).first,
-        const Offset(0, -3000),
-      );
+      await tester.tap(find.text('View Details  →'));
       await tester.pumpAndSettle();
+      expect(find.text('All promises'), findsNothing);
+      expect(find.text(topic), findsWidgets);
       expect(tester.takeException(), isNull);
     });
   }

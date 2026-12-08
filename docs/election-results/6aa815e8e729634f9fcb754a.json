@@ -996,6 +996,54 @@
      "low": 1,
      "high": 5
     }
+   ],
+   "voteShare": [
+    {
+     "party": "AAP",
+     "pct": 35
+    },
+    {
+     "party": "Congress",
+     "pct": 23.5
+    },
+    {
+     "party": "SAD",
+     "pct": 14.5
+    },
+    {
+     "party": "BJP",
+     "pct": 14
+    },
+    {
+     "party": "WPD",
+     "pct": 11
+    },
+    {
+     "party": "Others",
+     "pct": 2
+    }
+   ],
+   "leaders": [
+    {
+     "name": "Bhagwant Mann",
+     "party": "AAP",
+     "pct": 37.1
+    },
+    {
+     "name": "Charanjit Singh Channi",
+     "party": "Congress",
+     "pct": 15.9
+    },
+    {
+     "name": "Sukhbir Singh Badal",
+     "party": "SAD",
+     "pct": 10.5
+    },
+    {
+     "name": "Amritpal Singh",
+     "party": "WPD",
+     "pct": 8.7
+    }
    ]
   },
   {
@@ -1029,6 +1077,28 @@
      "party": "Others",
      "low": 5,
      "high": 10
+    }
+   ],
+   "voteShare": [
+    {
+     "party": "AAP",
+     "pct": 27
+    },
+    {
+     "party": "Congress",
+     "pct": 30
+    },
+    {
+     "party": "SAD",
+     "pct": 19
+    },
+    {
+     "party": "BJP",
+     "pct": 16
+    },
+    {
+     "party": "Others",
+     "pct": 8
     }
    ]
   },
@@ -1064,6 +1134,28 @@
      "low": 4,
      "high": 4
     }
+   ],
+   "voteShare": [
+    {
+     "party": "AAP",
+     "pct": 34
+    },
+    {
+     "party": "Congress",
+     "pct": 30
+    },
+    {
+     "party": "SAD",
+     "pct": 12
+    },
+    {
+     "party": "BJP",
+     "pct": 12
+    },
+    {
+     "party": "Others",
+     "pct": 12
+    }
    ]
   },
   {
@@ -1097,7 +1189,199 @@
      "low": 5,
      "high": 9
     }
+   ],
+   "voteShare": [
+    {
+     "party": "AAP",
+     "pct": 37
+    },
+    {
+     "party": "Congress",
+     "pct": 31
+    },
+    {
+     "party": "SAD",
+     "pct": 6
+    },
+    {
+     "party": "BJP",
+     "pct": 8
+    },
+    {
+     "party": "WPD",
+     "pct": 14
+    },
+    {
+     "party": "Others",
+     "pct": 4
+    }
+   ],
+   "sample": 8000
+  }
+ ],
+ "keyIssues": {
+  "items": [
+   "Drugs 31%",
+   "Jobs 23%",
+   "Law and order 17%"
+  ],
+  "source": "Vote Vibe",
+  "url": "https://votevibe.in/wp-content/uploads/2026/11/Vote-Vibe-State-Vibe-Punjab-Assembly-Elections-2027-Tracker-2-12th-Nov-2026.pdf"
+ },
+ "voteSharePolls": [
+  {
+   "agency": "Vote Vibe",
+   "publishedOn": "12 Nov 2026",
+   "url": "https://votevibe.in/wp-content/uploads/2026/11/Vote-Vibe-State-Vibe-Punjab-Assembly-Elections-2027-Tracker-2-12th-Nov-2026.pdf",
+   "sample": 4273,
+   "method": "Telephone",
+   "marginOfError": 3,
+   "voteShare": [
+    {
+     "party": "AAP",
+     "pct": 33.5
+    },
+    {
+     "party": "Congress",
+     "pct": 27.6
+    },
+    {
+     "party": "BJP",
+     "pct": 14.7
+    },
+    {
+     "party": "SAD",
+     "pct": 12.5
+    },
+    {
+     "party": "WPD",
+     "pct": 8.1
+    },
+    {
+     "party": "Others",
+     "pct": 1.7
+    }
+   ],
+   "leaders": [
+    {
+     "name": "Bhagwant Mann",
+     "party": "AAP",
+     "pct": 35.9
+    },
+    {
+     "name": "Charanjit Singh Channi",
+     "party": "Congress",
+     "pct": 19.0
+    },
+    {
+     "name": "Sukhbir Badal",
+     "party": "SAD",
+     "pct": 14.6
+    },
+    {
+     "name": "Kewal Singh Dhillon",
+     "party": "BJP",
+     "pct": 10.1
+    }
    ]
+  }
+ ],
+ "estimates": [
+  {
+   "agency": "Chunaav",
+   "kind": "Poll average",
+   "publishedOn": "8 Dec 2026",
+   "voteShare": [
+    {
+     "party": "AAP",
+     "pct": 36.1
+    },
+    {
+     "party": "Congress",
+     "pct": 24.1
+    },
+    {
+     "party": "BJP",
+     "pct": 13.7
+    },
+    {
+     "party": "SAD",
+     "pct": 13.4
+    },
+    {
+     "party": "WPD",
+     "pct": 10.4
+    }
+   ],
+   "note": "Not a survey. Chunaav's average of 3 published polls, newer ones counting more.",
+   "url": "https://chunaav.cloud/analytics/punjab/desk",
+   "seats": [
+    {
+     "party": "AAP",
+     "low": 66,
+     "high": 79
+    },
+    {
+     "party": "Congress",
+     "low": 15,
+     "high": 31
+    },
+    {
+     "party": "BJP",
+     "low": 4,
+     "high": 12
+    },
+    {
+     "party": "SAD",
+     "low": 4,
+     "high": 8
+    },
+    {
+     "party": "WPD",
+     "low": 1,
+     "high": 5
+    }
+   ]
+  },
+  {
+   "agency": "Billion Ballots",
+   "kind": "Seat model",
+   "publishedOn": "6 Dec 2026",
+   "house": 117,
+   "seats": [
+    {
+     "party": "AAP",
+     "low": 77,
+     "high": 77
+    },
+    {
+     "party": "Congress",
+     "low": 21,
+     "high": 21
+    },
+    {
+     "party": "BJP",
+     "low": 8,
+     "high": 8
+    },
+    {
+     "party": "SAD",
+     "low": 7,
+     "high": 7
+    },
+    {
+     "party": "WPD",
+     "low": 3,
+     "high": 3
+    },
+    {
+     "party": "Others",
+     "low": 1,
+     "high": 1
+    }
+   ],
+   "note": "Not a survey. Billion Ballots' own seat map applied to the SCORE Intelligence figures.",
+   "url": "https://billionballots.com/opinion-polls/punjab-2027/"
   }
  ]
 }

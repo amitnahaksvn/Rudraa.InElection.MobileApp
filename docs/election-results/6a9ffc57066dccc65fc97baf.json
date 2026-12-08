@@ -672,5 +672,155 @@
     }
    ]
   }
+ ],
+ "keyIssues": {
+  "items": [
+   "Environment 33%",
+   "Jobs 26%",
+   "Inflation 10%"
+  ],
+  "source": "Vote Vibe",
+  "url": "https://votevibe.in/wp-content/uploads/2026/09/Vote-Vibe-State-Vibe-Goa-Assembly-Elections-2027-Tracker-1-8th-Sep-2026.pdf"
+ },
+ "voteSharePolls": [
+  {
+   "agency": "Vote Vibe",
+   "publishedOn": "8 Sep 2026",
+   "url": "https://votevibe.in/wp-content/uploads/2026/09/Vote-Vibe-State-Vibe-Goa-Assembly-Elections-2027-Tracker-1-8th-Sep-2026.pdf",
+   "sample": 1000,
+   "method": "Telephone",
+   "marginOfError": 3,
+   "voteShare": [
+    {
+     "party": "BJP",
+     "pct": 35.1
+    },
+    {
+     "party": "Congress",
+     "pct": 30.0
+    },
+    {
+     "party": "MGP",
+     "pct": 7.4
+    },
+    {
+     "party": "AAP",
+     "pct": 6.3
+    },
+    {
+     "party": "RGP",
+     "pct": 5.0
+    },
+    {
+     "party": "GFP",
+     "pct": 4.5
+    },
+    {
+     "party": "Others",
+     "pct": 4.1
+    }
+   ],
+   "leaders": [
+    {
+     "name": "Pramod Sawant",
+     "party": "BJP",
+     "pct": 28.8
+    },
+    {
+     "name": "Yuri Alemao",
+     "party": "Congress",
+     "pct": 24.5
+    },
+    {
+     "name": "Vishwajit Rane",
+     "party": "BJP",
+     "pct": 9.4
+    },
+    {
+     "name": "Utpal Parrikar",
+     "party": "Independent",
+     "pct": 7.6
+    }
+   ],
+   "note": "Sample reported as 1,000+."
+  }
+ ],
+ "estimates": [
+  {
+   "agency": "Billion Ballots",
+   "kind": "Seat model",
+   "publishedOn": "6 Dec 2026",
+   "house": 40,
+   "seats": [
+    {
+     "party": "NDA",
+     "low": 17,
+     "high": 17
+    },
+    {
+     "party": "INDIA",
+     "low": 15,
+     "high": 15
+    },
+    {
+     "party": "AAP",
+     "low": 1,
+     "high": 1
+    },
+    {
+     "party": "AITC",
+     "low": 2,
+     "high": 2
+    },
+    {
+     "party": "Others",
+     "low": 5,
+     "high": 5
+    }
+   ],
+   "note": "Not a survey. Billion Ballots' own seat map applied to the Prudent Media figures.",
+   "url": "https://billionballots.com/opinion-polls/goa-2027/"
+  }
+ ],
+ "opinionPolls": [
+  {
+   "agency": "Prudent Media",
+   "publishedOn": "21 Nov 2026",
+   "house": 40,
+   "seats": [
+    {
+     "party": "NDA",
+     "low": 16,
+     "high": 18
+    },
+    {
+     "party": "INDIA",
+     "low": 14,
+     "high": 15
+    },
+    {
+     "party": "AAP",
+     "low": 0,
+     "high": 1
+    },
+    {
+     "party": "Others",
+     "low": 4,
+     "high": 6
+    }
+   ],
+   "voteShare": [
+    {
+     "party": "NDA",
+     "pct": 38
+    },
+    {
+     "party": "INDIA",
+     "pct": 29
+    }
+   ],
+   "note": "26% were undecided. Figures as listed by Billion Ballots.",
+   "url": "https://www.thegoan.net/goa-news/mood-of-the-state-survey-forecasts-growing-wave-of-discontent-in-goa/157404.html"
+  }
  ]
 }

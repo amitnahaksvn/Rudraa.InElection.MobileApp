@@ -1408,7 +1408,7 @@
    "url": "https://www.scoreintelligence.in/uttar-pradesh/",
    "house": 403,
    "sample": 91429,
-   "note": "Assumes an SP–Congress alliance. Figures as reported in news coverage.",
+   "note": "Headline seats assume an SP–Congress alliance. Party-by-party seats are without it, with 42 seats too close to call.",
    "seats": [
     {
      "party": "NDA",
@@ -1419,6 +1419,131 @@
      "party": "SP + Congress",
      "low": 174,
      "high": 219
+    }
+   ],
+   "voteShare": [
+    {
+     "party": "SP",
+     "pct": 36.98
+    },
+    {
+     "party": "BJP",
+     "pct": 36.69
+    },
+    {
+     "party": "BSP",
+     "pct": 11.45
+    },
+    {
+     "party": "Congress",
+     "pct": 7.67
+    },
+    {
+     "party": "ASP(KR)",
+     "pct": 2.54
+    },
+    {
+     "party": "AD(S)",
+     "pct": 1.23
+    },
+    {
+     "party": "RLD",
+     "pct": 1.15
+    },
+    {
+     "party": "SBSP",
+     "pct": 0.8
+    },
+    {
+     "party": "NISHAD",
+     "pct": 0.51
+    },
+    {
+     "party": "JDL",
+     "pct": 0.12
+    },
+    {
+     "party": "Others",
+     "pct": 0.87
+    }
+   ],
+   "partySeats": [
+    {
+     "party": "BJP",
+     "low": 177,
+     "high": 215
+    },
+    {
+     "party": "SP",
+     "low": 160,
+     "high": 202
+    },
+    {
+     "party": "RLD",
+     "low": 10,
+     "high": 10
+    },
+    {
+     "party": "AD(S)",
+     "low": 5,
+     "high": 5
+    },
+    {
+     "party": "SBSP",
+     "low": 3,
+     "high": 5
+    },
+    {
+     "party": "NISHAD",
+     "low": 1,
+     "high": 3
+    },
+    {
+     "party": "Congress",
+     "low": 2,
+     "high": 2
+    },
+    {
+     "party": "BSP",
+     "low": 1,
+     "high": 1
+    },
+    {
+     "party": "JDL",
+     "low": 2,
+     "high": 2
+    },
+    {
+     "party": "ASP(KR)",
+     "low": 0,
+     "high": 0
+    },
+    {
+     "party": "Others",
+     "low": 0,
+     "high": 0
+    }
+   ],
+   "leaders": [
+    {
+     "name": "Yogi Adityanath",
+     "party": "BJP",
+     "pct": 35.3
+    },
+    {
+     "name": "Akhilesh Yadav",
+     "party": "SP",
+     "pct": 26.5
+    },
+    {
+     "name": "Mayawati",
+     "party": "BSP",
+     "pct": 8.6
+    },
+    {
+     "name": "Chandrashekhar Azad",
+     "party": "ASP(KR)",
+     "pct": 1.9
     }
    ]
   },
@@ -1437,6 +1562,66 @@
      "party": "INDIA",
      "low": 132,
      "high": 132
+    },
+    {
+     "party": "BSP",
+     "low": 2,
+     "high": 2
+    },
+    {
+     "party": "Others",
+     "low": 2,
+     "high": 2
+    }
+   ],
+   "voteShare": [
+    {
+     "party": "NDA",
+     "pct": 44
+    },
+    {
+     "party": "INDIA",
+     "pct": 38
+    },
+    {
+     "party": "BSP",
+     "pct": 8
+    },
+    {
+     "party": "Others",
+     "pct": 10
+    }
+   ],
+   "partySeats": [
+    {
+     "party": "BJP",
+     "low": 246,
+     "high": 246
+    },
+    {
+     "party": "SP",
+     "low": 125,
+     "high": 125
+    },
+    {
+     "party": "AD(S)",
+     "low": 9,
+     "high": 9
+    },
+    {
+     "party": "Congress",
+     "low": 7,
+     "high": 7
+    },
+    {
+     "party": "NISHAD",
+     "low": 4,
+     "high": 4
+    },
+    {
+     "party": "RLD",
+     "low": 3,
+     "high": 3
     },
     {
      "party": "BSP",
@@ -1467,6 +1652,56 @@
      "low": 156,
      "high": 156
     }
+   ],
+   "voteShare": [
+    {
+     "party": "NDA",
+     "pct": 42.13
+    },
+    {
+     "party": "INDIA",
+     "pct": 39.73
+    },
+    {
+     "party": "BSP",
+     "pct": 10.96
+    },
+    {
+     "party": "GDA",
+     "pct": 2.78
+    },
+    {
+     "party": "Others",
+     "pct": 4.4
+    }
+   ],
+   "sample": 220983,
+   "leaders": [
+    {
+     "name": "Yogi Adityanath",
+     "party": "BJP",
+     "pct": 33
+    },
+    {
+     "name": "Akhilesh Yadav",
+     "party": "SP",
+     "pct": 27
+    },
+    {
+     "name": "Priyanka Gandhi",
+     "party": "Congress",
+     "pct": 10
+    },
+    {
+     "name": "Mayawati",
+     "party": "BSP",
+     "pct": 9
+    },
+    {
+     "name": "Chandrashekhar Azad",
+     "party": "ASP(KR)",
+     "pct": 7
+    }
    ]
   },
   {
@@ -1485,7 +1720,244 @@
      "low": 209,
      "high": 219
     }
+   ],
+   "voteShare": [
+    {
+     "party": "NDA",
+     "pct": 38.7
+    },
+    {
+     "party": "INDIA",
+     "pct": 40.8
+    }
+   ],
+   "sample": 67928,
+   "marginOfError": 2
+  },
+  {
+   "agency": "Dainik Bhaskar",
+   "publishedOn": "23 Apr 2026",
+   "house": 403,
+   "url": "https://www.uptak.in/politics/story/survey-bjp-projected-to-win-256-seats-in-up-how-many-will-go-to-sp-the-figures-are-surprising-3251523-2026-04-27",
+   "note": "Sample reported as over 6 lakh. Figures from the Wikipedia poll tracker.",
+   "seats": [
+    {
+     "party": "NDA",
+     "low": 264,
+     "high": 264
+    },
+    {
+     "party": "INDIA",
+     "low": 137,
+     "high": 137
+    },
+    {
+     "party": "BSP",
+     "low": 1,
+     "high": 1
+    },
+    {
+     "party": "Others",
+     "low": 1,
+     "high": 1
+    }
+   ],
+   "partySeats": [
+    {
+     "party": "BJP",
+     "low": 256,
+     "high": 256
+    },
+    {
+     "party": "SP",
+     "low": 135,
+     "high": 135
+    },
+    {
+     "party": "RLD",
+     "low": 4,
+     "high": 4
+    },
+    {
+     "party": "AD(S)",
+     "low": 3,
+     "high": 3
+    },
+    {
+     "party": "Congress",
+     "low": 2,
+     "high": 2
+    },
+    {
+     "party": "NISHAD",
+     "low": 1,
+     "high": 1
+    },
+    {
+     "party": "BSP",
+     "low": 1,
+     "high": 1
+    },
+    {
+     "party": "JDL",
+     "low": 1,
+     "high": 1
+    },
+    {
+     "party": "SBSP",
+     "low": 0,
+     "high": 0
+    }
    ]
+  }
+ ],
+ "keyIssues": {
+  "items": [
+   "Jobs 27%",
+   "Inflation 16%",
+   "Farmers 11%"
+  ],
+  "source": "Vote Vibe",
+  "url": "https://votevibe.in/wp-content/uploads/2026/11/Vote-Vibe-State-Vibe-Uttar-Pradesh-Assembly-Elections-2027-Tracker-2-13th-Nov-2026.pdf"
+ },
+ "voteSharePolls": [
+  {
+   "agency": "Vote Vibe",
+   "publishedOn": "13 Nov 2026",
+   "url": "https://votevibe.in/wp-content/uploads/2026/11/Vote-Vibe-State-Vibe-Uttar-Pradesh-Assembly-Elections-2027-Tracker-2-13th-Nov-2026.pdf",
+   "sample": 8339,
+   "method": "Telephone",
+   "marginOfError": 3,
+   "voteShare": [
+    {
+     "party": "NDA",
+     "pct": 41.9
+    },
+    {
+     "party": "INDIA",
+     "pct": 39.1
+    },
+    {
+     "party": "BSP",
+     "pct": 6.4
+    },
+    {
+     "party": "Others",
+     "pct": 4.9
+    }
+   ],
+   "leaders": [
+    {
+     "name": "Yogi Adityanath",
+     "party": "BJP",
+     "pct": 44.1
+    },
+    {
+     "name": "Akhilesh Yadav",
+     "party": "SP",
+     "pct": 34.5
+    },
+    {
+     "name": "Priyanka Gandhi",
+     "party": "Congress",
+     "pct": 6.5
+    },
+    {
+     "name": "Mayawati",
+     "party": "BSP",
+     "pct": 5.8
+    }
+   ]
+  },
+  {
+   "agency": "P-Value Analytics",
+   "publishedOn": "16 Oct 2026",
+   "sample": 30925,
+   "method": "Door to door, all 75 districts, 17 Sep to 2 Oct, for News18",
+   "voteShare": [
+    {
+     "party": "NDA",
+     "pct": 66.6
+    },
+    {
+     "party": "SP + Congress",
+     "pct": 26.4
+    },
+    {
+     "party": "BSP",
+     "pct": 5.4
+    }
+   ],
+   "leaders": [
+    {
+     "name": "Yogi Adityanath",
+     "party": "BJP",
+     "pct": 66.2
+    },
+    {
+     "name": "Akhilesh Yadav",
+     "party": "SP",
+     "pct": 24.4
+    }
+   ],
+   "url": "https://www.theweek.in/news/india/2026/10/16/uttar-pradesh-election-survey-bjp-lead.html"
+  }
+ ],
+ "estimates": [
+  {
+   "agency": "Chunaav",
+   "kind": "Poll average",
+   "publishedOn": "8 Dec 2026",
+   "voteShare": [
+    {
+     "party": "NDA",
+     "pct": 42.3
+    },
+    {
+     "party": "INDIA",
+     "pct": 38.8
+    },
+    {
+     "party": "BSP",
+     "pct": 5.1
+    },
+    {
+     "party": "Others",
+     "pct": 5.9
+    }
+   ],
+   "note": "Not a survey. Chunaav's average of 3 published polls, newer ones counting more.",
+   "url": "https://chunaav.cloud/analytics/uttar-pradesh/desk"
+  },
+  {
+   "agency": "Billion Ballots",
+   "kind": "Seat model",
+   "publishedOn": "15 Nov 2026",
+   "house": 403,
+   "seats": [
+    {
+     "party": "NDA",
+     "low": 164,
+     "high": 164
+    },
+    {
+     "party": "INDIA",
+     "low": 235,
+     "high": 235
+    },
+    {
+     "party": "BSP",
+     "low": 2,
+     "high": 2
+    },
+    {
+     "party": "Others",
+     "low": 2,
+     "high": 2
+    }
+   ],
+   "note": "Not a survey. Billion Ballots' own seat map applied to the Vote Vibe 13 Nov figures.",
+   "url": "https://billionballots.com/opinion-polls/uttar-pradesh-2027/"
   }
  ]
 }

@@ -41,8 +41,11 @@ class Manifesto {
       ];
 }
 
-/// The seats a poll gives one party, as a range.
-typedef PollSeats = ({String party, int low, int high});
+/// What a poll gives one party, as a range: seats, or a share of the vote.
+typedef PollSeats = ({String party, num low, num high});
+
+/// Who voters in a poll would have as chief minister.
+typedef PollLeader = ({String name, String party, num pct});
 
 /// One agency's forecast of the house.
 class Poll {
@@ -57,6 +60,24 @@ class Poll {
   final String? note;
   final List<PollSeats> seats;
 
+  /// Each party's seats, where [seats] are of alliances.
+  final List<PollSeats> partySeats;
+
+  /// Share of the vote, per cent.
+  final List<PollSeats> shares;
+  final List<PollLeader> leaders;
+
+  /// How people were asked, and the error the provider allows, per cent.
+  final String? method;
+  final num? marginOfError;
+
+  /// Set where this is a site's own estimate, not a survey of voters.
+  final String? kind;
+
+  /// What the page ranks: seats, or the vote where no seats were published.
+  List<PollSeats> get figures => seats.isEmpty ? shares : seats;
+  bool get voteOnly => seats.isEmpty && shares.isNotEmpty;
+
   Poll.fromJson(Map<String, dynamic> json)
     : agency = json['agency'] as String,
       publishedOn = json['publishedOn'] as String?,
@@ -64,15 +85,44 @@ class Poll {
       sample = (json['sample'] as num?)?.toInt(),
       house = (json['house'] as num?)?.toInt(),
       note = json['note'] as String?,
+      method = json['method'] as String?,
+      kind = json['kind'] as String?,
+      marginOfError = json['marginOfError'] as num?,
       seats = [
-        for (final s in json['seats'] as List)
+        for (final s in json['seats'] as List? ?? const [])
           (
             party: (s as Map)['party'] as String,
             low: (s['low'] as num).toInt(),
             high: (s['high'] as num? ?? s['low'] as num).toInt(),
           ),
+      ],
+      partySeats = [
+        for (final s in json['partySeats'] as List? ?? const [])
+          (
+            party: (s as Map)['party'] as String,
+            low: (s['low'] as num).toInt(),
+            high: (s['high'] as num? ?? s['low'] as num).toInt(),
+          ),
+      ],
+      shares = [
+        for (final s in json['voteShare'] as List? ?? const [])
+          (
+            party: (s as Map)['party'] as String,
+            low: s['pct'] as num,
+            high: s['high'] as num? ?? s['pct'] as num,
+          ),
+      ],
+      leaders = [
+        for (final s in json['leaders'] as List? ?? const [])
+          (
+            name: (s as Map)['name'] as String,
+            party: s['party'] as String,
+            pct: s['pct'] as num,
+          ),
       ];
 }
+
+typedef KeyIssues = ({List<String> items, String source, String? url});
 
 /// The coming election's manifestos and polls, published in the same file as
 /// the state's past results. All of it is empty until something is added.
@@ -85,7 +135,11 @@ class ElectionOutlook {
   /// Exit polls, taken as people leave the booth.
   final List<Poll> after;
 
+  /// What reporting names as the election's issues, and who reported it.
+  final KeyIssues? issues;
+
   const ElectionOutlook({
+    this.issues,
     this.manifestos = const [],
     this.before = const [],
     this.after = const [],
@@ -98,8 +152,23 @@ class ElectionOutlook {
         read(item as Map<String, dynamic>),
     ];
     return ElectionOutlook(
+      issues: switch (file['keyIssues']) {
+        {'items': final List items, 'source': final String source} && final m =>
+          (
+            items: items.cast<String>(),
+            source: source,
+            url: m['url'] as String?,
+          ),
+        _ => null,
+      },
       manifestos: list('manifestos', Manifesto.fromJson),
-      before: list('opinionPolls', Poll.fromJson),
+      before: [
+        ...list('opinionPolls', Poll.fromJson),
+        ...list('voteSharePolls', Poll.fromJson),
+        // Apart, so that app versions without [Poll.kind] never show an
+        // estimate as a survey.
+        ...list('estimates', Poll.fromJson),
+      ],
       after: list('exitPolls', Poll.fromJson),
     );
   }

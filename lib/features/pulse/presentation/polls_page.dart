@@ -1,0 +1,1920 @@
+part of 'election_outlook_pages.dart';
+
+/// A state election's polls on one screen: whose poll, what it says, party by
+/// party, how it has moved and what comes next. Laid out on a grid 858 wide
+/// and scaled to the phone.
+class PollsPage extends StatefulWidget {
+  final String title;
+  final String? url, photo, expected;
+
+  /// Shown where there is no photo of the state.
+  final String fallback;
+
+  /// The election as a story, to follow from the header.
+  final NewsArticle? article;
+
+  const PollsPage({
+    super.key,
+    required this.title,
+    this.url,
+    this.photo,
+    this.fallback = 'assets/pulse/election.jpg',
+    this.expected,
+    this.article,
+  });
+
+  @override
+  State<PollsPage> createState() => _PollsPageState();
+}
+
+/// The manifestos page's grid.
+const _wide = 852.0;
+
+/// This page's width, and the least height everything fits in; a taller screen
+/// gives the lists more.
+const _pollWide = 858.0;
+const _pollTall = 1420.0;
+
+/// The app's theme, under the names the grid uses.
+class _Tones {
+  final bool dark;
+  final Color page,
+      card,
+      line,
+      ink,
+      soft,
+      accent,
+      tint,
+      track,
+      strong,
+      onStrong;
+
+  _Tones(AppColorScheme c, [this.dark = false])
+    : page = c.bg,
+      card = c.surface,
+      line = c.border,
+      ink = c.ink,
+      soft = c.inkSoft,
+      accent = c.accent,
+      tint = Color.alphaBlend(c.accentSoft, c.surface),
+      track = c.surface2,
+      // What is chosen: navy by day, the accent by night.
+      strong = dark ? AppColors.accentDark : AppColors.bgDark,
+      onStrong = dark ? AppColors.bgDark : Colors.white;
+}
+
+/// The navy the headline cards are drawn in, in either theme, deepening to
+/// the accent.
+final _night = [
+  AppColors.bgDark,
+  Color.alphaBlend(
+    AppColors.accentDark.withValues(alpha: 0.34),
+    AppColors.bgDark,
+  ),
+];
+
+TextStyle _serif(double size, Color color) => GoogleFonts.lora(
+  color: color,
+  fontSize: size,
+  fontWeight: FontWeight.w700,
+  height: 1.12,
+);
+
+TextStyle _text(double size, Color color, [FontWeight? weight]) => _sans(
+  size,
+  color: color,
+  weight: weight ?? FontWeight.w500,
+).copyWith(height: 1.3);
+
+/// The colours the design draws each party in.
+Color _shade(String party) => switch (party) {
+  'AAP' => const Color(0xFF0A6CF0),
+  'Congress' || 'INC' || 'INDIA' || 'SP + Congress' => const Color(0xFF12A07A),
+  'BJP' || 'NDA' => const Color(0xFFFF9A2E),
+  'SAD' => const Color(0xFF7A4BE0),
+  'SP' => const Color(0xFFE03B3B),
+  'Others' => const Color(0xFF8592AB),
+  _ => _partyColor(party),
+};
+
+class _PollsPageState extends State<PollsPage> {
+  /// The reader's choice. Until there is one, the newest polls are shown.
+  int? _tab;
+  int _selected = 0;
+
+  /// How many months the trend looks back; null for all of them.
+  int? _span;
+
+  late Future<ElectionOutlook> _outlook = _load();
+  late final Future<Map<String, String>> _logos = _partyLogos(widget.url);
+
+  /// The latest past election, for the size of the house.
+  ElectionResult? _last;
+
+  /// Turns in the state's past that few remember.
+  List<String> _facts = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLast();
+  }
+
+  Future<ElectionOutlook> _load() async => widget.url == null
+      ? const ElectionOutlook()
+      : await ElectionOutlook.load(widget.url!);
+
+  Future<void> _loadLast() async {
+    if (widget.url == null) return;
+    try {
+      final results = await ElectionResult.load(widget.url!);
+      if (mounted && results.isNotEmpty) {
+        setState(() {
+          _last = results.first;
+          _facts = _remember(results);
+        });
+      }
+    } catch (_) {
+      // The facts are left out; the polls stand without them.
+    }
+  }
+
+  String get _state =>
+      widget.title.replaceFirst(RegExp(r' polls$', caseSensitive: false), '');
+
+  String get _election {
+    final year = RegExp(r'20\d\d').firstMatch(widget.expected ?? '')?.group(0);
+    return ['Assembly Election', ?year].join(' ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = civicColors(context);
+    final t = _Tones(c, Theme.of(context).brightness == Brightness.dark);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: t.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: t.page,
+        body: DecoratedBox(
+          // A pale wash at the head, as the design has it.
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [t.tint, t.page, t.page],
+              stops: const [0, 0.24, 1],
+            ),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: FutureBuilder(
+              future: _outlook,
+              builder: (context, snapshot) => FutureBuilder(
+                future: _logos,
+                builder: (context, logos) => LayoutBuilder(
+                  builder: (context, box) {
+                    // Clear of the menu's raised middle button.
+                    final foot = 14 + MediaQuery.paddingOf(context).bottom;
+                    final room = box.maxHeight - foot;
+                    final scale = math.min(
+                      box.maxWidth / _pollWide,
+                      room / _pollTall,
+                    );
+                    final height = room / scale;
+                    return Align(
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: _pollWide * scale,
+                        height: room,
+                        child: FittedBox(
+                          child: SizedBox(
+                            width: _pollWide,
+                            height: height,
+                            // Every size is fixed by the grid.
+                            child: MediaQuery.withNoTextScaling(
+                              child: Material(
+                                type: MaterialType.transparency,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 29,
+                                  ),
+                                  child: _page(
+                                    context,
+                                    c,
+                                    t,
+                                    snapshot.connectionState ==
+                                            ConnectionState.done
+                                        ? snapshot.data
+                                        : null,
+                                    snapshot.hasError,
+                                    logos.data ?? const {},
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _page(
+    BuildContext context,
+    AppColorScheme c,
+    _Tones t,
+    ElectionOutlook? outlook,
+    bool failed,
+    Map<String, String> logos,
+  ) {
+    final tab = _tab ?? ((outlook?.after.isEmpty ?? true) ? 0 : 1);
+    final polls = outlook == null
+        ? <Poll>[]
+        : [...tab == 0 ? outlook.before : outlook.after];
+    // Surveys before estimates, each newest first.
+    polls.sort((a, b) {
+      if ((a.kind == null) != (b.kind == null)) return a.kind == null ? -1 : 1;
+      return (_date(b.publishedOn) ?? DateTime(0)).compareTo(
+        _date(a.publishedOn) ?? DateTime(0),
+      );
+    });
+    final index = polls.isEmpty ? 0 : _selected.clamp(0, polls.length - 1);
+    final poll = polls.isEmpty ? null : polls[index];
+    final seats = poll == null ? const <PollSeats>[] : _ranked(poll);
+    final trend = _trend(t, polls);
+    const gap = SizedBox(height: 12);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(height: 80, child: _title(t, tab)),
+        gap,
+        if (outlook == null)
+          Expanded(
+            child: Center(
+              child: failed
+                  ? TextButton(
+                      onPressed: () => setState(() => _outlook = _load()),
+                      child: Text(
+                        'Could not load. Try again',
+                        style: _text(30, t.accent),
+                      ),
+                    )
+                  : const CircularProgressIndicator(),
+            ),
+          )
+        else if (tab == 1 && (poll == null || seats.isEmpty)) ...[
+          SizedBox(height: 314, child: _awaited(t)),
+          if (_last case final last?) ...[
+            gap,
+            Expanded(flex: 4, child: _lastTime(t, last, logos)),
+          ],
+          if (outlook.before.isNotEmpty) ...[
+            gap,
+            Expanded(flex: 3, child: _soFar(t, outlook.before)),
+          ] else if (_last == null)
+            const Spacer(),
+        ] else if (poll == null || seats.isEmpty) ...[
+          SizedBox(height: 270, child: _none(t, tab)),
+          gap,
+          Expanded(
+            child: switch (_last) {
+              final last? => _lastTime(t, last, logos),
+              null => const SizedBox(),
+            },
+          ),
+        ] else ...[
+          SizedBox(height: 150, child: _providers(t, polls, index)),
+          gap,
+          SizedBox(
+            height: 314,
+            child: _snapshot(c, t, outlook, poll, seats, tab, logos),
+          ),
+          gap,
+          // A short list keeps its rows together, and the two cards below
+          // take the room it leaves.
+          if (_table(poll).length > 3)
+            Expanded(flex: 4, child: _parties(c, t, outlook, poll, logos))
+          else
+            SizedBox(
+              height: 96 + 66.0 * _table(poll).length,
+              child: _parties(c, t, outlook, poll, logos),
+            ),
+          gap,
+          Expanded(
+            flex: 3,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _takeaways(t, poll, seats, logos)),
+                if (trend != null) ...[
+                  const SizedBox(width: 14),
+                  Expanded(child: trend),
+                ],
+              ],
+            ),
+          ),
+        ],
+        if (_facts.isNotEmpty) ...[
+          gap,
+          SizedBox(height: 108, child: _didYouKnow(t)),
+        ],
+      ],
+    );
+  }
+
+  Widget _title(_Tones t, int tab) => Row(
+    children: [
+      IconButton(
+        tooltip: 'Back',
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 56, height: 60),
+        onPressed: () => Navigator.of(context).maybePop(),
+        icon: Icon(Icons.arrow_back_rounded, size: 40, color: t.ink),
+      ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$_state Polls',
+                style: _text(40, t.ink, FontWeight.w800).copyWith(height: 1.15),
+              ),
+              Text(_election, style: _text(23, t.soft)),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(width: 14),
+      SizedBox(
+        width: 316,
+        height: 62,
+        child: _PollToggle(
+          tones: t,
+          selected: tab,
+          onChanged: (i) => setState(() {
+            _tab = i;
+            _selected = 0;
+          }),
+        ),
+      ),
+    ],
+  );
+
+  Widget _box(
+    _Tones t,
+    List<Widget> children, {
+    EdgeInsets padding = const EdgeInsets.fromLTRB(22, 16, 22, 14),
+  }) => Container(
+    padding: padding,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      color: t.card,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: t.line, width: 1.5),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x14105AA8),
+          blurRadius: 18,
+          offset: Offset(0, 6),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
+
+  /// Whose poll the page shows; a tap changes every block below.
+  Widget _providers(_Tones t, List<Poll> polls, int index) {
+    // Four or fewer share the row; more are swiped through.
+    final width = polls.length > 4
+        ? 174.0
+        : (800 - 12 * (polls.length - 1)) / polls.length;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        spacing: 12,
+        children: [
+          for (final (i, p) in polls.indexed)
+            Semantics(
+              button: true,
+              selected: i == index,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _selected = i),
+                child: Container(
+                  width: width,
+                  height: 150,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: i == index ? null : t.card,
+                    gradient: i == index
+                        ? LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              t.strong,
+                              Color.lerp(t.strong, t.accent, 0.5)!,
+                            ],
+                          )
+                        : null,
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x14105AA8),
+                        blurRadius: 12,
+                        offset: Offset(0, 5),
+                      ),
+                    ],
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: i == index ? t.accent : t.line,
+                      width: i == index ? 2 : 1.5,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: _ProviderLogo(p.agency, size: 62),
+                      ),
+                      const SizedBox(height: 4),
+                      SizedBox(
+                        height: 46,
+                        child: Center(
+                          child: Text(
+                            p.agency,
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                            style: _text(
+                              18,
+                              i == index ? t.onStrong : t.ink,
+                              FontWeight.w700,
+                            ).copyWith(height: 1.12),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        (p.kind ?? p.publishedOn ?? '').replaceFirst(
+                          RegExp(r' \d{4}$'),
+                          '',
+                        ),
+                        style: _text(
+                          17,
+                          i == index ? t.onStrong : t.soft,
+                        ).copyWith(height: 1.2),
+                      ),
+                      const SizedBox(height: 3),
+                      // The mark under the chosen one.
+                      Container(
+                        width: 62,
+                        height: 5,
+                        decoration: ShapeDecoration(
+                          color: i != index
+                              ? Colors.transparent
+                              : t.dark
+                              ? AppColors.bgDark
+                              : AppColors.accentDark,
+                          shape: const StadiumBorder(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The state's past, one surprise at a time.
+  Widget _didYouKnow(_Tones t) => _box(
+    t,
+    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 4),
+    [
+      Expanded(
+        child: Row(
+          children: [
+            Icon(Icons.lightbulb_rounded, size: 48, color: t.accent),
+            const SizedBox(width: 18),
+            Expanded(child: _Turns([for (final f in _facts) _fact(t, f)], t)),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Widget _fact(_Tones t, String fact) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: SizedBox(
+      width: 690,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Did you know?', style: _text(22, t.accent, FontWeight.w800)),
+          Text(fact, style: _text(19, t.ink).copyWith(height: 1.2)),
+        ],
+      ),
+    ),
+  );
+
+  /// The headline of the chosen poll over its two leaders.
+  Widget _snapshot(
+    AppColorScheme c,
+    _Tones t,
+    ElectionOutlook outlook,
+    Poll poll,
+    List<PollSeats> seats,
+    int tab,
+    Map<String, String> logos,
+  ) {
+    final lead = seats.first;
+    final next = seats.length > 1 ? seats[1] : null;
+    final close = _close(seats, poll);
+    final unit = poll.voteOnly ? '%' : '';
+    final story = next == null
+        ? '${lead.party} is projected at ${_range(lead)}$unit.'
+        : close
+        ? '${lead.party} and ${next.party} are neck-and-neck.'
+        : poll.voteOnly
+        ? '${lead.party} leads ${next.party} on share of the vote.'
+        : '${lead.party} is ahead of ${next.party}.';
+    final by = next == null
+        ? 0
+        : (_mid(lead) - _mid(next)).toStringAsFixed(poll.voteOnly ? 1 : 0);
+    final verdict = next == null
+        ? null
+        : !close
+        ? '${lead.party} ahead by $by ${poll.voteOnly ? 'points' : 'seats'}'
+        : poll.voteOnly
+        ? 'The gap is within the margin of error'
+        : 'The two ranges overlap';
+    final heading = [
+      poll.kind?.toUpperCase() ??
+          (tab == 0 ? 'POLL SNAPSHOT' : 'EXIT POLL SNAPSHOT'),
+      if (poll.sample case final n?) '$n asked',
+      if (poll.marginOfError case final e?) '±$e%',
+    ].join('  ·  ');
+
+    Widget leader(PollSeats s) {
+      Color mixed(double a) => Color.alphaBlend(
+        _shade(s.party).withValues(alpha: a),
+        AppColors.bgDark,
+      );
+      return Expanded(
+        child: Container(
+          height: 124,
+          padding: const EdgeInsets.fromLTRB(22, 0, 18, 18),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [mixed(0.95), mixed(0.7)],
+            ),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: _shade(s.party), width: 1.5),
+          ),
+          child: Row(
+            children: [
+              ClipOval(
+                child: ColoredBox(
+                  color: Colors.white,
+                  child: _mark(s.party, logos, 88),
+                ),
+              ),
+              const SizedBox(width: 18),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${_range(s)}$unit',
+                        style: _text(
+                          50,
+                          Colors.white,
+                          FontWeight.w800,
+                        ).copyWith(height: 1.05),
+                      ),
+                      Text(
+                        s.party,
+                        style: _text(23, Colors.white, FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(40, 16, 40, 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: _night,
+        ),
+        border: Border.all(color: t.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  heading,
+                  maxLines: 1,
+                  style: _text(19, const Color(0xFFBFE0FF), FontWeight.w700),
+                ),
+              ),
+              IconButton(
+                tooltip: 'View details',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 40,
+                  height: 34,
+                ),
+                onPressed: () => _details(c, outlook, poll),
+                icon: const Icon(
+                  Icons.info_outline_rounded,
+                  size: 32,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              close ? 'Too Close to Call' : '${lead.party} Ahead',
+              style: _text(
+                42,
+                Colors.white,
+                FontWeight.w800,
+              ).copyWith(height: 1.15),
+            ),
+          ),
+          Text(
+            story,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _text(21, const Color(0xFFD7E6F5)),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 146,
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: Row(
+                    spacing: 14,
+                    children: [leader(lead), if (next != null) leader(next)],
+                  ),
+                ),
+                if (verdict != null)
+                  Container(
+                    height: 46,
+                    padding: const EdgeInsets.symmetric(horizontal: 30),
+                    decoration: const ShapeDecoration(
+                      color: Color(0xFFFFE08A),
+                      shape: StadiumBorder(),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.balance_rounded,
+                          size: 28,
+                          color: AppColors.bgDark,
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          verdict,
+                          style: _text(22, AppColors.bgDark, FontWeight.w800),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A party's mark as the design draws it.
+  Widget _mark(String party, Map<String, String> logos, double size) {
+    final drawn = switch (party) {
+      'AAP' => 'aap',
+      'Congress' || 'INC' => 'inc',
+      'BJP' || 'NDA' => 'bjp',
+      'SAD' => 'sad',
+      'Others' => 'others',
+      'ASP(KR)' => 'asp',
+      'NISHAD' => 'nishad',
+      'JDL' => 'jdl',
+      'RGP' => 'rgp',
+      'UKD' => 'ukd',
+      'WPD' => 'wpd',
+      _ => null,
+    };
+    // The opposition in Uttar Pradesh is two parties: both marks, overlapped.
+    if (party == 'SP + Congress' ||
+        (party == 'INDIA' && _state == 'Uttar Pradesh')) {
+      return SizedBox.square(
+        dimension: size,
+        child: Stack(
+          children: [
+            Align(
+              alignment: Alignment.topLeft,
+              child: _mark('SP', logos, size * 0.7),
+            ),
+            Align(
+              alignment: Alignment.bottomRight,
+              child: _mark('Congress', logos, size * 0.7),
+            ),
+          ],
+        ),
+      );
+    }
+    if (drawn == null) {
+      return Container(
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(size * 0.1),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0xFFD6E6F8), width: 2),
+        ),
+        child: _PartyMark(party, logos, size),
+      );
+    }
+    return Container(
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xFFD6E6F8), width: 2),
+      ),
+      child: Image.asset(
+        'assets/pulse/polls_mark_$drawn.png',
+        fit: BoxFit.cover,
+      ),
+    );
+  }
+
+  /// Every party's estimate against the majority mark.
+  Widget _parties(
+    AppColorScheme c,
+    _Tones t,
+    ElectionOutlook outlook,
+    Poll poll,
+    Map<String, String> logos,
+  ) {
+    final rows = _table(poll).take(5).toList();
+    final inSeats = rows.any((r) => r.seats != null);
+    final house = poll.house ?? _last?.totalSeats;
+    final majority = house == null ? null : house ~/ 2 + 1;
+    final full = house ?? rows.fold<num>(1, (a, r) => math.max(a, r.top));
+    return _box(t, [
+      SizedBox(
+        height: 36,
+        child: Row(
+          children: [
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  inSeats
+                      ? 'Party-wise Seat Estimates'
+                      : 'Party-wise Vote Share',
+                  style: _text(26, t.ink, FontWeight.w800),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            if (house != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: t.track,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$house Seats  •  $majority for Majority',
+                  style: _text(17, t.ink),
+                ),
+              ),
+            const SizedBox(width: 14),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _details(c, outlook, poll),
+              child: Text(
+                'See All  →',
+                style: _text(19, t.accent, FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+      ),
+      if (inSeats && majority != null)
+        // Over the dashed line that runs down the bars.
+        SizedBox(
+          height: 30,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: _barLeft + _barWidth * majority / full - 66,
+              ),
+              child: Container(
+                width: 132,
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(
+                  color: t.strong,
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(
+                  '$majority (Majority)',
+                  style: _text(16, t.onStrong, FontWeight.w700),
+                ),
+              ),
+            ),
+          ),
+        )
+      else
+        const SizedBox(height: 8),
+      Expanded(
+        child: Stack(
+          children: [
+            Column(
+              children: [
+                for (final r in rows)
+                  Expanded(
+                    child: _partyRow(
+                      t,
+                      logos,
+                      party: r.party,
+                      value: r.seats ?? r.vote ?? '',
+                      low: r.seats != null ? r.low / full : r.share ?? 0,
+                      high: r.seats != null ? r.top / full : r.share ?? 0,
+                    ),
+                  ),
+              ],
+            ),
+            if (inSeats && majority != null)
+              Positioned(
+                left: _barLeft + _barWidth * majority / full - 1,
+                top: 0,
+                bottom: 0,
+                width: 2,
+                child: CustomPaint(painter: _Dashes(t.soft)),
+              ),
+          ],
+        ),
+      ),
+    ]);
+  }
+
+  static const _barLeft = 200.0, _barWidth = 440.0;
+
+  /// A bar solid to the low figure and pale on to the high one.
+  Widget _partyRow(
+    _Tones t,
+    Map<String, String> logos, {
+    required String party,
+    required String value,
+    required double low,
+    required double high,
+    String? beside,
+  }) {
+    Widget fill(double to, Color color) => Positioned(
+      left: 0,
+      top: 0,
+      bottom: 0,
+      width: _barWidth * to.clamp(0, 1),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(color: color, shape: const StadiumBorder()),
+      ),
+    );
+    return Row(
+      children: [
+        _mark(party, logos, 48),
+        const SizedBox(width: 14),
+        SizedBox(
+          width: _barLeft - 62,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  party,
+                  style: _text(
+                    23,
+                    t.ink,
+                    FontWeight.w700,
+                  ).copyWith(height: 1.1),
+                ),
+                if (beside != null)
+                  Text(
+                    '$beside vote',
+                    style: _text(15, t.soft).copyWith(height: 1.1),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(
+          width: _barWidth,
+          height: 13,
+          child: Stack(
+            children: [
+              fill(1, t.track),
+              fill(high, _shade(party).withValues(alpha: 0.4)),
+              fill(low, _shade(party)),
+            ],
+          ),
+        ),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text('  $value', style: _text(27, t.ink, FontWeight.w800)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _none(_Tones t, int tab) => _box(t, [
+    const Spacer(),
+    Icon(
+      tab == 0 ? Icons.poll_outlined : Icons.how_to_vote_outlined,
+      size: 64,
+      color: t.accent,
+    ),
+    const SizedBox(height: 18),
+    Text(
+      tab == 0 ? 'No opinion polls yet' : 'No exit polls yet',
+      textAlign: TextAlign.center,
+      style: _text(34, t.ink, FontWeight.w800),
+    ),
+    const SizedBox(height: 10),
+    Text(
+      tab == 0
+          ? 'Published surveys will appear here with the agency and date.'
+          : 'The law allows them to be published only after the last phase '
+                'of voting has closed.',
+      textAlign: TextAlign.center,
+      style: _text(22, t.soft),
+    ),
+    const Spacer(),
+  ]);
+
+  /// Who won what at the last election, shown until there is a poll.
+  Widget _lastTime(_Tones t, ElectionResult last, Map<String, String> logos) {
+    final line = _barLeft + _barWidth * last.majority / last.totalSeats;
+    return _box(t, [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              'How it voted in ${last.year}',
+              style: _text(26, t.ink, FontWeight.w800),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: t.track,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '${last.totalSeats} Seats  •  ${last.majority} for Majority',
+              style: _text(17, t.ink),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Expanded(
+        child: Stack(
+          children: [
+            Column(
+              children: [
+                for (final p in last.parties.take(5))
+                  Expanded(
+                    child: _partyRow(
+                      t,
+                      logos,
+                      party: p.abbreviation,
+                      value: '${p.seats}',
+                      low: p.seats / last.totalSeats,
+                      high: p.seats / last.totalSeats,
+                    ),
+                  ),
+              ],
+            ),
+            Positioned(
+              left: line - 1,
+              top: 0,
+              bottom: 0,
+              width: 2,
+              child: CustomPaint(painter: _Dashes(t.soft)),
+            ),
+          ],
+        ),
+      ),
+    ]);
+  }
+
+  /// Why there is nothing yet, and what has to happen first.
+  Widget _awaited(_Tones t) {
+    const pale = Color(0xFFD7E6F5);
+    Widget step(IconData icon, String name, String when, bool here) => Expanded(
+      child: Column(
+        children: [
+          CircleAvatar(
+            radius: 31,
+            backgroundColor: here
+                ? const Color(0xFFFFE08A)
+                : const Color(0x29FFFFFF),
+            child: Icon(
+              icon,
+              size: 34,
+              color: here ? AppColors.bgDark : Colors.white,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(name, style: _text(20, Colors.white, FontWeight.w800)),
+          Text(when, style: _text(17, pale)),
+        ],
+      ),
+    );
+    const joint = Padding(
+      padding: EdgeInsets.only(top: 30),
+      child: SizedBox(
+        width: 50,
+        height: 3,
+        child: ColoredBox(color: Color(0x66FFFFFF)),
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(34, 20, 34, 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: _night,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'EXIT POLLS',
+            style: _text(19, const Color(0xFFBFE0FF), FontWeight.w700),
+          ),
+          Text(
+            'No exit polls yet',
+            style: _text(42, Colors.white, FontWeight.w800),
+          ),
+          Text(
+            'The law allows them to be published only after the last phase '
+            'of voting has closed.',
+            style: _text(20, pale).copyWith(height: 1.25),
+          ),
+          const Spacer(),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              step(
+                Icons.how_to_vote_rounded,
+                'Voting',
+                widget.expected ?? 'To be announced',
+                true,
+              ),
+              joint,
+              step(Icons.poll_rounded, 'Exit polls', 'When voting ends', false),
+              joint,
+              step(
+                Icons.emoji_events_rounded,
+                'Results',
+                'After counting',
+                false,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Who the latest surveys put ahead; a tap opens that one under Pre-poll.
+  Widget _soFar(_Tones t, List<Poll> before) {
+    // In the order the Pre-poll tab lists them: surveys first, newest first.
+    final surveys =
+        [
+          for (final p in before)
+            if (p.kind == null && _ranked(p).isNotEmpty) p,
+        ]..sort(
+          (a, b) => (_date(b.publishedOn) ?? DateTime(0)).compareTo(
+            _date(a.publishedOn) ?? DateTime(0),
+          ),
+        );
+    return _box(t, [
+      Text('Before the vote', style: _text(26, t.ink, FontWeight.w800)),
+      for (final (i, p) in surveys.take(3).indexed)
+        Expanded(
+          child: InkWell(
+            onTap: () => setState(() {
+              _tab = 0;
+              _selected = i;
+            }),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: _ProviderLogo(p.agency, size: 48),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    p.agency,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _text(21, t.ink, FontWeight.w700),
+                  ),
+                ),
+                CircleAvatar(
+                  radius: 8,
+                  backgroundColor: _shade(_ranked(p).first.party),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${_ranked(p).first.party}  '
+                  '${_range(_ranked(p).first)}${p.voteOnly ? '%' : ''}',
+                  style: _text(22, t.ink, FontWeight.w800),
+                ),
+                Icon(Icons.chevron_right_rounded, size: 32, color: t.soft),
+              ],
+            ),
+          ),
+        ),
+    ]);
+  }
+
+  /// All that the chosen provider published.
+  Future<void> _details(AppColorScheme c, ElectionOutlook outlook, Poll poll) {
+    Widget head(String text) => Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 4),
+      child: Text(
+        text,
+        style: _sans(14, color: c.ink, weight: FontWeight.w800),
+      ),
+    );
+    Widget row(String label, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: _sans(13, color: c.inkSoft)),
+          ),
+          Text(
+            value,
+            style: _sans(13, color: c.ink, weight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: c.surface,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      // Up from the bottom to part of the screen, like the app's other
+      // popups; drag it higher to read on.
+      builder: (context) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.6,
+        maxChildSize: 0.85,
+        builder: (context, scroll) => ListView(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+          children: [
+            Text(
+              [poll.agency, ?poll.publishedOn].join(' · '),
+              style: _sans(17, color: c.ink, weight: FontWeight.w800),
+            ),
+            head('All parties'),
+            row(
+              'Party',
+              [
+                if (_table(poll).any((r) => r.vote != null)) 'Vote',
+                if (_table(poll).any((r) => r.seats != null)) 'Seats',
+              ].join('   ·   '),
+            ),
+            for (final r in _table(poll))
+              row(r.party, [?r.vote, ?r.seats].join('   ·   ')),
+            if (poll.partySeats.isNotEmpty) ...[
+              head('Alliance seats'),
+              for (final s in poll.seats)
+                row(
+                  s.party,
+                  [
+                    for (final v in poll.shares)
+                      if (v.party == s.party) '${_range(v)}%',
+                    _range(s),
+                  ].join('   ·   '),
+                ),
+            ],
+            if (poll.leaders.isNotEmpty) ...[
+              head('Preferred chief minister'),
+              for (final l in poll.leaders)
+                row('${l.name} (${l.party})', '${l.pct}%'),
+            ],
+            head('About this poll'),
+            if (poll.sample case final n?) row('People asked', '$n'),
+            if (poll.marginOfError case final e?)
+              row('Margin of error', '±$e%'),
+            if (poll.method case final m?) row('Method', m),
+            if (poll.sample == null && poll.marginOfError == null)
+              Text(
+                'The provider did not publish a sample size or margin of error.',
+                style: _sans(12.5, color: c.inkSoft),
+              ),
+            if (poll.note case final note?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(note, style: _sans(12.5, color: c.inkSoft)),
+              ),
+            if (poll.url case final link?)
+              _link(context, c, 'See the source', link, poll.agency),
+            if (outlook.issues case final issues?) ...[
+              head('Key issues'),
+              Text(issues.items.join(', '), style: _sans(13, color: c.inkSoft)),
+              if (issues.url case final link?)
+                _link(context, c, 'Read the analysis', link, issues.source),
+            ],
+            Text(
+              'Polls are estimates, not results, and can be wrong.',
+              style: _sans(12, color: c.inkSoft),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The leading parties' seats month by month, averaged where a month has
+  /// more than one poll. Null until two months have polls.
+  Widget? _trend(_Tones t, List<Poll> polls) {
+    final dated = [
+      for (final p in polls)
+        if (!p.voteOnly && p.kind == null)
+          if (_date(p.publishedOn) case final date?) (date, p),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    final all = {
+      for (final (d, _) in dated) DateTime(d.year, d.month),
+    }.toList();
+    if (all.length < 2) return null;
+    var months = all;
+    if (_span case final span?) {
+      final from = DateTime(all.last.year, all.last.month - span + 1);
+      months = [
+        for (final m in all)
+          if (!m.isBefore(from)) m,
+      ];
+      // One month is no trend; show the one before it too.
+      if (months.length < 2) months = all.sublist(all.length - 2);
+    }
+    final lines = [
+      for (final party in _ranked(
+        dated.last.$2,
+      ).where((s) => s.party != 'Others').take(3).map((s) => s.party))
+        (
+          party: party,
+          points: [
+            for (final (i, month) in months.indexed)
+              if ([
+                    for (final (d, p) in dated)
+                      if (d.year == month.year && d.month == month.month)
+                        for (final s in p.seats)
+                          if (_same(s.party) == _same(party)) _mid(s),
+                  ]
+                  case final values when values.isNotEmpty)
+                (i, values.reduce((a, b) => a + b) / values.length),
+          ],
+        ),
+    ];
+    String label(int? span) =>
+        span == null ? 'All months' : 'Last $span months';
+    return _box(t, padding: const EdgeInsets.fromLTRB(18, 14, 14, 10), [
+      Row(
+        children: [
+          Expanded(
+            child: Text('Poll Trend', style: _text(23, t.ink, FontWeight.w800)),
+          ),
+          PopupMenuButton<int>(
+            tooltip: 'Months shown',
+            onSelected: (n) => setState(() => _span = n == 0 ? null : n),
+            itemBuilder: (_) => [
+              for (final n in const [3, 6, 0])
+                PopupMenuItem(value: n, child: Text(label(n == 0 ? null : n))),
+            ],
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 2, 4, 2),
+              decoration: BoxDecoration(
+                color: t.track,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Row(
+                children: [
+                  Text(label(_span), style: _text(16, t.ink)),
+                  Icon(Icons.keyboard_arrow_down_rounded, color: t.ink),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Expanded(
+        child: CustomPaint(
+          painter: _Lines(
+            [for (final l in lines) (_shade(l.party), l.points)],
+            [for (final m in months) _months[m.month - 1]],
+            t.line,
+            _text(17, t.soft),
+          ),
+        ),
+      ),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          spacing: 16,
+          children: [
+            for (final l in lines)
+              Row(
+                children: [
+                  CircleAvatar(radius: 7, backgroundColor: _shade(l.party)),
+                  const SizedBox(width: 6),
+                  Text(l.party, style: _text(16, t.ink)),
+                ],
+              ),
+          ],
+        ),
+      ),
+    ]);
+  }
+
+  Widget _takeaways(
+    _Tones t,
+    Poll poll,
+    List<PollSeats> seats,
+    Map<String, String> logos,
+  ) {
+    final unit = poll.voteOnly ? '% of the vote' : ' seats';
+    final close = _close(seats, poll);
+    final third = seats.where((s) => s.party != 'Others').skip(2).firstOrNull;
+    final points = [
+      (
+        Icons.track_changes_rounded,
+        t.accent,
+        '${seats[0].party} is leading with ${_range(seats[0])}$unit'
+            '${close ? ', but the race remains tight.' : '.'}',
+      ),
+      if (seats.length > 1)
+        (
+          Icons.trending_up_rounded,
+          const Color(0xFF12A07A),
+          '${seats[1].party} '
+              '${close ? 'is close behind at' : 'is second with'} '
+              '${_range(seats[1])}$unit'
+              '${close ? ' and can’t be ruled out.' : '.'}',
+        ),
+      if (poll.leaders.firstOrNull case final top?)
+        (
+          Icons.groups_rounded,
+          const Color(0xFF7A4BE0),
+          '${top.name} is the top choice for chief minister: ${top.pct}%.',
+        )
+      else if (third != null)
+        (
+          Icons.groups_rounded,
+          const Color(0xFF7A4BE0),
+          '${third.party} is third with ${_range(third)}$unit.',
+        )
+      else if (_last case final last?)
+        (
+          Icons.flag_rounded,
+          const Color(0xFFE08A1E),
+          '${last.majority} of ${last.totalSeats} seats are needed for a '
+              'majority.',
+        ),
+    ];
+    if (_table(poll).length <= 3) {
+      if (_last case final last?) {
+        if (!points.any((p) => p.$1 == Icons.flag_rounded)) {
+          points.add((
+            Icons.flag_rounded,
+            const Color(0xFFE08A1E),
+            '${last.majority} of ${last.totalSeats} seats are needed for a '
+                'majority.',
+          ));
+        }
+      }
+    }
+    return _box(t, padding: const EdgeInsets.fromLTRB(18, 14, 14, 10), [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Key Takeaways',
+              style: _text(24, t.ink, FontWeight.w800),
+            ),
+          ),
+          Icon(
+            Icons.format_quote_rounded,
+            size: 38,
+            color: t.soft.withValues(alpha: 0.3),
+          ),
+        ],
+      ),
+      for (final (icon, color, text) in points)
+        Expanded(
+          child: Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, size: 32, color: color),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  text,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: _text(18, t.ink).copyWith(height: 1.2),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ]);
+  }
+}
+
+/// One page at a time: the next after five seconds, or on a swipe.
+class _Turns extends StatefulWidget {
+  final List<Widget> pages;
+  final _Tones tones;
+
+  const _Turns(this.pages, this.tones);
+
+  @override
+  State<_Turns> createState() => _TurnsState();
+}
+
+class _TurnsState extends State<_Turns> {
+  final _pages = PageController();
+  Timer? _timer;
+  int _at = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _wait();
+  }
+
+  /// Starts the five seconds afresh, so a swiped-to page gets all of them.
+  void _wait() {
+    _timer?.cancel();
+    _timer = Timer(const Duration(seconds: 5), () {
+      if (!mounted) return;
+      if (widget.pages.length > 1 && _pages.hasClients) {
+        _pages.nextPage(
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOut,
+        );
+      }
+      _wait();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.tones;
+    final count = widget.pages.length;
+    return Stack(
+      children: [
+        PageView.builder(
+          controller: _pages,
+          // Without an end, so it goes round.
+          itemCount: count > 1 ? null : 1,
+          onPageChanged: (i) {
+            setState(() => _at = i % count);
+            _wait();
+          },
+          itemBuilder: (context, i) => Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: widget.pages[i % count],
+          ),
+        ),
+        if (count > 1)
+          Positioned(
+            left: 0,
+            bottom: 8,
+            child: Row(
+              spacing: 6,
+              children: [
+                for (var n = 0; n < count; n++)
+                  CircleAvatar(
+                    radius: 3.5,
+                    backgroundColor: n == _at ? t.accent : t.line,
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// What the state's own results hold that few remember, the most surprising
+/// first.
+List<String> _remember(List<ElectionResult> results) {
+  if (results.isEmpty) return const [];
+  String name(ElectionResult r, String code) => r.party(code)?.name ?? code;
+  final facts = <String>[
+    for (final r in results)
+      if (r.largestParty != r.governmentParty)
+        'In ${r.year}, ${name(r, r.largestParty)} won the most seats'
+            '${switch (r.party(r.largestParty)?.seats) {
+              final n? => ' ($n of ${r.totalSeats})',
+              null => '',
+            }}, yet ${r.chiefMinister} of ${name(r, r.governmentParty)} '
+            'became chief minister.',
+  ].take(2).toList();
+
+  final contests = [
+    for (final r in results)
+      if (r.parties.length > 1) r,
+  ];
+  if (contests.isNotEmpty) {
+    int gap(ElectionResult r) => r.parties[0].seats - r.parties[1].seats;
+    final r = contests.reduce((a, b) => gap(b) < gap(a) ? b : a);
+    final by = gap(r) == 1 ? 'one seat' : '${gap(r)} seats';
+    facts.add(
+      'The closest finish: in ${r.year}, only $by separated '
+      '${r.parties[0].name} (${r.parties[0].seats}) and '
+      '${r.parties[1].name} (${r.parties[1].seats}).',
+    );
+  }
+
+  final full = [
+    for (final r in results)
+      if (r.parties.isNotEmpty) r,
+  ];
+  if (full.isNotEmpty) {
+    double part(ElectionResult r) => r.parties[0].seats / r.totalSeats;
+    final r = full.reduce((a, b) => part(b) > part(a) ? b : a);
+    facts.add(
+      'The biggest win: ${r.parties[0].name} took ${r.parties[0].seats} of '
+      '${r.totalSeats} seats in ${r.year}.',
+    );
+  }
+
+  final since = results.map((r) => r.year).reduce(math.min);
+  final ministers = <String, int>{};
+  for (final r in results) {
+    ministers[r.chiefMinister] = (ministers[r.chiefMinister] ?? 0) + 1;
+  }
+  final often = ministers.entries.reduce((a, b) => b.value > a.value ? b : a);
+  if (often.value > 1) {
+    facts.add(
+      '${often.key} became chief minister after ${often.value} of the '
+      '${results.length} elections held since $since.',
+    );
+  }
+
+  final short = [
+    for (final r in full)
+      if (r.parties[0].seats < r.majority) r,
+  ].length;
+  if (short > 0) {
+    facts.add(
+      'In $short of the ${full.length} elections since $since, no party won '
+      'a majority on its own.',
+    );
+  }
+  return facts;
+}
+
+/// Pre-Poll on the left, Post-Poll on the right, the chosen one filled.
+class _PollToggle extends StatelessWidget {
+  final _Tones tones;
+  final int selected;
+  final ValueChanged<int> onChanged;
+
+  const _PollToggle({
+    required this.tones,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: ShapeDecoration(
+      color: tones.track,
+      shape: const StadiumBorder(),
+    ),
+    child: Row(
+      children: [
+        for (final (i, label) in const ['Pre-poll', 'Post-poll'].indexed)
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: i == selected,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onChanged(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  alignment: Alignment.center,
+                  decoration: ShapeDecoration(
+                    color: i == selected ? tones.strong : Colors.transparent,
+                    shape: const StadiumBorder(),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  // A long state name shrinks rather than touch the edges.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      // A new colour is laid out afresh, as a late font may
+                      // have changed the measure.
+                      key: ValueKey(i == selected),
+                      style: _text(
+                        23,
+                        i == selected ? tones.onStrong : tones.ink,
+                        FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// The majority mark down the bars.
+class _Dashes extends CustomPainter {
+  final Color color;
+
+  const _Dashes(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var y = 0.0; y < size.height; y += 12) {
+      canvas.drawRect(
+        Rect.fromLTWH(0, y, size.width, math.min(7, size.height - y)),
+        Paint()..color = color,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Dashes old) => old.color != color;
+}
+
+/// Every party of a poll, the largest share of the vote first, or as ranked by
+/// seats where no vote was published. "Others" is last.
+List<
+  ({
+    String party,
+    String? vote,
+    String? seats,
+    double? share,
+    num mid,
+    num low,
+    num top,
+  })
+>
+_table(Poll poll) {
+  PollSeats? find(List<PollSeats> list, String party) =>
+      list.where((s) => s.party == party).firstOrNull;
+  final seats = poll.partySeats.isNotEmpty ? poll.partySeats : poll.seats;
+  // The vote leads the order only where it names every party with seats.
+  final byVote =
+      poll.shares.isNotEmpty &&
+      seats.every((s) => find(poll.shares, s.party) != null);
+  final names = byVote
+      ? ([
+          ...poll.shares,
+        ]..sort((a, b) => b.low.compareTo(a.low))).map((s) => s.party).toList()
+      // Party by party where published, not the alliances' totals.
+      : poll.partySeats.isNotEmpty
+      ? ([...poll.partySeats]..sort((a, b) => _mid(b).compareTo(_mid(a))))
+            .map((s) => s.party)
+            .toList()
+      : _ranked(poll).map((s) => s.party).toList();
+  if (names.remove('Others')) names.add('Others');
+  return [
+    for (final name in names)
+      (
+        party: name,
+        vote: switch (find(poll.shares, name)) {
+          final v? => '${_range(v)}%',
+          null => null,
+        },
+        seats: switch (find(seats, name)) {
+          final s? => _range(s),
+          null => null,
+        },
+        share: byVote ? find(poll.shares, name)!.low / 100 : null,
+        mid: switch (find(seats, name)) {
+          final s? => _mid(s),
+          null => 0,
+        },
+        low: find(seats, name)?.low ?? 0,
+        top: find(seats, name)?.high ?? 0,
+      ),
+  ];
+}
+
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/// "23 Nov 2026" as a date.
+DateTime? _date(String? text) {
+  final parts = text?.split(' ');
+  if (parts == null || parts.length != 3) return null;
+  final day = int.tryParse(parts[0]);
+  final month = _months.indexOf(parts[1]) + 1;
+  final year = int.tryParse(parts[2]);
+  return day == null || month == 0 || year == null
+      ? null
+      : DateTime(year, month, day);
+}
+
+/// Providers name the opposition alliance two ways.
+String _same(String party) => party == 'SP + Congress' ? 'INDIA' : party;
+
+double _mid(PollSeats s) => (s.low + s.high) / 2;
+
+/// Nobody is "ahead" when the next range reaches into the leader's, or, in a
+/// poll of the vote, when the gap is within its margin of error.
+bool _close(List<PollSeats> seats, Poll poll) =>
+    seats.length > 1 &&
+    (poll.voteOnly
+        ? seats.first.low - seats[1].high <= (poll.marginOfError ?? 3)
+        : seats[1].high >= seats.first.low);
+
+/// Lines over the months, each ending in its latest figure.
+class _Lines extends CustomPainter {
+  final List<(Color, List<(int, double)>)> lines;
+  final List<String> months;
+  final Color grid;
+  final TextStyle label;
+
+  const _Lines(this.lines, this.months, this.grid, this.label);
+
+  TextPainter _write(String text, TextStyle style) => TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final values = [
+      for (final (_, points) in lines) ...points.map((p) => p.$2),
+    ];
+    if (values.isEmpty) return;
+    final top = math.max(20, (values.reduce(math.max) / 20).ceil() * 20);
+    const left = 36.0, right = 46.0, below = 28.0;
+    final floor = size.height - below;
+    double y(double v) => floor - v / top * (floor - 10);
+    double x(int i) =>
+        left + 8 + i / (months.length - 1) * (size.width - left - right - 8);
+    for (var i = 0; i <= 4; i++) {
+      final value = top * i / 4;
+      canvas.drawLine(
+        Offset(left, y(value)),
+        Offset(size.width, y(value)),
+        Paint()..color = grid,
+      );
+      final text = _write('${value.round()}', label);
+      text.paint(canvas, Offset(0, y(value) - text.height / 2));
+    }
+    // Every month where they fit, else every other one.
+    final step = (months.length / 4).ceil();
+    for (var i = months.length - 1; i >= 0; i -= step) {
+      final text = _write(months[i], label);
+      final at = (x(i) - text.width / 2).clamp(0.0, size.width - text.width);
+      text.paint(canvas, Offset(at, floor + 8));
+    }
+    // Each line's last figure, moved down where two would collide.
+    final ends = [
+      for (final (color, points) in lines)
+        if (points.isNotEmpty) (color, points.last.$2),
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
+    var under = 0.0;
+    for (final (color, value) in ends) {
+      final text = _write(
+        '${value.round()}',
+        label.copyWith(color: color, fontWeight: FontWeight.w800),
+      );
+      final at = math.max(under, y(value) - text.height / 2);
+      text.paint(canvas, Offset(size.width - text.width, at));
+      under = at + text.height;
+    }
+    for (final (color, points) in lines) {
+      if (points.isEmpty) continue;
+      final path = Path();
+      for (final (i, (month, value)) in points.indexed) {
+        i == 0
+            ? path.moveTo(x(month), y(value))
+            : path.lineTo(x(month), y(value));
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.5,
+      );
+      for (final (month, value) in points) {
+        canvas.drawCircle(
+          Offset(x(month), y(value)),
+          5.5,
+          Paint()..color = color,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Lines old) => true;
+}
