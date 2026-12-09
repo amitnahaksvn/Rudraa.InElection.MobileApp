@@ -6,10 +6,9 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
-	<!-- AdMob app id: GOOGLE'S PUBLIC TEST ID. Replace with the real id from the
-	     AdMob console before ads go live; ad unit ids come from the API. -->
+	<!-- AdMob app id (AMPA LAB account, pub-9545201070616411); ad unit ids come from the API. -->
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-9545201070616411~6041590621</string>
 	<!-- Google's ad network, so its installs can be attributed without tracking. -->
 	<key>SKAdNetworkItems</key>
 	<array>
