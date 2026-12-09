@@ -8,12 +8,11 @@
         android:label="${appName}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
-        <!-- AdMob app id. This is GOOGLE'S PUBLIC TEST ID: replace it with the
-             real id from the AdMob console before ads go live (the ad unit ids
-             come from /api/AppConfig/ads and need no release). -->
+        <!-- AdMob app id (AMPA LAB account, pub-9545201070616411). The ad unit ids
+             come from /api/AppConfig/ads and need no release. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="ca-app-pub-9545201070616411~8810069243"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"
