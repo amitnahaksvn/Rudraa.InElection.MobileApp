@@ -86,50 +86,55 @@ class PersonProfile {
   }
 
   factory PersonProfile.fromJson(Map<String, dynamic> json) => PersonProfile(
-        id: json['id'] as int,
-        fullName: json['fullName'] as String? ?? '',
-        slug: json['slug'] as String? ?? '',
-        gender: json['gender'] as String?,
-        dateOfBirth: json['dateOfBirth'] != null
-            ? DateTime.tryParse(json['dateOfBirth'] as String)
-            : null,
-        dateOfDeath: json['dateOfDeath'] != null
-            ? DateTime.tryParse(json['dateOfDeath'] as String)
-            : null,
-        bio: json['bio'] as String?,
-        photoImageUrl: json['photoImageUrl'] as String?,
-        wikipediaUrl: json['wikipediaUrl'] as String?,
-        active: json['active'] as bool? ?? true,
-        contestsCount: json['contestsCount'] as int? ?? 0,
-        winsCount: json['winsCount'] as int? ?? 0,
-        leadershipRoles: (json['leadershipRoles'] as List<dynamic>?)
-                ?.map((e) =>
-                    PersonLeadershipRole.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            const [],
-        contests: (json['contests'] as List<dynamic>?)
-                ?.map((e) => CandidateSummary.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            const [],
-        bioShort: json['bioShort'] as String?,
-        photoCredit: json['photoCredit'] as String?,
-        birthPlace: json['birthPlace'] as String?,
-        educationSummary: json['educationSummary'] as String?,
-        professionSummary: json['professionSummary'] as String?,
-        officialWebsite: json['officialWebsite'] as String?,
-        currentOffice: json['currentOffice'] != null
-            ? OfficeTerm.fromJson(json['currentOffice'] as Map<String, dynamic>)
-            : null,
-        officeTerms: _list(json['officeTerms'], OfficeTerm.fromJson),
-        partyAffiliations:
-            _list(json['partyAffiliations'], PersonPartyAffiliation.fromJson),
-        activities: _list(json['activities'], PersonActivity.fromJson),
-        timeline: _list(json['timeline'], PersonTimelineNode.fromJson),
-        contacts: _list(json['contacts'], PersonContact.fromJson),
-        socialHandles: _list(json['socialHandles'], PersonSocialHandle.fromJson),
-        achievements: _list(json['achievements'], PersonAchievement.fromJson),
-        newsMentions: _list(json['newsMentions'], PersonNewsMention.fromJson),
-      );
+    id: json['id'] as int,
+    fullName: json['fullName'] as String? ?? '',
+    slug: json['slug'] as String? ?? '',
+    gender: json['gender'] as String?,
+    dateOfBirth: json['dateOfBirth'] != null
+        ? DateTime.tryParse(json['dateOfBirth'] as String)
+        : null,
+    dateOfDeath: json['dateOfDeath'] != null
+        ? DateTime.tryParse(json['dateOfDeath'] as String)
+        : null,
+    bio: json['bio'] as String?,
+    photoImageUrl: json['photoImageUrl'] as String?,
+    wikipediaUrl: json['wikipediaUrl'] as String?,
+    active: json['active'] as bool? ?? true,
+    contestsCount: json['contestsCount'] as int? ?? 0,
+    winsCount: json['winsCount'] as int? ?? 0,
+    leadershipRoles:
+        (json['leadershipRoles'] as List<dynamic>?)
+            ?.map(
+              (e) => PersonLeadershipRole.fromJson(e as Map<String, dynamic>),
+            )
+            .toList() ??
+        const [],
+    contests:
+        (json['contests'] as List<dynamic>?)
+            ?.map((e) => CandidateSummary.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        const [],
+    bioShort: json['bioShort'] as String?,
+    photoCredit: json['photoCredit'] as String?,
+    birthPlace: json['birthPlace'] as String?,
+    educationSummary: json['educationSummary'] as String?,
+    professionSummary: json['professionSummary'] as String?,
+    officialWebsite: json['officialWebsite'] as String?,
+    currentOffice: json['currentOffice'] != null
+        ? OfficeTerm.fromJson(json['currentOffice'] as Map<String, dynamic>)
+        : null,
+    officeTerms: _list(json['officeTerms'], OfficeTerm.fromJson),
+    partyAffiliations: _list(
+      json['partyAffiliations'],
+      PersonPartyAffiliation.fromJson,
+    ),
+    activities: _list(json['activities'], PersonActivity.fromJson),
+    timeline: _list(json['timeline'], PersonTimelineNode.fromJson),
+    contacts: _list(json['contacts'], PersonContact.fromJson),
+    socialHandles: _list(json['socialHandles'], PersonSocialHandle.fromJson),
+    achievements: _list(json['achievements'], PersonAchievement.fromJson),
+    newsMentions: _list(json['newsMentions'], PersonNewsMention.fromJson),
+  );
 }
 
 List<T> _list<T>(dynamic raw, T Function(Map<String, dynamic>) parse) =>
@@ -138,8 +143,7 @@ List<T> _list<T>(dynamic raw, T Function(Map<String, dynamic>) parse) =>
         .toList() ??
     const [];
 
-DateTime? _date(dynamic v) =>
-    v == null ? null : DateTime.tryParse(v as String);
+DateTime? _date(dynamic v) => v == null ? null : DateTime.tryParse(v as String);
 
 /// One public office held for a period. [isVerified] and [sourceCount] are carried
 /// through from the API so the UI can be honest about how well-sourced a row is
@@ -192,28 +196,28 @@ class OfficeTerm {
   });
 
   factory OfficeTerm.fromJson(Map<String, dynamic> json) => OfficeTerm(
-        id: json['id'] as int? ?? 0,
-        officeName: json['officeName'] as String? ?? '',
-        officeShortLabel: json['officeShortLabel'] as String? ?? '',
-        house: json['house'] as String?,
-        portfolio: json['portfolio'] as String?,
-        partyId: json['partyId'] as int?,
-        partyCode: json['partyCode'] as String?,
-        partyName: json['partyName'] as String?,
-        partyColors: json['partyColors'] as String?,
-        constituencyId: json['constituencyId'] as int?,
-        constituencyName: json['constituencyName'] as String?,
-        stateName: json['stateName'] as String?,
-        localBodyName: json['localBodyName'] as String?,
-        termNumber: json['termNumber'] as int?,
-        startDate: _date(json['startDate']),
-        endDate: _date(json['endDate']),
-        isCurrent: json['isCurrent'] as bool? ?? false,
-        isVerified: json['isVerified'] as bool? ?? false,
-        dataConfidence: (json['dataConfidence'] as num?)?.toDouble(),
-        sourceName: json['sourceName'] as String?,
-        sourceCount: json['sourceCount'] as int? ?? 0,
-      );
+    id: json['id'] as int? ?? 0,
+    officeName: json['officeName'] as String? ?? '',
+    officeShortLabel: json['officeShortLabel'] as String? ?? '',
+    house: json['house'] as String?,
+    portfolio: json['portfolio'] as String?,
+    partyId: json['partyId'] as int?,
+    partyCode: json['partyCode'] as String?,
+    partyName: json['partyName'] as String?,
+    partyColors: json['partyColors'] as String?,
+    constituencyId: json['constituencyId'] as int?,
+    constituencyName: json['constituencyName'] as String?,
+    stateName: json['stateName'] as String?,
+    localBodyName: json['localBodyName'] as String?,
+    termNumber: json['termNumber'] as int?,
+    startDate: _date(json['startDate']),
+    endDate: _date(json['endDate']),
+    isCurrent: json['isCurrent'] as bool? ?? false,
+    isVerified: json['isVerified'] as bool? ?? false,
+    dataConfidence: (json['dataConfidence'] as num?)?.toDouble(),
+    sourceName: json['sourceName'] as String?,
+    sourceCount: json['sourceCount'] as int? ?? 0,
+  );
 
   /// "MP · Varanasi, Uttar Pradesh" — the designation line.
   String get designationLine {
@@ -229,8 +233,16 @@ class OfficeTerm {
   String? get termLabel {
     if (termNumber == null) return null;
     const words = {
-      1: 'First', 2: 'Second', 3: 'Third', 4: 'Fourth', 5: 'Fifth',
-      6: 'Sixth', 7: 'Seventh', 8: 'Eighth', 9: 'Ninth', 10: 'Tenth',
+      1: 'First',
+      2: 'Second',
+      3: 'Third',
+      4: 'Fourth',
+      5: 'Fifth',
+      6: 'Sixth',
+      7: 'Seventh',
+      8: 'Eighth',
+      9: 'Ninth',
+      10: 'Tenth',
     };
     final w = words[termNumber!];
     return w == null ? 'Term $termNumber' : '$w term';
@@ -297,17 +309,17 @@ class PersonActivity {
   });
 
   factory PersonActivity.fromJson(Map<String, dynamic> json) => PersonActivity(
-        activityType: json['activityType'] as String? ?? '',
-        title: json['title'] as String? ?? '',
-        description: json['description'] as String?,
-        activityDate: _date(json['activityDate']),
-        sessionName: json['sessionName'] as String?,
-        metricValue: (json['metricValue'] as num?)?.toDouble(),
-        metricUnit: json['metricUnit'] as String?,
-        sourceName: json['sourceName'] as String?,
-        sourceUrl: json['sourceUrl'] as String?,
-        isVerified: json['isVerified'] as bool? ?? false,
-      );
+    activityType: json['activityType'] as String? ?? '',
+    title: json['title'] as String? ?? '',
+    description: json['description'] as String?,
+    activityDate: _date(json['activityDate']),
+    sessionName: json['sessionName'] as String?,
+    metricValue: (json['metricValue'] as num?)?.toDouble(),
+    metricUnit: json['metricUnit'] as String?,
+    sourceName: json['sourceName'] as String?,
+    sourceUrl: json['sourceUrl'] as String?,
+    isVerified: json['isVerified'] as bool? ?? false,
+  );
 
   /// Per-session rows carry a session name in the title; headline rows do not.
   bool get isSessionBreakdown => title.contains('—');
@@ -315,7 +327,9 @@ class PersonActivity {
   String get valueLabel {
     if (metricValue == null) return '—';
     final v = metricValue!;
-    final n = v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+    final n = v == v.roundToDouble()
+        ? v.toStringAsFixed(0)
+        : v.toStringAsFixed(1);
     return metricUnit == 'percent' ? '$n%' : n;
   }
 }
@@ -380,12 +394,12 @@ class PersonContact {
   });
 
   factory PersonContact.fromJson(Map<String, dynamic> json) => PersonContact(
-        kind: json['kind'] as String? ?? '',
-        label: json['label'] as String?,
-        value: json['value'] as String? ?? '',
-        sourceName: json['sourceName'] as String?,
-        isVerified: json['isVerified'] as bool? ?? false,
-      );
+    kind: json['kind'] as String? ?? '',
+    label: json['label'] as String?,
+    value: json['value'] as String? ?? '',
+    sourceName: json['sourceName'] as String?,
+    isVerified: json['isVerified'] as bool? ?? false,
+  );
 }
 
 class PersonSocialHandle {

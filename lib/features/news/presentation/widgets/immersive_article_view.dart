@@ -16,6 +16,10 @@ import '../../../comments/presentation/comments_sheet.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
 import '../pages/article_web_page.dart';
+import '../../../../core/widgets/heartbeat.dart';
+import '../../../pulse/data/pulse_event.dart';
+import '../../../pulse/data/pulse_index.dart';
+import '../../../pulse/presentation/pulse_event_pages.dart';
 import 'story_mark.dart';
 import 'story_timeline_sheet.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -158,7 +162,17 @@ class ImmersiveArticleView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (article.incidentId != null) PulseIndex.instance.ensureLoaded();
+    // Rebuilds when the list of Pulse events arrives, to offer the link.
+    return ListenableBuilder(
+      listenable: PulseIndex.instance,
+      builder: _buildCard,
+    );
+  }
+
+  Widget _buildCard(BuildContext context, Widget? _) {
     final a = article;
+    final pulse = PulseIndex.instance.forIncident(a.incidentId);
     final dark = colors.bg == AppColorScheme.dark.bg;
     // In the Good News tab the story is good news and nothing else. Elsewhere
     // it carries its most urgent mark, and takes the good-news green when it
@@ -202,7 +216,10 @@ class ImmersiveArticleView extends StatelessWidget {
         // matters" when there is one, on a row of its own at the right when
         // there is not.
         final hasId = showCommentButton && a.id.isNotEmpty;
-        final commentInStatusRow = hasId && footer == null && a.hasTimeline;
+        // With a Pulse link the row is two tiles with no room for the button, so
+        // it sits under the summary instead.
+        final commentInStatusRow =
+            hasId && footer == null && a.hasTimeline && pulse == null;
         final commentWithSummary = hasId && !commentInStatusRow;
         // A space as set on a regular, a compact and a tight screen.
         double space(double regular, double closer, double closest) =>
@@ -548,7 +565,7 @@ class ImmersiveArticleView extends StatelessWidget {
                     ),
                     // Room between the last line of "Why it matters" and the
                     // rule under it, which the points used to run up against.
-                    if (footer != null || a.hasTimeline)
+                    if (footer != null || a.hasTimeline || pulse != null)
                       SizedBox(height: space(12, 8, 4)),
                     if (footer != null) ...[
                       Divider(
@@ -556,6 +573,20 @@ class ImmersiveArticleView extends StatelessWidget {
                         height: 1,
                       ),
                       footer!,
+                    ] else if (pulse != null) ...[
+                      Divider(
+                        color: dark ? Colors.white24 : colors.border,
+                        height: 1,
+                      ),
+                      _StoryPulseRow(
+                        article: a,
+                        event: pulse,
+                        dark: dark,
+                        accent: dark
+                            ? ImmersiveArticleView.accent
+                            : colors.accent,
+                        compact: tight,
+                      ),
                     ] else if (a.hasTimeline) ...[
                       Divider(
                         color: dark ? Colors.white24 : colors.border,
@@ -723,6 +754,148 @@ class _StoryStatusRow extends StatelessWidget {
         ),
       ],
     ],
+  );
+}
+
+/// The row under a story that belongs to a Pulse event: "Story so far" and
+/// "Part of Pulse" as two matching tiles, the second the way into the event.
+///
+/// "Story so far" is left out when the story has too few developments for a
+/// chronology, which leaves the Pulse tile alone on the row.
+class _StoryPulseRow extends StatelessWidget {
+  final NewsArticle article;
+  final PulseEvent event;
+  final bool dark;
+  final Color accent;
+  final bool compact;
+  const _StoryPulseRow({
+    required this.article,
+    required this.event,
+    required this.dark,
+    required this.accent,
+    this.compact = false,
+  });
+
+  Widget _tile({
+    required Widget icon,
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+    bool highlight = false,
+  }) {
+    final ink = dark ? Colors.white : const Color(0xFF0B2A3A);
+    return Material(
+      color: highlight
+          ? accent.withValues(alpha: 0.16)
+          : (dark ? Colors.white10 : Colors.black.withValues(alpha: 0.04)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: highlight
+              ? accent.withValues(alpha: 0.6)
+              : (dark ? Colors.white24 : Colors.black12),
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            10,
+            compact ? 6 : 9,
+            12,
+            compact ? 6 : 9,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: compact ? 28 : 34,
+                height: compact ? 28 : 34,
+                decoration: BoxDecoration(
+                  color: highlight ? accent : accent.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Center(child: icon),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.7,
+                      ),
+                    ),
+                    Text(
+                      value,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 12.5,
+                        height: 1.2,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (article.hasTimeline) ...[
+            Expanded(
+              flex: 9,
+              child: _tile(
+                icon: Icon(
+                  Icons.timeline,
+                  size: compact ? 16 : 19,
+                  color: accent,
+                ),
+                label: tr('STORY SO FAR'),
+                value: trf('{n} developments', {'n': '${article.eventCount}'}),
+                onTap: () => showStoryTimeline(context, article),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            flex: 11,
+            child: _tile(
+              icon: Heartbeat(
+                still: true,
+                strokeWidth: 2.2,
+                color: const Color(0xFF04212C),
+                size: compact ? 18 : 22,
+              ),
+              label: tr('nav.pulse').toUpperCase(),
+              value: event.name,
+              highlight: true,
+              onTap: () => openPulseEvent(context, event),
+            ),
+          ),
+        ],
+      ),
+    ),
   );
 }
 

@@ -1,0 +1,188 @@
+{
+ "_note": "The Major Events page's records, one per real incident (incidentId is the incident's id). The app reads this file (MajorEvents/events.json in storage) and joins each record to the server's own event of that id where there is one; the page's news, 'What's Happening?', comes from the incident itself. To make an event official, mark its incident with an EventStatus and put these fields and `details` in its IncidentDetails record, then drop it from here.",
+ "events": [
+  {
+   "incidentId": "6afb6744dd6f0ff7c88a096c",
+   "name": "G20 Summit 2026",
+   "status": "Upcoming",
+   "type": "Summit",
+   "tagline": "The 21st G20 summit,\nhosted by the United States",
+   "actualStartDate": "2026-12-14",
+   "actualEndDate": "2026-12-15",
+   "imageUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/RSSFeed/donald-trump-5.jpg",
+   "details": {
+    "category": "Global Summit",
+    "venue": "Miami, Florida, USA",
+    "highlights": [
+     {
+      "icon": "flag",
+      "value": "21st",
+      "label": "G20 summit",
+      "sub": "hosted by the US"
+     },
+     {
+      "icon": "people",
+      "value": "3",
+      "label": "Sessions",
+      "sub": "PM Modi to address each"
+     },
+     {
+      "icon": "globe",
+      "value": "16",
+      "label": "Guest countries",
+      "sub": "invited by the US"
+     }
+    ],
+    "didYouKnow": "Prime Minister Modi is due in Miami on December 13 and leaves on December 15, at the invitation of President Trump.",
+    "learnMoreUrl": "https://en.wikipedia.org/wiki/G20",
+    "tileImage": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/RSSFeed/donald-trump-5.jpg"
+   }
+  },
+  {
+   "incidentId": "6b19fa33bf2847f49e6cd900",
+   "name": "PM Modi’s Four-Nation Visit",
+   "status": "Ongoing",
+   "type": "Tour",
+   "tagline": "Deepening trade and strategic\nties across four countries",
+   "actualStartDate": "2026-12-10",
+   "actualEndDate": "2026-12-17",
+   "imageUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/RSSFeed/article-9092478f1da64f28.webp",
+   "details": {
+    "category": "India Tour",
+    "chip": "India Tour",
+    "venue": "Czech Republic, Canada, USA, Belgium",
+    "highlights": [
+     {
+      "icon": "globe",
+      "value": "4",
+      "label": "Countries",
+      "sub": "Czech Republic, Canada, US, Belgium"
+     },
+     {
+      "icon": "calendar",
+      "value": "8",
+      "label": "Days",
+      "sub": "10–17 December"
+     },
+     {
+      "icon": "handshake",
+      "value": "3",
+      "label": "Trade partners",
+      "sub": "EU, Canada and the US"
+     }
+    ],
+    "didYouKnow": "Modi will also share India’s views on growth, energy and innovation with fellow G20 members at the Miami summit.",
+    "learnMoreUrl": "https://en.wikipedia.org/wiki/Narendra_Modi",
+    "tileImage": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/RSSFeed/article-9092478f1da64f28.webp"
+   }
+  },
+  {
+   "incidentId": "6ad2e0ab653ef764376ad1f6",
+   "name": "Quad Leaders Summit 2026",
+   "status": "Completed",
+   "type": "Summit",
+   "tagline": "India, the US, Japan and Australia\nmeet in Manila",
+   "actualStartDate": "2026-11-17",
+   "imageUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/RSSFeed/article-c00fa59a3e5b48dc.webp",
+   "details": {
+    "category": "Global Summit",
+    "venue": "Manila, Philippines",
+    "highlights": [
+     {
+      "icon": "globe",
+      "value": "4",
+      "label": "Countries",
+      "sub": "India, US, Japan, Australia"
+     },
+     {
+      "icon": "calendar",
+      "value": "2027",
+      "label": "Joint exercise",
+      "sub": "announced for March"
+     },
+     {
+      "icon": "flag",
+      "value": "1st",
+      "label": "Summit in two years",
+      "sub": "for the grouping"
+     }
+    ],
+    "didYouKnow": "Modi proposed hosting the next Quad leaders’ meeting in India in early 2027.",
+    "learnMoreUrl": "https://en.wikipedia.org/wiki/Quadrilateral_Security_Dialogue",
+    "tileImage": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/RSSFeed/article-c00fa59a3e5b48dc.webp"
+   }
+  },
+  {
+   "incidentId": "6af6144bd214ad89ff07481d",
+   "name": "ASEAN Summit 2026",
+   "status": "Completed",
+   "type": "Summit",
+   "tagline": "The 49th ASEAN summit and\nEast Asia Summit in Manila",
+   "expectedDate": "2026-11",
+   "imageUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/RSSFeed/article-5103c08331d84ff2.webp",
+   "details": {
+    "category": "Global Summit",
+    "venue": "Manila, Philippines",
+    "highlights": [
+     {
+      "icon": "flag",
+      "value": "49th",
+      "label": "ASEAN summit",
+      "sub": "held in Manila"
+     },
+     {
+      "icon": "handshake",
+      "value": "9",
+      "label": "Proposals",
+      "sub": "by Modi at the ASEAN-India Summit"
+     },
+     {
+      "icon": "people",
+      "value": "3",
+      "label": "Meetings",
+      "sub": "ASEAN-India, East Asia, Quad"
+     }
+    ],
+    "didYouKnow": "Modi skipped the 2025 ASEAN summit in Kuala Lumpur, then attended all three Manila meetings in 2026.",
+    "learnMoreUrl": "https://en.wikipedia.org/wiki/ASEAN",
+    "tileImage": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/RSSFeed/article-5103c08331d84ff2.webp"
+   }
+  },
+  {
+   "incidentId": "6aa2fc973971ee1e4727f659",
+   "name": "BRICS Summit 2026",
+   "status": "Completed",
+   "type": "Summit",
+   "tagline": "India’s BRICS chairship and the\nNew Delhi summit",
+   "expectedDate": "2026-09",
+   "imageUrl": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/RSSFeed/article-950d7228e2ac4253.webp",
+   "details": {
+    "category": "Global Summit",
+    "venue": "New Delhi, India",
+    "highlights": [
+     {
+      "icon": "flag",
+      "value": "18th",
+      "label": "BRICS summit",
+      "sub": "hosted by India"
+     },
+     {
+      "icon": "calendar",
+      "value": "400",
+      "label": "Events",
+      "sub": "organised in 2026"
+     },
+     {
+      "icon": "institution",
+      "value": "1 Jan",
+      "label": "Presidency began",
+      "sub": "India took the chair"
+     }
+    ],
+    "didYouKnow": "India assumed the BRICS presidency on 1 January 2026, and the New Delhi summit adopted the New Delhi Declaration.",
+    "learnMoreUrl": "https://en.wikipedia.org/wiki/BRICS",
+    "tileImage": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/RSSFeed/article-950d7228e2ac4253.webp"
+   }
+  }
+ ]
+}

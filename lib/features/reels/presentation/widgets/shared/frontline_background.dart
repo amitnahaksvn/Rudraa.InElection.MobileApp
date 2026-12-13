@@ -65,9 +65,7 @@ class FrontlineBackground extends StatelessWidget {
     return Stack(
       children: [
         // Photo placeholder gradient
-        Container(
-          decoration: BoxDecoration(gradient: _photoBg()),
-        ),
+        Container(decoration: BoxDecoration(gradient: _photoBg())),
         // Photo placeholder icon + label
         Center(
           child: Column(
@@ -90,9 +88,7 @@ class FrontlineBackground extends StatelessWidget {
           ),
         ),
         // Gradient overlay for text legibility
-        Container(
-          decoration: BoxDecoration(gradient: _overlayGradient()),
-        ),
+        Container(decoration: BoxDecoration(gradient: _overlayGradient())),
       ],
     );
   }

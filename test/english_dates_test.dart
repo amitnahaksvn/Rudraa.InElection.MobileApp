@@ -36,7 +36,11 @@ void main() {
       });
 
       test('a week\'s range is English', () {
-        final range = dayRange(DateTime(2026, 10, 12), DateTime(2026, 10, 18), withYear: true);
+        final range = dayRange(
+          DateTime(2026, 10, 12),
+          DateTime(2026, 10, 18),
+          withYear: true,
+        );
         expect(range, '12 – 18 Oct 2026');
         expect(range, isNot(contains(_indic)));
       });

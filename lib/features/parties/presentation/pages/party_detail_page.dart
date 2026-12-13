@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_back_button.dart';
 import 'dart:math' as math;
 
 import '../../../../core/widgets/source_link.dart';
@@ -164,8 +165,9 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
                           const SizedBox(height: 16),
                           _Notice(
                             colors: c,
-                            text:
-                                tr('The party profile could not load. Showing available summary information.'),
+                            text: tr(
+                              'The party profile could not load. Showing available summary information.',
+                            ),
                             action: TextButton(
                               onPressed: _load,
                               child: Text(tr('Retry profile')),
@@ -213,7 +215,9 @@ class _PartyDetailPageState extends State<PartyDetailPage> {
                           Padding(
                             padding: const EdgeInsets.only(bottom: 14),
                             child: Text(
-                              tr('Current roles first, followed by seniority and recent service.'),
+                              tr(
+                                'Current roles first, followed by seniority and recent service.',
+                              ),
                               style: GoogleFonts.publicSans(
                                 color: c.inkSoft,
                                 fontSize: 13,
@@ -327,18 +331,7 @@ class _PinnedHeader extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  IconButton(
-                    tooltip: tr('Back'),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.black.withValues(alpha: 0.35),
-                    ),
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new,
-                      size: 17,
-                      color: Colors.white,
-                    ),
-                  ),
+                  AppBackButton(onPhoto: true),
                   const SizedBox(width: 8),
                   Container(
                     width: 62,
@@ -486,18 +479,15 @@ class _Hero extends StatelessWidget {
     final cover = detail?.coverImageUrl ?? party.coverImageUrl;
     final hasCover = cover?.trim().isNotEmpty == true;
     final ruling = detail?.isRulingAtCentre ?? party.isRulingAtCentre;
-    final meta = [abbr, ?recognition, if (founded != null) trf('Est. {year}', {'year': '$founded'})];
+    final meta = [
+      abbr,
+      ?recognition,
+      if (founded != null) trf('Est. {year}', {'year': '$founded'}),
+    ];
     final top = MediaQuery.paddingOf(context).top;
     final watermark = abbr.replaceAll(RegExp(r'[^A-Za-z]'), '');
 
-    final back = IconButton(
-      tooltip: tr('Back'),
-      onPressed: () => Navigator.of(context).maybePop(),
-      style: IconButton.styleFrom(
-        backgroundColor: Colors.black.withValues(alpha: 0.35),
-      ),
-      icon: const Icon(Icons.arrow_back_ios_new, size: 17, color: Colors.white),
-    );
+    final back = AppBackButton(onPhoto: true);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -804,12 +794,19 @@ class _Chamber extends StatelessWidget {
         : seats == 0
         ? tr('No seats')
         : share >= 1
-        ? trf('{pct}% of {total}', {'pct': '${share.round()}', 'total': '$total'})
+        ? trf('{pct}% of {total}', {
+            'pct': '${share.round()}',
+            'total': '$total',
+          })
         : trf('Under 1% of {total}', {'total': '$total'});
     return Semantics(
       label: seats == null
           ? trf('{house} seats not recorded', {'house': name})
-          : trf('{house}: {n} of {total} seats', {'house': name, 'n': '$seats', 'total': '$total'}),
+          : trf('{house}: {n} of {total} seats', {
+              'house': name,
+              'n': '$seats',
+              'total': '$total',
+            }),
       child: ExcludeSemantics(
         child: Column(
           children: [
@@ -1304,7 +1301,8 @@ class _Facts extends StatelessWidget {
             for (final (i, f) in facts.indexed)
               SizedBox(
                 // An odd one out at the end takes the whole row.
-                width: columns == 2 && facts.length.isOdd && i == facts.length - 1
+                width:
+                    columns == 2 && facts.length.isOdd && i == facts.length - 1
                     ? constraints.maxWidth
                     : width,
                 child: _FactTile(
@@ -1375,52 +1373,52 @@ class _FactTile extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 100),
         child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _IconBadge(icon: fact.icon, partyColor: partyColor),
-              const Spacer(),
-              if (image != null)
-                Container(
-                  width: 46,
-                  height: 46,
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _IconBadge(icon: fact.icon, partyColor: partyColor),
+                const Spacer(),
+                if (image != null)
+                  Container(
+                    width: 46,
+                    height: 46,
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: CachedNetworkImage(
+                      imageUrl: image,
+                      fit: BoxFit.contain,
+                      errorWidget: (_, _, _) => const SizedBox.shrink(),
+                    ),
                   ),
-                  child: CachedNetworkImage(
-                    imageUrl: image,
-                    fit: BoxFit.contain,
-                    errorWidget: (_, _, _) => const SizedBox.shrink(),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            fact.label.toUpperCase(),
-            style: GoogleFonts.publicSans(
-              color: c.inkSoft,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
+              ],
             ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            fact.value,
-            style: GoogleFonts.lora(
-              color: c.ink,
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-              height: 1.25,
+            const SizedBox(height: 14),
+            Text(
+              fact.label.toUpperCase(),
+              style: GoogleFonts.publicSans(
+                color: c.inkSoft,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+              ),
             ),
-          ),
-        ],
-      ),
+            const SizedBox(height: 3),
+            Text(
+              fact.value,
+              style: GoogleFonts.lora(
+                color: c.ink,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                height: 1.25,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1508,7 +1506,9 @@ class _LeadershipState extends State<_Leadership> {
                   label: Text(
                     _showAll
                         ? tr('Show fewer leaders')
-                        : trf('Show all {n} leaders', {'n': '${groups.length}'}),
+                        : trf('Show all {n} leaders', {
+                            'n': '${groups.length}',
+                          }),
                     style: GoogleFonts.publicSans(fontWeight: FontWeight.w700),
                   ),
                 ),

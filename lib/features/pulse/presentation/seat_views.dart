@@ -1,3 +1,4 @@
+import '../../../core/widgets/app_back_button.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -48,7 +49,7 @@ Widget _logo(ElectionSeats book, String party, double size) {
   return Container(
     width: size,
     height: size,
-    padding: EdgeInsets.all(size * 0.1),
+    padding: EdgeInsets.all(size * 0.06),
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(size * 0.25),
@@ -80,7 +81,7 @@ Future<void> showSeat(BuildContext context, ElectionSeats book, Seat seat) {
     child: Row(
       children: [
         if (party != null) ...[
-          _logo(book, party, 44),
+          _logo(book, party, 56),
           const SizedBox(width: 12),
         ],
         Expanded(
@@ -225,12 +226,7 @@ class _SeatsPageState extends State<SeatsPage> {
             padding: const EdgeInsets.fromLTRB(4, 4, 16, 4),
             child: Row(
               children: [
-                IconButton(
-                  tooltip: 'Back',
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  color: c.ink,
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-                ),
+                AppBackButton(),
                 Expanded(
                   child: Text(
                     widget.title,
@@ -444,7 +440,7 @@ class _SeatsPageState extends State<SeatsPage> {
         padding: const EdgeInsets.all(10),
         child: Row(
           children: [
-            _logo(book, seat.party ?? 'IND', 40),
+            _logo(book, seat.party ?? 'IND', 50),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -571,7 +567,7 @@ class _SeatsPageState extends State<SeatsPage> {
               children: [
                 Row(
                   children: [
-                    _logo(book, seat.party ?? 'IND', 42),
+                    _logo(book, seat.party ?? 'IND', 52),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

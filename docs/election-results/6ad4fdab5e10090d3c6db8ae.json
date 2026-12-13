@@ -2,6 +2,54 @@
  "incidentId": "6ad4fdab5e10090d3c6db8ae",
  "state": "Manipur",
  "source": "Wikipedia, Manipur Legislative Assembly election pages",
+ "partyLogos": {
+  "AAP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_aap.png",
+  "Congress": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_inc.png",
+  "INC": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_inc.png",
+  "BJP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_bjp.png",
+  "NDA": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_bjp.png",
+  "SAD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_sad.png",
+  "BSP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/manifesto_bsp.png",
+  "ASP(KR)": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_asp.png",
+  "NISHAD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_nishad.png",
+  "JDL": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_jdl.png",
+  "RGP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_rgp.png",
+  "UKD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_ukd.png",
+  "WPD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_wpd.png"
+ },
+ "partyColors": {
+  "BJP": "#FF8C1A",
+  "NDA": "#FF8C1A",
+  "Congress": "#2D7FF9",
+  "INDIA": "#2D7FF9",
+  "Samajwadi Party": "#E03B3B",
+  "SP + Congress": "#E03B3B",
+  "AAP": "#0E8A86",
+  "Aam Aadmi Party": "#0E8A86",
+  "SAD": "#1F3A93",
+  "Shiromani Akali Dal": "#1F3A93",
+  "BSP": "#8B5CF6",
+  "Others": "#7A8699"
+ },
+ "pollColors": {
+  "AAP": "#0A6CF0",
+  "Congress": "#12A07A",
+  "INC": "#12A07A",
+  "INDIA": "#12A07A",
+  "SP + Congress": "#12A07A",
+  "BJP": "#FF9A2E",
+  "NDA": "#FF9A2E",
+  "SAD": "#7A4BE0",
+  "SP": "#E03B3B",
+  "Others": "#8592AB"
+ },
+ "partyOrder": [
+  "AAP",
+  "Congress",
+  "BJP",
+  "SAD",
+  "SP"
+ ],
  "elections": [
   {
    "year": 2022,

@@ -135,8 +135,11 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
                       // entire point of the screen.
                       fit: BoxFit.contain,
                       errorBuilder: (_) => const Center(
-                        child: Icon(Icons.broken_image_outlined,
-                            size: 40, color: Colors.white38),
+                        child: Icon(
+                          Icons.broken_image_outlined,
+                          size: 40,
+                          color: Colors.white38,
+                        ),
                       ),
                     ),
                   ),

@@ -14,19 +14,17 @@ class PartyState extends Equatable {
     this.errorMessage,
   });
 
-  factory PartyState.initial() =>
-      const PartyState(status: PartyStatus.initial);
+  factory PartyState.initial() => const PartyState(status: PartyStatus.initial);
 
   PartyState copyWith({
     PartyStatus? status,
     List<Party>? parties,
     String? errorMessage,
-  }) =>
-      PartyState(
-        status: status ?? this.status,
-        parties: parties ?? this.parties,
-        errorMessage: errorMessage ?? this.errorMessage,
-      );
+  }) => PartyState(
+    status: status ?? this.status,
+    parties: parties ?? this.parties,
+    errorMessage: errorMessage ?? this.errorMessage,
+  );
 
   @override
   List<Object?> get props => [status, parties, errorMessage];

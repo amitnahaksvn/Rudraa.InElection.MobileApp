@@ -45,14 +45,18 @@ class TermsPage extends StatelessWidget {
             ),
             SizedBox(height: 28),
             for (final section in {
-              tr('Using this information'):
-                  tr('Records may be incomplete or out of date. Check the credited source for the full record. A pending criminal case is an allegation, not a conviction.'),
-              tr('Election and public records'):
-                  tr('Sources include the Election Commission of India, nomination affidavits, Parliament and state assembly portals, MyNeta / ADR and PRS Legislative Research. Government information also draws on official releases.'),
-              tr('Profiles and photographs'):
-                  tr('Biographical information and imagery draw on official party websites, Wikidata and Wikipedia. These are reference sources, not substitutes for election filings.'),
-              tr('News and summaries'):
-                  tr('Publishers are credited with their reports and retain rights to their reporting. Machine-generated summaries may omit context; use the source controls to read the original coverage.'),
+              tr('Using this information'): tr(
+                'Records may be incomplete or out of date. Check the credited source for the full record. A pending criminal case is an allegation, not a conviction.',
+              ),
+              tr('Election and public records'): tr(
+                'Sources include the Election Commission of India, nomination affidavits, Parliament and state assembly portals, MyNeta / ADR and PRS Legislative Research. Government information also draws on official releases.',
+              ),
+              tr('Profiles and photographs'): tr(
+                'Biographical information and imagery draw on official party websites, Wikidata and Wikipedia. These are reference sources, not substitutes for election filings.',
+              ),
+              tr('News and summaries'): tr(
+                'Publishers are credited with their reports and retain rights to their reporting. Machine-generated summaries may omit context; use the source controls to read the original coverage.',
+              ),
             }.entries) ...[
               Text(section.key, style: AppTypography.bodyMed(c.ink, size: 17)),
               const SizedBox(height: 8),
@@ -65,7 +69,9 @@ class TermsPage extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              tr('Election results, affidavits and parliamentary information come from these official sources. Check them for the authoritative record.'),
+              tr(
+                'Election results, affidavits and parliamentary information come from these official sources. Check them for the authoritative record.',
+              ),
               style: AppTypography.body(c.inkSoft),
             ),
             const SizedBox(height: 4),

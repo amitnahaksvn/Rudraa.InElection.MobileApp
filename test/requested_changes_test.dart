@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:in_election/core/widgets/back_icon.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:in_election/app.dart';
@@ -316,7 +317,7 @@ void main() {
         final route = ModalRoute.of(tester.element(find.byType(type)))!;
         expect(route.transitionDuration, Duration.zero, reason: tab);
         expect(find.byTooltip('Back'), findsNothing, reason: tab);
-        expect(find.byIcon(Icons.arrow_back_ios_new), findsNothing);
+        expect(find.byType(BackIcon), findsNothing);
       }
       expect(tester.takeException(), isNull);
     });

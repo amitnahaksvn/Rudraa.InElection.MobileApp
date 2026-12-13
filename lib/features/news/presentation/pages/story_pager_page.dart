@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/repositories/news_repository.dart';
@@ -200,14 +201,9 @@ class _StoryPagerPageState extends State<StoryPagerPage> {
           Positioned(
             top: MediaQuery.paddingOf(context).top + 16,
             left: 18,
-            child: IconButton(
+            child: AppBackButton(
               tooltip: tr('Back to the chronology'),
-              onPressed: () => Navigator.of(context).maybePop(),
-              style: IconButton.styleFrom(
-                backgroundColor: Colors.black45,
-                foregroundColor: Colors.white,
-              ),
-              icon: const Icon(Icons.arrow_back_ios_new, size: 17),
+              onPhoto: true,
             ),
           ),
         ],

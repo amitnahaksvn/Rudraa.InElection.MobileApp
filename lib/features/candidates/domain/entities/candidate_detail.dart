@@ -145,7 +145,8 @@ class CandidateDetail {
       partyCode: json['partyCode'] as String?,
       partyName: json['partyName'] as String?,
       partyColors: json['partyColors'] as String?,
-      contestingAsIndependent: json['contestingAsIndependent'] as bool? ?? false,
+      contestingAsIndependent:
+          json['contestingAsIndependent'] as bool? ?? false,
       electionId: json['electionId'] as int? ?? 0,
       electionName: json['electionName'] as String? ?? '',
       electionYear: json['electionYear'] as int? ?? 0,
@@ -173,7 +174,9 @@ class CandidateDetail {
           ? Affidavit.fromJson(json['affidavit'] as Map<String, dynamic>)
           : null,
       financials: json['financials'] != null
-          ? FinancialDeclaration.fromJson(json['financials'] as Map<String, dynamic>)
+          ? FinancialDeclaration.fromJson(
+              json['financials'] as Map<String, dynamic>,
+            )
           : null,
       criminalCases: list('criminalCases', CriminalCase.fromJson),
       incomeRecords: list('incomeRecords', IncomeRecord.fromJson),
@@ -217,19 +220,19 @@ class Affidavit {
   });
 
   factory Affidavit.fromJson(Map<String, dynamic> json) => Affidavit(
-        affidavitType: json['affidavitType'] as String?,
-        filingDate: _date(json['filingDate']),
-        declarationDate: _date(json['declarationDate']),
-        placeOfFiling: json['placeOfFiling'] as String?,
-        originalPdfUrl: json['originalPdfUrl'] as String?,
-        readablePdfUrl: json['readablePdfUrl'] as String?,
-        sourceName: json['sourceName'] as String?,
-        sourceUrl: json['sourceUrl'] as String?,
-        isVerified: json['isVerified'] as bool? ?? false,
-        verifiedOn: _date(json['verifiedOn']),
-        dataConfidence: (json['dataConfidence'] as num?)?.toDouble(),
-        notes: json['notes'] as String?,
-      );
+    affidavitType: json['affidavitType'] as String?,
+    filingDate: _date(json['filingDate']),
+    declarationDate: _date(json['declarationDate']),
+    placeOfFiling: json['placeOfFiling'] as String?,
+    originalPdfUrl: json['originalPdfUrl'] as String?,
+    readablePdfUrl: json['readablePdfUrl'] as String?,
+    sourceName: json['sourceName'] as String?,
+    sourceUrl: json['sourceUrl'] as String?,
+    isVerified: json['isVerified'] as bool? ?? false,
+    verifiedOn: _date(json['verifiedOn']),
+    dataConfidence: (json['dataConfidence'] as num?)?.toDouble(),
+    notes: json['notes'] as String?,
+  );
 }
 
 class CriminalCase {
@@ -266,24 +269,25 @@ class CriminalCase {
   });
 
   factory CriminalCase.fromJson(Map<String, dynamic> json) => CriminalCase(
-        id: json['id'] as int? ?? 0,
-        caseNumber: json['caseNumber'] as String?,
-        courtName: json['courtName'] as String?,
-        firNumber: json['firNumber'] as String?,
-        firDate: _date(json['firDate']),
-        policeStation: json['policeStation'] as String?,
-        status: json['status'] as String? ?? '',
-        isSerious: json['isSerious'] as bool? ?? false,
-        chargesFramed: json['chargesFramed'] as bool? ?? false,
-        convictionDate: _date(json['convictionDate']),
-        sentenceDetails: json['sentenceDetails'] as String?,
-        appealDetails: json['appealDetails'] as String?,
-        description: json['description'] as String?,
-        charges: (json['charges'] as List<dynamic>?)
-                ?.map((e) => CriminalCharge.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            const [],
-      );
+    id: json['id'] as int? ?? 0,
+    caseNumber: json['caseNumber'] as String?,
+    courtName: json['courtName'] as String?,
+    firNumber: json['firNumber'] as String?,
+    firDate: _date(json['firDate']),
+    policeStation: json['policeStation'] as String?,
+    status: json['status'] as String? ?? '',
+    isSerious: json['isSerious'] as bool? ?? false,
+    chargesFramed: json['chargesFramed'] as bool? ?? false,
+    convictionDate: _date(json['convictionDate']),
+    sentenceDetails: json['sentenceDetails'] as String?,
+    appealDetails: json['appealDetails'] as String?,
+    description: json['description'] as String?,
+    charges:
+        (json['charges'] as List<dynamic>?)
+            ?.map((e) => CriminalCharge.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        const [],
+  );
 }
 
 class CriminalCharge {
@@ -306,14 +310,14 @@ class CriminalCharge {
   });
 
   factory CriminalCharge.fromJson(Map<String, dynamic> json) => CriminalCharge(
-        statute: json['statute'] as String? ?? '',
-        sectionCode: json['sectionCode'] as String? ?? '',
-        title: json['title'] as String?,
-        description: json['description'] as String?,
-        isSerious: json['isSerious'] as bool? ?? false,
-        chargeFramed: json['chargeFramed'] as bool? ?? false,
-        maxPunishmentYears: json['maxPunishmentYears'] as int?,
-      );
+    statute: json['statute'] as String? ?? '',
+    sectionCode: json['sectionCode'] as String? ?? '',
+    title: json['title'] as String?,
+    description: json['description'] as String?,
+    isSerious: json['isSerious'] as bool? ?? false,
+    chargeFramed: json['chargeFramed'] as bool? ?? false,
+    maxPunishmentYears: json['maxPunishmentYears'] as int?,
+  );
 
   /// e.g. "IPC 302" — the human charge label.
   String get label => '$statute $sectionCode';
@@ -366,11 +370,13 @@ class FinancialDeclaration {
         totalLiabilities: (json['totalLiabilities'] as num?)?.toDouble(),
         netWorth: (json['netWorth'] as num?)?.toDouble(),
         sourceUrl: json['sourceUrl'] as String?,
-        assets: (json['assets'] as List<dynamic>?)
+        assets:
+            (json['assets'] as List<dynamic>?)
                 ?.map((e) => AssetItem.fromJson(e as Map<String, dynamic>))
                 .toList() ??
             const [],
-        liabilities: (json['liabilities'] as List<dynamic>?)
+        liabilities:
+            (json['liabilities'] as List<dynamic>?)
                 ?.map((e) => LiabilityItem.fromJson(e as Map<String, dynamic>))
                 .toList() ??
             const [],
@@ -399,15 +405,15 @@ class AssetItem {
   });
 
   factory AssetItem.fromJson(Map<String, dynamic> json) => AssetItem(
-        owner: json['owner'] as String? ?? '',
-        kind: json['kind'] as String? ?? '',
-        category: json['category'] as String?,
-        description: json['description'] as String?,
-        valueInr: (json['valueInr'] as num?)?.toDouble() ?? 0,
-        stateName: json['stateName'] as String?,
-        locationText: json['locationText'] as String?,
-        remarks: json['remarks'] as String?,
-      );
+    owner: json['owner'] as String? ?? '',
+    kind: json['kind'] as String? ?? '',
+    category: json['category'] as String?,
+    description: json['description'] as String?,
+    valueInr: (json['valueInr'] as num?)?.toDouble() ?? 0,
+    stateName: json['stateName'] as String?,
+    locationText: json['locationText'] as String?,
+    remarks: json['remarks'] as String?,
+  );
 }
 
 class LiabilityItem {
@@ -426,12 +432,12 @@ class LiabilityItem {
   });
 
   factory LiabilityItem.fromJson(Map<String, dynamic> json) => LiabilityItem(
-        owner: json['owner'] as String? ?? '',
-        kind: json['kind'] as String? ?? '',
-        creditorName: json['creditorName'] as String?,
-        amountInr: (json['amountInr'] as num?)?.toDouble() ?? 0,
-        remarks: json['remarks'] as String?,
-      );
+    owner: json['owner'] as String? ?? '',
+    kind: json['kind'] as String? ?? '',
+    creditorName: json['creditorName'] as String?,
+    amountInr: (json['amountInr'] as num?)?.toDouble() ?? 0,
+    remarks: json['remarks'] as String?,
+  );
 }
 
 class IncomeRecord {
@@ -456,15 +462,15 @@ class IncomeRecord {
   });
 
   factory IncomeRecord.fromJson(Map<String, dynamic> json) => IncomeRecord(
-        owner: json['owner'] as String? ?? '',
-        assessmentYear: json['assessmentYear'] as String?,
-        financialYear: json['financialYear'] as String?,
-        panQuoted: json['panQuoted'] as bool? ?? false,
-        itrFiled: json['itrFiled'] as bool? ?? false,
-        totalIncomeInr: (json['totalIncomeInr'] as num?)?.toDouble(),
-        incomeSource: json['incomeSource'] as String?,
-        remarks: json['remarks'] as String?,
-      );
+    owner: json['owner'] as String? ?? '',
+    assessmentYear: json['assessmentYear'] as String?,
+    financialYear: json['financialYear'] as String?,
+    panQuoted: json['panQuoted'] as bool? ?? false,
+    itrFiled: json['itrFiled'] as bool? ?? false,
+    totalIncomeInr: (json['totalIncomeInr'] as num?)?.toDouble(),
+    incomeSource: json['incomeSource'] as String?,
+    remarks: json['remarks'] as String?,
+  );
 }
 
 class EducationRecord {
@@ -482,7 +488,8 @@ class EducationRecord {
     this.yearCompleted,
   });
 
-  factory EducationRecord.fromJson(Map<String, dynamic> json) => EducationRecord(
+  factory EducationRecord.fromJson(Map<String, dynamic> json) =>
+      EducationRecord(
         level: json['level'] as String? ?? '',
         levelRank: json['levelRank'] as int? ?? 0,
         details: json['details'] as String?,
@@ -504,7 +511,8 @@ class ElectionExpense {
     this.remarks,
   });
 
-  factory ElectionExpense.fromJson(Map<String, dynamic> json) => ElectionExpense(
+  factory ElectionExpense.fromJson(Map<String, dynamic> json) =>
+      ElectionExpense(
         expenseLimitInr: (json['expenseLimitInr'] as num?)?.toDouble(),
         declaredExpenseInr: (json['declaredExpenseInr'] as num?)?.toDouble(),
         source: json['source'] as String?,
@@ -517,9 +525,14 @@ class CandidateContact {
   final String value;
   final String? source;
 
-  const CandidateContact({required this.kind, required this.value, this.source});
+  const CandidateContact({
+    required this.kind,
+    required this.value,
+    this.source,
+  });
 
-  factory CandidateContact.fromJson(Map<String, dynamic> json) => CandidateContact(
+  factory CandidateContact.fromJson(Map<String, dynamic> json) =>
+      CandidateContact(
         kind: json['kind'] as String? ?? '',
         value: json['value'] as String? ?? '',
         source: json['source'] as String?,

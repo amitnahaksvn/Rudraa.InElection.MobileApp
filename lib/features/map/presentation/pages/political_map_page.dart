@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_back_button.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -310,7 +311,10 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
             content: Text(
               _stateYears.contains(_year)
                   ? tr('No general election result for this state')
-                  : trf('State-by-state results for {year} aren’t available yet', {'year': '$_year'}),
+                  : trf(
+                      'State-by-state results for {year} aren’t available yet',
+                      {'year': '$_year'},
+                    ),
               style: GoogleFonts.publicSans(color: colors.bg, fontSize: 13),
             ),
             duration: const Duration(seconds: 2),
@@ -360,11 +364,21 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
               ),
               const SizedBox(height: 10),
               for (final line in [
-                tr('Pick a year on the timeline to travel through every Lok Sabha general election.'),
-                tr('Each state is coloured by the party that won the most of its Lok Sabha seats that year. Tap a state for its full result.'),
-                tr('Where state-by-state results for a year aren’t recorded yet, the map stays grey — the national result below still applies.'),
-                tr('Overall results count the seats with a recorded party result. Percentages are shares of those seats.'),
-                tr('Prime Ministers and their terms are from the public record.'),
+                tr(
+                  'Pick a year on the timeline to travel through every Lok Sabha general election.',
+                ),
+                tr(
+                  'Each state is coloured by the party that won the most of its Lok Sabha seats that year. Tap a state for its full result.',
+                ),
+                tr(
+                  'Where state-by-state results for a year aren’t recorded yet, the map stays grey — the national result below still applies.',
+                ),
+                tr(
+                  'Overall results count the seats with a recorded party result. Percentages are shares of those seats.',
+                ),
+                tr(
+                  'Prime Ministers and their terms are from the public record.',
+                ),
               ])
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -461,7 +475,10 @@ class _PoliticalMapPageState extends State<PoliticalMapPage> {
               busyNext: _loadingStates && _stepDir > 0,
               note: hasStates
                   ? null
-                  : trf('State-by-state results for {year} aren’t available yet', {'year': '$year'}),
+                  : trf(
+                      'State-by-state results for {year} aren’t available yet',
+                      {'year': '$year'},
+                    ),
             );
             final years = _years;
             final timeline = LayoutBuilder(
@@ -631,11 +648,7 @@ class _Header extends StatelessWidget {
             height: 40,
             child: Row(
               children: [
-                IconButton(
-                  tooltip: tr('Back'),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: Icon(Icons.arrow_back_rounded, color: c.accent),
-                ),
+                AppBackButton(),
                 Expanded(child: title),
                 info,
               ],
@@ -744,7 +757,10 @@ class _Timeline extends StatelessWidget {
         builder: (context, constraints) {
           final geo = _TimelineGeometry(years.length, constraints.biggest);
           return Semantics(
-            label: trf('Election year {year}. {n} elections.', {'year': '$selected', 'n': '${years.length}'}),
+            label: trf('Election year {year}. {n} elections.', {
+              'year': '$selected',
+              'n': '${years.length}',
+            }),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapUp: (d) {
@@ -1430,10 +1446,10 @@ class _BottomCards extends StatelessWidget {
           // Side by side at the same width and height.
           return EqualHeightRow(
             children: [
-                            Expanded(child: results),
-                            const SizedBox(width: 10),
-                            Expanded(child: yearCard(narrow: yearCardNarrow)),
-                          ],
+              Expanded(child: results),
+              const SizedBox(width: 10),
+              Expanded(child: yearCard(narrow: yearCardNarrow)),
+            ],
           );
         },
       ),
@@ -1711,7 +1727,6 @@ class _YearCard extends StatelessWidget {
     };
   }
 
-
   @override
   Widget build(BuildContext context) {
     final c = colors;
@@ -1970,7 +1985,11 @@ class _ElectionSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            t.acting ? trf('{name} (acting)', {'name': localName(t.name)}) : localName(t.name),
+                            t.acting
+                                ? trf('{name} (acting)', {
+                                    'name': localName(t.name),
+                                  })
+                                : localName(t.name),
                             style: GoogleFonts.publicSans(
                               color: c.ink,
                               fontSize: 14.5,
@@ -2036,7 +2055,9 @@ class _ElectionSheet extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
                       child: Text(
-                        trf('{pct}% vote', {'pct': r.voteSharePercent!.toStringAsFixed(1)}),
+                        trf('{pct}% vote', {
+                          'pct': r.voteSharePercent!.toStringAsFixed(1),
+                        }),
                         maxLines: 1,
                         softWrap: false,
                         style: GoogleFonts.publicSans(
@@ -2097,7 +2118,9 @@ class _StateSheet extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        trf('Largest party: {party}', {'party': gov.rulingLabel}),
+                        trf('Largest party: {party}', {
+                          'party': gov.rulingLabel,
+                        }),
                         style: GoogleFonts.publicSans(
                           color: c.inkSoft,
                           fontSize: 13,
@@ -2140,7 +2163,9 @@ class _StateSheet extends StatelessWidget {
             ],
             Text(
               gov.totalAssemblySeats != null
-                  ? trf('{n} Lok Sabha seats · bars show seats won', {'n': '${gov.totalAssemblySeats}'})
+                  ? trf('{n} Lok Sabha seats · bars show seats won', {
+                      'n': '${gov.totalAssemblySeats}',
+                    })
                   : tr('Bars show seats won'),
               style: GoogleFonts.publicSans(color: c.inkFaint, fontSize: 12),
             ),

@@ -74,7 +74,11 @@ void main() {
     expect(api.posted, isEmpty);
 
     await StoryFollows.init();
-    expect(StoryFollows.isFollowing(_bihar), isTrue, reason: 'survives a restart');
+    expect(
+      StoryFollows.isFollowing(_bihar),
+      isTrue,
+      reason: 'survives a restart',
+    );
 
     await StoryFollows.unfollow(_bihar);
     expect(StoryFollows.isFollowing(_bihar), isFalse);
@@ -91,32 +95,47 @@ void main() {
     expect(api.deleted, [_bihar]);
   });
 
-  test('Sync merges the account and the device: guest follows join the '
-      'account, the account\'s reach the device, missed unfollows are sent', () async {
-    await _reset();
-    StoryFollows.client = _Api([]);
-    // As a guest: follows Bihar, and unfollows a story another device added.
-    await StoryFollows.follow(_article(_bihar, 'Bihar election'));
-    await StoryFollows.unfollow(_gone);
+  test(
+    'Sync merges the account and the device: guest follows join the '
+    'account, the account\'s reach the device, missed unfollows are sent',
+    () async {
+      await _reset();
+      StoryFollows.client = _Api([]);
+      // As a guest: follows Bihar, and unfollows a story another device added.
+      await StoryFollows.follow(_article(_bihar, 'Bihar election'));
+      await StoryFollows.unfollow(_gone);
 
-    final api = _Api(<Map<String, dynamic>>[
-      {'incidentId': _delhi, 'name': 'Delhi air', 'followedAt': '2026-10-20T10:00:00Z'},
-      {'incidentId': _gone, 'name': 'Unfollowed here', 'followedAt': '2026-10-19T10:00:00Z'},
-    ]);
-    StoryFollows.client = api;
-    // Signing in syncs by itself; asking as well shares that one sync.
-    await TokenStorage.save('token', phoneNumber: '+911234567890');
-    await StoryFollows.sync();
+      final api = _Api(<Map<String, dynamic>>[
+        {
+          'incidentId': _delhi,
+          'name': 'Delhi air',
+          'followedAt': '2026-10-20T10:00:00Z',
+        },
+        {
+          'incidentId': _gone,
+          'name': 'Unfollowed here',
+          'followedAt': '2026-10-19T10:00:00Z',
+        },
+      ]);
+      StoryFollows.client = api;
+      // Signing in syncs by itself; asking as well shares that one sync.
+      await TokenStorage.save('token', phoneNumber: '+911234567890');
+      await StoryFollows.sync();
 
-    expect(api.deleted, [_gone]);
-    expect(api.posted, [_bihar]);
-    expect(StoryFollows.follows.value.keys.toSet(), {_bihar, _delhi});
-  });
+      expect(api.deleted, [_gone]);
+      expect(api.posted, [_bihar]);
+      expect(StoryFollows.follows.value.keys.toSet(), {_bihar, _delhi});
+    },
+  );
 
   test('Signing out takes the account\'s follows off the device; signing in '
       'brings them back without a restart', () async {
     final api = _Api(<Map<String, dynamic>>[
-      {'incidentId': _delhi, 'name': 'Delhi air', 'followedAt': '2026-10-20T10:00:00Z'},
+      {
+        'incidentId': _delhi,
+        'name': 'Delhi air',
+        'followedAt': '2026-10-20T10:00:00Z',
+      },
     ]);
     await _reset();
     StoryFollows.client = api;
@@ -135,32 +154,38 @@ void main() {
     expect(StoryFollows.follows.value.keys, [_delhi]);
   });
 
-  testWidgets('The button follows with no snackbar; the list shows it and unfollows', (
-    tester,
-  ) async {
-    await _reset();
-    StoryFollows.client = _Api([]);
-    final article = _article(_bihar, 'Bihar election');
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: Center(child: FollowStoryButton(article: article))),
-      ),
-    );
-    // A round bell, not a word: named by its tooltip and for a screen reader.
-    expect(find.byTooltip('Follow this story'), findsOneWidget);
-    expect(tester.getSize(find.byKey(FollowStoryButton.buttonKey)), const Size(40, 40));
-    await tester.tap(find.byKey(FollowStoryButton.buttonKey));
-    await tester.pumpAndSettle();
-    expect(find.byTooltip('Unfollow this story'), findsOneWidget);
-    // The bell says it; no snackbar arrives seconds later.
-    expect(find.byType(SnackBar), findsNothing);
+  testWidgets(
+    'The button follows with no snackbar; the list shows it and unfollows',
+    (tester) async {
+      await _reset();
+      StoryFollows.client = _Api([]);
+      final article = _article(_bihar, 'Bihar election');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(child: FollowStoryButton(article: article)),
+          ),
+        ),
+      );
+      // A round bell, not a word: named by its tooltip and for a screen reader.
+      expect(find.byTooltip('Follow this story'), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(FollowStoryButton.buttonKey)),
+        const Size(40, 40),
+      );
+      await tester.tap(find.byKey(FollowStoryButton.buttonKey));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Unfollow this story'), findsOneWidget);
+      // The bell says it; no snackbar arrives seconds later.
+      expect(find.byType(SnackBar), findsNothing);
 
-    await tester.pumpWidget(const MaterialApp(home: FollowedStoriesPage()));
-    await tester.pumpAndSettle();
-    expect(find.text('Bihar election'), findsOneWidget);
-    await tester.tap(find.text('Unfollow'));
-    await tester.pumpAndSettle();
-    expect(find.text('No followed stories yet'), findsOneWidget);
-    expect(StoryFollows.isFollowing(_bihar), isFalse);
-  });
+      await tester.pumpWidget(const MaterialApp(home: FollowedStoriesPage()));
+      await tester.pumpAndSettle();
+      expect(find.text('Bihar election'), findsOneWidget);
+      await tester.tap(find.text('Unfollow'));
+      await tester.pumpAndSettle();
+      expect(find.text('No followed stories yet'), findsOneWidget);
+      expect(StoryFollows.isFollowing(_bihar), isFalse);
+    },
+  );
 }

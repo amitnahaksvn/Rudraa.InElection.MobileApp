@@ -10,8 +10,7 @@ import 'package:in_election/features/map/presentation/pages/political_map_page.d
 import 'package:in_election/features/map/presentation/widgets/india_map.dart';
 
 class _Elections extends ElectionRepository {
-  _Elections(this.year, [this.results = const []])
-    : super(const ApiClient());
+  _Elections(this.year, [this.results = const []]) : super(const ApiClient());
   final int year;
   final List<ElectionPartyResult> results;
   @override
@@ -56,11 +55,7 @@ StateGovernment _row(
   rulingPartyName: party,
   rulingPartyAbbreviation: abbreviation,
   results: [
-    StatePartyResult(
-      partyName: party,
-      abbreviation: abbreviation,
-      seatsWon: 1,
-    ),
+    StatePartyResult(partyName: party, abbreviation: abbreviation, seatsWon: 1),
   ],
 );
 
@@ -144,7 +139,9 @@ void main() {
       tester,
       year: 2024,
       shape: 'Karnataka',
-      rows: [_row('Karnataka', 2024, 'Bharatiya Janata Party', abbreviation: 'BJP')],
+      rows: [
+        _row('Karnataka', 2024, 'Bharatiya Janata Party', abbreviation: 'BJP'),
+      ],
     );
     expect(find.text('Largest party: BJP'), findsOneWidget);
     expect(find.textContaining('Bharatiya'), findsNothing);
@@ -167,7 +164,9 @@ void main() {
       tester,
       year: 2024,
       shape: 'Karnataka',
-      rows: [_row('Karnataka', 2024, 'Bharatiya Janata Party', abbreviation: 'BJP')],
+      rows: [
+        _row('Karnataka', 2024, 'Bharatiya Janata Party', abbreviation: 'BJP'),
+      ],
       results: const [
         ElectionPartyResult(
           partyName: 'Bharatiya Janata Party',

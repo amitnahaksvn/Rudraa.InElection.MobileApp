@@ -2,6 +2,55 @@
  "incidentId": "6aa815e8e729634f9fcb754a",
  "state": "Punjab",
  "source": "Wikipedia, Punjab Legislative Assembly election pages",
+ "partyLogos": {
+  "AAP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_aap.png",
+  "Congress": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_inc.png",
+  "INC": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_inc.png",
+  "BJP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_bjp.png",
+  "NDA": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_bjp.png",
+  "SAD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_sad.png",
+  "BSP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/manifesto_bsp.png",
+  "ASP(KR)": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_asp.png",
+  "NISHAD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_nishad.png",
+  "JDL": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_jdl.png",
+  "RGP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_rgp.png",
+  "UKD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_ukd.png",
+  "WPD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_wpd.png"
+ },
+ "partyColors": {
+  "BJP": "#FF8C1A",
+  "NDA": "#FF8C1A",
+  "Congress": "#2D7FF9",
+  "INDIA": "#2D7FF9",
+  "Samajwadi Party": "#E03B3B",
+  "SP + Congress": "#E03B3B",
+  "AAP": "#0E8A86",
+  "Aam Aadmi Party": "#0E8A86",
+  "SAD": "#1F3A93",
+  "Shiromani Akali Dal": "#1F3A93",
+  "BSP": "#8B5CF6",
+  "Others": "#7A8699"
+ },
+ "pollColors": {
+  "AAP": "#0A6CF0",
+  "Congress": "#12A07A",
+  "INC": "#12A07A",
+  "INDIA": "#12A07A",
+  "SP + Congress": "#12A07A",
+  "BJP": "#FF9A2E",
+  "NDA": "#FF9A2E",
+  "SAD": "#7A4BE0",
+  "SP": "#E03B3B",
+  "Others": "#8592AB"
+ },
+ "partyOrder": [
+  "AAP",
+  "Congress",
+  "BJP",
+  "SAD",
+  "SP"
+ ],
+ "heroImage": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/manifesto_punjab.png",
  "elections": [
   {
    "year": 2022,
@@ -928,10 +977,17 @@
     "50 kg of wheat under the Aata-Daal scheme",
     "Shagun scheme benefit raised to ₹1 lakh",
     "Old-age pension raised to ₹3,100 a month",
-    "Drug mafia dismantled within three months of taking office"
+    "Drug mafia dismantled within three months of taking office",
+    "Power for industry at ₹5 a unit",
+    "Small shopkeepers pay ₹1,000 a year and keep no account books (Rahat scheme revived)",
+    "₹10 lakh medical and fire cover for traders",
+    "A Build Punjab department to give approvals within a month",
+    "75% subsidy on buying milch animals",
+    "No bail for drug offenders for 10 years, and their property seized",
+    "One-time settlement scheme to regularise irregular colonies"
    ],
    "kind": "Announced promises",
-   "summary": "A welfare package on power, food, family support and law and order.",
+   "summary": "A welfare and business package on power, food, family support, pensions, industry, dairy and law and order.",
    "sections": [
     {
      "title": "Power",
@@ -956,7 +1012,30 @@
      "title": "Law and order",
      "points": [
       "Dismantle the drug mafia within three months",
-      "End extortion and targeted killings"
+      "End extortion and targeted killings",
+      "No bail for drug offenders for 10 years, and their property seized"
+     ]
+    },
+    {
+     "title": "Industry and traders",
+     "points": [
+      "Power for industry at ₹5 a unit",
+      "Small shopkeepers pay ₹1,000 a year and keep no account books (Rahat scheme revived)",
+      "₹10 lakh medical and fire cover for traders",
+      "A Build Punjab department to give approvals within a month",
+      "Solar parks with industry: power at nominal rates for four years, then free"
+     ]
+    },
+    {
+     "title": "Farmers and dairy",
+     "points": [
+      "75% subsidy on buying milch animals"
+     ]
+    },
+    {
+     "title": "Housing and land",
+     "points": [
+      "One-time settlement scheme to regularise irregular colonies"
      ]
     }
    ]
@@ -1044,7 +1123,8 @@
      "party": "WPD",
      "pct": 8.7
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_score_intelligence.png"
   },
   {
    "agency": "News Leader – Matrize",
@@ -1100,7 +1180,8 @@
      "party": "Others",
      "pct": 8
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_matrize.png"
   },
   {
    "agency": "Inside Election",
@@ -1156,7 +1237,8 @@
      "party": "Others",
      "pct": 12
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_inside_election.png"
   },
   {
    "agency": "People's Pulse",
@@ -1216,7 +1298,8 @@
      "pct": 4
     }
    ],
-   "sample": 8000
+   "sample": 8000,
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_peoples_pulse.png"
   }
  ],
  "keyIssues": {
@@ -1283,7 +1366,8 @@
      "party": "BJP",
      "pct": 10.1
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_vote_vibe.png"
   }
  ],
  "estimates": [
@@ -1341,7 +1425,8 @@
      "low": 1,
      "high": 5
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_chunaav.png"
   },
   {
    "agency": "Billion Ballots",
@@ -1381,7 +1466,8 @@
     }
    ],
    "note": "Not a survey. Billion Ballots' own seat map applied to the SCORE Intelligence figures.",
-   "url": "https://billionballots.com/opinion-polls/punjab-2027/"
+   "url": "https://billionballots.com/opinion-polls/punjab-2027/",
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_billion_ballots.png"
   }
  ]
 }

@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_back_button.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -120,22 +121,7 @@ class _OtpPageState extends State<OtpPage> {
             // Back button + brand
             Row(
               children: [
-                GestureDetector(
-                  onTap: () => Navigator.of(context).pop(),
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: lc.surface2,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.arrow_back_ios_new,
-                      size: 14,
-                      color: lc.textSoft,
-                    ),
-                  ),
-                ),
+                const AppBackButton(),
                 const SizedBox(width: 12),
                 const AppWordmark(logoSize: 34),
               ],

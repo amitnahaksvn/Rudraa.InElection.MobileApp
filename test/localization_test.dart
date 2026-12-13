@@ -13,7 +13,9 @@ import 'package:in_election/core/storage/onboarding_storage.dart';
 
 /// Every English label the code passes to tr()/trf(), read from the source.
 Set<String> _labelsInCode() {
-  final pattern = RegExp(r"""\btrf?\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")""");
+  final pattern = RegExp(
+    r"""\btrf?\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")""",
+  );
   final labels = <String>{};
   for (final file in Directory('lib').listSync(recursive: true)) {
     if (file is! File || !file.path.endsWith('.dart')) continue;
@@ -66,39 +68,57 @@ void main() {
         // in a language with its own ordinal suffix.
         final want = _placeholders(english)..remove('{nth}');
         final got = _placeholders(translated)..remove('{n}');
-        expect(got.difference({...want, '{n}'}), isEmpty,
-            reason: '$code "$english" -> "$translated"');
-        expect(want.difference(_placeholders(translated))..remove('{n}'),
-            isEmpty, reason: '$code "$english" -> "$translated"');
+        expect(
+          got.difference({...want, '{n}'}),
+          isEmpty,
+          reason: '$code "$english" -> "$translated"',
+        );
+        expect(
+          want.difference(_placeholders(translated))..remove('{n}'),
+          isEmpty,
+          reason: '$code "$english" -> "$translated"',
+        );
       });
     }
   });
 
-  test('English asks the API for nothing; another language adds lang=', () async {
-    expect(withNewsLanguage('/api/NewsFeed?limit=25'), '/api/NewsFeed?limit=25');
-    await OnboardingStorage.setLanguage('te');
-    expect(withNewsLanguage('/api/NewsFeed?limit=25'),
-        '/api/NewsFeed?limit=25&lang=te');
-    expect(withNewsLanguage('/api/NewsFeed/articles/x'),
-        '/api/NewsFeed/articles/x?lang=te');
-  });
+  test(
+    'English asks the API for nothing; another language adds lang=',
+    () async {
+      expect(
+        withNewsLanguage('/api/NewsFeed?limit=25'),
+        '/api/NewsFeed?limit=25',
+      );
+      await OnboardingStorage.setLanguage('te');
+      expect(
+        withNewsLanguage('/api/NewsFeed?limit=25'),
+        '/api/NewsFeed?limit=25&lang=te',
+      );
+      expect(
+        withNewsLanguage('/api/NewsFeed/articles/x'),
+        '/api/NewsFeed/articles/x?lang=te',
+      );
+    },
+  );
 
-  test('Only the translated languages can be chosen; anything else is English',
-      () async {
-    expect(kAppLanguages.map((l) => l.code), [
-      'en',
-      'hi',
-      'te',
-      'or',
-      'kn',
-      'ta',
-      'bn',
-    ]);
-    await OnboardingStorage.setLanguage('mr');
-    expect(OnboardingStorage.languageCode, 'en');
-    await OnboardingStorage.setLanguage('or');
-    expect(OnboardingStorage.languageCode, 'or');
-  });
+  test(
+    'Only the translated languages can be chosen; anything else is English',
+    () async {
+      expect(kAppLanguages.map((l) => l.code), [
+        'en',
+        'hi',
+        'te',
+        'or',
+        'kn',
+        'ta',
+        'bn',
+      ]);
+      await OnboardingStorage.setLanguage('mr');
+      expect(OnboardingStorage.languageCode, 'en');
+      await OnboardingStorage.setLanguage('or');
+      expect(OnboardingStorage.languageCode, 'or');
+    },
+  );
 
   test('A missing translation falls back to English, then to the key', () {
     const odia = AppLocalizations(Locale('or'));

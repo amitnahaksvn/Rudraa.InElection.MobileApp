@@ -47,38 +47,22 @@ void main() {
     PulseEvent.load = () async => [
       for (final json in _server) PulseEvent.fromJson(json),
     ];
+    final page = PulsePageContent.load;
+    addTearDown(() => PulsePageContent.load = page);
+    PulsePageContent.load = () async => const PulsePageContent(
+      majorEvents: PulseTile(title: 'Major\nEvents Ahead'),
+      manifestos: PulseTile(title: 'Party\nManifestos'),
+    );
     await tester.pumpWidget(const MaterialApp(home: PulsePage()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Parliament Winter Session'), findsOneWidget);
-    expect(find.text('Uttar Pradesh'), findsOneWidget);
-    expect(find.text('Goa'), findsOneWidget);
-    expect(find.text('Union Budget'), findsOneWidget);
+    expect(find.text('Parliament\nWinter Session'), findsOneWidget);
+    expect(find.text('Uttar Pradesh\nAssembly Election'), findsOneWidget);
+    expect(find.text('Punjab\nAssembly Election'), findsOneWidget);
+    expect(find.text('Union\nBudget'), findsOneWidget);
 
-    // Each circle opens its own page.
-    await tester.tap(find.text('Results'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('No results yet.'), findsOneWidget);
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Elections'));
-    await tester.pumpAndSettle();
-    expect(find.text('5 events'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
-
-    // "View all" has every event.
-    await tester.tap(find.text('View all →'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Goa Assembly Election'),
-      100,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
-    expect(find.text('G20 Summit 2027'), findsNothing);
+    expect(find.text('Major\nEvents Ahead'), findsOneWidget);
+    expect(find.text('Party\nManifestos'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

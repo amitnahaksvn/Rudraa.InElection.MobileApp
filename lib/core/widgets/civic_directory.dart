@@ -180,7 +180,9 @@ class _CivicDirectoryState<T> extends State<CivicDirectory<T>> {
                                 const SizedBox(height: 8),
                               ],
                               Text(
-                                trf('{n} records shown', {'n': '${_items.length}'}) +
+                                trf('{n} records shown', {
+                                      'n': '${_items.length}',
+                                    }) +
                                     (_more ? tr(' • more available') : ''),
                                 style: AppTypography.caption(c.inkSoft),
                               ),
@@ -198,7 +200,9 @@ class _CivicDirectoryState<T> extends State<CivicDirectory<T>> {
                                 Padding(
                                   padding: EdgeInsets.all(12),
                                   child: Text(
-                                    tr('Could not load more records. Please try again.'),
+                                    tr(
+                                      'Could not load more records. Please try again.',
+                                    ),
                                   ),
                                 ),
                               if (_more)

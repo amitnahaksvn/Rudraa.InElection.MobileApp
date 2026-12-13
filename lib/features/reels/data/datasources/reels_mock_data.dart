@@ -70,8 +70,7 @@ final List<ReelCard> mockReelCards = [
     otherFrames: const [
       AlternativeFrame(
         outlet: 'Capital News',
-        frame:
-            'Wholesale markets reel as the old subsidy vanishes overnight.',
+        frame: 'Wholesale markets reel as the old subsidy vanishes overnight.',
         lean: 'right',
       ),
       AlternativeFrame(

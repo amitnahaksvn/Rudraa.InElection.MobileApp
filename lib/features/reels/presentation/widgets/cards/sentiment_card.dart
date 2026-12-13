@@ -114,7 +114,9 @@ class _SentimentContent extends StatelessWidget {
                     Text(
                       card.personRole,
                       style: AppTypography.mono(
-                          colors.ink.withValues(alpha: 0.55), size: 11.5),
+                        colors.ink.withValues(alpha: 0.55),
+                        size: 11.5,
+                      ),
                     ),
                   ],
                 ),
@@ -123,7 +125,10 @@ class _SentimentContent extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               card.prompt,
-              style: AppTypography.body(colors.ink.withValues(alpha: 0.85), size: 15.5),
+              style: AppTypography.body(
+                colors.ink.withValues(alpha: 0.85),
+                size: 15.5,
+              ),
             ),
             const SizedBox(height: 12),
             // Emoji reactions
@@ -134,9 +139,9 @@ class _SentimentContent extends StatelessWidget {
                   child: Padding(
                     padding: EdgeInsets.only(right: k < 4 ? 8 : 0),
                     child: GestureDetector(
-                      onTap: () => context
-                          .read<ReelBloc>()
-                          .add(ReelSentimentReacted(card.id, k)),
+                      onTap: () => context.read<ReelBloc>().add(
+                        ReelSentimentReacted(card.id, k),
+                      ),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 150),
                         height: 54,
@@ -153,7 +158,10 @@ class _SentimentContent extends StatelessWidget {
                               : colors.ink.withValues(alpha: 0.05),
                         ),
                         alignment: Alignment.center,
-                        child: Text(_emojis[k], style: const TextStyle(fontSize: 24)),
+                        child: Text(
+                          _emojis[k],
+                          style: const TextStyle(fontSize: 24),
+                        ),
                       ),
                     ),
                   ),
@@ -171,22 +179,32 @@ class _SentimentContent extends StatelessWidget {
             Text(
               'PUBLIC FEEDBACK THIS WEEK',
               style: AppTypography.monoLabel(
-                  colors.ink.withValues(alpha: 0.45), size: 10.5),
+                colors.ink.withValues(alpha: 0.45),
+                size: 10.5,
+              ),
             ),
             const SizedBox(height: 8),
             _SentimentBar(card: card, colors: colors, isActive: isActive),
             const SizedBox(height: 8),
             Row(
               children: [
-                Text('Positive ${card.positive}',
-                    style: AppTypography.data(colors.verified, size: 12)),
+                Text(
+                  'Positive ${card.positive}',
+                  style: AppTypography.data(colors.verified, size: 12),
+                ),
                 const SizedBox(width: 14),
-                Text('Neutral ${card.neutral}',
-                    style: AppTypography.data(
-                        colors.ink.withValues(alpha: 0.7), size: 12)),
+                Text(
+                  'Neutral ${card.neutral}',
+                  style: AppTypography.data(
+                    colors.ink.withValues(alpha: 0.7),
+                    size: 12,
+                  ),
+                ),
                 const SizedBox(width: 14),
-                Text('Negative ${card.negative}',
-                    style: AppTypography.data(colors.falseColor, size: 12)),
+                Text(
+                  'Negative ${card.negative}',
+                  style: AppTypography.data(colors.falseColor, size: 12),
+                ),
               ],
             ),
             const SizedBox(height: 8),

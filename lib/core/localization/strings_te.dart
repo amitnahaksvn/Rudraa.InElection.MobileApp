@@ -88,6 +88,7 @@ const Map<String, String> kTeluguStrings = {
   'Assets, cases and education, as declared':
       'ప్రకటించిన ఆస్తులు, కేసులు, విద్య',
   'Election map': 'ఎన్నికల పటం',
+  'Map': 'పటం',
   'Results across every state': 'ప్రతి రాష్ట్ర ఫలితాలు',
   'Election symbol': 'ఎన్నికల గుర్తు',
   'Party president': 'పార్టీ అధ్యక్షుడు',
@@ -184,6 +185,9 @@ const Map<String, String> kTeluguStrings = {
   'Save again': 'మళ్లీ సేవ్ చేయండి',
   'Like again': 'మళ్లీ లైక్ చేయండి',
   'Dislike again': 'మళ్లీ డిస్‌లైక్ చేయండి',
+  'Could not load the stories. Try again':
+      'వార్తలను లోడ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి',
+  'No stories yet': 'ఇంకా వార్తలు లేవు',
   'Back to the chronology': 'కాలక్రమానికి వెనక్కి',
   'Later': 'తర్వాత',
   'Back to feed': 'ఫీడ్‌కు వెనక్కి',
@@ -195,6 +199,7 @@ const Map<String, String> kTeluguStrings = {
   'Load more stories': 'మరిన్ని వార్తలు లోడ్ చేయండి',
   'Loading more stories…': 'మరిన్ని వార్తలు లోడ్ అవుతున్నాయి…',
   'You’re up to date': 'మీరు అన్నీ చూసేశారు',
+  '{n} developments': '{n} పరిణామాలు',
   'Story so far · {n} developments': 'ఇప్పటివరకు కథ · {n} పరిణామాలు',
   'Good news': 'శుభవార్త',
   'Trending': 'ట్రెండింగ్',

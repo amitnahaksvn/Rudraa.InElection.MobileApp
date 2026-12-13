@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -148,11 +149,8 @@ class _ArticleWebPageState extends State<ArticleWebPage> {
         backgroundColor: colors.page,
         surfaceTintColor: colors.bg,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-          color: colors.ink,
-          tooltip: tr('Back to feed'),
-          onPressed: _onBack,
+        leading: Center(
+          child: AppBackButton(onPressed: _onBack, tooltip: tr('Back to feed')),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

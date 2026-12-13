@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 
 import '../../../core/network/api_client.dart';
@@ -57,6 +60,109 @@ class StateElection {
   );
 }
 
+/// What a parliament or budget session's page shows beyond its dates. All of
+/// it comes from the server's `session` object; a section with no data is not
+/// drawn, so a new session needs only data, never an app update.
+class SessionInfo {
+  /// Dates Parliament does not sit (yyyy-MM-dd), dimmed on the calendar.
+  final Set<String> offDays;
+
+  /// Where the calendar stops counting weekends as off days, when the session
+  /// sits on them (a Budget Saturday): dates listed here count as sitting.
+  final Set<String> sittingDays;
+  final List<({String title, String? detail, String? image})> highlights;
+  final int? billCount;
+  final String? billLabel;
+  final List<({String name, String? status})> bills;
+  final List<String> watch;
+  final String? liveUrl, liveLabel, liveNote;
+
+  /// The picture beside the highlights, and the links behind "View Full
+  /// Schedule" and "Learn More"; a button with no link is not drawn.
+  final String? highlightImage, heroImage, scheduleUrl, watchUrl;
+
+  const SessionInfo({
+    this.offDays = const {},
+    this.sittingDays = const {},
+    this.highlights = const [],
+    this.billCount,
+    this.billLabel,
+    this.bills = const [],
+    this.watch = const [],
+    this.liveUrl,
+    this.liveLabel,
+    this.liveNote,
+    this.highlightImage,
+    this.heroImage,
+    this.scheduleUrl,
+    this.watchUrl,
+  });
+
+  factory SessionInfo.fromJson(Map<String, dynamic> json) {
+    Set<String> days(String key) => {
+      for (final d in json[key] as List? ?? const []) d as String,
+    };
+    final bills = [
+      for (final b in json['bills'] as List? ?? const [])
+        if (b is Map<String, dynamic>)
+          (name: b['name'] as String? ?? '', status: b['status'] as String?),
+    ];
+    return SessionInfo(
+      offDays: days('offDays'),
+      sittingDays: days('sittingDays'),
+      highlights: [
+        for (final h in json['highlights'] as List? ?? const [])
+          if (h is Map<String, dynamic>)
+            (
+              title: h['title'] as String? ?? '',
+              detail: h['detail'] as String?,
+              image: h['image'] as String?,
+            ),
+      ],
+      billCount: (json['billCount'] as num?)?.toInt() ?? bills.length,
+      billLabel: json['billLabel'] as String?,
+      bills: bills,
+      watch: [for (final w in json['watch'] as List? ?? const []) w as String],
+      liveUrl: json['liveUrl'] as String?,
+      liveLabel: json['liveLabel'] as String?,
+      liveNote: json['liveNote'] as String?,
+      highlightImage: json['highlightImage'] as String?,
+      heroImage: json['heroImage'] as String?,
+      scheduleUrl: json['scheduleUrl'] as String?,
+      watchUrl: json['watchUrl'] as String?,
+    );
+  }
+
+  /// The session's file in storage, `SessionData/<incidentId>.json`: adding a
+  /// session needs only that file. Tests replace the loader.
+  static Future<SessionInfo?> Function(String incidentId) file = fetchFile;
+
+  static Future<SessionInfo?> fetchFile(String incidentId) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse(
+              'https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/SessionData/$incidentId.json',
+            ),
+          )
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) return null;
+      return SessionInfo.fromJson(
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool get isEmpty =>
+      highlights.isEmpty &&
+      bills.isEmpty &&
+      (billCount ?? 0) == 0 &&
+      watch.isEmpty &&
+      liveUrl == null;
+}
+
 /// An event the server lists for the Pulse page. Dates arrive as "yyyy-MM" or
 /// "yyyy-MM-dd", as sometimes only the month is known.
 class PulseEvent {
@@ -65,11 +171,19 @@ class PulseEvent {
   final String? imageUrl, imageCredit;
   final int developments;
 
+  /// What the event page shows beyond the basics, from the server's `details`
+  /// object: venue, category label, logo, highlights, a fact, a link. Every key
+  /// is optional, and a section with no data is not drawn.
+  final Map<String, dynamic> details;
+
   /// Assembly seats, for an election.
   final int? seats;
 
   /// What a state election's page shows.
   final StateElection election;
+
+  /// What a parliament or budget session's page shows.
+  final SessionInfo session;
 
   const PulseEvent({
     required this.incidentId,
@@ -83,8 +197,10 @@ class PulseEvent {
     this.imageUrl,
     this.imageCredit,
     this.developments = 0,
+    this.details = const {},
     this.seats,
     this.election = const StateElection(),
+    this.session = const SessionInfo(),
   });
 
   factory PulseEvent.fromJson(Map<String, dynamic> json) => PulseEvent(
@@ -100,12 +216,24 @@ class PulseEvent {
     imageCredit: json['imageCredit'] as String?,
     developments: (json['developments'] as num?)?.toInt() ?? 0,
     seats: (json['seats'] as num?)?.toInt(),
+    details: json['details'] is Map<String, dynamic>
+        ? json['details'] as Map<String, dynamic>
+        : const {},
     election: StateElection.fromJson(
       json['election'] as Map<String, dynamic>? ?? const {},
+    ),
+    session: SessionInfo.fromJson(
+      json['session'] as Map<String, dynamic>? ?? const {},
     ),
   );
 
   bool get isParliament => type == 'ParliamentSession';
+
+  /// The record's picture, else the one stored under the incident's id
+  /// (`IncidentImage/<id>.jpg`). Never another event's.
+  String get picture =>
+      imageUrl ??
+      'https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/IncidentImage/$incidentId.jpg';
 
   /// The picture shipped for the type, where the server names none.
   String get fallbackImage => switch (type) {
@@ -147,6 +275,33 @@ class PulseEvent {
   /// Reads the list; tests replace it.
   static Future<List<PulseEvent>> Function() load = fetch;
 
+  /// The Major Events page's own file in storage, `MajorEvents/events.json`,
+  /// for the events the server's list does not carry: adding one needs only
+  /// that file. Tests replace the loader.
+  static Future<List<PulseEvent>> Function() majorFile = fetchMajorFile;
+
+  static Future<List<PulseEvent>> fetchMajorFile() async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse(
+              'https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/MajorEvents/events.json',
+            ),
+          )
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) return const [];
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      final list = body is Map ? body['events'] : body;
+      return [
+        for (final item in list as List? ?? const [])
+          if (item is Map<String, dynamic> && item['incidentId'] is String)
+            PulseEvent.fromJson(item),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
   /// The newest developments of an event; tests replace it.
   static Future<List<NewsArticle>> Function(String incidentId) news =
       (incidentId) async => (await NewsRepository(
@@ -160,11 +315,12 @@ class PulseEvent {
         incidentId,
       );
 
-  static bool isKey(NewsArticle a) =>
-      a.impact == ArticleImpact.critical ||
-      a.impact == ArticleImpact.high ||
-      a.isGoodNews ||
-      a.isTrending;
+  /// Only the critical developments are key stories, unless the election's
+  /// data names other levels.
+  static bool isKey(
+    NewsArticle a, {
+    Set<ArticleImpact> impacts = const {ArticleImpact.critical},
+  }) => impacts.contains(a.impact);
 
   /// Walks the chronology, which runs newest first, until there are enough.
   static Future<List<NewsArticle>> fetchKeyStories(
@@ -172,12 +328,13 @@ class PulseEvent {
     String incidentId, {
     int enough = 20,
     int pages = 3,
+    Set<ArticleImpact> impacts = const {ArticleImpact.critical},
   }) async {
     final found = <NewsArticle>[];
     String? cursor;
     for (var page = 0; page < pages && found.length < enough; page++) {
       final timeline = await repository.getTimeline(incidentId, before: cursor);
-      found.addAll(timeline.items.where(isKey));
+      found.addAll(timeline.items.where((a) => isKey(a, impacts: impacts)));
       cursor = timeline.nextCursor;
       if (cursor == null) break;
     }
@@ -193,5 +350,64 @@ class PulseEvent {
       for (final item in body as List)
         PulseEvent.fromJson(item as Map<String, dynamic>),
     ];
+  }
+}
+
+/// One of the page's tiles, as the database words it. What it does not say is
+/// left to the app.
+class PulseTile {
+  final String? title, tag, subtitle, image;
+
+  const PulseTile({this.title, this.tag, this.subtitle, this.image});
+
+  factory PulseTile.fromJson(Object? json) => json is Map
+      ? PulseTile(
+          title: json['title'] as String?,
+          tag: json['tag'] as String?,
+          subtitle: json['subtitle'] as String?,
+          image: json['image'] as String?,
+        )
+      : const PulseTile();
+}
+
+/// The Pulse page's heading and tiles, from the database's `PulsePage` record,
+/// so changing them needs no app update.
+class PulsePageContent {
+  /// The heading, and the word of it drawn in the accent colour.
+  final String? title, highlight, subtitle;
+  final PulseTile majorEvents, manifestos, schemes;
+
+  const PulsePageContent({
+    this.title,
+    this.highlight,
+    this.subtitle,
+    this.majorEvents = const PulseTile(),
+    this.manifestos = const PulseTile(),
+    this.schemes = const PulseTile(),
+  });
+
+  factory PulsePageContent.fromJson(Map<String, dynamic> json) =>
+      PulsePageContent(
+        title: json['title'] as String?,
+        highlight: json['highlight'] as String?,
+        subtitle: json['subtitle'] as String?,
+        majorEvents: PulseTile.fromJson(json['majorEvents']),
+        manifestos: PulseTile.fromJson(json['manifestos']),
+        schemes: PulseTile.fromJson(json['schemes']),
+      );
+
+  /// Reads the record; tests replace it.
+  static Future<PulsePageContent> Function() load = fetch;
+
+  static Future<PulsePageContent> fetch() async {
+    try {
+      final body = await const ApiClient().getPublic(
+        '/api/NewsFeed/pulse/page',
+        cacheFor: const Duration(minutes: 5),
+      );
+      return PulsePageContent.fromJson(body as Map<String, dynamic>);
+    } catch (_) {
+      return const PulsePageContent();
+    }
   }
 }

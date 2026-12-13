@@ -90,7 +90,10 @@ class _CreatePostPageState extends State<CreatePostPage> {
             leading: TextButton(
               onPressed: () => Navigator.of(context).pop(),
               style: TextButton.styleFrom(foregroundColor: colors.inkSoft),
-              child: Text('Cancel', style: AppTypography.bodyMed(colors.inkSoft)),
+              child: Text(
+                'Cancel',
+                style: AppTypography.bodyMed(colors.inkSoft),
+              ),
             ),
             title: Text('New Post', style: AppTypography.bodyMed(colors.ink)),
             centerTitle: true,
@@ -102,8 +105,12 @@ class _CreatePostPageState extends State<CreatePostPage> {
                   style: FilledButton.styleFrom(
                     backgroundColor: colors.accent,
                     foregroundColor: colors.onAccent,
-                    disabledBackgroundColor: colors.accent.withValues(alpha: 0.35),
-                    disabledForegroundColor: colors.onAccent.withValues(alpha: 0.6),
+                    disabledBackgroundColor: colors.accent.withValues(
+                      alpha: 0.35,
+                    ),
+                    disabledForegroundColor: colors.onAccent.withValues(
+                      alpha: 0.6,
+                    ),
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
@@ -111,7 +118,10 @@ class _CreatePostPageState extends State<CreatePostPage> {
                     elevation: 0,
                     minimumSize: const Size(0, 36),
                   ),
-                  child: Text('Post', style: AppTypography.bodyMed(colors.onAccent)),
+                  child: Text(
+                    'Post',
+                    style: AppTypography.bodyMed(colors.onAccent),
+                  ),
                 ),
               ),
             ],
@@ -152,7 +162,10 @@ class _CreatePostPageState extends State<CreatePostPage> {
                               style: AppTypography.body(colors.ink, size: 17),
                               decoration: InputDecoration(
                                 hintText: "What's your take on this?",
-                                hintStyle: AppTypography.body(colors.inkFaint, size: 17),
+                                hintStyle: AppTypography.body(
+                                  colors.inkFaint,
+                                  size: 17,
+                                ),
                                 border: InputBorder.none,
                                 contentPadding: EdgeInsets.zero,
                               ),
@@ -191,13 +204,14 @@ class _CreatePostPageState extends State<CreatePostPage> {
                               ),
                               child: Text(
                                 t,
-                                style: AppTypography.caption(
-                                  sel ? colors.accent : colors.inkSoft,
-                                ).copyWith(
-                                  fontWeight: sel
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                ),
+                                style:
+                                    AppTypography.caption(
+                                      sel ? colors.accent : colors.inkSoft,
+                                    ).copyWith(
+                                      fontWeight: sel
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                    ),
                               ),
                             ),
                           );
@@ -276,9 +290,10 @@ class _Label extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       label.toUpperCase(),
-      style: AppTypography.monoLabel(colors.inkFaint, size: 10).copyWith(
-        letterSpacing: 0.8,
-      ),
+      style: AppTypography.monoLabel(
+        colors.inkFaint,
+        size: 10,
+      ).copyWith(letterSpacing: 0.8),
     );
   }
 }
@@ -338,8 +353,8 @@ class _CharCounter extends StatelessWidget {
     final color = remaining < 0
         ? colors.falseColor
         : remaining < 20
-            ? colors.disputed
-            : colors.inkFaint;
+        ? colors.disputed
+        : colors.inkFaint;
 
     return Row(
       children: [

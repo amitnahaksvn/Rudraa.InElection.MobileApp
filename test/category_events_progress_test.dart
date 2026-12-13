@@ -133,11 +133,7 @@ void main() {
     // Swipe through all 3 Judiciary events plus the 1 Other one: 3 swipes
     // lands on the 4th (last) page.
     for (var i = 0; i < 3; i++) {
-      await tester.fling(
-        find.byType(PageView),
-        const Offset(-350, 0),
-        1000,
-      );
+      await tester.fling(find.byType(PageView), const Offset(-350, 0), 1000);
       await tester.pumpAndSettle();
     }
     expect(find.text('Other event'), findsOneWidget);

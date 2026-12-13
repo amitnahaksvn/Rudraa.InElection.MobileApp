@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -125,12 +124,19 @@ class FakeFeed extends NewsRepository {
   int calls = 0;
 
   FakeFeed([List<List<model.NewsArticle>>? pages])
-    : pages = pages ?? const [
-        [article, nextArticle],
-      ];
+    : pages =
+          pages ??
+          const [
+            [article, nextArticle],
+          ];
 
   @override
-  Future<model.NewsFeedPage> getFeed({String? before, int limit = 25, FeedTab tab = FeedTab.forYou, Iterable<String> following = const []}) async {
+  Future<model.NewsFeedPage> getFeed({
+    String? before,
+    int limit = 25,
+    FeedTab tab = FeedTab.forYou,
+    Iterable<String> following = const [],
+  }) async {
     final page = pages[calls.clamp(0, pages.length - 1)];
     calls++;
     return model.NewsFeedPage(items: page);
@@ -218,11 +224,14 @@ void main() {
     await OnboardingStorage.init();
   });
 
-  test('Feed carries only eligible stories that have a fetchable photo', () async {
-    final page = await NewsRepository(client: FakeClient()).getFeed();
-    expect(page.items.map((a) => a.id), ['allowed']);
-    expect(page.nextCursor, 'cursor');
-  });
+  test(
+    'Feed carries only eligible stories that have a fetchable photo',
+    () async {
+      final page = await NewsRepository(client: FakeClient()).getFeed();
+      expect(page.items.map((a) => a.id), ['allowed']);
+      expect(page.nextCursor, 'cursor');
+    },
+  );
 
   test(
     'Similar headlines remain separate events; repeated IDs are deduplicated',
@@ -328,30 +337,33 @@ void main() {
       return bloc;
     }
 
-    test('keeps the stories on screen while the new ones are fetched', () async {
-      final bloc = await feed(
-        FakeFeed(const [
-          [article, nextArticle],
-          [photoArticle],
-        ]),
-      );
-      final before = bloc.state.cards;
-      final states = <bool>[];
-      final seen = bloc.stream.listen((s) {
-        // Nothing may empty the screen mid-reload: `loading` is for the first
-        // load, when there is nothing to keep.
-        states.add(s.loading);
-      });
-      addTearDown(seen.cancel);
+    test(
+      'keeps the stories on screen while the new ones are fetched',
+      () async {
+        final bloc = await feed(
+          FakeFeed(const [
+            [article, nextArticle],
+            [photoArticle],
+          ]),
+        );
+        final before = bloc.state.cards;
+        final states = <bool>[];
+        final seen = bloc.stream.listen((s) {
+          // Nothing may empty the screen mid-reload: `loading` is for the first
+          // load, when there is nothing to keep.
+          states.add(s.loading);
+        });
+        addTearDown(seen.cancel);
 
-      bloc.add(const ReelHomeReselected());
-      await bloc.stream.firstWhere((s) => s.refreshing);
-      expect(bloc.state.cards, before, reason: 'the old feed stays visible');
-      expect(bloc.state.loading, isFalse);
+        bloc.add(const ReelHomeReselected());
+        await bloc.stream.firstWhere((s) => s.refreshing);
+        expect(bloc.state.cards, before, reason: 'the old feed stays visible');
+        expect(bloc.state.loading, isFalse);
 
-      await bloc.stream.firstWhere((s) => !s.refreshing && !s.loading);
-      expect(states, everyElement(isFalse));
-    });
+        await bloc.stream.firstWhere((s) => !s.refreshing && !s.loading);
+        expect(states, everyElement(isFalse));
+      },
+    );
 
     test('replaces the feed and its position in one move', () async {
       final bloc = await feed(
@@ -421,10 +433,7 @@ void main() {
     'Two welcome slides lead to guest reading and persist completion',
     (tester) async {
       await mount(tester, const WelcomePage());
-      expect(
-        find.text('Every story,\nin a swipe.'),
-        findsOneWidget,
-      );
+      expect(find.text('Every story,\nin a swipe.'), findsOneWidget);
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Catch up\nin minutes.'), findsOneWidget);
@@ -610,15 +619,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('The photograph takes its share of the screen and the story the rest', (
-    tester,
-  ) async {
-    await pumpArticle(tester, photoArticle);
-    final panel = tester.getRect(find.byKey(ImmersiveArticleView.storyPanelKey));
-    const photo = ImmersiveArticleView.photoHeightFraction;
-    expect(panel.top, moreOrLessEquals(844 * photo, epsilon: 0.5));
-    expect(panel.height, moreOrLessEquals(844 * (1 - photo), epsilon: 0.5));
-  });
+  testWidgets(
+    'The photograph takes its share of the screen and the story the rest',
+    (tester) async {
+      await pumpArticle(tester, photoArticle);
+      final panel = tester.getRect(
+        find.byKey(ImmersiveArticleView.storyPanelKey),
+      );
+      const photo = ImmersiveArticleView.photoHeightFraction;
+      expect(panel.top, moreOrLessEquals(844 * photo, epsilon: 0.5));
+      expect(panel.height, moreOrLessEquals(844 * (1 - photo), epsilon: 0.5));
+    },
+  );
 
   testWidgets('The photograph itself opens full screen', (tester) async {
     await pumpArticle(tester, photoArticle);
@@ -665,15 +677,22 @@ void main() {
     expect(articleTagLabel(''), '');
 
     // Ingestion writes them in lower case, so the casing comes from the story.
-    const headline = 'Mayawati Hints at Bringing Niece Deepika into BSP Structure';
+    const headline =
+        'Mayawati Hints at Bringing Niece Deepika into BSP Structure';
     expect(articleTagLabel('bsp', context: headline), 'BSP');
-    expect(articleTagLabel('bsp leadership', context: headline), 'BSP Leadership');
+    expect(
+      articleTagLabel('bsp leadership', context: headline),
+      'BSP Leadership',
+    );
     expect(articleTagLabel('mayawati', context: headline), 'Mayawati');
     // Nothing to borrow: better a plain capital than a guess.
     expect(articleTagLabel('bsp', context: 'A story about the party'), 'Bsp');
     // A headline set in capitals is shouting, not abbreviating.
     expect(
-      articleTagLabel('delhi government', context: 'DELHI GOVERNMENT APPROVES SCHEME'),
+      articleTagLabel(
+        'delhi government',
+        context: 'DELHI GOVERNMENT APPROVES SCHEME',
+      ),
       'Delhi Government',
     );
   });
@@ -721,27 +740,30 @@ void main() {
     }
   });
 
-  testWidgets('The story panel does not scroll, and keeps the chronology on screen', (
-    tester,
-  ) async {
-    await pumpArticle(tester, article);
-    // A vertical scroll view here competed with the pager for the same drag:
-    // a story long enough to overflow was also a story you could not swipe
-    // past. The only scrollable there can be is the sideways tag strip, which
-    // uses a gesture the pager does not.
-    final scrollables = tester.widgetList<Scrollable>(find.byType(Scrollable));
-    for (final scrollable in scrollables) {
-      expect(
-        scrollable.axisDirection,
-        anyOf(AxisDirection.right, AxisDirection.left),
-        reason: 'nothing in the story panel may scroll vertically',
+  testWidgets(
+    'The story panel does not scroll, and keeps the chronology on screen',
+    (tester) async {
+      await pumpArticle(tester, article);
+      // A vertical scroll view here competed with the pager for the same drag:
+      // a story long enough to overflow was also a story you could not swipe
+      // past. The only scrollable there can be is the sideways tag strip, which
+      // uses a gesture the pager does not.
+      final scrollables = tester.widgetList<Scrollable>(
+        find.byType(Scrollable),
       );
-    }
-    // And the way into the chronology is on screen rather than below the fold.
-    final link = find.text('Story so far · 5 developments');
-    expect(link.hitTestable(), findsOneWidget);
-    expect(tester.getRect(link).bottom, lessThan(844));
-  });
+      for (final scrollable in scrollables) {
+        expect(
+          scrollable.axisDirection,
+          anyOf(AxisDirection.right, AxisDirection.left),
+          reason: 'nothing in the story panel may scroll vertically',
+        );
+      }
+      // And the way into the chronology is on screen rather than below the fold.
+      final link = find.text('Story so far · 5 developments');
+      expect(link.hitTestable(), findsOneWidget);
+      expect(tester.getRect(link).bottom, lessThan(844));
+    },
+  );
 
   testWidgets('A twelve-word headline fits two lines without losing words', (
     tester,
@@ -753,11 +775,14 @@ void main() {
       rendered.style!.fontSize,
       lessThanOrEqualTo(ImmersiveArticleView.headlineMaxSize),
     );
-    final painter = TextPainter(
-      text: TextSpan(text: twelveWordArticle.title, style: rendered.style),
-      maxLines: 2,
-      textDirection: TextDirection.ltr,
-    )..layout(maxWidth: tester.getSize(find.text(twelveWordArticle.title)).width);
+    final painter =
+        TextPainter(
+          text: TextSpan(text: twelveWordArticle.title, style: rendered.style),
+          maxLines: 2,
+          textDirection: TextDirection.ltr,
+        )..layout(
+          maxWidth: tester.getSize(find.text(twelveWordArticle.title)).width,
+        );
     addTearDown(painter.dispose);
     expect(
       painter.didExceedMaxLines,
@@ -860,18 +885,19 @@ void main() {
     );
   });
 
-  testWidgets('The story leads to the publisher, not to another screen of ours', (
-    tester,
-  ) async {
-    final routes = RouteLog();
-    await pumpArticle(tester, article, routes: routes);
-    final before = routes.pushed.length;
-    await tester.tap(find.text(article.title));
-    // Deliberately not pumped: the publisher's page is a WebView, which has no
-    // platform implementation in this process, so this checks that the tap
-    // leaves for it rather than rendering where it lands.
-    expect(routes.pushed.length, before + 1);
-  });
+  testWidgets(
+    'The story leads to the publisher, not to another screen of ours',
+    (tester) async {
+      final routes = RouteLog();
+      await pumpArticle(tester, article, routes: routes);
+      final before = routes.pushed.length;
+      await tester.tap(find.text(article.title));
+      // Deliberately not pumped: the publisher's page is a WebView, which has no
+      // platform implementation in this process, so this checks that the tap
+      // leaves for it rather than rendering where it lands.
+      expect(routes.pushed.length, before + 1);
+    },
+  );
 
   testWidgets('The chronology is offered only when there is one', (
     tester,

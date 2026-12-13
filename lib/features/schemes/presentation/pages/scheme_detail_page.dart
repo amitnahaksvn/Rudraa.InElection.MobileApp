@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/source_link.dart';
 import '../../../../core/widgets/civic_widgets.dart';
@@ -67,23 +68,7 @@ class SchemeDetailPage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      GestureDetector(
-                        onTap: () => Navigator.of(context).pop(),
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: colors.surface,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: colors.border),
-                          ),
-                          child: Icon(
-                            Icons.arrow_back_ios_new,
-                            size: 14,
-                            color: colors.ink,
-                          ),
-                        ),
-                      ),
+                      const AppBackButton(),
                       const Spacer(),
                       _Tag(
                         text: scheme.level == 'state'

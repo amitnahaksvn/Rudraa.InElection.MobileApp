@@ -34,10 +34,7 @@ class ArticleLink {
     if (uri.scheme == scheme) {
       // civix://article/<id> — the host carries "article" rather than a
       // path segment, because the authority comes first in a custom-scheme URI.
-      final parts = [
-        if (uri.host.isNotEmpty) uri.host,
-        ...segments,
-      ];
+      final parts = [if (uri.host.isNotEmpty) uri.host, ...segments];
       if (parts.length != 2 || parts.first != 'article') return null;
       return _articleId(parts.last);
     }

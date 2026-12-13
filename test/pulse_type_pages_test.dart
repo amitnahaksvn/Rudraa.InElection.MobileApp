@@ -103,7 +103,25 @@ void main() {
     expect(find.textContaining('ELECTIONS  /'), findsNothing);
   });
 
-  testWidgets('Key stories open the article, the rest a swipe away', (
+  testWidgets('See all opens the story so far in a pop-up', (tester) async {
+    await open(
+      tester,
+      const PulseEvent(
+        incidentId: 'b',
+        name: 'Goa Assembly Election 2027',
+        status: 'Upcoming',
+        type: 'StateElection',
+      ),
+      size: const Size(402, 800),
+    );
+    await tester.tap(find.text('See all'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(StoryPagerPage), findsNothing);
+    expect(find.byType(BottomSheet), findsOneWidget);
+  });
+
+  testWidgets('Key stories open the article, the rest a swipe left or right away', (
     tester,
   ) async {
     PulseEvent.keyStories = (_) async => const [
@@ -138,12 +156,14 @@ void main() {
     await tester.tap(find.text('The newest'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    final pager = tester.widget<StoryPagerPage>(find.byType(StoryPagerPage));
+    final pager = tester.widget<StoryPagerPage>(
+      find.byType(StoryPagerPage),
+    );
     expect(pager.events.length, 2);
     expect(pager.initialIndex, 0);
   });
 
-  test('Only critical, high and good news count as key', () {
+  test('Only critical news counts as key', () {
     NewsArticle a(ArticleImpact impact, {bool good = false}) => NewsArticle(
       id: '',
       title: '',
@@ -155,8 +175,8 @@ void main() {
       isGoodNews: good,
     );
     expect(PulseEvent.isKey(a(ArticleImpact.critical)), isTrue);
-    expect(PulseEvent.isKey(a(ArticleImpact.high)), isTrue);
-    expect(PulseEvent.isKey(a(ArticleImpact.medium, good: true)), isTrue);
+    expect(PulseEvent.isKey(a(ArticleImpact.high)), isFalse);
+    expect(PulseEvent.isKey(a(ArticleImpact.medium, good: true)), isFalse);
     expect(PulseEvent.isKey(a(ArticleImpact.medium)), isFalse);
   });
 

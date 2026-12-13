@@ -62,8 +62,7 @@ class _TopicEyebrowState extends State<TopicEyebrow>
     }
   }
 
-  String _fmtK(int n) =>
-      n >= 1000 ? '${(n / 1000).toStringAsFixed(1)}k' : '$n';
+  String _fmtK(int n) => n >= 1000 ? '${(n / 1000).toStringAsFixed(1)}k' : '$n';
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +70,11 @@ class _TopicEyebrowState extends State<TopicEyebrow>
     return Row(
       children: [
         Flexible(
-          child: _TopicChip(label: widget.card.topic, accent: accent, colors: widget.colors),
+          child: _TopicChip(
+            label: widget.card.topic,
+            accent: accent,
+            colors: widget.colors,
+          ),
         ),
         const SizedBox(width: 8),
         AnimatedBuilder(
@@ -95,10 +98,7 @@ class _TopicEyebrowState extends State<TopicEyebrow>
         ),
         const Spacer(),
         if (widget.card.factCheck != FactCheck.none)
-          Text(
-            _fmLabel(),
-            style: AppTypography.bodyMed(_fmColor(), size: 11),
-          ),
+          Text(_fmLabel(), style: AppTypography.bodyMed(_fmColor(), size: 11)),
       ],
     );
   }

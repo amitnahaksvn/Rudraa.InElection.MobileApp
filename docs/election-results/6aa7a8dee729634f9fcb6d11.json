@@ -2,6 +2,54 @@
  "incidentId": "6aa7a8dee729634f9fcb6d11",
  "state": "Uttarakhand",
  "source": "Wikipedia, Uttarakhand Legislative Assembly election pages",
+ "partyLogos": {
+  "AAP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_aap.png",
+  "Congress": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_inc.png",
+  "INC": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_inc.png",
+  "BJP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_bjp.png",
+  "NDA": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_bjp.png",
+  "SAD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_sad.png",
+  "BSP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/manifesto_bsp.png",
+  "ASP(KR)": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_asp.png",
+  "NISHAD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_nishad.png",
+  "JDL": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_jdl.png",
+  "RGP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_rgp.png",
+  "UKD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_ukd.png",
+  "WPD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_wpd.png"
+ },
+ "partyColors": {
+  "BJP": "#FF8C1A",
+  "NDA": "#FF8C1A",
+  "Congress": "#2D7FF9",
+  "INDIA": "#2D7FF9",
+  "Samajwadi Party": "#E03B3B",
+  "SP + Congress": "#E03B3B",
+  "AAP": "#0E8A86",
+  "Aam Aadmi Party": "#0E8A86",
+  "SAD": "#1F3A93",
+  "Shiromani Akali Dal": "#1F3A93",
+  "BSP": "#8B5CF6",
+  "Others": "#7A8699"
+ },
+ "pollColors": {
+  "AAP": "#0A6CF0",
+  "Congress": "#12A07A",
+  "INC": "#12A07A",
+  "INDIA": "#12A07A",
+  "SP + Congress": "#12A07A",
+  "BJP": "#FF9A2E",
+  "NDA": "#FF9A2E",
+  "SAD": "#7A4BE0",
+  "SP": "#E03B3B",
+  "Others": "#8592AB"
+ },
+ "partyOrder": [
+  "AAP",
+  "Congress",
+  "BJP",
+  "SAD",
+  "SP"
+ ],
  "elections": [
   {
    "year": 2022,
@@ -252,7 +300,8 @@
      "low": 2,
      "high": 2
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_dekoder.png"
   },
   {
    "agency": "Tehelka Digital",
@@ -276,7 +325,8 @@
      "low": 3,
      "high": 3
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_tehelka_digital.png"
   },
   {
    "agency": "Times Now Navbharat",
@@ -313,7 +363,8 @@
      "party": "Others",
      "pct": 24.55
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_times_now.png"
   },
   {
    "agency": "Inside Election",
@@ -337,7 +388,8 @@
      "low": 2,
      "high": 2
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_inside_election.png"
   },
   {
    "agency": "Poll Mitra",
@@ -378,7 +430,8 @@
      "pct": 13,
      "high": 15
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_poll_mitra.png"
   }
  ],
  "manifestos": [
@@ -476,7 +529,8 @@
      "party": "BJP",
      "pct": 12.4
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_vote_vibe.png"
   },
   {
    "agency": "News18",
@@ -493,7 +547,8 @@
     }
    ],
    "note": "Figures as listed by Chunaav.",
-   "url": "https://chunaav.cloud/analytics/uttarakhand/desk"
+   "url": "https://chunaav.cloud/analytics/uttarakhand/desk",
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_news18.png"
   }
  ],
  "estimates": [
@@ -525,7 +580,8 @@
     }
    ],
    "note": "Not a survey. Billion Ballots' own seat map applied to the Vote Vibe 11 Nov figures.",
-   "url": "https://billionballots.com/opinion-polls/uttarakhand-2027/"
+   "url": "https://billionballots.com/opinion-polls/uttarakhand-2027/",
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_billion_ballots.png"
   }
  ]
 }

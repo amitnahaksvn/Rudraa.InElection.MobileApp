@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/civic_widgets.dart';
@@ -39,8 +40,7 @@ class _SavedStoryPagerPageState extends State<SavedStoryPagerPage> {
   late final PageController _pager = PageController(
     initialPage: widget.initialIndex,
   );
-  late final NewsRepository _repository =
-      widget.repository ?? NewsRepository();
+  late final NewsRepository _repository = widget.repository ?? NewsRepository();
 
   /// The full stories fetched so far, by id.
   ///
@@ -111,15 +111,7 @@ class _SavedStoryPagerPageState extends State<SavedStoryPagerPage> {
           Positioned(
             top: MediaQuery.paddingOf(context).top + 4,
             left: 6,
-            child: IconButton(
-              tooltip: tr('Back'),
-              onPressed: () => Navigator.of(context).maybePop(),
-              style: IconButton.styleFrom(
-                backgroundColor: Colors.black45,
-                foregroundColor: Colors.white,
-              ),
-              icon: const Icon(Icons.arrow_back_ios_new, size: 17),
-            ),
+            child: AppBackButton(onPhoto: true),
           ),
         ],
       ),

@@ -32,7 +32,8 @@ class StateGovernment {
     this.results = const [],
   });
 
-  factory StateGovernment.fromJson(Map<String, dynamic> json) => StateGovernment(
+  factory StateGovernment.fromJson(Map<String, dynamic> json) =>
+      StateGovernment(
         stateCode: json['stateCode'] as String,
         stateName: json['stateName'] as String,
         electionYear: json['electionYear'] as int,
@@ -45,8 +46,11 @@ class StateGovernment {
         rulingPartySeatsWon: json['rulingPartySeatsWon'] as int? ?? 0,
         rulingPartyVoteSharePercent:
             (json['rulingPartyVoteSharePercent'] as num?)?.toDouble(),
-        results: (json['results'] as List<dynamic>?)
-                ?.map((e) => StatePartyResult.fromJson(e as Map<String, dynamic>))
+        results:
+            (json['results'] as List<dynamic>?)
+                ?.map(
+                  (e) => StatePartyResult.fromJson(e as Map<String, dynamic>),
+                )
                 .toList() ??
             const [],
       );
@@ -76,7 +80,8 @@ class StatePartyResult {
     this.voteSharePercent,
   });
 
-  factory StatePartyResult.fromJson(Map<String, dynamic> json) => StatePartyResult(
+  factory StatePartyResult.fromJson(Map<String, dynamic> json) =>
+      StatePartyResult(
         partyCode: json['partyCode'] as String?,
         partyName: json['partyName'] as String,
         abbreviation: json['abbreviation'] as String?,

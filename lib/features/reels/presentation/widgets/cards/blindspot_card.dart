@@ -119,9 +119,8 @@ class _BlindspotContent extends StatelessWidget {
             const SizedBox(height: 12),
             if (!revealed)
               GestureDetector(
-                onTap: () => context
-                    .read<ReelBloc>()
-                    .add(ReelRevealToggled(card.id)),
+                onTap: () =>
+                    context.read<ReelBloc>().add(ReelRevealToggled(card.id)),
                 child: Container(
                   height: 46,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -134,11 +133,17 @@ class _BlindspotContent extends StatelessWidget {
                     children: [
                       Text(
                         "Show me the ${card.missingLean}'s coverage",
-                        style: AppTypography.bodyMed(colors.onAccent, size: 14.5),
+                        style: AppTypography.bodyMed(
+                          colors.onAccent,
+                          size: 14.5,
+                        ),
                       ),
                       const SizedBox(width: 7),
-                      Icon(Icons.arrow_forward,
-                          color: colors.onAccent, size: 17),
+                      Icon(
+                        Icons.arrow_forward,
+                        color: colors.onAccent,
+                        size: 17,
+                      ),
                     ],
                   ),
                 ),
@@ -157,7 +162,9 @@ class _BlindspotContent extends StatelessWidget {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
                         color: colors.ink.withValues(alpha: 0.05),
-                        border: Border.all(color: sideColor.withValues(alpha: 0.32)),
+                        border: Border.all(
+                          color: sideColor.withValues(alpha: 0.32),
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

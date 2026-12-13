@@ -50,11 +50,7 @@ class HookCardWidget extends StatelessWidget {
           left: 22,
           right: 74,
           bottom: 148 + bottomInset,
-          child: _HookContent(
-            card: card,
-            colors: colors,
-            isActive: isActive,
-          ),
+          child: _HookContent(card: card, colors: colors, isActive: isActive),
         ),
       ],
     );
@@ -75,17 +71,15 @@ class _HookContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ReelBloc, ReelState>(
-      buildWhen: (prev, curr) => prev.isRevealed(card.id) != curr.isRevealed(card.id),
+      buildWhen: (prev, curr) =>
+          prev.isRevealed(card.id) != curr.isRevealed(card.id),
       builder: (context, state) {
         final revealed = state.isRevealed(card.id);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              card.headline,
-              style: AppTypography.display(colors.ink),
-            ),
+            Text(card.headline, style: AppTypography.display(colors.ink)),
             const SizedBox(height: 15),
             Text(
               card.hook,
@@ -103,15 +97,15 @@ class _HookContent extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 GestureDetector(
-                  onTap: () => context
-                      .read<ReelBloc>()
-                      .add(ReelRevealToggled(card.id)),
+                  onTap: () =>
+                      context.read<ReelBloc>().add(ReelRevealToggled(card.id)),
                   child: Container(
                     height: 30,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
                       border: Border.all(
-                          color: colors.ink.withValues(alpha: 0.24)),
+                        color: colors.ink.withValues(alpha: 0.24),
+                      ),
                       borderRadius: BorderRadius.circular(999),
                       color: colors.ink.withValues(alpha: 0.06),
                     ),
@@ -165,14 +159,18 @@ class _OutletChips extends StatelessWidget {
               Container(
                 width: 7,
                 height: 7,
-                decoration:
-                    BoxDecoration(color: chipColor, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: chipColor,
+                  shape: BoxShape.circle,
+                ),
               ),
               const SizedBox(width: 5),
               Text(
                 o.name,
                 style: AppTypography.mono(
-                    colors.ink.withValues(alpha: 0.82), size: 10.5),
+                  colors.ink.withValues(alpha: 0.82),
+                  size: 10.5,
+                ),
               ),
             ],
           ),

@@ -20,10 +20,12 @@ class PartyBloc extends Bloc<PartyEvent, PartyState> {
       final parties = await _repo.getParties();
       emit(state.copyWith(status: PartyStatus.loaded, parties: parties));
     } catch (e) {
-      emit(state.copyWith(
-        status: PartyStatus.error,
-        errorMessage: tr('Failed to load parties. Please try again.'),
-      ));
+      emit(
+        state.copyWith(
+          status: PartyStatus.error,
+          errorMessage: tr('Failed to load parties. Please try again.'),
+        ),
+      );
     }
   }
 }

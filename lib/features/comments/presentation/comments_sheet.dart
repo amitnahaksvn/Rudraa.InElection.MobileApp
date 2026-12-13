@@ -829,7 +829,9 @@ Future<void> _showOptions(BuildContext context, Comment c) async {
           builder: (d) => AlertDialog(
             title: Text(trf('Block {name}?', {'name': c.authorName})),
             content: Text(
-              tr('You won’t see their comments or replies, and they won’t be told. You can unblock them any time from Blocked accounts.'),
+              tr(
+                'You won’t see their comments or replies, and they won’t be told. You can unblock them any time from Blocked accounts.',
+              ),
             ),
             actions: [
               TextButton(

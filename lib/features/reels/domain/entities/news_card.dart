@@ -15,17 +15,17 @@ class NewsCard extends ReelCard {
   final List<NewsArticle> related;
 
   NewsCard(this.article, {this.related = const []})
-      : super(
-          id: article.id,
-          topic: article.category,
-          factCheck: FactCheck.none,
-          readers: 0,
-          likes: 0,
-          comments: 0,
-          shares: 0,
-          leaning: const LeaningData(left: 0, center: 0, right: 0, sources: 0),
-          outlets: const [],
-        );
+    : super(
+        id: article.id,
+        topic: article.category,
+        factCheck: FactCheck.none,
+        readers: 0,
+        likes: 0,
+        comments: 0,
+        shares: 0,
+        leaning: const LeaningData(left: 0, center: 0, right: 0, sources: 0),
+        outlets: const [],
+      );
 
   @override
   CardType get type => CardType.news;

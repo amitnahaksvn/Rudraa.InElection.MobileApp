@@ -46,12 +46,8 @@ class NewsArticleView extends StatelessWidget {
     final hasImage = a.imageUrl != null && a.imageUrl!.trim().isNotEmpty;
     final summary = articleDisplaySummary(a);
 
-    void openArticle() => openArticleUrl(
-          context,
-          url: a.url,
-          source: a.source,
-          colors: colors,
-        );
+    void openArticle() =>
+        openArticleUrl(context, url: a.url, source: a.source, colors: colors);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,12 +88,19 @@ class NewsArticleView extends StatelessWidget {
                           a.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTypography.headline(colors.ink, size: 20)
-                              .copyWith(height: 1.26),
+                          style: AppTypography.headline(
+                            colors.ink,
+                            size: 20,
+                          ).copyWith(height: 1.26),
                         ),
                         if (summary.isNotEmpty) ...[
                           const SizedBox(height: 10),
-                          Expanded(child: _FittedSummary(text: summary, colors: colors)),
+                          Expanded(
+                            child: _FittedSummary(
+                              text: summary,
+                              colors: colors,
+                            ),
+                          ),
                         ] else
                           const Spacer(),
                       ],
@@ -141,8 +144,10 @@ class _FittedSummary extends StatelessWidget {
     // is the hook that makes someone stop on the story, not a footnote - it needs to read as a
     // deliberate second line under the headline, not a grey afterthought (confirmed live: at the
     // old inkSoft/w400 treatment it disappeared next to the headline instead of selling the story).
-    final style = AppTypography.bodyMed(colors.ink, size: _fontSize)
-        .copyWith(height: _lineHeight, fontWeight: FontWeight.w500);
+    final style = AppTypography.bodyMed(
+      colors.ink,
+      size: _fontSize,
+    ).copyWith(height: _lineHeight, fontWeight: FontWeight.w500);
 
     return LayoutBuilder(
       builder: (context, constraints) {

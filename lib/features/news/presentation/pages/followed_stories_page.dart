@@ -36,7 +36,11 @@ class FollowedStoriesPage extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.notifications_none_rounded, size: 40, color: c.inkFaint),
+                    Icon(
+                      Icons.notifications_none_rounded,
+                      size: 40,
+                      color: c.inkFaint,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       tr('No followed stories yet'),
@@ -48,9 +52,14 @@ class FollowedStoriesPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      tr('Tap the bell on a story so far, and you will be notified of every major development.'),
+                      tr(
+                        'Tap the bell on a story so far, and you will be notified of every major development.',
+                      ),
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 14),
+                      style: GoogleFonts.publicSans(
+                        color: c.inkSoft,
+                        fontSize: 14,
+                      ),
                     ),
                   ],
                 ),
@@ -65,7 +74,10 @@ class FollowedStoriesPage extends StatelessWidget {
               final story = stories[i];
               return ListTile(
                 key: ValueKey('followed:${story.incidentId}'),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 6,
+                ),
                 leading: CircleAvatar(
                   backgroundColor: c.accentSoft,
                   child: Icon(Icons.timeline_rounded, color: c.accent),
@@ -82,9 +94,14 @@ class FollowedStoriesPage extends StatelessWidget {
                 ),
                 subtitle: Text(
                   trf('Following since {date}', {
-                    'date': englishDate('d MMM y').format(story.followedAt.toLocal()),
+                    'date': englishDate(
+                      'd MMM y',
+                    ).format(story.followedAt.toLocal()),
                   }),
-                  style: GoogleFonts.publicSans(color: c.inkSoft, fontSize: 12.5),
+                  style: GoogleFonts.publicSans(
+                    color: c.inkSoft,
+                    fontSize: 12.5,
+                  ),
                 ),
                 trailing: TextButton(
                   onPressed: () => StoryFollows.unfollow(story.incidentId),

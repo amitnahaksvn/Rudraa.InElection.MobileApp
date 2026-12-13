@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/navigation/app_shell.dart';
@@ -136,8 +137,12 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                           ? tr('Session expired')
                           : tr('Sign in to see your list'),
                       body: TokenStorage.sessionExpired
-                          ? tr('Sign in again to access your saved, liked and disliked articles.')
-                          : tr('Your saved, liked and disliked articles stay with your account, on every device.'),
+                          ? tr(
+                              'Sign in again to access your saved, liked and disliked articles.',
+                            )
+                          : tr(
+                              'Your saved, liked and disliked articles stay with your account, on every device.',
+                            ),
                       actionLabel: tr('Sign in'),
                       onAction: _signIn,
                     ),
@@ -155,7 +160,9 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                       // here, and it isn't obvious from a generic network
                       // message.
                       body: expired
-                          ? tr('Your session has expired. Sign in again to see your list.')
+                          ? tr(
+                              'Your session has expired. Sign in again to see your list.',
+                            )
                           : tr('Check your connection and try again.'),
                       actionLabel: expired ? tr('Sign in') : tr('Retry'),
                       onAction: expired ? _signIn : _refresh,
@@ -172,12 +179,15 @@ class _SavedArticlesPageState extends State<SavedArticlesPage> {
                         ArticleListKind.disliked => tr('Nothing disliked yet'),
                       },
                       body: switch (kind) {
-                        ArticleListKind.saved =>
-                          tr('Tap the bookmark on any story and it will wait for you here.'),
-                        ArticleListKind.liked =>
-                          tr('Tap the thumbs-up on any story and it will show up here.'),
-                        ArticleListKind.disliked =>
-                          tr('Tap the thumbs-down on any story and it will show up here.'),
+                        ArticleListKind.saved => tr(
+                          'Tap the bookmark on any story and it will wait for you here.',
+                        ),
+                        ArticleListKind.liked => tr(
+                          'Tap the thumbs-up on any story and it will show up here.',
+                        ),
+                        ArticleListKind.disliked => tr(
+                          'Tap the thumbs-down on any story and it will show up here.',
+                        ),
                       },
                       actionLabel: tr('Browse stories'),
                       onAction: () => Navigator.of(context).maybePop(),
@@ -331,15 +341,7 @@ class _Header extends StatelessWidget {
                 // The Saved tab has the bottom menu to leave by; the lists
                 // opened from You keep their way back, on the title's line.
                 if (!AppTabObserver.isTabRoot(context))
-                  IconButton(
-                    tooltip: tr('Back'),
-                    icon: Icon(
-                      Icons.arrow_back_ios_new,
-                      size: 18,
-                      color: colors.ink,
-                    ),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  )
+                  AppBackButton()
                 else
                   const SizedBox(width: 12),
                 Container(
@@ -367,7 +369,9 @@ class _Header extends StatelessWidget {
                       ),
                       if (count != null)
                         Text(
-                          count == 1 ? tr('1 story') : trf('{n} stories', {'n': '$count'}),
+                          count == 1
+                              ? tr('1 story')
+                              : trf('{n} stories', {'n': '$count'}),
                           style: GoogleFonts.publicSans(
                             color: colors.inkSoft,
                             fontSize: 13.5,
@@ -528,7 +532,8 @@ class _StoryTile extends StatelessWidget {
                 tooltip: switch (kind) {
                   ArticleListKind.saved =>
                     active ? tr('Remove from saved') : tr('Save again'),
-                  ArticleListKind.liked => active ? tr('Unlike') : tr('Like again'),
+                  ArticleListKind.liked =>
+                    active ? tr('Unlike') : tr('Like again'),
                   ArticleListKind.disliked =>
                     active ? tr('Remove dislike') : tr('Dislike again'),
                 },

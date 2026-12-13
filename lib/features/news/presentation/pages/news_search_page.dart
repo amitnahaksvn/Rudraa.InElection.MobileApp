@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_back_button.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -173,11 +174,7 @@ class _NewsSearchPageState extends State<NewsSearchPage> {
         backgroundColor: colors.page,
         surfaceTintColor: colors.bg,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-          color: colors.ink,
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
+        leading: Center(child: AppBackButton()),
         titleSpacing: 0,
         title: TextField(
           onTapOutside: dismissKeyboard,

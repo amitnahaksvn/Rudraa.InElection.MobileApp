@@ -64,39 +64,39 @@ class Party {
   });
 
   factory Party.fromJson(Map<String, dynamic> json) => Party(
-        id: json['id'] as int,
-        // Some parties come back with a null partyCode; tolerate it instead of
-        // throwing (a single bad record used to fail the whole list parse).
-        partyCode: json['partyCode'] as String? ?? '',
-        name: json['name'] as String? ?? '',
-        shortName: json['shortName'] as String?,
-        abbreviation: json['abbreviation'] as String?,
-        partyType: json['partyType'] as String?,
-        recognitionStatus: json['recognitionStatus'] as String?,
-        politicalPosition: json['politicalPosition'] as String?,
-        ideologySummary: json['ideologySummary'] as String?,
-        description: json['description'] as String?,
-        colors: json['colors'] as String?,
-        electionSymbolName: json['electionSymbolName'] as String?,
-        currentPresident: json['currentPresident'] as String?,
-        officialWebsite: json['officialWebsite'] as String?,
-        slogan: json['slogan'] as String?,
-        formationPlace: json['formationPlace'] as String?,
-        foundedDate: json['foundedDate'] != null
-            ? DateTime.tryParse(json['foundedDate'] as String)
-            : null,
-        active: json['active'] as bool? ?? true,
-        logoImageUrl: json['logoImageUrl'] as String?,
-        coverImageUrl: json['coverImageUrl'] as String?,
-        electionSymbolImageUrl: json['electionSymbolImageUrl'] as String?,
-        partyFlagImageUrl: json['partyFlagImageUrl'] as String?,
-        lokSabhaSeatsCurrentCount: json['lokSabhaSeatsCurrentCount'] as int?,
-        rajyaSabhaSeatsCurrentCount: json['rajyaSabhaSeatsCurrentCount'] as int?,
-        twitterHandle: json['twitterHandle'] as String?,
-        translation: json['translation'] as String?,
-        instagramHandle: json['instagramHandle'] as String?,
-        isRulingAtCentre: json['isRulingAtCentre'] as bool? ?? false,
-      );
+    id: json['id'] as int,
+    // Some parties come back with a null partyCode; tolerate it instead of
+    // throwing (a single bad record used to fail the whole list parse).
+    partyCode: json['partyCode'] as String? ?? '',
+    name: json['name'] as String? ?? '',
+    shortName: json['shortName'] as String?,
+    abbreviation: json['abbreviation'] as String?,
+    partyType: json['partyType'] as String?,
+    recognitionStatus: json['recognitionStatus'] as String?,
+    politicalPosition: json['politicalPosition'] as String?,
+    ideologySummary: json['ideologySummary'] as String?,
+    description: json['description'] as String?,
+    colors: json['colors'] as String?,
+    electionSymbolName: json['electionSymbolName'] as String?,
+    currentPresident: json['currentPresident'] as String?,
+    officialWebsite: json['officialWebsite'] as String?,
+    slogan: json['slogan'] as String?,
+    formationPlace: json['formationPlace'] as String?,
+    foundedDate: json['foundedDate'] != null
+        ? DateTime.tryParse(json['foundedDate'] as String)
+        : null,
+    active: json['active'] as bool? ?? true,
+    logoImageUrl: json['logoImageUrl'] as String?,
+    coverImageUrl: json['coverImageUrl'] as String?,
+    electionSymbolImageUrl: json['electionSymbolImageUrl'] as String?,
+    partyFlagImageUrl: json['partyFlagImageUrl'] as String?,
+    lokSabhaSeatsCurrentCount: json['lokSabhaSeatsCurrentCount'] as int?,
+    rajyaSabhaSeatsCurrentCount: json['rajyaSabhaSeatsCurrentCount'] as int?,
+    twitterHandle: json['twitterHandle'] as String?,
+    translation: json['translation'] as String?,
+    instagramHandle: json['instagramHandle'] as String?,
+    isRulingAtCentre: json['isRulingAtCentre'] as bool? ?? false,
+  );
 
   String get displayName => shortName ?? abbreviation ?? name;
 }

@@ -47,11 +47,7 @@ class PollCardWidget extends StatelessWidget {
           left: 22,
           right: 74,
           bottom: 148 + bottomInset,
-          child: _PollContent(
-            card: card,
-            colors: colors,
-            isActive: isActive,
-          ),
+          child: _PollContent(card: card, colors: colors, isActive: isActive),
         ),
       ],
     );
@@ -72,8 +68,7 @@ class _PollContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ReelBloc, ReelState>(
-      buildWhen: (prev, curr) =>
-          prev.voteFor(card.id) != curr.voteFor(card.id),
+      buildWhen: (prev, curr) => prev.voteFor(card.id) != curr.voteFor(card.id),
       builder: (context, state) {
         final vote = state.voteFor(card.id);
         final voted = vote != null;
@@ -108,7 +103,10 @@ class _PollContent extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               card.prompt,
-              style: AppTypography.body(colors.ink.withValues(alpha: 0.8), size: 15.5),
+              style: AppTypography.body(
+                colors.ink.withValues(alpha: 0.8),
+                size: 15.5,
+              ),
             ),
             const SizedBox(height: 16),
             if (!voted) ...[
@@ -118,7 +116,9 @@ class _PollContent extends StatelessWidget {
                 child: Text(
                   'Tap to lock your guess — then see the truth',
                   style: AppTypography.mono(
-                      colors.ink.withValues(alpha: 0.45), size: 11),
+                    colors.ink.withValues(alpha: 0.45),
+                    size: 11,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -155,13 +155,10 @@ class _PollOptions extends StatelessWidget {
       children: options.map((o) {
         return Expanded(
           child: Padding(
-            padding: EdgeInsets.only(
-              right: o.$2 == 'right' ? 0 : 10,
-            ),
+            padding: EdgeInsets.only(right: o.$2 == 'right' ? 0 : 10),
             child: GestureDetector(
-              onTap: () => context
-                  .read<ReelBloc>()
-                  .add(ReelPollVoted(card.id, o.$2)),
+              onTap: () =>
+                  context.read<ReelBloc>().add(ReelPollVoted(card.id, o.$2)),
               child: Container(
                 height: 52,
                 decoration: BoxDecoration(
@@ -259,7 +256,9 @@ class _PollResult extends StatelessWidget {
                 TextSpan(
                   text: _domLabel(card.leaning),
                   style: TextStyle(
-                      fontWeight: FontWeight.w700, color: domColor),
+                    fontWeight: FontWeight.w700,
+                    color: domColor,
+                  ),
                 ),
                 TextSpan(
                   text:
@@ -272,7 +271,10 @@ class _PollResult extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Most readers under-rate the tilt. That gap is the story.',
-            style: AppTypography.mono(colors.ink.withValues(alpha: 0.45), size: 11),
+            style: AppTypography.mono(
+              colors.ink.withValues(alpha: 0.45),
+              size: 11,
+            ),
           ),
         ],
       ),

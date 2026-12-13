@@ -2,6 +2,71 @@
  "incidentId": "6aa6ab90ae38b6b1a37bce07",
  "state": "Uttar Pradesh",
  "source": "Wikipedia, Uttar Pradesh Legislative Assembly election pages",
+ "partyLogos": {
+  "AAP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_aap.png",
+  "Congress": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_inc.png",
+  "INC": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_inc.png",
+  "BJP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_bjp.png",
+  "NDA": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_bjp.png",
+  "SAD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_sad.png",
+  "BSP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/manifesto_bsp.png",
+  "ASP(KR)": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_asp.png",
+  "NISHAD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_nishad.png",
+  "JDL": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_jdl.png",
+  "RGP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_rgp.png",
+  "UKD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_ukd.png",
+  "WPD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_wpd.png"
+ },
+ "partyColors": {
+  "BJP": "#FF8C1A",
+  "NDA": "#FF8C1A",
+  "Congress": "#2D7FF9",
+  "INDIA": "#2D7FF9",
+  "Samajwadi Party": "#E03B3B",
+  "SP + Congress": "#E03B3B",
+  "AAP": "#0E8A86",
+  "Aam Aadmi Party": "#0E8A86",
+  "SAD": "#1F3A93",
+  "Shiromani Akali Dal": "#1F3A93",
+  "BSP": "#8B5CF6",
+  "Others": "#7A8699"
+ },
+ "pollColors": {
+  "AAP": "#0A6CF0",
+  "Congress": "#12A07A",
+  "INC": "#12A07A",
+  "INDIA": "#12A07A",
+  "SP + Congress": "#12A07A",
+  "BJP": "#FF9A2E",
+  "NDA": "#FF9A2E",
+  "SAD": "#7A4BE0",
+  "SP": "#E03B3B",
+  "Others": "#8592AB"
+ },
+ "partyOrder": [
+  "AAP",
+  "Congress",
+  "BJP",
+  "SAD",
+  "SP"
+ ],
+ "manifestoParties": [
+  "BJP",
+  "SP",
+  "Congress",
+  "BSP",
+  "ASP(KR)"
+ ],
+ "alliances": {
+  "INDIA": [
+   "SP",
+   "Congress"
+  ],
+  "SP + Congress": [
+   "SP",
+   "Congress"
+  ]
+ },
  "elections": [
   {
    "year": 2022,
@@ -1545,7 +1610,8 @@
      "party": "ASP(KR)",
      "pct": 1.9
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_score_intelligence.png"
   },
   {
    "agency": "Matrize",
@@ -1633,7 +1699,8 @@
      "low": 2,
      "high": 2
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_matrize.png"
   },
   {
    "agency": "Spick Media",
@@ -1702,7 +1769,8 @@
      "party": "ASP(KR)",
      "pct": 7
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_spick_media.png"
   },
   {
    "agency": "Survey Sarva",
@@ -1732,7 +1800,8 @@
     }
    ],
    "sample": 67928,
-   "marginOfError": 2
+   "marginOfError": 2,
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_survey_sarva.png"
   },
   {
    "agency": "Dainik Bhaskar",
@@ -1808,7 +1877,8 @@
      "low": 0,
      "high": 0
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_dainik_bhaskar.png"
   }
  ],
  "keyIssues": {
@@ -1867,7 +1937,8 @@
      "party": "BSP",
      "pct": 5.8
     }
-   ]
+   ],
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_vote_vibe.png"
   },
   {
    "agency": "P-Value Analytics",
@@ -1900,7 +1971,8 @@
      "pct": 24.4
     }
    ],
-   "url": "https://www.theweek.in/news/india/2026/10/16/uttar-pradesh-election-survey-bjp-lead.html"
+   "url": "https://www.theweek.in/news/india/2026/10/16/uttar-pradesh-election-survey-bjp-lead.html",
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_pvalue.png"
   }
  ],
  "estimates": [
@@ -1927,7 +1999,8 @@
     }
    ],
    "note": "Not a survey. Chunaav's average of 3 published polls, newer ones counting more.",
-   "url": "https://chunaav.cloud/analytics/uttar-pradesh/desk"
+   "url": "https://chunaav.cloud/analytics/uttar-pradesh/desk",
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_chunaav.png"
   },
   {
    "agency": "Billion Ballots",
@@ -1957,7 +2030,8 @@
     }
    ],
    "note": "Not a survey. Billion Ballots' own seat map applied to the Vote Vibe 13 Nov figures.",
-   "url": "https://billionballots.com/opinion-polls/uttar-pradesh-2027/"
+   "url": "https://billionballots.com/opinion-polls/uttar-pradesh-2027/",
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_billion_ballots.png"
   }
  ]
 }

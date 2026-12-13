@@ -1,0 +1,42 @@
+{
+ "heroImage": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/SessionData/images/6b12caa9475729c1404c91af-highlight.jpg",
+ "highlightImage": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/SessionData/images/6b12caa9475729c1404c91af-highlight.jpg",
+ "highlights": [
+  {
+   "title": "JPC to hear 28 bodies on foreign funding bill before winter session"
+  },
+  {
+   "title": "Shashi Tharoor Highlights Strait of Hormuz, India Casualties"
+  },
+  {
+   "title": "Key Bills, Debates & Policy Updates"
+  }
+ ],
+ "billCount": 15,
+ "billLabel": "Bills Likely to be Tabled",
+ "bills": [
+  {
+   "name": "Waqf Amendment Bill",
+   "status": "Likely to be tabled"
+  },
+  {
+   "name": "Election Reforms Bill",
+   "status": "Likely to be tabled"
+  }
+ ],
+ "watch": [
+  "Waqf Amendment Bill",
+  "Election Reforms",
+  "Government's Policy Push"
+ ],
+ "watchUrl": "https://sansad.in",
+ "scheduleUrl": "https://sansad.in",
+ "liveUrl": "https://sansad.in",
+ "liveLabel": "Follow Live Updates",
+ "liveNote": "Get real-time coverage and analysis",
+ "offDays": [],
+ "sittingDays": [
+  "2026-12-26",
+  "2026-12-27"
+ ]
+}

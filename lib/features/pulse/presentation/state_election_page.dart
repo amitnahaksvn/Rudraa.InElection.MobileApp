@@ -1,3 +1,4 @@
+import '../../../core/widgets/app_back_button.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -9,12 +10,16 @@ import '../../../core/theme/script_fonts.dart';
 import '../../../core/widgets/civic_widgets.dart';
 import '../../../core/widgets/destination_art.dart';
 import '../../../core/widgets/loading_photo.dart';
+import '../../../core/network/api_client.dart';
+import '../../news/data/repositories/news_repository.dart';
 import '../../news/domain/entities/news_article.dart';
 import '../../news/presentation/pages/story_pager_page.dart';
 import '../../news/presentation/widgets/follow_story_button.dart';
 import '../../news/presentation/widgets/story_timeline_sheet.dart';
 import '../../parties/presentation/pages/party_list_page.dart';
+import '../data/election_outlook.dart';
 import '../data/election_parties.dart';
+import '../data/election_template.dart';
 import '../data/pulse_event.dart';
 import 'election_outlook_pages.dart';
 import 'election_results_page.dart';
@@ -86,10 +91,73 @@ Widget _tile(
 ///
 /// All it says of the election is the server's: a figure it does not have shows
 /// as a dash.
-class StateElectionPage extends StatelessWidget {
+class StateElectionPage extends StatefulWidget {
   final PulseEvent event;
 
   const StateElectionPage({super.key, required this.event});
+
+  @override
+  State<StateElectionPage> createState() => _StateElectionPageState();
+}
+
+class _StateElectionPageState extends State<StateElectionPage> {
+  PulseEvent get event => widget.event;
+
+  /// How much the page's grid is shrunk on this screen.
+  double _canvas = 1;
+
+  /// How the page words itself: the election file's `template`, or the app's
+  /// usual wording until it arrives or where it has none.
+  ElectionTemplate _t = const ElectionTemplate();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTemplate();
+  }
+
+  Future<void> _loadTemplate() async {
+    final url = event.election.resultsUrl;
+    if (url == null) return;
+    try {
+      final outlook = await ElectionOutlook.load(url);
+      if (mounted) setState(() => _t = outlook.template);
+    } catch (_) {
+      // The usual wording stands.
+    }
+  }
+
+  /// The state's short name, for titles.
+  String get _state =>
+      _t.stateName ?? event.title.replaceFirst(' Assembly Election', '');
+
+  static const _icons = {
+    'map': Icons.map_outlined,
+    'flag': Icons.flag_outlined,
+    'chart': Icons.bar_chart_rounded,
+    'manifesto': Icons.description_rounded,
+    'poll': Icons.poll_rounded,
+    'vote': Icons.how_to_vote_outlined,
+    'people': Icons.groups_outlined,
+    'city': Icons.location_city_outlined,
+    'trophy': Icons.emoji_events_outlined,
+    'timeline': Icons.timeline_rounded,
+    'news': Icons.newspaper_rounded,
+    'gavel': Icons.gavel_rounded,
+    'globe': Icons.public_rounded,
+  };
+
+  IconData _icon(String tile, IconData fallback) =>
+      _icons[_t.icon(tile)] ?? fallback;
+
+  List<Color> _tint(String tile, List<Color> fallback) =>
+      switch (_t.colors(tile)) {
+        [final a, final b] => [Color(a), Color(b)],
+        _ => fallback,
+      };
+
+  String _word(String tile, String field, String fallback) =>
+      _t.text('tiles.$tile.$field', fallback);
 
   /// The layout's width, and the least height all of it needs.
   static const double _width = 853;
@@ -127,7 +195,7 @@ class StateElectionPage extends StatelessWidget {
   void _openSeats(BuildContext context) => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => SeatsPage(
-        title: '${event.title.replaceFirst(' Assembly Election', '')} seats',
+        title: _t.pageTitle('seats', _state, '{state} seats'),
         resultsUrl: event.election.resultsUrl,
       ),
     ),
@@ -136,20 +204,19 @@ class StateElectionPage extends StatelessWidget {
   void _openResults(BuildContext context) => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => ElectionResultsPage(
-        title: '${event.title.replaceFirst(' Assembly Election', '')} results',
+        title: _t.pageTitle('results', _state, '{state} results'),
         url: event.election.resultsUrl,
       ),
     ),
   );
 
   void _openOutlook(BuildContext context, {required bool polls}) {
-    final state = event.title.replaceFirst(' Assembly Election', '');
     final url = event.election.resultsUrl;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => polls
             ? PollsPage(
-                title: '$state Polls',
+                title: _t.pageTitle('polls', _state, '{state} Polls'),
                 url: url,
                 photo: event.imageUrl,
                 expected: event.election.expectedLabel,
@@ -157,7 +224,7 @@ class StateElectionPage extends StatelessWidget {
                 article: _article,
               )
             : ManifestosPage(
-                title: '$state manifestos',
+                title: _t.pageTitle('manifestos', _state, '{state} manifestos'),
                 url: url,
                 photo: event.imageUrl,
                 expected: event.election.expectedLabel,
@@ -167,6 +234,7 @@ class StateElectionPage extends StatelessWidget {
     );
   }
 
+  /// The story so far, in the pop-up sheet: every development of the event.
   void _story(BuildContext context) => showStoryTimeline(context, _article);
 
   @override
@@ -187,6 +255,7 @@ class StateElectionPage extends StatelessWidget {
                 room.maxWidth / _width,
                 (room.maxHeight - inset) / _height,
               );
+              _canvas = scale;
               return FittedBox(
                 child: SizedBox(
                   width: room.maxWidth / scale,
@@ -208,28 +277,53 @@ class StateElectionPage extends StatelessWidget {
     );
   }
 
-  Widget _page(BuildContext context, AppColorScheme c, double inset) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _hero(context, c, inset),
-      const SizedBox(height: _gap),
-      _heading(c, 'Key Stories'),
-      Expanded(child: _KeyStories(incidentId: event.incidentId)),
-      const SizedBox(height: _gap),
-      _heading(c, 'Explore'),
-      _explore(context, c),
-      const SizedBox(height: 16),
-      _outlook(context, c),
-      const SizedBox(height: _gap),
-      _heading(
-        c,
-        'Milestones',
-        link: 'Full timeline',
-        onLink: () => _story(context),
-      ),
-      if (event.election.milestones.isNotEmpty) _milestones(c),
-    ],
-  );
+  Widget _page(BuildContext context, AppColorScheme c, double inset) {
+    final keyStories = !_t.hidden('sections.keyStories');
+    final explore = !_t.hidden('sections.explore');
+    final milestones = !_t.hidden('sections.milestones');
+    final impacts = _t.keyImpacts;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _hero(context, c, inset),
+        const SizedBox(height: _gap),
+        if (keyStories) ...[
+          _heading(
+            c,
+            _t.text('sections.keyStories.title', 'Key Stories'),
+            link: _t.text('sections.keyStories.link', 'See all'),
+            onLink: () => _story(context),
+          ),
+          Expanded(
+            child: _KeyStories(
+              key: ValueKey(impacts.join(',')),
+              incidentId: event.incidentId,
+              impacts: impacts,
+            ),
+          ),
+          const SizedBox(height: _gap),
+        ] else
+          const Spacer(),
+        if (explore) ...[
+          _heading(c, _t.text('sections.explore.title', 'Explore')),
+          _explore(context, c),
+          const SizedBox(height: 16),
+        ],
+        _outlook(context, c),
+        if (milestones) ...[
+          const SizedBox(height: _gap),
+          _heading(
+            c,
+            _t.text('sections.milestones.title', 'Milestones'),
+            // No link unless the data words one.
+            link: _t.text('sections.milestones.link', ''),
+            onLink: () => _story(context),
+          ),
+          if (event.election.milestones.isNotEmpty) _milestones(c),
+        ],
+      ],
+    );
+  }
 
   /// The photograph across the whole width, with the state's name over its
   /// foot. It is darkened in both themes, so what lies on it is always white.
@@ -237,9 +331,12 @@ class StateElectionPage extends StatelessWidget {
     Widget fallback(BuildContext _) =>
         Image.asset(event.fallbackImage, fit: BoxFit.cover);
     // "Goa" over "Assembly Election 2027", so a long name never breaks badly.
-    final at = event.name.indexOf(' Assembly Election');
+    final given = _t.stateName;
+    final at = given != null && event.name.startsWith(given)
+        ? given.length
+        : event.name.indexOf(' Assembly Election');
     final name = at < 0 ? event.name : event.name.substring(0, at);
-    final kind = at < 0 ? null : event.name.substring(at + 1);
+    final kind = at < 0 ? null : event.name.substring(at).trim();
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
       child: SizedBox(
@@ -277,15 +374,7 @@ class StateElectionPage extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _onPhoto(
-                    IconButton(
-                      tooltip: 'Back',
-                      onPressed: () => Navigator.of(context).pop(),
-                      iconSize: 36,
-                      color: Colors.white,
-                      icon: const Icon(Icons.arrow_back_rounded),
-                    ),
-                  ),
+                  AppBackButton(onPhoto: true, scale: _canvas),
                   _onPhoto(
                     FittedBox(
                       child: Theme(
@@ -315,6 +404,9 @@ class StateElectionPage extends StatelessWidget {
                         fontSize: 64,
                         fontWeight: FontWeight.w700,
                         height: 1.15,
+                        shadows: const [
+                          Shadow(color: Color(0x99000000), blurRadius: 18),
+                        ],
                       ),
                     ),
                   ),
@@ -365,20 +457,44 @@ class StateElectionPage extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Container(
+            width: 6,
+            height: 34,
+            margin: const EdgeInsets.only(right: 14),
+            decoration: BoxDecoration(
+              color: c.accent,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
           Expanded(
             child: Text(
               text,
               style: _sans(32, color: c.ink, weight: FontWeight.w800),
             ),
           ),
-          if (link != null)
+          if (link != null && link.isNotEmpty)
             InkWell(
               onTap: onLink,
+              borderRadius: BorderRadius.circular(20),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text(
-                  link,
-                  style: _sans(24, color: c.accent, weight: FontWeight.w700),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      link,
+                      style: _sans(
+                        24,
+                        color: c.accent,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: c.accent,
+                      size: 30,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -391,32 +507,41 @@ class StateElectionPage extends StatelessWidget {
   Widget _explore(BuildContext context, AppColorScheme c) {
     final election = event.election;
     final parties = election.partyCodes.length;
+    final year = '${election.lastResultYear ?? 'the last election'}';
     final tiles = [
-      (
-        Icons.map_outlined,
-        '${event.seats ?? '—'}',
-        'Seats',
-        'Constituencies',
-        const [Color(0xFF3B82F6), Color(0xFF8B5CF6)],
-        () => _openSeats(context),
-      ),
-      (
-        Icons.flag_outlined,
-        parties == 0 ? '—' : '$parties',
-        'In the contest',
-        'Parties',
-        const [Color(0xFFEC4899), Color(0xFFF97316)],
-        () => _openParties(context),
-      ),
-      (
-        Icons.bar_chart_rounded,
-        election.lastResult ?? '—',
-        'Won in ${election.lastResultYear ?? 'the last election'}',
-        'Past Results',
-        const [Color(0xFF14B8A6), Color(0xFF22C55E)],
-        () => _openResults(context),
-      ),
+      if (!_t.hidden('tiles.seats'))
+        (
+          _icon('seats', Icons.map_outlined),
+          '${event.seats ?? '—'}',
+          _word('seats', 'caption', 'Seats'),
+          _word('seats', 'title', 'Constituencies'),
+          _tint('seats', const [Color(0xFF3B82F6), Color(0xFF8B5CF6)]),
+          () => _openSeats(context),
+        ),
+      if (!_t.hidden('tiles.parties'))
+        (
+          _icon('parties', Icons.flag_outlined),
+          parties == 0 ? '—' : '$parties',
+          _word('parties', 'caption', 'In the contest'),
+          _word('parties', 'title', 'Parties'),
+          _tint('parties', const [Color(0xFFEC4899), Color(0xFFF97316)]),
+          () => _openParties(context),
+        ),
+      if (!_t.hidden('tiles.results'))
+        (
+          _icon('results', Icons.bar_chart_rounded),
+          election.lastResult ?? '—',
+          _word(
+            'results',
+            'caption',
+            'Won in {year}',
+          ).replaceAll('{year}', year),
+          _word('results', 'title', 'Past Results'),
+          _tint('results', const [Color(0xFF14B8A6), Color(0xFF22C55E)]),
+          () => _openResults(context),
+        ),
     ];
+    if (tiles.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: _margin),
       child: SizedBox(
@@ -502,21 +627,26 @@ class StateElectionPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 16,
         children: [
-          for (final (icon, title, detail, polls, tint) in const [
-            (
-              Icons.description_rounded,
-              'Manifestos',
-              'Party promises',
-              false,
-              [Color(0xFF8B5CF6), Color(0xFFEC4899)],
-            ),
-            (
-              Icons.poll_rounded,
-              'Polls',
-              'Opinion and exit',
-              true,
-              [Color(0xFFF59E0B), Color(0xFFF97316)],
-            ),
+          for (final (icon, title, detail, polls, tint) in [
+            if (!_t.hidden('tiles.manifestos'))
+              (
+                _icon('manifestos', Icons.description_rounded),
+                _word('manifestos', 'title', 'Manifestos'),
+                _word('manifestos', 'detail', 'Party promises'),
+                false,
+                _tint('manifestos', const [
+                  Color(0xFF8B5CF6),
+                  Color(0xFFEC4899),
+                ]),
+              ),
+            if (!_t.hidden('tiles.polls'))
+              (
+                _icon('polls', Icons.poll_rounded),
+                _word('polls', 'title', 'Polls'),
+                _word('polls', 'detail', 'Opinion and exit'),
+                true,
+                _tint('polls', const [Color(0xFFF59E0B), Color(0xFFF97316)]),
+              ),
           ])
             Expanded(
               child: _tile(
@@ -563,8 +693,10 @@ class StateElectionPage extends StatelessWidget {
 
   Widget _milestones(AppColorScheme c) {
     final steps = event.election.milestones;
+    // The step the election is heading to: the first not yet done.
+    final next = steps.indexWhere((m) => !m.done);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: _margin - 16),
+      padding: const EdgeInsets.symmetric(horizontal: _margin - 8),
       child: SizedBox(
         height: 160,
         child: Row(
@@ -579,8 +711,12 @@ class StateElectionPage extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Container(
-                            height: 2,
-                            color: i == 0 ? null : c.border,
+                            height: 3,
+                            color: i == 0
+                                ? null
+                                : (next == -1 || i <= next
+                                      ? c.accent
+                                      : c.border),
                           ),
                         ),
                         Container(
@@ -590,9 +726,20 @@ class StateElectionPage extends StatelessWidget {
                             shape: BoxShape.circle,
                             color: step.done ? c.accent : c.surface,
                             border: Border.all(
-                              color: step.done ? c.accent : c.inkFaint,
+                              color: step.done || i == next
+                                  ? c.accent
+                                  : c.inkFaint,
                               width: 2.5,
                             ),
+                            boxShadow: i == next
+                                ? [
+                                    BoxShadow(
+                                      color: c.accent.withValues(alpha: 0.45),
+                                      blurRadius: 14,
+                                      spreadRadius: 3,
+                                    ),
+                                  ]
+                                : null,
                           ),
                           child: step.done
                               ? Icon(Icons.check, size: 20, color: c.onAccent)
@@ -600,8 +747,12 @@ class StateElectionPage extends StatelessWidget {
                         ),
                         Expanded(
                           child: Container(
-                            height: 2,
-                            color: i == steps.length - 1 ? null : c.border,
+                            height: 3,
+                            color: i == steps.length - 1
+                                ? null
+                                : (next == -1 || i < next
+                                      ? c.accent
+                                      : c.border),
                           ),
                         ),
                       ],
@@ -619,7 +770,7 @@ class StateElectionPage extends StatelessWidget {
                               textAlign: TextAlign.center,
                               style: _sans(
                                 21,
-                                color: c.ink,
+                                color: i == next ? c.accent : c.ink,
                                 weight: FontWeight.w700,
                                 height: 1.15,
                               ),
@@ -645,25 +796,37 @@ class StateElectionPage extends StatelessWidget {
   }
 }
 
-/// The story's critical, high-impact and good-news developments, newest first.
-/// A tap opens the article, with the rest a swipe either side.
+/// The story's critical developments, newest first.
+/// A tap opens the article, with the rest a swipe left or right away.
 class _KeyStories extends StatefulWidget {
   final String incidentId;
 
-  const _KeyStories({required this.incidentId});
+  /// The impact levels that count as key, where the data names them; else
+  /// only the critical ones.
+  final Set<String> impacts;
+
+  const _KeyStories({
+    super.key,
+    required this.incidentId,
+    this.impacts = const {},
+  });
 
   @override
   State<_KeyStories> createState() => _KeyStoriesState();
 }
 
 class _KeyStoriesState extends State<_KeyStories> {
-  late Future<List<NewsArticle>> _stories = PulseEvent.keyStories(
-    widget.incidentId,
-  );
+  late Future<List<NewsArticle>> _stories = _fetch();
 
-  void _retry() => setState(() {
-    _stories = PulseEvent.keyStories(widget.incidentId);
-  });
+  Future<List<NewsArticle>> _fetch() => widget.impacts.isEmpty
+      ? PulseEvent.keyStories(widget.incidentId)
+      : PulseEvent.fetchKeyStories(
+          NewsRepository(client: const ApiClient()),
+          widget.incidentId,
+          impacts: {for (final i in widget.impacts) ArticleImpact.parse(i)},
+        );
+
+  void _retry() => setState(() => _stories = _fetch());
 
   @override
   Widget build(BuildContext context) => FutureBuilder(
