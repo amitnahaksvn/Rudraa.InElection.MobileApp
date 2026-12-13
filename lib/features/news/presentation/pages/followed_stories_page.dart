@@ -6,6 +6,7 @@ import '../../../../core/widgets/civic_widgets.dart';
 import '../../data/story_follows.dart';
 import '../widgets/story_timeline_sheet.dart';
 import '../../../../core/localization/english_date.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 /// The stories the reader follows: tap one for its chronology, or unfollow.
 class FollowedStoriesPage extends StatelessWidget {
@@ -19,6 +20,7 @@ class FollowedStoriesPage extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: c.page,
         foregroundColor: c.ink,
+        leading: appBarBack(context),
         title: Text(
           tr('Followed stories'),
           style: GoogleFonts.publicSans(fontWeight: FontWeight.w700),

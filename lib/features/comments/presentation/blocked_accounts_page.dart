@@ -6,6 +6,7 @@ import '../../../core/localization/english_date.dart';
 import '../../../core/widgets/civic_widgets.dart';
 import '../data/comment_repository.dart';
 import '../domain/comment.dart';
+import '../../../core/widgets/app_back_button.dart';
 
 /// The commenters the reader has blocked, to unblock from. Blocking is done
 /// from a comment's menu.
@@ -70,6 +71,7 @@ class _BlockedAccountsPageState extends State<BlockedAccountsPage> {
       appBar: AppBar(
         backgroundColor: c.page,
         foregroundColor: c.ink,
+        leading: appBarBack(context),
         title: Text(
           tr('Blocked accounts'),
           style: GoogleFonts.publicSans(fontWeight: FontWeight.w700),

@@ -4,6 +4,7 @@ import 'package:in_election/core/theme/script_fonts.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../localization/app_localizations.dart';
+import 'app_back_button.dart';
 
 /// A small library of building blocks shared by the candidate, person-profile
 /// and finance detail screens, so those pages stay consistent with the party
@@ -350,6 +351,7 @@ class DetailScaffold extends StatelessWidget {
       backgroundColor: colors.page,
       elevation: 0,
       scrolledUnderElevation: 0.5,
+      leading: appBarBack(context),
       iconTheme: IconThemeData(color: colors.ink),
       title: Text(
         title,

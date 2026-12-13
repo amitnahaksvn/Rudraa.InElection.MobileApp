@@ -13,30 +13,30 @@ and it appears by itself, within a few minutes.
 
 ## Enabled events
 
-As of 13 December 2026: 19 events (7 ongoing, 10 upcoming, 2 ended). This table
-is a snapshot; the API is the live list.
+As of 13 December 2026: 18 events (7 ongoing, 9 upcoming, 2 ended). This table
+is a snapshot; the API is the live list. PM Modi's Four-Nation Visit (order 3)
+is switched off.
 
 | Order | Event | Status | Date | Type | Template |
 |---|---|---|---|---|---|
 | 0 | G20 Summit 2026 | Ongoing | 13–15 Dec 2026 | `Summit` | Summit |
-| 1 | Parliament Winter Session 2026 | Upcoming | 21–30 Dec 2026 | `ParliamentSession` | Briefing |
-| 2 | Union Budget 2027 | Upcoming | 1 Feb 2027 | `UnionBudget` | Briefing |
-| 3 | Uttar Pradesh Assembly Election 2027 | Upcoming | Feb 2027 | `StateElection` | State election |
-| 4 | Punjab Assembly Election 2027 | Upcoming | Feb 2027 | `StateElection` | State election |
-| 5 | Uttarakhand Assembly Election 2027 | Upcoming | Feb 2027 | `StateElection` | State election |
-| 6 | Manipur Assembly Election 2027 | Upcoming | Feb 2027 | `StateElection` | State election |
-| 7 | Goa Assembly Election 2027 | Upcoming | Feb 2027 | `StateElection` | State election |
-| 8 | Census 2027 | Upcoming | Feb 2027 (tentative) | `Briefing` | Briefing |
-| 9 | IPL 2027 | Upcoming | Mar 2027 (tentative) | `Sports` | Sports |
-| 10 | India-US Trade Deal | Ongoing | Dec 2026 (tentative) | `Briefing` | Briefing |
-| 11 | PM Modi's Four-Nation Visit 2026 | Ongoing | 10–17 Dec 2026 | `Tour` | Summit |
-| 12 | Nashik Kumbh Mela 2027 | Ongoing | 31 Oct 2026 – 24 Jul 2028 | `Festival` | Festival |
-| 13 | Sabarimala Season 2026 | Ongoing | 16 Nov 2026 – 20 Jan 2027 | `Festival` | Festival |
-| 14 | Russia-Ukraine War | Ongoing | No date | `Conflict` | Conflict |
-| 15 | US-Iran Conflict | Ongoing | No date | `Conflict` | Conflict |
+| 1 | Census 2027 | Ongoing | Feb 2027 (tentative) | `Briefing` | Briefing |
+| 2 | India-US Trade Deal | Ongoing | Dec 2026 (tentative) | `Briefing` | Briefing |
+| 4 | Nashik Kumbh Mela 2027 | Ongoing | 31 Oct 2026 – 24 Jul 2028 | `Festival` | Festival |
+| 5 | Sabarimala Season 2026 | Ongoing | 16 Nov 2026 – 20 Jan 2027 | `Festival` | Festival |
+| 6 | Russia-Ukraine War | Ongoing | No date | `Conflict` | Conflict |
+| 7 | US-Iran Conflict | Ongoing | No date | `Conflict` | Conflict |
+| 8 | Uttar Pradesh Assembly Election 2027 | Upcoming | Feb 2027 | `StateElection` | State election |
+| 9 | Punjab Assembly Election 2027 | Upcoming | Feb 2027 | `StateElection` | State election |
+| 10 | Uttarakhand Assembly Election 2027 | Upcoming | Feb 2027 | `StateElection` | State election |
+| 11 | Manipur Assembly Election 2027 | Upcoming | Feb 2027 | `StateElection` | State election |
+| 12 | Goa Assembly Election 2027 | Upcoming | Feb 2027 | `StateElection` | State election |
+| 13 | Parliament Winter Session 2026 | Upcoming | 21–30 Dec 2026 | `ParliamentSession` | Briefing |
+| 14 | Union Budget 2027 | Upcoming | 1 Feb 2027 | `UnionBudget` | Briefing |
+| 15 | IPL 2027 | Upcoming | Mar 2027 (tentative) | `Sports` | Sports |
 | 16 | Magh Mela 2027 | Upcoming | 15 Jan 2027 (tentative) | `Festival` | Festival |
-| 22 | BRICS Summit 2026 | Ended | Sep 2026 | `Summit` | Summit |
-| 23 | PM Modi's Canada Visit 2026 | Ended | 11–12 Dec 2026 | `Tour` | Summit |
+| 17 | BRICS Summit 2026 | Ended | Sep 2026 | `Summit` | Summit |
+| 18 | PM Modi's Canada Visit 2026 | Ended | 11–12 Dec 2026 | `Tour` | Tour |
 
 ## Templates
 
@@ -45,22 +45,30 @@ is left out.
 
 | Template | Types | Sections, in order |
 |---|---|---|
-| Summit | `Summit` | Key Focus Areas (up to 5), Latest Developments, Participating Countries (one scrolling row), Key Moments (newest 10) |
-| Tour | `Tour`, any other or none | Highlights, About, Latest Developments, Agenda, Participants |
-| Briefing | `ParliamentSession`, `UnionBudget`, `Briefing` | Highlights, About, Focus Areas, Latest Developments, Key Dates, Follow |
-| Conflict | `Conflict` | What is Happening, Latest Developments, Timeline, Parties Involved, Follow |
-| Festival | `Festival` | Highlights, Key Dates, About, Latest Developments |
-| Sports | `Sports` | Highlights, Teams, Key Dates, About the Tournament, Latest Developments |
+| Summit | `Summit` | Key Focus Areas (up to 5), Latest Developments, Participating Countries (one scrolling row), Key Moments (newest 10) or, once the summit has outcomes, Summit Results |
+| Tour | `Tour`, any other or none | Highlights, Latest Developments, Event Agenda, Key Moments |
+| Briefing | `ParliamentSession`, `UnionBudget`, `Briefing` | Highlights, Focus Areas, Latest Developments, Key Moments (Key Dates where there are no moments) |
+| Conflict | `Conflict` | Highlights, Latest Developments, Key Moments (Timeline where there are no moments) |
+| Festival | `Festival` | Highlights, Key Dates, Latest Developments, Key Moments |
+| Sports | `Sports` | Highlights, Teams, Key Dates, Latest Developments, Key Moments |
+
+Every event page, state elections included, has two buttons at the top: Follow
+(the bell, which subscribes to the incident) and Share.
 
 All templates share the same header (name, line, dates and venue over the
 picture), headings, photo cards and timeline (`pulse_parts.dart`). Latest
 Developments shows up to 10 of the incident's stories, with See All. Every page
 fits one screen.
 
-Where the screen has room, the other templates end with a timeline of older
-stories (at least 3 lines, up to 10). A timeline is headed Key Moments when it
-comes from `Details.moments` or from three or more critical stories, and Earlier
-Updates otherwise. Its See All lists the moments and leads to all stories.
+Key Moments is a box that takes the room the rest of the page leaves and scrolls
+by itself. It lists `Details.moments`, or, where a record has none, what its
+stories tell, and is then headed Earlier Updates unless three or more stories are
+critical. In the Briefing and Conflict templates the moments include the dates
+ahead, newest (furthest ahead) first, so Key Dates or Timeline show only where
+there are no moments. No template shows `Details.about`.
+
+A state election page leaves out the Polls or Manifestos tile while the state's
+results file has none.
 
 Everything else comes from the record. The Summit template is in
 `summit_view.dart`; the others, and the choice by type (`eventLayout`), are in
@@ -87,7 +95,7 @@ In `IncidentDetails` (`_id` is the incident's id, as a string):
 | `ExpectedDate` | `yyyy-MM` or `yyyy-MM-dd`, where the date is not fixed. |
 | `ActualStartDate`, `ActualEndDate` | `yyyy-MM-dd`, confirmed dates. |
 | `Details.tentative` | `true` shows "Tentative" before the date. |
-| `Details.category`, `venue`, `about` | What the "About the" heading calls it, the place and the description. |
+| `Details.venue` | The place. `category` and `about` are stored but not shown. |
 | `Details.highlights` | `[{icon, value, label}]` |
 | `Details.focus` | `[{icon, label}]` |
 | `Details.guests` | Summit only: invited guests, `[{name, flag}]`, shown after the members. |
@@ -95,7 +103,7 @@ In `IncidentDetails` (`_id` is the incident's id, as a string):
 | `Details.moments` | `[{date, text}]`, newest first: what has happened. Without it, the timeline uses the event's stories. |
 | `Details.heroImage` | Summit only: the picture behind the title. `why` and `whyImage` are stored but not shown. |
 | `Details.agenda` | `[{date, text}]`: agenda, key dates, timeline or fixtures. |
-| `Details.participants` | `[{name, flag}]`: countries, or teams with no flag. |
+| `Details.participants` | Summit and Sports: `[{name, flag}]`, countries, or teams with no flag. |
 
 Icons: `people`, `globe`, `leaf`, `handshake`, `flag`, `calendar`, `trophy`,
 `star`, `institution`, `growth`, `coins`, `infra`, `target`, `doc`, and `chip`
@@ -109,6 +117,34 @@ date, or an end date too.
 **Putting an event on top:** give it an `EventOrder` below the current lowest,
 for example `-1`.
 
+## Adding a parliament session
+
+No app change is needed. Add the incident with `IsPulseEnabled: true`, an
+`EventOrder` and `EventStatus: 'Upcoming'`, then its `IncidentDetails` record:
+
+```js
+{
+  _id: '<the incident id, as a string>',
+  Type: 'ParliamentSession',
+  Tagline: 'One line under the title',
+  ExpectedDate: '2027-07-19',
+  ExpectedEndDate: '2027-08-13',
+  Details: {
+    venue: 'New Delhi',
+    highlights: [{ icon: 'calendar', value: 'Jul 19', label: 'Session opens' }], // up to 4
+    focus: [{ icon: 'doc', label: 'A Bill to watch' }],                          // up to 4
+    moments: [                                                                   // furthest ahead first
+      { date: '13 Aug 2027', text: 'Session is due to end' },
+      { date: '19 Jul 2027', text: 'Session opens in both Houses' },
+    ],
+    hidden: [],                                                                  // unrelated story ids
+  },
+}
+```
+
+The dates in that example are made up. The Union Budget works the same way,
+with `Type: 'UnionBudget'`.
+
 ## Scripts
 
 Run from this folder. Each asks for the secret it needs and does not store it.
@@ -120,8 +156,15 @@ Run from this folder. Each asks for the secret it needs and does not store it.
 | `enable.sh` | Same | Switches on the events added in December 2026, with tentative dates. |
 | `details.sh` | Same | Sets names and types, and adds page details that are missing. |
 | `summit.sh` | Same | Sets what the Summit template shows for G20 and BRICS. |
+| `brics.sh` | Same | Sets the Key Moments and results of BRICS Summit 2026. |
+| `summits.sh` | Same | Puts the Quad and ASEAN summits on the Pulse page. Both are switched off now; running this switches them on again. |
+| `briefing.sh` | Same | Brings the Winter Session, Budget, Census and trade deal pages up to date. |
+| `tour.sh` | Same | Brings the Four-Nation and Canada visit pages up to date. |
+| `festival.sh` | Same | Brings the three festival pages up to date. |
+| `pages.sh` | Same | Updates the conflicts and IPL, and hides off-topic stories. |
+| `order.sh` | Same | Orders the page: ongoing, state elections, coming, ended. |
 | `gaps.sh` | Same | Adds the missing lines, dates and moments of the trade deal, IPL and census. |
-| `proper.sh` | Same | Updates the war timelines and BRICS moments, and hides stories that do not belong on a page. |
+| `proper.sh` | Same | Updates the war timelines, and hides stories that do not belong on a page. |
 
 `enable.sh` sets `IsPulseEnabled`, `EventStatus` and `EventOrder` again, and
 `details.sh` sets names and some types again. Running them later undoes manual

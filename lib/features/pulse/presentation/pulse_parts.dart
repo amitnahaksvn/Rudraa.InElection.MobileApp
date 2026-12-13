@@ -2,9 +2,15 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/widgets/app_back_button.dart';
+import '../../../core/widgets/loading_photo.dart';
+import '../../../core/widgets/share_origin.dart';
+import '../../../core/localization/app_localizations.dart';
+import '../../news/data/story_follows.dart';
 import '../../news/domain/entities/news_article.dart';
+import '../../news/presentation/widgets/follow_story_button.dart';
 import '../data/pulse_event.dart';
 
 // What the event pages share, drawn for a canvas 850 wide: the hero, section
@@ -35,15 +41,39 @@ TextStyle pulseSerif(double size, {double height = 1.2}) => GoogleFonts.lora(
   height: height,
 );
 
-/// The event's name over its picture, with its line, dates and venue.
+/// The whole event, as an article: what its timeline opens and what a
+/// subscription follows.
+NewsArticle pulseArticle(PulseEvent event) => NewsArticle(
+  id: '',
+  incidentId: event.incidentId,
+  incidentName: event.name,
+  title: event.name,
+  summary: event.tagline ?? '',
+  source: '',
+  url: '',
+  category: 'News',
+  imageUrl: event.imageUrl,
+);
+
+/// Shares [parts] as one line, from the button [context] belongs to.
+void sharePulse(BuildContext context, List<String?> parts) {
+  SharePlus.instance.share(
+    ShareParams(
+      text: parts.nonNulls.where((p) => p.isNotEmpty).join(' · '),
+      // An iPad opens the sheet beside the button.
+      sharePositionOrigin: shareOrigin(context),
+    ),
+  );
+}
+
+/// The event's name over its picture, with its line, dates and venue, and the
+/// buttons to subscribe to it and share it.
 class PulseHero extends StatelessWidget {
   final PulseEvent event;
   final String dates;
 
   /// The status bar's height, and the canvas's scale.
   final double inset, scale;
-  final bool saved;
-  final VoidCallback onSave, onShare;
 
   const PulseHero({
     super.key,
@@ -51,9 +81,6 @@ class PulseHero extends StatelessWidget {
     required this.dates,
     required this.inset,
     required this.scale,
-    required this.saved,
-    required this.onSave,
-    required this.onShare,
   });
 
   String? _text(String key) {
@@ -139,7 +166,7 @@ class PulseHero extends StatelessWidget {
                 children: [
                   Transform.translate(
                     offset: const Offset(-28, -6),
-                    child: AppBackButton(tint: Colors.white, scale: scale),
+                    child: AppBackButton(onPhoto: true, scale: scale),
                   ),
                   Expanded(
                     child: Text.rich(
@@ -161,15 +188,32 @@ class PulseHero extends StatelessWidget {
                       ).copyWith(fontStyle: FontStyle.italic),
                     ),
                   ),
-                  _tap(
-                    saved
-                        ? Icons.bookmark_rounded
-                        : Icons.bookmark_border_rounded,
-                    'Save',
-                    onSave,
+                  ValueListenableBuilder(
+                    valueListenable: StoryFollows.follows,
+                    builder: (context, _, _) {
+                      final on = StoryFollows.isFollowing(event.incidentId);
+                      return _tap(
+                        on
+                            ? Icons.notifications_active_rounded
+                            : Icons.notifications_none_rounded,
+                        on
+                            ? tr('Unfollow this story')
+                            : tr('Follow this story'),
+                        () => toggleFollow(context, pulseArticle(event)),
+                        key: FollowStoryButton.buttonKey,
+                        color: on ? pulseCyan : Colors.white,
+                      );
+                    },
                   ),
                   const SizedBox(width: 12),
-                  _tap(Icons.ios_share_rounded, 'Share', onShare),
+                  // Its own context, so the sheet knows where the button is.
+                  Builder(
+                    builder: (context) => _tap(
+                      Icons.ios_share_rounded,
+                      tr('Share'),
+                      () => sharePulse(context, [event.name, dates, venue]),
+                    ),
+                  ),
                 ],
               ),
               const Padding(
@@ -233,16 +277,23 @@ class PulseHero extends StatelessWidget {
     );
   }
 
-  Widget _tap(IconData icon, String label, VoidCallback onTap) => Semantics(
+  Widget _tap(
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    Key? key,
+    Color color = Colors.white,
+  }) => Semantics(
     button: true,
     label: label,
     child: InkResponse(
+      key: key,
       onTap: onTap,
       radius: 40,
       child: SizedBox(
         width: 60,
         height: 66,
-        child: Icon(icon, color: Colors.white, size: 46),
+        child: Icon(icon, color: color, size: 46),
       ),
     ),
   );
@@ -294,7 +345,7 @@ Widget pulseTitle(String title, {VoidCallback? onSeeAll}) => Padding(
           child: Row(
             children: [
               Text(
-                'See All',
+                tr('See All'),
                 style: pulseSans(20, color: pulseCyan, weight: FontWeight.w700),
               ),
               const Icon(
@@ -349,7 +400,7 @@ Widget pulseChip(Map<dynamic, dynamic> c, {bool guest = false}) {
         Text('${c['name']}', style: pulseSans(19)),
         if (guest) ...[
           const SizedBox(width: 8),
-          Text('Guest', style: pulseSans(15, color: pulseCyan)),
+          Text(tr('Guest'), style: pulseSans(15, color: pulseCyan)),
         ],
       ],
     ),
@@ -358,51 +409,157 @@ Widget pulseChip(Map<dynamic, dynamic> c, {bool guest = false}) {
 
 /// The stories as the election page shows them: a marked heading with a way to
 /// all of them, and photo cards side by side.
-class PulseStories extends StatelessWidget {
+class PulseStories extends StatefulWidget {
   final AsyncSnapshot<List<NewsArticle>> snap;
   final void Function(List<NewsArticle> news, int index) onOpen;
   final VoidCallback onSeeAll;
+
+  /// The cards' height, and how many lines of a headline they show.
+  final double height;
+  final int titleLines;
+
+  /// The stories with the Top Story badge (the critical ones) come first, then
+  /// the rest, each newest first.
+  final bool topFirst;
+
+  /// Where given, this many cards show at first and as many more come each
+  /// time the row nears its end, until every story is in it. Else the first
+  /// ten and no more.
+  final int? batch;
 
   const PulseStories({
     super.key,
     required this.snap,
     required this.onOpen,
     required this.onSeeAll,
+    this.height = 399,
+    this.titleLines = 3,
+    this.topFirst = false,
+    this.batch,
   });
 
   @override
+  State<PulseStories> createState() => _PulseStoriesState();
+}
+
+class _PulseStoriesState extends State<PulseStories> {
+  late int _shown = widget.batch ?? 10;
+
+  /// Adds a batch when less than a card is left to the right.
+  bool _more(ScrollNotification n, int total) {
+    final batch = widget.batch;
+    if (batch != null && _shown < total && n.metrics.extentAfter < 340) {
+      setState(() => _shown += batch);
+    }
+    return false;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final list = (snap.data ?? const <NewsArticle>[]).take(10).toList();
+    final PulseStories(:snap, :onSeeAll, :height, :titleLines, :topFirst) =
+        widget;
+    final all = snap.data ?? const <NewsArticle>[];
+    final ordered = topFirst
+        ? [
+            ...all.where(PulseEvent.isKey),
+            ...all.where((a) => !PulseEvent.isKey(a)),
+          ]
+        : all;
+    final list = ordered.take(_shown).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         pulseTitle(
-          'Latest Developments',
+          tr('Latest Developments'),
           onSeeAll: list.isEmpty ? null : onSeeAll,
         ),
         SizedBox(
-          height: 399,
+          height: height,
           child: snap.connectionState != ConnectionState.done
-              ? const Center(child: CircularProgressIndicator(color: pulseCyan))
+              ? _skeletons()
               : list.isEmpty
               ? Center(
                   child: Text(
-                    'No updates yet.',
+                    tr('No updates yet.'),
                     style: pulseSans(22, color: pulseSoft),
                   ),
                 )
-              : ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  // The row runs on to the screen's edge.
-                  clipBehavior: Clip.none,
-                  itemCount: list.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 14),
-                  itemBuilder: (context, i) => _story(list, i),
+              : NotificationListener<ScrollUpdateNotification>(
+                  onNotification: (n) => _more(n, ordered.length),
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    // The row runs on to the screen's edge.
+                    clipBehavior: Clip.none,
+                    itemCount: list.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 14),
+                    itemBuilder: (context, i) => _story(list, i),
+                  ),
                 ),
         ),
       ],
     );
   }
+
+  /// Cards in the shape of the stories, with the app's passing light, while
+  /// they load.
+  Widget _skeletons() => Semantics(
+    label: tr('Loading stories'),
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      physics: const NeverScrollableScrollPhysics(),
+      clipBehavior: Clip.none,
+      itemCount: 3,
+      separatorBuilder: (_, _) => const SizedBox(width: 14),
+      itemBuilder: (_, _) => Container(
+        width: 340,
+        clipBehavior: Clip.antiAlias,
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: pulseEdge, width: 1.5),
+        ),
+        decoration: BoxDecoration(
+          color: pulseCard,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Expanded(child: PhotoLoading(ground: pulseEdge)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Where the headline and the source will be.
+                  SizedBox(
+                    height: widget.titleLines * 31 + 7,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var i = 0; i < widget.titleLines; i++)
+                          _bar(i == widget.titleLines - 1 ? 200 : 300, 20),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(height: 27, child: _bar(150, 16)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _bar(double width, double height) => Container(
+    width: width,
+    height: height,
+    margin: const EdgeInsets.only(top: 5, bottom: 6),
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(6)),
+    child: const PhotoLoading(ground: pulseEdge),
+  );
 
   Widget _story(List<NewsArticle> list, int i) {
     final a = list[i];
@@ -424,7 +581,7 @@ class PulseStories extends StatelessWidget {
           side: const BorderSide(color: pulseEdge, width: 1.5),
         ),
         child: InkWell(
-          onTap: () => onOpen(list, i),
+          onTap: () => widget.onOpen(list, i),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -444,10 +601,11 @@ class PulseStories extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(
-                      height: 100,
+                      // A line of the headline is 31 high.
+                      height: widget.titleLines * 31 + 7,
                       child: Text(
                         a.title,
-                        maxLines: 3,
+                        maxLines: widget.titleLines,
                         overflow: TextOverflow.ellipsis,
                         style: pulseSans(
                           24,
@@ -485,23 +643,24 @@ typedef PulseMoment = ({String date, String text});
 /// than the ones on screen.
 ({String title, List<PulseMoment> list}) pulseMoments(
   PulseEvent event,
-  List<NewsArticle> stories,
-) {
+  List<NewsArticle> stories, {
+  int? limit = 10,
+}) {
   final recorded = <PulseMoment>[
     if (event.details['moments'] case final List<dynamic> raw)
       for (final m in raw)
         if (m is Map && m['text'] != null)
           (date: '${m['date'] ?? ''}', text: '${m['text']}'),
   ];
-  if (recorded.isNotEmpty) return (title: 'Key Moments', list: recorded);
+  if (recorded.isNotEmpty) return (title: tr('Key Moments'), list: recorded);
   final key = stories.where(PulseEvent.isKey).toList();
   // One or two critical stories do not make a timeline.
   final enough = key.length >= 3;
   final from = enough ? key : stories.skip(2);
   return (
-    title: enough ? 'Key Moments' : 'Earlier Updates',
+    title: enough ? tr('Key Moments') : tr('Earlier Updates'),
     list: [
-      for (final a in from.take(10))
+      for (final a in limit == null ? from : from.take(limit))
         (
           date: a.displayTime == null
               ? ''
@@ -519,7 +678,10 @@ Widget pulseTimelineRow(
   required String newest,
   required bool last,
   double badge = 108,
-  int lines = 1,
+  double badgeHeight = 30,
+  double dateSize = 15,
+  double textSize = 19,
+  int? lines = 1,
   double gap = 0,
 }) {
   // "13 DEC" for a day in the newest moment's year, else the date as recorded.
@@ -533,7 +695,7 @@ Widget pulseTimelineRow(
         alignment: Alignment.topCenter,
         child: Container(
           width: badge,
-          height: 30,
+          height: badgeHeight,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: pulseCyan.withValues(alpha: 0.12),
@@ -543,7 +705,11 @@ Widget pulseTimelineRow(
             fit: BoxFit.scaleDown,
             child: Text(
               date.isEmpty ? '—' : date.toUpperCase(),
-              style: pulseSans(15, color: pulseCyan, weight: FontWeight.w800),
+              style: pulseSans(
+                dateSize,
+                color: pulseCyan,
+                weight: FontWeight.w800,
+              ),
             ),
           ),
         ),
@@ -554,7 +720,7 @@ Widget pulseTimelineRow(
           Container(
             width: 14,
             height: 14,
-            margin: const EdgeInsets.only(top: 8),
+            margin: EdgeInsets.only(top: badgeHeight / 2 - 7),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: pulseCyan, width: 3),
@@ -570,8 +736,8 @@ Widget pulseTimelineRow(
           child: Text(
             m.text,
             maxLines: lines,
-            overflow: TextOverflow.ellipsis,
-            style: pulseSans(19),
+            overflow: lines == null ? null : TextOverflow.ellipsis,
+            style: pulseSans(textSize),
           ),
         ),
       ),
@@ -627,7 +793,7 @@ void showPulseMoments(
             padding: const EdgeInsets.symmetric(vertical: 14),
           ),
           child: Text(
-            'All stories of this event',
+            tr('All stories of this event'),
             style: pulseSans(14, color: pulseCyan, weight: FontWeight.w700),
           ),
         ),

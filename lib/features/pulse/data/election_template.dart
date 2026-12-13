@@ -1,3 +1,5 @@
+import '../../../core/localization/app_localizations.dart';
+
 /// How a state election's page words and arranges itself, from the `template`
 /// object of the election's data file. Every part is optional: what the file
 /// leaves out is the app's usual wording, so a new election needs only the
@@ -63,7 +65,7 @@ class ElectionTemplate {
 
   /// A page's title, with {state} replaced.
   String pageTitle(String page, String state, String fallback) =>
-      text('pages.$page', fallback).replaceAll('{state}', state);
+      tr(text('pages.$page', fallback)).replaceAll('{state}', state);
 
   /// An icon's name, if the file names one.
   String? icon(String tile) => _text('tiles.$tile.icon');

@@ -4,6 +4,7 @@ import '../../../../core/widgets/civic_widgets.dart';
 import '../../../../core/widgets/source_link.dart';
 import '../../../../core/branding/app_brand.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 /// Official sources for the government information the app shows. Play's
 /// Misleading Claims policy requires a working link to each, so they are
@@ -26,7 +27,10 @@ class TermsPage extends StatelessWidget {
     final c = civicColors(context);
     return Scaffold(
       backgroundColor: c.page,
-      appBar: AppBar(title: Text(tr('Terms & Data Sources'))),
+      appBar: AppBar(
+        leading: appBarBack(context),
+        title: Text(tr('Terms & Data Sources')),
+      ),
       body: CivicViewport(
         child: ListView(
           padding: EdgeInsets.fromLTRB(20, 12, 20, 36),

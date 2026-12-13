@@ -14,6 +14,7 @@ import '../../domain/entities/user_profile.dart';
 import '../cubit/profile_cubit.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../../../core/utils/keyboard.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 class ProfileEditPage extends StatefulWidget {
   const ProfileEditPage({super.key, this.completingSignIn = false});
@@ -186,7 +187,8 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         backgroundColor: colors.page,
         elevation: 0,
         foregroundColor: colors.ink,
-        automaticallyImplyLeading: !widget.completingSignIn,
+        automaticallyImplyLeading: false,
+        leading: widget.completingSignIn ? null : appBarBack(context),
         title: Text(
           widget.completingSignIn
               ? tr('Complete your profile')

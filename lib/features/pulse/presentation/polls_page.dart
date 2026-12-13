@@ -138,12 +138,18 @@ class _PollsPageState extends State<PollsPage> {
     }
   }
 
-  String get _state =>
-      widget.title.replaceFirst(RegExp(r' polls$', caseSensitive: false), '');
+  String get _state {
+    // The title arrives in the reader's language, so either ending is cut.
+    final ending = tr('{state} Polls').replaceAll('{state}', '').trim();
+    return widget.title.replaceFirst(
+      RegExp(' (polls|${RegExp.escape(ending)})\$', caseSensitive: false),
+      '',
+    );
+  }
 
   String get _election {
     final year = RegExp(r'20\d\d').firstMatch(widget.expected ?? '')?.group(0);
-    return ['Assembly Election', ?year].join(' ');
+    return [tr('Assembly Election'), ?year].join(' ');
   }
 
   @override
@@ -276,7 +282,7 @@ class _PollsPageState extends State<PollsPage> {
                   ? TextButton(
                       onPressed: () => setState(() => _outlook = _load()),
                       child: Text(
-                        'Could not load. Try again',
+                        tr('Could not load. Try again'),
                         style: _text(30, t.accent),
                       ),
                     )
@@ -350,7 +356,7 @@ class _PollsPageState extends State<PollsPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$_state Polls',
+                trf('{state} Polls', {'state': _state}),
                 style: _text(40, t.ink, FontWeight.w800).copyWith(height: 1.15),
               ),
               Text(_election, style: _text(23, t.soft)),
@@ -529,7 +535,10 @@ class _PollsPageState extends State<PollsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Did you know?', style: _text(22, t.accent, FontWeight.w800)),
+          Text(
+            tr('Did you know?'),
+            style: _text(22, t.accent, FontWeight.w800),
+          ),
           Text(fact, style: _text(19, t.ink).copyWith(height: 1.2)),
         ],
       ),
@@ -551,26 +560,46 @@ class _PollsPageState extends State<PollsPage> {
     final close = _close(seats, poll);
     final unit = poll.voteOnly ? '%' : '';
     final story = next == null
-        ? '${lead.party} is projected at ${_range(lead)}$unit.'
+        ? trf('{party} is projected at {amount}.', {
+            'party': lead.party,
+            'amount': '${_range(lead)}$unit',
+          })
         : close
-        ? '${lead.party} and ${next.party} are neck-and-neck.'
+        ? trf('{party} and {other} are neck-and-neck.', {
+            'party': lead.party,
+            'other': next.party,
+          })
         : poll.voteOnly
-        ? '${lead.party} leads ${next.party} on share of the vote.'
-        : '${lead.party} is ahead of ${next.party}.';
+        ? trf('{party} leads {other} on share of the vote.', {
+            'party': lead.party,
+            'other': next.party,
+          })
+        : trf('{party} is ahead of {other}.', {
+            'party': lead.party,
+            'other': next.party,
+          });
     final by = next == null
         ? 0
         : (_mid(lead) - _mid(next)).toStringAsFixed(poll.voteOnly ? 1 : 0);
     final verdict = next == null
         ? null
         : !close
-        ? '${lead.party} ahead by $by ${poll.voteOnly ? 'points' : 'seats'}'
+        ? poll.voteOnly
+              ? trf('{party} ahead by {n} points', {
+                  'party': lead.party,
+                  'n': '$by',
+                })
+              : trf('{party} ahead by {n} seats', {
+                  'party': lead.party,
+                  'n': '$by',
+                })
         : poll.voteOnly
-        ? 'The gap is within the margin of error'
-        : 'The two ranges overlap';
+        ? tr('The gap is within the margin of error')
+        : tr('The two ranges overlap');
     final heading = [
       poll.kind?.toUpperCase() ??
-          (tab == 0 ? 'POLL SNAPSHOT' : 'EXIT POLL SNAPSHOT'),
-      if (poll.sample case final n?) '$n asked',
+          (tab == 0 ? tr('POLL SNAPSHOT') : tr('EXIT POLL SNAPSHOT')),
+      if (poll.sample case final n?) trf('{n} asked', {'n': '$n'}),
       if (poll.marginOfError case final e?) '±$e%',
     ].join('  ·  ');
 
@@ -658,7 +687,7 @@ class _PollsPageState extends State<PollsPage> {
               if (poll.url case final link?) ...[
                 Semantics(
                   button: true,
-                  label: 'Source: ${poll.agency}',
+                  label: trf('Source: {agency}', {'agency': poll.agency}),
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => openArticleUrl(
@@ -676,7 +705,7 @@ class _PollsPageState extends State<PollsPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Source',
+                            tr('Source'),
                             style: _text(
                               19,
                               const Color(0xFF7FD1FF),
@@ -697,7 +726,7 @@ class _PollsPageState extends State<PollsPage> {
                 const SizedBox(width: 6),
               ],
               IconButton(
-                tooltip: 'View details',
+                tooltip: tr('View details'),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints.tightFor(
                   width: 40,
@@ -712,22 +741,35 @@ class _PollsPageState extends State<PollsPage> {
               ),
             ],
           ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              close ? 'Too Close to Call' : '${lead.party} Ahead',
-              style: _text(
-                42,
-                Colors.white,
-                FontWeight.w800,
-              ).copyWith(height: 1.15),
+          // Indic scripts stand taller than Latin: each line keeps its place.
+          SizedBox(
+            height: 49,
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                close
+                    ? tr('Too Close to Call')
+                    : trf('{party} Ahead', {'party': lead.party}),
+                style: _text(
+                  42,
+                  Colors.white,
+                  FontWeight.w800,
+                ).copyWith(height: 1.15),
+              ),
             ),
           ),
-          Text(
-            story,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: _text(21, const Color(0xFFD7E6F5)),
+          SizedBox(
+            height: 29,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                story,
+                maxLines: 1,
+                style: _text(21, const Color(0xFFD7E6F5)),
+              ),
+            ),
           ),
           const SizedBox(height: 10),
           SizedBox(
@@ -746,27 +788,31 @@ class _PollsPageState extends State<PollsPage> {
                   ),
                 ),
                 if (verdict != null)
-                  Container(
-                    height: 46,
-                    padding: const EdgeInsets.symmetric(horizontal: 30),
-                    decoration: const ShapeDecoration(
-                      color: Color(0xFFFFE08A),
-                      shape: StadiumBorder(),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.balance_rounded,
-                          size: 28,
-                          color: AppColors.bgDark,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          verdict,
-                          style: _text(22, AppColors.bgDark, FontWeight.w800),
-                        ),
-                      ],
+                  // A longer verdict shrinks to the card's width.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Container(
+                      height: 46,
+                      padding: const EdgeInsets.symmetric(horizontal: 30),
+                      decoration: const ShapeDecoration(
+                        color: Color(0xFFFFE08A),
+                        shape: StadiumBorder(),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.balance_rounded,
+                            size: 28,
+                            color: AppColors.bgDark,
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            verdict,
+                            style: _text(22, AppColors.bgDark, FontWeight.w800),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
               ],
@@ -847,8 +893,8 @@ class _PollsPageState extends State<PollsPage> {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   inSeats
-                      ? 'Party-wise Seat Estimates'
-                      : 'Party-wise Vote Share',
+                      ? tr('Party-wise Seat Estimates')
+                      : tr('Party-wise Vote Share'),
                   style: _text(26, t.ink, FontWeight.w800),
                 ),
               ),
@@ -862,7 +908,10 @@ class _PollsPageState extends State<PollsPage> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  '$house Seats  •  $majority for Majority',
+                  trf('{n} Seats  •  {majority} for Majority', {
+                    'n': '$house',
+                    'majority': '$majority',
+                  }),
                   style: _text(17, t.ink),
                 ),
               ),
@@ -887,7 +936,7 @@ class _PollsPageState extends State<PollsPage> {
                   shape: const StadiumBorder(),
                 ),
                 child: Text(
-                  '$majority (Majority)',
+                  trf('{n} (Majority)', {'n': '$majority'}),
                   style: _text(16, t.onStrong, FontWeight.w700),
                 ),
               ),
@@ -962,7 +1011,7 @@ class _PollsPageState extends State<PollsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  party,
+                  party == 'Others' ? tr('Others') : party,
                   style: _text(
                     23,
                     t.ink,
@@ -971,7 +1020,7 @@ class _PollsPageState extends State<PollsPage> {
                 ),
                 if (beside != null)
                   Text(
-                    '$beside vote',
+                    trf('{n} vote', {'n': beside}),
                     style: _text(15, t.soft).copyWith(height: 1.1),
                   ),
               ],
@@ -1009,16 +1058,17 @@ class _PollsPageState extends State<PollsPage> {
     ),
     const SizedBox(height: 18),
     Text(
-      tab == 0 ? 'No opinion polls yet' : 'No exit polls yet',
+      tab == 0 ? tr('No opinion polls yet') : tr('No exit polls yet'),
       textAlign: TextAlign.center,
       style: _text(34, t.ink, FontWeight.w800),
     ),
     const SizedBox(height: 10),
     Text(
       tab == 0
-          ? 'Published surveys will appear here with the agency and date.'
-          : 'The law allows them to be published only after the last phase '
-                'of voting has closed.',
+          ? tr('Published surveys will appear here with the agency and date.')
+          : tr(
+              'The law allows them to be published only after the last phase of voting has closed.',
+            ),
       textAlign: TextAlign.center,
       style: _text(22, t.soft),
     ),
@@ -1033,7 +1083,7 @@ class _PollsPageState extends State<PollsPage> {
         children: [
           Expanded(
             child: Text(
-              'How it voted in ${last.year}',
+              trf('How it voted in {year}', {'year': '${last.year}'}),
               style: _text(26, t.ink, FontWeight.w800),
             ),
           ),
@@ -1044,7 +1094,10 @@ class _PollsPageState extends State<PollsPage> {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
-              '${last.totalSeats} Seats  •  ${last.majority} for Majority',
+              trf('{n} Seats  •  {majority} for Majority', {
+                'n': '${last.totalSeats}',
+                'majority': '${last.majority}',
+              }),
               style: _text(17, t.ink),
             ),
           ),
@@ -1127,16 +1180,17 @@ class _PollsPageState extends State<PollsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'EXIT POLLS',
+            tr('EXIT POLLS'),
             style: _text(19, const Color(0xFFBFE0FF), FontWeight.w700),
           ),
           Text(
-            'No exit polls yet',
+            tr('No exit polls yet'),
             style: _text(42, Colors.white, FontWeight.w800),
           ),
           Text(
-            'The law allows them to be published only after the last phase '
-            'of voting has closed.',
+            tr(
+              'The law allows them to be published only after the last phase of voting has closed.',
+            ),
             style: _text(20, pale).copyWith(height: 1.25),
           ),
           const Spacer(),
@@ -1145,17 +1199,22 @@ class _PollsPageState extends State<PollsPage> {
             children: [
               step(
                 Icons.how_to_vote_rounded,
-                'Voting',
-                widget.expected ?? 'To be announced',
+                tr('Voting'),
+                widget.expected ?? tr('To be announced'),
                 true,
               ),
               joint,
-              step(Icons.poll_rounded, 'Exit polls', 'When voting ends', false),
+              step(
+                Icons.poll_rounded,
+                tr('Exit polls'),
+                tr('When voting ends'),
+                false,
+              ),
               joint,
               step(
                 Icons.emoji_events_rounded,
-                'Results',
-                'After counting',
+                tr('Results'),
+                tr('After counting'),
                 false,
               ),
             ],
@@ -1497,7 +1556,7 @@ class _PollsPageState extends State<PollsPage> {
                       ),
                       if (poll.publishedOn case final d?)
                         Text(
-                          'Published $d',
+                          trf('Published {date}', {'date': d}),
                           style: _sans(12.5, color: c.inkSoft),
                         ),
                       if (poll.sample != null || poll.marginOfError != null)
@@ -1511,13 +1570,13 @@ class _PollsPageState extends State<PollsPage> {
                                 chip(
                                   Icons.groups_rounded,
                                   '$n',
-                                  'People asked',
+                                  tr('People asked'),
                                 ),
                               if (poll.marginOfError case final e?)
                                 chip(
                                   Icons.straighten_rounded,
                                   '±$e%',
-                                  'Margin of error',
+                                  tr('Margin of error'),
                                 ),
                             ],
                           ),
@@ -1526,7 +1585,7 @@ class _PollsPageState extends State<PollsPage> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Close',
+                  tooltip: tr('Close'),
                   onPressed: () => Navigator.of(context).pop(),
                   icon: Icon(Icons.close_rounded, color: c.inkSoft),
                 ),
@@ -1536,7 +1595,7 @@ class _PollsPageState extends State<PollsPage> {
               FutureBuilder<Map<String, String>>(
                 future: photos,
                 builder: (context, found) =>
-                    card('Preferred chief minister', Icons.person_rounded, [
+                    card(tr('Preferred chief minister'), Icons.person_rounded, [
                       for (final (i, l) in poll.leaders.indexed)
                         chief(
                           l,
@@ -1547,7 +1606,7 @@ class _PollsPageState extends State<PollsPage> {
                     ]),
               ),
             if (poll.partySeats.isNotEmpty)
-              card('Alliance seats', Icons.handshake_rounded, [
+              card(tr('Alliance seats'), Icons.handshake_rounded, [
                 for (final s in poll.seats)
                   bar(
                     s.party,
@@ -1564,7 +1623,7 @@ class _PollsPageState extends State<PollsPage> {
                   ),
               ]),
             card(
-              useSeats ? 'Projected seats' : 'Vote share',
+              useSeats ? tr('Projected seats') : tr('Vote share'),
               Icons.how_to_vote_rounded,
               [
                 for (final r in table)
@@ -1575,12 +1634,14 @@ class _PollsPageState extends State<PollsPage> {
                   ),
               ],
             ),
-            card('About this poll', Icons.info_outline_rounded, [
+            card(tr('About this poll'), Icons.info_outline_rounded, [
               if (poll.method case final m?)
                 Text(m, style: _sans(13, color: c.ink).copyWith(height: 1.4)),
               if (poll.sample == null && poll.marginOfError == null)
                 Text(
-                  'The provider did not publish a sample size or margin of error.',
+                  tr(
+                    'The provider did not publish a sample size or margin of error.',
+                  ),
                   style: _sans(12.5, color: c.inkSoft),
                 ),
               if (poll.note case final note?)
@@ -1592,10 +1653,10 @@ class _PollsPageState extends State<PollsPage> {
                   ),
                 ),
               if (poll.url case final link?)
-                _link(context, c, 'See the source', link, poll.agency),
+                _link(context, c, tr('See the source'), link, poll.agency),
             ]),
             if (outlook.issues case final issues?)
-              card('Key issues', Icons.flag_rounded, [
+              card(tr('Key issues'), Icons.flag_rounded, [
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -1622,7 +1683,13 @@ class _PollsPageState extends State<PollsPage> {
                   ],
                 ),
                 if (issues.url case final link?)
-                  _link(context, c, 'Read the analysis', link, issues.source),
+                  _link(
+                    context,
+                    c,
+                    tr('Read the analysis'),
+                    link,
+                    issues.source,
+                  ),
               ]),
             const SizedBox(height: 16),
             Row(
@@ -1632,7 +1699,7 @@ class _PollsPageState extends State<PollsPage> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Polls are estimates, not results, and can be wrong.',
+                    tr('Polls are estimates, not results, and can be wrong.'),
                     style: _sans(12, color: c.inkSoft),
                   ),
                 ),
@@ -1680,7 +1747,10 @@ class _PollsPageState extends State<PollsPage> {
       Row(
         children: [
           Expanded(
-            child: Text('Poll Trend', style: _text(23, t.ink, FontWeight.w800)),
+            child: Text(
+              tr('Poll Trend'),
+              style: _text(23, t.ink, FontWeight.w800),
+            ),
           ),
         ],
       ),
@@ -1755,7 +1825,7 @@ class _PollsPageState extends State<PollsPage> {
         children: [
           Expanded(
             child: Text(
-              'Exit Poll Average',
+              tr('Exit Poll Average'),
               style: _text(23, t.ink, FontWeight.w800),
             ),
           ),
@@ -1765,7 +1835,10 @@ class _PollsPageState extends State<PollsPage> {
               color: t.track,
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Text('${usable.length} polls', style: _text(16, t.ink)),
+            child: Text(
+              trf('{n} polls', {'n': '${usable.length}'}),
+              style: _text(16, t.ink),
+            ),
           ),
         ],
       ),
@@ -1801,7 +1874,12 @@ class _PollsPageState extends State<PollsPage> {
         Padding(
           padding: const EdgeInsets.only(top: 2, bottom: 4),
           child: Text(
-            '${top.party} crosses $majority in $crossing of ${usable.length}.',
+            trf('{party} crosses {majority} in {n} of {total}.', {
+              'party': top.party,
+              'majority': '$majority',
+              'n': '$crossing',
+              'total': '${usable.length}',
+            }),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: _text(16, t.accent, FontWeight.w700),
@@ -1816,44 +1894,57 @@ class _PollsPageState extends State<PollsPage> {
     List<PollSeats> seats,
     Map<String, String> logos,
   ) {
-    final unit = poll.voteOnly ? '% of the vote' : ' seats';
+    String amount(PollSeats s) => poll.voteOnly
+        ? trf('{n}% of the vote', {'n': _range(s)})
+        : trf('{n} seats', {'n': _range(s)});
     final close = _close(seats, poll);
     final third = seats.where((s) => s.party != 'Others').skip(2).firstOrNull;
+    String majorityLine(ElectionResult last) => trf(
+      '{n} of {total} seats are needed for a majority.',
+      {'n': '${last.majority}', 'total': '${last.totalSeats}'},
+    );
     final points = [
       (
         Icons.track_changes_rounded,
         t.accent,
-        '${seats[0].party} is leading with ${_range(seats[0])}$unit'
-            '${close ? ', but the race remains tight.' : '.'}',
+        trf(
+          close
+              ? '{party} is leading with {amount}, but the race remains tight.'
+              : '{party} is leading with {amount}.',
+          {'party': seats[0].party, 'amount': amount(seats[0])},
+        ),
       ),
       if (seats.length > 1)
         (
           Icons.trending_up_rounded,
           const Color(0xFF12A07A),
-          '${seats[1].party} '
-              '${close ? 'is close behind at' : 'is second with'} '
-              '${_range(seats[1])}$unit'
-              '${close ? ' and can’t be ruled out.' : '.'}',
+          trf(
+            close
+                ? '{party} is close behind at {amount} and can’t be ruled out.'
+                : '{party} is second with {amount}.',
+            {'party': seats[1].party, 'amount': amount(seats[1])},
+          ),
         ),
       if (poll.leaders.firstOrNull case final top?)
         (
           Icons.groups_rounded,
           const Color(0xFF7A4BE0),
-          '${top.name} is the top choice for chief minister: ${top.pct}%.',
+          trf('{name} is the top choice for chief minister: {n}%.', {
+            'name': top.name,
+            'n': '${top.pct}',
+          }),
         )
       else if (third != null)
         (
           Icons.groups_rounded,
           const Color(0xFF7A4BE0),
-          '${third.party} is third with ${_range(third)}$unit.',
+          trf('{party} is third with {amount}.', {
+            'party': third.party,
+            'amount': amount(third),
+          }),
         )
       else if (_last case final last?)
-        (
-          Icons.flag_rounded,
-          const Color(0xFFE08A1E),
-          '${last.majority} of ${last.totalSeats} seats are needed for a '
-              'majority.',
-        ),
+        (Icons.flag_rounded, const Color(0xFFE08A1E), majorityLine(last)),
     ];
     // Always four points: majority mark, then the lead, then the poll itself.
     final hasFlag = points.any((p) => p.$1 == Icons.flag_rounded);
@@ -1861,31 +1952,56 @@ class _PollsPageState extends State<PollsPage> {
       points.add((
         Icons.flag_rounded,
         const Color(0xFFE08A1E),
-        '${_last!.majority} of ${_last!.totalSeats} seats are needed for a '
-            'majority.',
+        majorityLine(_last!),
       ));
     }
     if (points.length < 4 && seats.length > 1) {
-      final gapBy = (_mid(seats[0]) - _mid(seats[1])).abs();
+      final gap = (_mid(seats[0]) - _mid(seats[1])).abs().round();
+      final by = poll.voteOnly
+          ? trf('{n}% of the vote', {'n': '$gap'})
+          : trf('{n} seats', {'n': '$gap'});
       points.add((
         Icons.compare_arrows_rounded,
         const Color(0xFFD64A6B),
         close
-            ? 'The gap between ${seats[0].party} and ${seats[1].party} is only '
-                  '${gapBy.round()}$unit, well within the poll’s error.'
-            : '${seats[0].party} leads ${seats[1].party} by '
-                  '${gapBy.round()}$unit.',
+            ? trf(
+                'The gap between {party} and {other} is only {amount}, well within the poll’s error.',
+                {
+                  'party': seats[0].party,
+                  'other': seats[1].party,
+                  'amount': by,
+                },
+              )
+            : trf('{party} leads {other} by {amount}.', {
+                'party': seats[0].party,
+                'other': seats[1].party,
+                'amount': by,
+              }),
       ));
     }
     if (points.length < 4) {
+      final error = poll.marginOfError;
+      final published = poll.publishedOn;
       points.add((
         Icons.groups_2_rounded,
         const Color(0xFF0E7C86),
         poll.sample != null
-            ? 'Based on a ${poll.agency} survey of ${poll.sample} people'
-                  '${poll.marginOfError != null ? ', ±${poll.marginOfError}%' : ''}.'
-            : 'This is ${poll.agency}’s estimate'
-                  '${poll.publishedOn != null ? ', published ${poll.publishedOn}' : ''}.',
+            ? trf(
+                error != null
+                    ? 'Based on a {agency} survey of {n} people, ±{error}%.'
+                    : 'Based on a {agency} survey of {n} people.',
+                {
+                  'agency': poll.agency,
+                  'n': '${poll.sample}',
+                  'error': '$error',
+                },
+              )
+            : trf(
+                published != null
+                    ? 'This is {agency}’s estimate, published {date}.'
+                    : 'This is {agency}’s estimate.',
+                {'agency': poll.agency, 'date': '$published'},
+              ),
       ));
     }
     return _box(t, padding: const EdgeInsets.fromLTRB(18, 14, 14, 10), [
@@ -1893,7 +2009,7 @@ class _PollsPageState extends State<PollsPage> {
         children: [
           Expanded(
             child: Text(
-              'Key Takeaways',
+              tr('Key Takeaways'),
               style: _text(24, t.ink, FontWeight.w800),
             ),
           ),
@@ -2028,12 +2144,19 @@ List<String> _remember(List<ElectionResult> results) {
   final facts = <String>[
     for (final r in results)
       if (r.largestParty != r.governmentParty)
-        'In ${r.year}, ${name(r, r.largestParty)} won the most seats'
-            '${switch (r.party(r.largestParty)?.seats) {
-              final n? => ' ($n of ${r.totalSeats})',
-              null => '',
-            }}, yet ${r.chiefMinister} of ${name(r, r.governmentParty)} '
-            'became chief minister.',
+        trf(
+          r.party(r.largestParty)?.seats == null
+              ? 'In {year}, {party} won the most seats, yet {minister} of {government} became chief minister.'
+              : 'In {year}, {party} won the most seats ({n} of {total}), yet {minister} of {government} became chief minister.',
+          {
+            'year': '${r.year}',
+            'party': name(r, r.largestParty),
+            'n': '${r.party(r.largestParty)?.seats}',
+            'total': '${r.totalSeats}',
+            'minister': r.chiefMinister,
+            'government': name(r, r.governmentParty),
+          },
+        ),
   ].take(2).toList();
 
   final contests = [
@@ -2043,11 +2166,20 @@ List<String> _remember(List<ElectionResult> results) {
   if (contests.isNotEmpty) {
     int gap(ElectionResult r) => r.parties[0].seats - r.parties[1].seats;
     final r = contests.reduce((a, b) => gap(b) < gap(a) ? b : a);
-    final by = gap(r) == 1 ? 'one seat' : '${gap(r)} seats';
     facts.add(
-      'The closest finish: in ${r.year}, only $by separated '
-      '${r.parties[0].name} (${r.parties[0].seats}) and '
-      '${r.parties[1].name} (${r.parties[1].seats}).',
+      trf(
+        gap(r) == 1
+            ? 'The closest finish: in {year}, only one seat separated {party} ({n}) and {other} ({m}).'
+            : 'The closest finish: in {year}, only {gap} seats separated {party} ({n}) and {other} ({m}).',
+        {
+          'year': '${r.year}',
+          'gap': '${gap(r)}',
+          'party': r.parties[0].name,
+          'n': '${r.parties[0].seats}',
+          'other': r.parties[1].name,
+          'm': '${r.parties[1].seats}',
+        },
+      ),
     );
   }
 
@@ -2059,8 +2191,12 @@ List<String> _remember(List<ElectionResult> results) {
     double part(ElectionResult r) => r.parties[0].seats / r.totalSeats;
     final r = full.reduce((a, b) => part(b) > part(a) ? b : a);
     facts.add(
-      'The biggest win: ${r.parties[0].name} took ${r.parties[0].seats} of '
-      '${r.totalSeats} seats in ${r.year}.',
+      trf('The biggest win: {party} took {n} of {total} seats in {year}.', {
+        'party': r.parties[0].name,
+        'n': '${r.parties[0].seats}',
+        'total': '${r.totalSeats}',
+        'year': '${r.year}',
+      }),
     );
   }
 
@@ -2072,8 +2208,15 @@ List<String> _remember(List<ElectionResult> results) {
   final often = ministers.entries.reduce((a, b) => b.value > a.value ? b : a);
   if (often.value > 1) {
     facts.add(
-      '${often.key} became chief minister after ${often.value} of the '
-      '${results.length} elections held since $since.',
+      trf(
+        '{minister} became chief minister after {n} of the {total} elections held since {since}.',
+        {
+          'minister': often.key,
+          'n': '${often.value}',
+          'total': '${results.length}',
+          'since': '$since',
+        },
+      ),
     );
   }
 
@@ -2083,8 +2226,10 @@ List<String> _remember(List<ElectionResult> results) {
   ].length;
   if (short > 0) {
     facts.add(
-      'In $short of the ${full.length} elections since $since, no party won '
-      'a majority on its own.',
+      trf(
+        'In {n} of the {total} elections since {since}, no party won a majority on its own.',
+        {'n': '$short', 'total': '${full.length}', 'since': '$since'},
+      ),
     );
   }
   return facts;
@@ -2110,7 +2255,7 @@ class _PollToggle extends StatelessWidget {
     ),
     child: Row(
       children: [
-        for (final (i, label) in const ['Pre-poll', 'Post-poll'].indexed)
+        for (final (i, label) in [tr('Pre-poll'), tr('Post-poll')].indexed)
           Expanded(
             child: Semantics(
               button: true,

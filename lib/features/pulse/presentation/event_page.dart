@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../news/domain/entities/news_article.dart';
 import '../../news/presentation/pages/story_pager_page.dart';
@@ -8,6 +7,7 @@ import '../../news/presentation/widgets/story_timeline_sheet.dart';
 import '../data/pulse_event.dart';
 import 'pulse_parts.dart';
 import 'summit_view.dart';
+import '../../../core/localization/app_localizations.dart';
 
 // The page of one major event: its hero, key highlights, agenda, key
 // participants and latest developments. It is one page, drawn to a design 850
@@ -16,10 +16,8 @@ import 'summit_view.dart';
 // What it shows comes from the event record and its `details` object. Nothing
 // stands in for what is missing: a section the record has nothing for is left
 // out.
-//   category      what the "About the" heading calls it
 //   venue         where it happens
 //   heroImage     the picture over the hero (else the event's own image)
-//   about         a few lines on what it is
 //   highlights    [{icon, value, label}]   icon: people, globe, leaf,
 //                 handshake, flag, calendar, trophy, star, institution
 //   focus         [{icon, label}]
@@ -68,18 +66,6 @@ const _icons = <String, IconData>{
   'star': Icons.star_rounded,
 };
 
-String _typeLabel(String? type) => switch (type) {
-  'StateElection' => 'Election',
-  'ParliamentSession' => 'Parliament Session',
-  'UnionBudget' => 'Union Budget',
-  'Summit' => 'Global Summit',
-  'Tour' => 'Tour',
-  'Conflict' => 'Conflict',
-  'Festival' => 'Festival',
-  'Sports' => 'Sports',
-  _ => 'Event',
-};
-
 class EventPage extends StatefulWidget {
   final PulseEvent event;
 
@@ -96,39 +82,6 @@ class _EventPageState extends State<EventPage> {
 
   EventLayout get _layout => widget.layout ?? eventLayout(event.type);
 
-  @override
-  void initState() {
-    super.initState();
-    // The page's own file in storage fills in what the server lacks for this
-    // event: its picture and details.
-    PulseEvent.majorFile()
-        .then((all) {
-          final f = all.where((e) => e.incidentId == event.incidentId);
-          if (!mounted || f.isEmpty) return;
-          final a = f.first;
-          setState(
-            () => event = PulseEvent(
-              incidentId: event.incidentId,
-              name: event.name,
-              status: event.status,
-              type: event.type,
-              tagline: event.tagline ?? a.tagline,
-              expectedDate: event.expectedDate ?? a.expectedDate,
-              actualStartDate: event.actualStartDate ?? a.actualStartDate,
-              actualEndDate: event.actualEndDate ?? a.actualEndDate,
-              imageUrl: event.imageUrl ?? a.imageUrl,
-              imageCredit: event.imageCredit ?? a.imageCredit,
-              developments: event.developments,
-              details: event.details.isNotEmpty ? event.details : a.details,
-              seats: event.seats,
-              election: event.election,
-              session: event.session,
-            ),
-          );
-        })
-        .catchError((_) {});
-  }
-
   Map<String, dynamic> get _d => event.details;
 
   /// The event's stories, without those its record says do not belong here.
@@ -141,13 +94,6 @@ class _EventPageState extends State<EventPage> {
             if (!hidden.contains(story.id)) story,
         ];
       });
-  bool _saved = false;
-  bool _following = false;
-
-  String? _text(String key) {
-    final v = _d[key];
-    return v is String && v.trim().isNotEmpty ? v.trim() : null;
-  }
 
   /// A list from the record, empty where it has none.
   List<Map<String, dynamic>> _list(String key) {
@@ -159,56 +105,49 @@ class _EventPageState extends State<EventPage> {
     ];
   }
 
+  /// How high the moments box is: it takes the room the rest of the page
+  /// leaves, between these.
+  double _box = _leastBox;
+  static const double _leastBox = 220, _mostBox = 760;
+
+  /// The box as it was last laid out. Its height is read from the screen, not
+  /// from [_box], which may already hold the next one.
+  final _boxKey = GlobalKey();
+
   /// The template's sections, in order; one with nothing to show is left out.
+  /// Nothing here repeats the header: it already gives the name, the line under
+  /// it, the dates and the place.
   List<Widget> _sections() {
     final highlights = _list('highlights').isEmpty ? null : _highlights();
-    final about = _text('about') == null ? null : _aboutCard();
     final agenda = _list('agenda').isEmpty ? null : _agendaCard();
-    final people = _list('participants').isEmpty ? null : _participants();
-    // What has already happened, as far as the screen has room for it.
-    final earlier = _earlier();
+    // What has happened. A briefing or conflict page lists what is still ahead
+    // among them, so they take the place of its dates.
+    final moments = _momentsBox();
+    final recorded = pulseMoments(event, const []).list.isNotEmpty;
     return switch (_layout) {
       // Drawn by [SummitView], not from these sections.
       EventLayout.summit => const [],
-      EventLayout.tour => [
-        ?highlights,
-        ?about,
-        _updates(),
-        ?agenda,
-        ?people,
-        earlier,
-      ],
+      EventLayout.tour => [?highlights, _updates(), ?agenda, moments],
       EventLayout.briefing => [
         ?highlights,
-        ?about,
         if (_list('focus').isNotEmpty) _focusCard(),
         _updates(),
-        ?agenda,
-        earlier,
-        _followBar(),
+        if (!recorded) ?agenda,
+        moments,
       ],
       EventLayout.conflict => [
-        ?about,
-        _updates(),
-        ?agenda,
-        ?people,
-        earlier,
-        _followBar(),
-      ],
-      EventLayout.festival => [
         ?highlights,
-        ?agenda,
-        ?about,
         _updates(),
-        earlier,
+        if (!recorded) ?agenda,
+        moments,
       ],
+      EventLayout.festival => [?highlights, ?agenda, _updates(), moments],
       EventLayout.sports => [
         ?highlights,
-        ?people,
+        if (_list('participants').isNotEmpty) _participants(),
         ?agenda,
-        ?about,
         _updates(),
-        earlier,
+        moments,
       ],
     };
   }
@@ -254,21 +193,20 @@ class _EventPageState extends State<EventPage> {
   /// Points per design pixel on this screen.
   double _s = 0.46;
   final _pageKey = GlobalKey();
-  double? _natural;
 
-  /// How many lines of older stories fit under the rest of the page.
-  int _rows = 0;
-  double _room = 0;
+  /// The canvas's width. While a page is up it only ever grows: a width that
+  /// could go back would resize the page over and over.
+  double _width = _design;
+  double _aspect = 0, _room = 0;
 
-  void _share() {
-    final venue = _text('venue');
-    SharePlus.instance.share(
-      ShareParams(text: [event.name, _dates, ?venue].join(' · ')),
-    );
-  }
+  /// Whether the page has found its size. It is not drawn before that, so it
+  /// never shows at one size and then jumps to another.
+  bool _settled = false;
+  int _measured = 0;
 
-  String get _shownDates =>
-      _d['tentative'] == true ? 'Tentative $_dates' : _dates;
+  String get _shownDates => _d['tentative'] == true
+      ? trf('Tentative {dates}', {'dates': _dates})
+      : _dates;
 
   void _open(List<NewsArticle> news, int i) => Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -290,16 +228,16 @@ class _EventPageState extends State<EventPage> {
         builder: (context, room) {
           // The whole page is one design canvas, scaled to fit the screen, so
           // it never scrolls and looks the same on every phone.
-          // The canvas is as wide as the screen's shape asks for, given how
-          // tall the page turns out, so it fills the screen both ways.
-          final width = _natural == null
-              ? _design
-              : (room.maxWidth / room.maxHeight * _natural!).clamp(
-                  _design,
-                  _design * 1.3,
-                );
+          // Where even the smallest moments box does not fit, the canvas is
+          // widened, so the page still fills the screen both ways.
+          final aspect = room.maxWidth / room.maxHeight;
+          if ((aspect - _aspect).abs() > 0.001) {
+            _aspect = aspect;
+            _width = _design;
+          }
+          final width = _width;
           _s = room.maxWidth / width;
-          _room = room.maxHeight / (room.maxWidth / _design);
+          _room = room.maxHeight / _s;
           WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
           return NotificationListener<SizeChangedLayoutNotification>(
             // The page grows when its fonts arrive; measure again then.
@@ -307,42 +245,42 @@ class _EventPageState extends State<EventPage> {
               WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
               return false;
             },
-            child: FittedBox(
-              fit: BoxFit.contain,
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: width,
-                // The canvas is already sized to the screen.
-                child: MediaQuery.withNoTextScaling(
-                  child: SizeChangedLayoutNotifier(
-                    child: Column(
-                      key: _pageKey,
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        PulseHero(
-                          event: event,
-                          dates: _shownDates,
-                          inset: pad.top / _s,
-                          scale: _s,
-                          saved: _saved,
-                          onSave: () => setState(() => _saved = !_saved),
-                          onShare: _share,
-                        ),
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            20,
-                            0,
-                            20,
-                            pad.bottom / _s + 10,
+            child: Opacity(
+              opacity: _settled ? 1 : 0,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: width,
+                  // The canvas is already sized to the screen.
+                  child: MediaQuery.withNoTextScaling(
+                    child: SizeChangedLayoutNotifier(
+                      child: Column(
+                        key: _pageKey,
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          PulseHero(
+                            event: event,
+                            dates: _shownDates,
+                            inset: pad.top / _s,
+                            scale: _s,
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: 14,
-                            children: _sections(),
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              20,
+                              0,
+                              20,
+                              pad.bottom / _s + 10,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 14,
+                              children: _sections(),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -358,27 +296,28 @@ class _EventPageState extends State<EventPage> {
     event: event,
     dates: _shownDates,
     news: _news,
-    saved: _saved,
     onSeeAll: _story,
-    onSave: () => setState(() => _saved = !_saved),
-    onShare: _share,
     onOpen: _open,
   );
 
   void _measure() {
     final h = _pageKey.currentContext?.size?.height;
     if (!mounted || h == null) return;
-    // A row is 42 high, and the box around them about 90; fewer than three are
-    // not worth the box.
-    final spare = _room - h;
-    var rows = _rows == 0
-        ? ((spare - 90) / 42).floor()
-        : _rows + (spare / 42).floor();
-    rows = rows < 3 ? 0 : (rows > 10 ? 10 : rows);
-    if (rows != _rows || (h - (_natural ?? 0)).abs() > 3) {
+    // The page without its box, which does not depend on the box's height.
+    final drawn = _boxKey.currentContext?.size?.height;
+    final rest = h - (drawn ?? 0);
+    final needed = rest + (drawn == null ? 0 : _leastBox);
+    final width = (_aspect * needed).clamp(_design, _design * 1.3);
+    final box = (_room - rest).clamp(_leastBox, _mostBox);
+    // A page is never left hidden: it is shown after a few tries at most.
+    final changed =
+        width > _width + 1 || (drawn != null && (box - _box).abs() > 1);
+    final show = !_settled && (!changed || ++_measured > 6);
+    if (changed || show) {
       setState(() {
-        _rows = rows;
-        _natural = h;
+        if (width > _width) _width = width;
+        if (drawn != null) _box = box;
+        if (show) _settled = true;
       });
     }
   }
@@ -420,7 +359,7 @@ class _EventPageState extends State<EventPage> {
       Icon(_icons[name] ?? Icons.star_rounded, color: pulseCyan, size: 38);
 
   Widget _highlights() => _section(
-    'Key Highlights',
+    tr('Key Highlights'),
     boxed: false,
     _tiles([
       for (final h in _list('highlights').take(4))
@@ -448,7 +387,7 @@ class _EventPageState extends State<EventPage> {
   );
 
   Widget _focusCard() => _section(
-    'Key Focus Areas',
+    tr('Key Focus Areas'),
     boxed: false,
     _tiles([
       for (final f in _list('focus').take(4))
@@ -467,19 +406,13 @@ class _EventPageState extends State<EventPage> {
     ]),
   );
 
-  Widget _aboutCard() => _section(switch (_layout) {
-    EventLayout.conflict => 'What is Happening',
-    EventLayout.sports => 'About the Tournament',
-    _ => 'About the ${_text('category') ?? _typeLabel(event.type)}',
-  }, Text(_text('about') ?? '', style: pulseSans(20, height: 1.45)));
-
   Widget _agendaCard() {
     final rows = _list('agenda');
     return _section(
       switch (_layout) {
-        EventLayout.conflict => 'Timeline',
-        EventLayout.tour => 'Event Agenda',
-        _ => 'Key Dates',
+        EventLayout.conflict => tr('Timeline'),
+        EventLayout.tour => tr('Event Agenda'),
+        _ => tr('Key Dates'),
       },
       Column(
         children: [
@@ -503,53 +436,62 @@ class _EventPageState extends State<EventPage> {
   Widget _participants() {
     final more = (_d['moreParticipants'] as num?)?.toInt() ?? 0;
     return _section(
-      switch (_layout) {
-        EventLayout.conflict => 'Parties Involved',
-        EventLayout.sports => 'Teams',
-        _ => 'Key Participants',
-      },
+      tr('Teams'),
       boxed: false,
       Wrap(
         spacing: 10,
         runSpacing: 10,
         children: [
           for (final p in _list('participants')) pulseChip(p),
-          if (more > 0) pulseChip({'name': '+$more more'}),
+          if (more > 0)
+            pulseChip({
+              'name': trf('+{n} more', {'n': '$more'}),
+            }),
         ],
       ),
     );
   }
 
-  /// What has happened, as a timeline; nothing where there is nothing to list.
-  Widget _earlier() => FutureBuilder<List<NewsArticle>>(
+  /// Every moment on record, or else what the stories tell; only this box
+  /// scrolls. Nothing where there is nothing to list.
+  Widget _momentsBox() => FutureBuilder<List<NewsArticle>>(
     future: _news,
     builder: (context, snap) {
       final (:title, list: moments) = pulseMoments(
         event,
         snap.data ?? const [],
+        limit: null,
       );
-      if (moments.isEmpty || _rows == 0) return const SizedBox.shrink();
-      final shown = moments.take(_rows).toList();
-      return pulseBox(
-        padding: const EdgeInsets.fromLTRB(20, 12, 14, 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            pulseTitle(
-              title,
-              onSeeAll: () =>
-                  showPulseMoments(context, title, moments, onSeeAll: _story),
-            ),
-            for (final (i, m) in shown.indexed)
-              SizedBox(
-                height: 42,
-                child: pulseTimelineRow(
-                  m,
-                  newest: moments.first.date,
-                  last: i == shown.length - 1,
-                ),
+      if (moments.isEmpty) return const SizedBox.shrink();
+      return _section(
+        title,
+        boxed: false,
+        SizedBox(
+          key: _boxKey,
+          height: _box,
+          child: pulseBox(
+            padding: const EdgeInsets.fromLTRB(18, 14, 14, 6),
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  for (final (i, m) in moments.indexed)
+                    IntrinsicHeight(
+                      child: pulseTimelineRow(
+                        m,
+                        newest: moments.first.date,
+                        last: i == moments.length - 1,
+                        badge: 130,
+                        badgeHeight: 36,
+                        dateSize: 19,
+                        textSize: 24,
+                        lines: null,
+                        gap: i < moments.length - 1 ? 18 : 8,
+                      ),
+                    ),
+                ],
               ),
-          ],
+            ),
+          ),
         ),
       );
     },
@@ -559,55 +501,5 @@ class _EventPageState extends State<EventPage> {
     future: _news,
     builder: (context, snap) =>
         PulseStories(snap: snap, onOpen: _open, onSeeAll: _story),
-  );
-
-  Widget _followBar() => pulseBox(
-    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-    child: Row(
-      children: [
-        const Icon(Icons.notifications_rounded, color: pulseCyan, size: 44),
-        const SizedBox(width: 18),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Follow for Live Updates',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: pulseSans(22, weight: FontWeight.w800),
-              ),
-              Text(
-                'Get notified about key announcements',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: pulseSans(17, color: pulseSoft),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        InkWell(
-          onTap: () => setState(() => _following = !_following),
-          borderRadius: BorderRadius.circular(999),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              color: _following ? Colors.transparent : pulseCyan,
-              border: Border.all(color: pulseCyan, width: 1.5),
-            ),
-            child: Text(
-              _following ? 'On' : 'Turn On',
-              style: pulseSans(
-                21,
-                color: _following ? pulseCyan : const Color(0xFF04212C),
-                weight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
   );
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/script_fonts.dart';
 import '../../../core/widgets/civic_widgets.dart';
@@ -23,6 +24,7 @@ import '../data/election_template.dart';
 import '../data/pulse_event.dart';
 import 'election_outlook_pages.dart';
 import 'election_results_page.dart';
+import 'pulse_parts.dart';
 import 'seat_views.dart';
 
 TextStyle _sans(
@@ -110,6 +112,14 @@ class _StateElectionPageState extends State<StateElectionPage> {
   /// usual wording until it arrives or where it has none.
   ElectionTemplate _t = const ElectionTemplate();
 
+  /// Set once the election file has arrived with none of these, so that no
+  /// tile leads to an empty page.
+  bool _noManifestos = false, _noPolls = false;
+
+  /// Whether the election file is still on its way. Until it arrives the two
+  /// tiles are not drawn, so one never shows and then goes.
+  bool _loading = false;
+
   @override
   void initState() {
     super.initState();
@@ -119,17 +129,27 @@ class _StateElectionPageState extends State<StateElectionPage> {
   Future<void> _loadTemplate() async {
     final url = event.election.resultsUrl;
     if (url == null) return;
+    _loading = true;
     try {
       final outlook = await ElectionOutlook.load(url);
-      if (mounted) setState(() => _t = outlook.template);
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _t = outlook.template;
+        _noManifestos = outlook.manifestos.isEmpty;
+        _noPolls = outlook.before.isEmpty && outlook.after.isEmpty;
+      });
     } catch (_) {
       // The usual wording stands.
+      if (mounted) setState(() => _loading = false);
     }
   }
 
   /// The state's short name, for titles.
   String get _state =>
-      _t.stateName ?? event.title.replaceFirst(' Assembly Election', '');
+      _t.stateName ??
+      event.election.stateName ??
+      event.title.replaceFirst(' Assembly Election', '');
 
   static const _icons = {
     'map': Icons.map_outlined,
@@ -157,7 +177,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
       };
 
   String _word(String tile, String field, String fallback) =>
-      _t.text('tiles.$tile.$field', fallback);
+      tr(_t.text('tiles.$tile.$field', fallback));
 
   /// The layout's width, and the least height all of it needs.
   static const double _width = 853;
@@ -167,17 +187,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
   static const double _margin = 32, _gap = 26;
 
   /// The whole story, as an article, for its timeline and for following it.
-  NewsArticle get _article => NewsArticle(
-    id: '',
-    incidentId: event.incidentId,
-    incidentName: event.name,
-    title: event.name,
-    summary: event.tagline ?? '',
-    source: '',
-    url: '',
-    category: 'News',
-    imageUrl: event.imageUrl,
-  );
+  NewsArticle get _article => pulseArticle(event);
 
   void _openParties(BuildContext context) {
     final parties = ElectionParties(
@@ -290,8 +300,8 @@ class _StateElectionPageState extends State<StateElectionPage> {
         if (keyStories) ...[
           _heading(
             c,
-            _t.text('sections.keyStories.title', 'Key Stories'),
-            link: _t.text('sections.keyStories.link', 'See all'),
+            tr(_t.text('sections.keyStories.title', 'Key Stories')),
+            link: tr(_t.text('sections.keyStories.link', 'See all')),
             onLink: () => _story(context),
           ),
           Expanded(
@@ -305,7 +315,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
         ] else
           const Spacer(),
         if (explore) ...[
-          _heading(c, _t.text('sections.explore.title', 'Explore')),
+          _heading(c, tr(_t.text('sections.explore.title', 'Explore'))),
           _explore(context, c),
           const SizedBox(height: 16),
         ],
@@ -314,9 +324,9 @@ class _StateElectionPageState extends State<StateElectionPage> {
           const SizedBox(height: _gap),
           _heading(
             c,
-            _t.text('sections.milestones.title', 'Milestones'),
+            tr(_t.text('sections.milestones.title', 'Milestones')),
             // No link unless the data words one.
-            link: _t.text('sections.milestones.link', ''),
+            link: tr(_t.text('sections.milestones.link', '')),
             onLink: () => _story(context),
           ),
           if (event.election.milestones.isNotEmpty) _milestones(c),
@@ -331,7 +341,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
     Widget fallback(BuildContext _) =>
         Image.asset(event.fallbackImage, fit: BoxFit.cover);
     // "Goa" over "Assembly Election 2027", so a long name never breaks badly.
-    final given = _t.stateName;
+    final given = _t.stateName ?? event.election.stateName;
     final at = given != null && event.name.startsWith(given)
         ? given.length
         : event.name.indexOf(' Assembly Election');
@@ -372,14 +382,32 @@ class _StateElectionPageState extends State<StateElectionPage> {
               right: _margin,
               top: inset + 8,
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   AppBackButton(onPhoto: true, scale: _canvas),
+                  const Spacer(),
                   _onPhoto(
                     FittedBox(
                       child: Theme(
                         data: ThemeData(brightness: Brightness.dark),
                         child: FollowStoryButton(article: _article),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  _onPhoto(
+                    // Its own context, so the sheet knows where the button is.
+                    Builder(
+                      builder: (context) => IconButton(
+                        tooltip: tr(tr('Share')),
+                        onPressed: () => sharePulse(context, [
+                          event.name,
+                          event.election.expectedLabel,
+                        ]),
+                        icon: const Icon(
+                          Icons.ios_share_rounded,
+                          size: 42,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
@@ -417,7 +445,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
                       // milestones.
                       if (event.start != null) event.when,
                       if (event.election.voters case final voters?)
-                        '$voters voters',
+                        trf('{voters} voters', {'voters': voters}),
                     ].join('  ·  '),
                     style: _sans(
                       26,
@@ -507,7 +535,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
   Widget _explore(BuildContext context, AppColorScheme c) {
     final election = event.election;
     final parties = election.partyCodes.length;
-    final year = '${election.lastResultYear ?? 'the last election'}';
+    final year = '${election.lastResultYear ?? tr('the last election')}';
     final tiles = [
       if (!_t.hidden('tiles.seats'))
         (
@@ -623,71 +651,83 @@ class _StateElectionPageState extends State<StateElectionPage> {
     padding: const EdgeInsets.symmetric(horizontal: _margin),
     child: SizedBox(
       height: 108,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 16,
-        children: [
-          for (final (icon, title, detail, polls, tint) in [
-            if (!_t.hidden('tiles.manifestos'))
-              (
-                _icon('manifestos', Icons.description_rounded),
-                _word('manifestos', 'title', 'Manifestos'),
-                _word('manifestos', 'detail', 'Party promises'),
-                false,
-                _tint('manifestos', const [
-                  Color(0xFF8B5CF6),
-                  Color(0xFFEC4899),
-                ]),
-              ),
-            if (!_t.hidden('tiles.polls'))
-              (
-                _icon('polls', Icons.poll_rounded),
-                _word('polls', 'title', 'Polls'),
-                _word('polls', 'detail', 'Opinion and exit'),
-                true,
-                _tint('polls', const [Color(0xFFF59E0B), Color(0xFFF97316)]),
-              ),
-          ])
-            Expanded(
-              child: _tile(
-                c,
-                tint: tint,
-                icon: icon,
-                onTap: () => _openOutlook(context, polls: polls),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Row(
-                    children: [
-                      IconBadge(icon: icon, tint: tint, size: 62),
-                      const SizedBox(width: 18),
-                      Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                title,
-                                style: _sans(
-                                  26,
-                                  color: c.ink,
-                                  weight: FontWeight.w700,
+      child: _loading
+          ? null
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 16,
+              children: [
+                for (final (icon, title, detail, polls, tint) in [
+                  if (!_noManifestos && !_t.hidden('tiles.manifestos'))
+                    (
+                      _icon('manifestos', Icons.description_rounded),
+                      _word('manifestos', 'title', 'Manifestos'),
+                      _word('manifestos', 'detail', 'Party promises'),
+                      false,
+                      _tint('manifestos', const [
+                        Color(0xFF8B5CF6),
+                        Color(0xFFEC4899),
+                      ]),
+                    ),
+                  if (!_noPolls && !_t.hidden('tiles.polls'))
+                    (
+                      _icon('polls', Icons.poll_rounded),
+                      _word('polls', 'title', 'Polls'),
+                      _word('polls', 'detail', 'Opinion and exit'),
+                      true,
+                      _tint('polls', const [
+                        Color(0xFFF59E0B),
+                        Color(0xFFF97316),
+                      ]),
+                    ),
+                ])
+                  Expanded(
+                    child: _tile(
+                      c,
+                      tint: tint,
+                      icon: icon,
+                      onTap: () => _openOutlook(context, polls: polls),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Row(
+                          children: [
+                            IconBadge(icon: icon, tint: tint, size: 62),
+                            const SizedBox(width: 18),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      title,
+                                      style: _sans(
+                                        26,
+                                        color: c.ink,
+                                        weight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      detail,
+                                      style: _sans(21, color: c.inkSoft),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              Text(detail, style: _sans(21, color: c.inkSoft)),
-                            ],
-                          ),
+                            ),
+                            Icon(
+                              Icons.chevron_right,
+                              size: 30,
+                              color: c.inkFaint,
+                            ),
+                          ],
                         ),
                       ),
-                      Icon(Icons.chevron_right, size: 30, color: c.inkFaint),
-                    ],
+                    ),
                   ),
-                ),
-              ),
+              ],
             ),
-        ],
-      ),
     ),
   );
 
@@ -841,7 +881,7 @@ class _KeyStoriesState extends State<_KeyStories> {
           child: TextButton(
             onPressed: _retry,
             child: Text(
-              'Could not load the stories. Try again',
+              tr('Could not load the stories. Try again'),
               style: _sans(24, color: c.accent),
             ),
           ),
@@ -850,7 +890,10 @@ class _KeyStoriesState extends State<_KeyStories> {
       final stories = snapshot.requireData;
       if (stories.isEmpty) {
         return Center(
-          child: Text('No key stories yet', style: _sans(24, color: c.inkSoft)),
+          child: Text(
+            tr('No key stories yet'),
+            style: _sans(24, color: c.inkSoft),
+          ),
         );
       }
       return ListView.builder(
@@ -947,7 +990,7 @@ class _StorySkeletons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Loading stories',
+    label: tr('Loading stories'),
     child: ListView.builder(
       scrollDirection: Axis.horizontal,
       physics: const NeverScrollableScrollPhysics(),

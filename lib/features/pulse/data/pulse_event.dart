@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/localization/news_language.dart';
 import '../../news/data/repositories/news_repository.dart';
 import '../../news/domain/entities/news_article.dart';
 
@@ -20,6 +21,9 @@ class StateElection {
   /// The file of the state's past elections.
   final String? resultsUrl;
 
+  /// The state's name in the reader's language, for titles.
+  final String? stateName;
+
   const StateElection({
     this.description,
     this.expectedLabel,
@@ -31,6 +35,7 @@ class StateElection {
     this.milestones = const [],
     this.partyCodes = const [],
     this.resultsUrl,
+    this.stateName,
   });
 
   factory StateElection.fromJson(Map<String, dynamic> json) => StateElection(
@@ -45,6 +50,7 @@ class StateElection {
         (year as num).toInt(),
     ],
     resultsUrl: json['resultsUrl'] as String?,
+    stateName: json['stateName'] as String?,
     partyCodes: [
       for (final code in json['partyCodes'] as List? ?? const [])
         code as String,
@@ -343,7 +349,7 @@ class PulseEvent {
 
   static Future<List<PulseEvent>> fetch() async {
     final body = await const ApiClient().getPublic(
-      '/api/NewsFeed/pulse',
+      withNewsLanguage('/api/NewsFeed/pulse'),
       cacheFor: const Duration(minutes: 5),
     );
     return [
@@ -402,7 +408,7 @@ class PulsePageContent {
   static Future<PulsePageContent> fetch() async {
     try {
       final body = await const ApiClient().getPublic(
-        '/api/NewsFeed/pulse/page',
+        withNewsLanguage('/api/NewsFeed/pulse/page'),
         cacheFor: const Duration(minutes: 5),
       );
       return PulsePageContent.fromJson(body as Map<String, dynamic>);

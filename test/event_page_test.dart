@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:in_election/features/news/domain/entities/news_article.dart';
+import 'package:in_election/features/news/presentation/widgets/follow_story_button.dart';
 import 'package:in_election/features/pulse/data/pulse_event.dart';
 import 'package:in_election/features/pulse/presentation/event_page.dart';
 
@@ -80,7 +81,7 @@ void main() {
         findsNothing,
       );
       expect(find.text('Event Agenda'), findsOneWidget);
-      expect(find.text('Key Participants'), findsOneWidget);
+      expect(find.text('Key Participants'), findsNothing);
       expect(find.text('Latest Developments'), findsOneWidget);
       expect(find.text('Leaders arrive in Miami'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -99,10 +100,7 @@ void main() {
   });
 
   for (final (layout, headings) in const [
-    (
-      EventLayout.conflict,
-      ['What is Happening', 'Timeline', 'Parties Involved'],
-    ),
+    (EventLayout.conflict, ['Key Highlights', 'Timeline']),
     (EventLayout.festival, ['Key Highlights', 'Key Dates']),
     (EventLayout.sports, ['Teams', 'Key Dates']),
   ]) {
@@ -137,11 +135,68 @@ void main() {
       for (final heading in headings) {
         expect(find.text(heading), findsOneWidget);
       }
+      // The blocks no template draws any more.
+      for (final gone in const [
+        'What is Happening',
+        'Parties Involved',
+        'Follow for Live Updates',
+      ]) {
+        expect(find.text(gone), findsNothing);
+      }
+      expect(find.textContaining('About'), findsNothing);
+      // Every page offers to subscribe and to share, and nothing else.
+      expect(find.byKey(FollowStoryButton.buttonKey), findsOneWidget);
+      expect(find.byIcon(Icons.ios_share_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.bookmark_border_rounded), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
 
+  testWidgets('A full page comes to rest, and does not keep resizing', (
+    tester,
+  ) async {
+    for (final layout in EventLayout.values) {
+      await _open(
+        tester,
+        _event(
+          type: layout == EventLayout.tour ? 'Tour' : 'Festival',
+          details: {
+            'highlights': [
+              for (var i = 0; i < 4; i++)
+                {'icon': 'star', 'value': '$i', 'label': 'Days'},
+            ],
+            'agenda': [
+              for (var i = 1; i < 7; i++) {'date': 'Jan $i', 'text': 'Step $i'},
+            ],
+            'moments': [
+              for (var i = 1; i < 12; i++)
+                {'date': '$i Dec', 'text': 'News $i'},
+            ],
+          },
+        ),
+        size: const Size(402, 874),
+      );
+      // Nothing asks for another frame once the page is up.
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('A summit draws its own design from the record', (tester) async {
+    NewsArticle story(String id, String title, ArticleImpact impact) =>
+        NewsArticle(
+          id: id,
+          title: title,
+          summary: '',
+          source: 'Mint',
+          url: '',
+          category: 'News',
+          impact: impact,
+        );
+    PulseEvent.news = (_) async => [
+      story('n2', 'A side event is announced', ArticleImpact.high),
+      story('n1', 'Leaders arrive in Miami', ArticleImpact.critical),
+    ];
     await _open(
       tester,
       _event(
@@ -172,34 +227,101 @@ void main() {
     expect(find.text('Spain'), findsOneWidget);
     expect(find.text('Latest Developments'), findsOneWidget);
     expect(find.text('Leaders arrive in Miami'), findsOneWidget);
+    // The top story comes before a newer one that is not.
+    expect(
+      tester.getTopLeft(find.text('Leaders arrive in Miami')).dx,
+      lessThan(tester.getTopLeft(find.text('A side event is announced')).dx),
+    );
     expect(find.text('Key Highlights'), findsNothing);
-    // The page fits the screen; only its rows move sideways.
+    // Only the moments scroll downwards.
     expect(
       find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical),
-      findsNothing,
+      findsOneWidget,
     );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('See All on the timeline shows every moment', (tester) async {
+  testWidgets('A summit lists every moment, with no See All', (tester) async {
     await _open(
       tester,
       _event(
         type: 'Summit',
         details: {
           'moments': [
-            {'date': 'Dec 13', 'text': 'Ours'},
-            {'date': 'Dec 12', 'text': 'Theirs'},
+            for (var i = 1; i <= 14; i++)
+              {'date': 'Dec $i', 'text': 'Moment $i'},
           ],
         },
       ),
     );
-    await tester.tap(find.text('See All').last);
-    await tester.pumpAndSettle();
-    // Once on the page and once in the sheet.
-    expect(find.text('Ours'), findsNWidgets(2));
-    expect(find.text('Theirs'), findsNWidgets(2));
-    expect(find.text('All stories of this event'), findsOneWidget);
+    expect(find.text('Moment 1'), findsOneWidget);
+    expect(find.text('Moment 14'), findsOneWidget);
+    // Only the stories keep theirs.
+    expect(find.text('See All'), findsOneWidget);
+    final title = tester.getTopLeft(find.text('Key Moments'));
+    await tester.scrollUntilVisible(
+      find.text('Moment 14'),
+      200,
+      scrollable: find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axis == Axis.vertical,
+      ),
+    );
+    // The page itself has not moved.
+    expect(tester.getTopLeft(find.text('Key Moments')), title);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('A summit brings its stories five at a time', (tester) async {
+    PulseEvent.news = (_) async => [
+      for (var i = 1; i <= 12; i++)
+        NewsArticle(
+          id: 'n$i',
+          title: 'Story $i',
+          summary: '',
+          source: 'Mint',
+          url: '',
+          category: 'News',
+        ),
+    ];
+    await _open(tester, _event(type: 'Summit'));
+    final row = find.byWidgetPredicate(
+      (w) => w is ListView && w.scrollDirection == Axis.horizontal,
+    );
+    // Cards and the gaps between them.
+    int cards() =>
+        (tester.widget<ListView>(row).childrenDelegate.estimatedChildCount! +
+            1) ~/
+        2;
+    expect(cards(), 5);
+    await tester.scrollUntilVisible(
+      find.descendant(of: row, matching: find.text('Story 12')),
+      150,
+      scrollable: find.descendant(of: row, matching: find.byType(Scrollable)),
+    );
+    expect(cards(), 12);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('A summit shows its results above the moments', (tester) async {
+    await _open(
+      tester,
+      _event(
+        type: 'Summit',
+        details: {
+          'outcomes': ['A declaration was adopted'],
+          'moments': [
+            {'date': '12 Sep 2026', 'text': 'Leaders meet'},
+          ],
+        },
+      ),
+    );
+    final result = tester.getTopLeft(find.text('A declaration was adopted'));
+    expect(find.text('Summit Results'), findsOneWidget);
+    expect(find.text('Key Moments'), findsOneWidget);
+    expect(
+      result.dy,
+      lessThan(tester.getTopLeft(find.text('Leaders meet')).dy),
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -233,11 +355,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Union\nBudget'), findsOneWidget);
     expect(find.text('Key Highlights'), findsOneWidget);
-    expect(find.text('About the Union Budget'), findsOneWidget);
+    // The template has no About box, whatever the record says.
+    expect(find.text('About the Union Budget'), findsNothing);
     expect(find.text('Key Focus Areas'), findsOneWidget);
     expect(find.text('Latest Developments'), findsOneWidget);
-    expect(find.text('Follow for Live Updates'), findsOneWidget);
+    expect(find.text('Follow for Live Updates'), findsNothing);
     expect(find.text('Event Agenda'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('A briefing page lists its moments in place of its key dates', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EventPage(
+          event: PulseEvent(
+            incidentId: 'w',
+            name: 'Winter Session',
+            status: 'Upcoming',
+            type: 'ParliamentSession',
+            details: {
+              'agenda': [
+                {'date': 'Dec 21, 2026', 'text': 'Opens'},
+              ],
+              'moments': [
+                for (var i = 20; i > 0; i--)
+                  {'date': '$i Dec 2026', 'text': 'Moment $i'},
+              ],
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Key Moments'), findsOneWidget);
+    expect(find.text('Key Dates'), findsNothing);
+    expect(find.text('Follow for Live Updates'), findsNothing);
+    // Every moment is in the box, which scrolls while the page stays put.
+    expect(find.text('Moment 1'), findsOneWidget);
+    final top = tester.getTopLeft(find.text('Key Moments')).dy;
+    final first = tester.getTopLeft(find.text('Moment 20')).dy;
+    await tester.drag(find.text('Moment 19'), const Offset(0, -100));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Moment 20')).dy, lessThan(first));
+    expect(tester.getTopLeft(find.text('Key Moments')).dy, top);
     expect(tester.takeException(), isNull);
   });
 

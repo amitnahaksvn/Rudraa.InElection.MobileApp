@@ -26,10 +26,6 @@ class AppBackButton extends StatelessWidget {
   /// The drawing scale of a scaled grid; 1 on an ordinary page.
   final double scale;
 
-  /// A bare chevron in this colour, with no disc: for a page whose design has
-  /// one. Same size and touch area as the button.
-  final Color? tint;
-
   /// The size on screen, in points.
   static const double diameter = 40;
 
@@ -39,17 +35,14 @@ class AppBackButton extends StatelessWidget {
     this.tooltip,
     this.onPhoto = false,
     this.scale = 1,
-    this.tint,
   });
 
   @override
   Widget build(BuildContext context) {
     final c = civicColors(context);
     final size = diameter / scale;
-    final fill = tint != null
-        ? Colors.transparent
-        : (onPhoto ? const Color(0x73000000) : c.surface);
-    final glyph = tint ?? (onPhoto ? Colors.white : c.ink);
+    final fill = onPhoto ? const Color(0x73000000) : c.surface;
+    final glyph = onPhoto ? Colors.white : c.ink;
     return Semantics(
       button: true,
       label: tooltip ?? tr('Back'),
@@ -59,7 +52,7 @@ class AppBackButton extends StatelessWidget {
         child: Material(
           color: fill,
           shape: CircleBorder(
-            side: onPhoto || tint != null
+            side: onPhoto
                 ? BorderSide.none
                 : BorderSide(color: c.border, width: 1 / scale),
           ),
@@ -78,3 +71,10 @@ class AppBackButton extends StatelessWidget {
     );
   }
 }
+
+/// [AppBackButton] as an `AppBar`'s `leading`, in place of the system's arrow;
+/// nothing where there is no page to go back to.
+Widget? appBarBack(BuildContext context) =>
+    (ModalRoute.of(context)?.canPop ?? false)
+    ? const Center(child: AppBackButton())
+    : null;
