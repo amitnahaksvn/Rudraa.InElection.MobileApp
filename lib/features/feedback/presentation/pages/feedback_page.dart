@@ -9,6 +9,7 @@ import '../../../../core/widgets/civic_widgets.dart';
 import '../../data/feedback_repository.dart';
 import '../../../../core/utils/keyboard.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 /// Where a reader tells the people behind the app what they think, reports a
 /// problem, or finds how to write to them directly.
@@ -139,6 +140,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
         surfaceTintColor: colors.bg,
         elevation: 0,
         foregroundColor: colors.ink,
+        leading: appBarBack(context),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),

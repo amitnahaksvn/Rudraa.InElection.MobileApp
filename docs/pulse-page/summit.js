@@ -7,7 +7,11 @@ const list = (text) => text.split(', ').map((c) => ({ name: c.slice(0, c.lastInd
 for (const [id, fields] of [
   ['6afb6744dd6f0ff7c88a096c', { // G20 Summit 2026
     'Details.moments': [
-      ['13 Dec 2026', 'PM Modi due in Miami for the summit'],
+      ['14 Dec 2026', 'Two-day summit due to open at Trump National Doral Miami'],
+      ['13 Dec 2026', 'PM Modi arrives in Miami from Ottawa'],
+      ['13 Dec 2026', 'China’s President Xi Jinping arrives in Miami'],
+      ['13 Dec 2026', 'Trump confirms he will meet Modi on the sidelines'],
+      ['13 Dec 2026', 'Trump says Russia’s President Putin will join by video'],
       ['12 Dec 2026', 'Trump to sign a Vietnam trade deal at the summit'],
       ['11 Dec 2026', 'China’s President Xi Jinping set to attend'],
       ['10 Dec 2026', 'Rubio rules out an India–US trade deal announcement'],

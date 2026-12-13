@@ -9,7 +9,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:in_election/features/news/domain/entities/news_article.dart';
 import 'package:in_election/features/news/presentation/pages/story_pager_page.dart';
 import 'package:in_election/features/news/presentation/widgets/follow_story_button.dart';
+import 'package:in_election/features/pulse/data/election_outlook.dart';
 import 'package:in_election/features/pulse/data/pulse_event.dart';
+import 'package:in_election/features/pulse/presentation/event_page.dart';
 import 'package:in_election/features/pulse/presentation/pulse_event_pages.dart';
 
 void main() {
@@ -58,7 +60,7 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
-  testWidgets('A parliament session opens its calendar', (tester) async {
+  testWidgets('A parliament session opens the briefing page', (tester) async {
     await open(
       tester,
       const PulseEvent(
@@ -70,9 +72,32 @@ void main() {
         actualEndDate: '2026-12-30',
       ),
     );
-    expect(find.byType(ParliamentSessionPage), findsOneWidget);
-    expect(find.text('Session calendar'), findsOneWidget);
-    expect(find.text('10'), findsOneWidget);
+    expect(
+      tester.widget<EventPage>(find.byType(EventPage)).event.incidentId,
+      'a',
+    );
+    expect(find.text('Dec 21–30, 2026'), findsOneWidget);
+  });
+
+  testWidgets('A state with no polls or manifestos offers neither tile', (
+    tester,
+  ) async {
+    final load = ElectionOutlook.load;
+    ElectionOutlook.load = (_) async => const ElectionOutlook();
+    addTearDown(() => ElectionOutlook.load = load);
+    await open(
+      tester,
+      const PulseEvent(
+        incidentId: 'b',
+        name: 'Goa Assembly Election 2027',
+        status: 'Upcoming',
+        type: 'StateElection',
+        election: StateElection(resultsUrl: 'https://example.invalid/goa.json'),
+      ),
+    );
+    expect(find.text('Explore'), findsOneWidget);
+    expect(find.text('Polls'), findsNothing);
+    expect(find.text('Manifestos'), findsNothing);
   });
 
   testWidgets('A state election opens the state template', (tester) async {
@@ -99,6 +124,7 @@ void main() {
     expect(find.text('Milestones'), findsOneWidget);
     expect(find.byTooltip('Back'), findsOneWidget);
     expect(find.byKey(FollowStoryButton.buttonKey), findsOneWidget);
+    expect(find.byTooltip('Share'), findsOneWidget);
     expect(find.text('Get important updates'), findsNothing);
     expect(find.textContaining('ELECTIONS  /'), findsNothing);
   });
@@ -121,47 +147,46 @@ void main() {
     expect(find.byType(BottomSheet), findsOneWidget);
   });
 
-  testWidgets('Key stories open the article, the rest a swipe left or right away', (
-    tester,
-  ) async {
-    PulseEvent.keyStories = (_) async => const [
-      NewsArticle(
-        id: '1',
-        title: 'The newest',
-        summary: 's',
-        source: 'PTI',
-        url: '',
-        category: 'News',
-      ),
-      NewsArticle(
-        id: '2',
-        title: 'The one before',
-        summary: 's',
-        source: 'PTI',
-        url: '',
-        category: 'News',
-      ),
-    ];
-    addTearDown(() => PulseEvent.keyStories = (_) async => const []);
-    await open(
-      tester,
-      const PulseEvent(
-        incidentId: 'b',
-        name: 'Goa Assembly Election 2027',
-        status: 'Upcoming',
-        type: 'StateElection',
-      ),
-      size: const Size(402, 800),
-    );
-    await tester.tap(find.text('The newest'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    final pager = tester.widget<StoryPagerPage>(
-      find.byType(StoryPagerPage),
-    );
-    expect(pager.events.length, 2);
-    expect(pager.initialIndex, 0);
-  });
+  testWidgets(
+    'Key stories open the article, the rest a swipe left or right away',
+    (tester) async {
+      PulseEvent.keyStories = (_) async => const [
+        NewsArticle(
+          id: '1',
+          title: 'The newest',
+          summary: 's',
+          source: 'PTI',
+          url: '',
+          category: 'News',
+        ),
+        NewsArticle(
+          id: '2',
+          title: 'The one before',
+          summary: 's',
+          source: 'PTI',
+          url: '',
+          category: 'News',
+        ),
+      ];
+      addTearDown(() => PulseEvent.keyStories = (_) async => const []);
+      await open(
+        tester,
+        const PulseEvent(
+          incidentId: 'b',
+          name: 'Goa Assembly Election 2027',
+          status: 'Upcoming',
+          type: 'StateElection',
+        ),
+        size: const Size(402, 800),
+      );
+      await tester.tap(find.text('The newest'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final pager = tester.widget<StoryPagerPage>(find.byType(StoryPagerPage));
+      expect(pager.events.length, 2);
+      expect(pager.initialIndex, 0);
+    },
+  );
 
   test('Only critical news counts as key', () {
     NewsArticle a(ArticleImpact impact, {bool good = false}) => NewsArticle(

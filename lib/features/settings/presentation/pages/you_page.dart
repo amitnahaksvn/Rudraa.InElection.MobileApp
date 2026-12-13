@@ -32,6 +32,7 @@ import '../../../feedback/presentation/pages/feedback_page.dart';
 import 'terms_page.dart';
 import '../../../news/presentation/pages/saved_articles_page.dart';
 import '../../../news/presentation/widgets/immersive_article_view.dart';
+import '../../../../core/widgets/app_back_button.dart';
 
 /// The "You" hub: who you are, what you've kept, and how the app behaves.
 ///
@@ -69,7 +70,10 @@ class YouPage extends StatelessWidget {
               surfaceTintColor: colors.bg,
               elevation: 0,
               foregroundColor: colors.ink,
-              automaticallyImplyLeading: !AppTabObserver.isTabRoot(context),
+              automaticallyImplyLeading: false,
+              leading: AppTabObserver.isTabRoot(context)
+                  ? null
+                  : appBarBack(context),
             ),
             body: ListView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),

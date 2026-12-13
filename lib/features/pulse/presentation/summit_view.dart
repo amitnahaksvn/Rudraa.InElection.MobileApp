@@ -1,27 +1,30 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../news/domain/entities/news_article.dart';
 import '../data/pulse_event.dart';
 import 'pulse_parts.dart';
 
 // The summit template, drawn to its design: a canvas 850 wide, scaled to fit
-// the phone's screen, so it never scrolls downwards. All of its words and pictures come from the event's record and
-// its news; a part with nothing to show is left out.
+// the phone's screen. The page stays still; the key moments scroll in their
+// own block, which takes the height that is left. All of its
+// words and pictures come from the event's record and its news; a part with nothing to show is left out.
 //   venue      beside the date
 //   heroImage  the picture behind the title (else the event's own)
 //   participants  [{name, flag}]   the members, flag an emoji
 //   guests        [{name, flag}]   invited guests
 //   moments       [{date, text}]   what has happened, newest first
+//   outcomes   [text]           what the summit decided, above the moments
 //   focus      [{icon, label}]   icon: growth, handshake, leaf, chip, people,
 //              globe, institution, coins, infra, target, flag, star
 
 const _design = 850.0;
 
 /// The least height the sections need, above the menu. A shorter screen gets
-/// the canvas scaled down; a taller one gives the news photos the rest.
-const _least = 1630.0;
+/// the canvas scaled down.
+const _least = 1500.0;
 const _icons = <String, IconData>{
   'growth': Icons.bar_chart_rounded,
   'handshake': Icons.handshake_rounded,
@@ -42,8 +45,6 @@ class SummitView extends StatelessWidget {
   final PulseEvent event;
   final String dates;
   final Future<List<NewsArticle>> news;
-  final bool saved;
-  final VoidCallback onSave, onShare;
   final void Function(List<NewsArticle> news, int index) onOpen;
   final VoidCallback onSeeAll;
 
@@ -52,9 +53,6 @@ class SummitView extends StatelessWidget {
     required this.event,
     required this.dates,
     required this.news,
-    required this.saved,
-    required this.onSave,
-    required this.onShare,
     required this.onOpen,
     required this.onSeeAll,
   });
@@ -73,55 +71,57 @@ class SummitView extends StatelessWidget {
             for (final f in raw)
               if (f is Map && f['label'] != null) f,
         ];
-        return FittedBox(
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: _design,
-            height: height,
-            // The canvas is already sized to the screen.
-            child: MediaQuery.withNoTextScaling(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PulseHero(
-                    event: event,
-                    dates: dates,
-                    inset: pad.top / s,
-                    scale: s,
-                    saved: saved,
-                    onSave: onSave,
-                    onShare: onShare,
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
-                      child: FutureBuilder<List<NewsArticle>>(
-                        future: news,
-                        builder: (context, snap) => Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: 12,
-                          children: [
-                            if (focus.isNotEmpty)
-                              _focus(focus.take(5).toList()),
-                            PulseStories(
-                              snap: snap,
-                              onOpen: onOpen,
-                              onSeeAll: onSeeAll,
-                            ),
-                            if (_countries('participants').isNotEmpty)
-                              _attending(),
-                            Expanded(
-                              child: _keyMoments(
-                                context,
-                                snap.data ?? const [],
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light,
+          child: FittedBox(
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: _design,
+              height: height,
+              // The canvas is already sized to the screen.
+              child: MediaQuery.withNoTextScaling(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PulseHero(
+                      event: event,
+                      dates: dates,
+                      inset: pad.top / s,
+                      scale: s,
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
+                        child: FutureBuilder<List<NewsArticle>>(
+                          future: news,
+                          builder: (context, snap) => Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 12,
+                            children: [
+                              if (focus.isNotEmpty)
+                                _focus(focus.take(5).toList()),
+                              PulseStories(
+                                snap: snap,
+                                onOpen: onOpen,
+                                onSeeAll: onSeeAll,
+                                // Short, to leave room for the moments.
+                                height: 294,
+                                titleLines: 2,
+                                topFirst: true,
+                                batch: 5,
                               ),
-                            ),
-                          ],
+                              if (_countries('participants').isNotEmpty)
+                                _attending(),
+                              Expanded(
+                                child: _keyMoments(snap.data ?? const []),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -160,35 +160,70 @@ class SummitView extends StatelessWidget {
     );
   }
 
-  /// One timeline of the newest ten, with all of them in a sheet.
-  Widget _keyMoments(BuildContext context, List<NewsArticle> stories) {
-    final (:title, list: moments) = pulseMoments(event, stories);
-    if (moments.isEmpty) return const SizedBox.shrink();
+  /// Every moment on one timeline, each in full, scrolling inside its box.
+  Widget _keyMoments(List<NewsArticle> stories) {
+    final (:title, list: moments) = pulseMoments(event, stories, limit: null);
+    final outcomes = [
+      if (event.details['outcomes'] case final List<dynamic> raw)
+        for (final o in raw)
+          if (o is String && o.trim().isNotEmpty) o.trim(),
+    ];
+    if (moments.isEmpty && outcomes.isEmpty) return const SizedBox.shrink();
     return pulseBox(
-      padding: const EdgeInsets.fromLTRB(20, 12, 14, 6),
+      padding: const EdgeInsets.fromLTRB(20, 18, 18, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          pulseTitle(
-            title,
-            onSeeAll: () =>
-                showPulseMoments(context, title, moments, onSeeAll: onSeeAll),
-          ),
-          // Ten even places.
-          for (var i = 0; i < 10; i++)
-            Expanded(
-              child: i < moments.length
-                  ? pulseTimelineRow(
-                      moments[i],
-                      newest: moments.first.date,
-                      last: i == 9 || i == moments.length - 1,
-                    )
-                  : const SizedBox.shrink(),
+          pulseTitle(outcomes.isEmpty ? title : 'Summit Results'),
+          const SizedBox(height: 6),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final o in outcomes) _outcome(o),
+                  if (outcomes.isNotEmpty && moments.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    pulseTitle(title),
+                    const SizedBox(height: 6),
+                  ],
+                  for (var i = 0; i < moments.length; i++)
+                    IntrinsicHeight(
+                      child: pulseTimelineRow(
+                        moments[i],
+                        newest: moments.first.date,
+                        last: i == moments.length - 1,
+                        badge: 140,
+                        badgeHeight: 42,
+                        dateSize: 22,
+                        textSize: 30,
+                        lines: null,
+                        gap: 26,
+                      ),
+                    ),
+                ],
+              ),
             ),
+          ),
         ],
       ),
     );
   }
+
+  Widget _outcome(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 18),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 4),
+          child: Icon(Icons.check_circle_rounded, color: pulseCyan, size: 32),
+        ),
+        const SizedBox(width: 16),
+        Expanded(child: Text(text, style: pulseSans(30))),
+      ],
+    ),
+  );
 
   static String _broken(String label) => label.contains('& ')
       ? label.replaceFirst('& ', '&\n')

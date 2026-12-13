@@ -455,7 +455,7 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
         58,
         Align(
           alignment: Alignment.topLeft,
-          child: AppBackButton(tint: _cyan, scale: _gridScale),
+          child: AppBackButton(onPhoto: true, scale: _gridScale),
         ),
       ),
       at(

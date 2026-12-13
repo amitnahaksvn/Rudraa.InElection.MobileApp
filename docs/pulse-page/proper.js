@@ -1,5 +1,4 @@
-// Puts the Pulse pages in order: the war timelines brought up to date, Key
-// Moments for BRICS, and stories that do not belong on a page hidden from it.
+// Puts the Pulse pages in order: the war timelines brought up to date, and stories that do not belong on a page hidden from it.
 // Run with proper.sh. Hiding changes only the page's record, never the stories:
 // remove Details.hidden to show them again.
 const details = db.getSiblingDB(process.env.NEWS_DATABASE || 'ElectionFeeds').IncidentDetails;
@@ -27,15 +26,6 @@ set('6afb1b20dd6f0ff7c889e82e', 'Details.agenda', [ // US-Iran
   on('Sep 2026', 'Iran sets out a plan at the UN to reopen Hormuz'),
   on('Dec 2026', 'Iran offers reopening in two days if the US meets demands'),
 ]);
-set('6aa2fc973971ee1e4727f659', 'Details.moments', [ // BRICS
-  on('22 Nov 2026', 'Om Birla attends the BRICS Women Leadership Summit in Jaipur'),
-  on('28 Oct 2026', 'BRICS Parliamentary Forum adopts a joint declaration'),
-  on('27 Oct 2026', 'Forum condemns the 2025 Pahalgam terror attack'),
-  on('24 Oct 2026', 'Modi and Putin target $100 billion trade by 2030'),
-  on('14 Oct 2026', 'Sheikh Hasina criticises Bangladesh for skipping the summit'),
-  on('13 Sep 2026', 'PM Modi pauses his summit speech for Xi Jinping'),
-]);
-
 set('6b12caa9475729c1404c91af', 'Details.hidden', // Parliament session
   ['6b16aa58c655ff0d777bbb79', '6b156369c655ff0d777bab17']);
 set('6ac8cebb305328a0b61ba0e3', 'Details.hidden', // Census: the farm census
