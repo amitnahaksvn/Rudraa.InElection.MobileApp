@@ -11,6 +11,7 @@ import '../../../core/theme/script_fonts.dart';
 import '../data/election_results.dart';
 import '../data/election_seats.dart';
 import 'seat_views.dart';
+import '../../../core/localization/app_localizations.dart';
 
 TextStyle _sans(
   double size, {
@@ -112,7 +113,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
               _results = _load();
             }),
             child: Text(
-              'Could not load the results. Try again',
+              tr('Could not load the results. Try again'),
               style: _sans(14, color: c.accent),
             ),
           ),
@@ -122,7 +123,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
       if (results.isEmpty) {
         return Center(
           child: Text(
-            'No past results yet',
+            tr('No past results yet'),
             style: _sans(14, color: c.inkSoft),
           ),
         );
@@ -286,7 +287,10 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('CHIEF MINISTER', style: _sans(10.5, color: c.inkSoft)),
+                Text(
+                  tr('CHIEF MINISTER'),
+                  style: _sans(10.5, color: c.inkSoft),
+                ),
                 Text(
                   r.chiefMinister,
                   style: GoogleFonts.lora(
@@ -314,7 +318,8 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                     style: _sans(26, weight: FontWeight.w800),
                     children: [
                       TextSpan(
-                        text: ' of ${r.totalSeats} seats',
+                        text:
+                            ' ${trf('of {n} seats', {'n': '${r.totalSeats}'})}',
                         style: _sans(12.5, color: c.inkSoft),
                       ),
                     ],
@@ -322,11 +327,18 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                 ),
                 Text(
                   seats >= r.majority
-                      ? 'Majority on its own'
+                      ? tr('Majority on its own')
                       : largest != null && largest.code != r.governmentParty
-                      ? 'Formed government with allies; '
-                            '${largest.abbreviation} won most (${largest.seats})'
-                      : '${r.majority - seats} short of a majority on its own',
+                      ? trf(
+                          'Formed government with allies; {party} won most ({n})',
+                          {
+                            'party': largest.abbreviation,
+                            'n': '${largest.seats}',
+                          },
+                        )
+                      : trf('{n} short of a majority on its own', {
+                          'n': '${r.majority - seats}',
+                        }),
                   style: _sans(
                     11.5,
                     color: seats >= r.majority ? c.verified : c.highlight,
@@ -377,12 +389,12 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
               children: [
                 Expanded(
                   child: Text(
-                    'The House',
+                    tr('The House'),
                     style: _sans(15, weight: FontWeight.w800),
                   ),
                 ),
                 Text(
-                  '${r.majority} for a majority',
+                  trf('{n} for a majority', {'n': '${r.majority}'}),
                   style: _sans(12, color: c.inkSoft),
                 ),
               ],
@@ -420,7 +432,10 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                               '${r.totalSeats}',
                               style: _sans(24, weight: FontWeight.w800),
                             ),
-                            Text('seats', style: _sans(11, color: c.inkSoft)),
+                            Text(
+                              tr('seats'),
+                              style: _sans(11, color: c.inkSoft),
+                            ),
                           ],
                         ),
                       ],
@@ -432,7 +447,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
             if (book != null) ...[
               const SizedBox(height: 10),
               Text(
-                'Tap a dot to see its seat',
+                tr('Tap a dot to see its seat'),
                 style: _sans(11, color: c.inkSoft),
               ),
               TextButton(
@@ -446,7 +461,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                   ),
                 ),
                 child: Text(
-                  'See all ${book.seats.length} seats →',
+                  trf('See all {n} seats →', {'n': '${book.seats.length}'}),
                   style: _sans(13, color: c.accent, weight: FontWeight.w700),
                 ),
               ),
@@ -464,10 +479,10 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Party by party', style: _sans(15, weight: FontWeight.w800)),
+          Text(tr('Party by party'), style: _sans(15, weight: FontWeight.w800)),
           if (before != null)
             Text(
-              'Change is against ${before.year}',
+              trf('Change is against {year}', {'year': '${before.year}'}),
               style: _sans(11.5, color: c.inkSoft),
             ),
           const SizedBox(height: 12),
@@ -475,7 +490,9 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
             _row(p, r.totalSeats, before?.party(p.code)?.seats),
           if (r.totalSeats > counted)
             Text(
-              'Others and independents: ${r.totalSeats - counted}',
+              trf('Others and independents: {n}', {
+                'n': '${r.totalSeats - counted}',
+              }),
               style: _sans(12, color: c.inkSoft),
             ),
         ],
@@ -504,7 +521,9 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                       ),
                     ),
                     Text(
-                      '${(p.seats * 100 / total).round()}% of seats',
+                      trf('{n}% of seats', {
+                        'n': '${(p.seats * 100 / total).round()}',
+                      }),
                       style: _sans(11, color: c.inkSoft),
                     ),
                   ],

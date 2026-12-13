@@ -147,7 +147,9 @@ class _StateElectionPageState extends State<StateElectionPage> {
 
   /// The state's short name, for titles.
   String get _state =>
-      _t.stateName ?? event.title.replaceFirst(' Assembly Election', '');
+      _t.stateName ??
+      event.election.stateName ??
+      event.title.replaceFirst(' Assembly Election', '');
 
   static const _icons = {
     'map': Icons.map_outlined,
@@ -175,7 +177,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
       };
 
   String _word(String tile, String field, String fallback) =>
-      _t.text('tiles.$tile.$field', fallback);
+      tr(_t.text('tiles.$tile.$field', fallback));
 
   /// The layout's width, and the least height all of it needs.
   static const double _width = 853;
@@ -298,8 +300,8 @@ class _StateElectionPageState extends State<StateElectionPage> {
         if (keyStories) ...[
           _heading(
             c,
-            _t.text('sections.keyStories.title', 'Key Stories'),
-            link: _t.text('sections.keyStories.link', 'See all'),
+            tr(_t.text('sections.keyStories.title', 'Key Stories')),
+            link: tr(_t.text('sections.keyStories.link', 'See all')),
             onLink: () => _story(context),
           ),
           Expanded(
@@ -313,7 +315,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
         ] else
           const Spacer(),
         if (explore) ...[
-          _heading(c, _t.text('sections.explore.title', 'Explore')),
+          _heading(c, tr(_t.text('sections.explore.title', 'Explore'))),
           _explore(context, c),
           const SizedBox(height: 16),
         ],
@@ -322,9 +324,9 @@ class _StateElectionPageState extends State<StateElectionPage> {
           const SizedBox(height: _gap),
           _heading(
             c,
-            _t.text('sections.milestones.title', 'Milestones'),
+            tr(_t.text('sections.milestones.title', 'Milestones')),
             // No link unless the data words one.
-            link: _t.text('sections.milestones.link', ''),
+            link: tr(_t.text('sections.milestones.link', '')),
             onLink: () => _story(context),
           ),
           if (event.election.milestones.isNotEmpty) _milestones(c),
@@ -339,7 +341,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
     Widget fallback(BuildContext _) =>
         Image.asset(event.fallbackImage, fit: BoxFit.cover);
     // "Goa" over "Assembly Election 2027", so a long name never breaks badly.
-    final given = _t.stateName;
+    final given = _t.stateName ?? event.election.stateName;
     final at = given != null && event.name.startsWith(given)
         ? given.length
         : event.name.indexOf(' Assembly Election');
@@ -396,7 +398,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
                     // Its own context, so the sheet knows where the button is.
                     Builder(
                       builder: (context) => IconButton(
-                        tooltip: tr('Share'),
+                        tooltip: tr(tr('Share')),
                         onPressed: () => sharePulse(context, [
                           event.name,
                           event.election.expectedLabel,
@@ -443,7 +445,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
                       // milestones.
                       if (event.start != null) event.when,
                       if (event.election.voters case final voters?)
-                        '$voters voters',
+                        trf('{voters} voters', {'voters': voters}),
                     ].join('  ·  '),
                     style: _sans(
                       26,
@@ -533,7 +535,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
   Widget _explore(BuildContext context, AppColorScheme c) {
     final election = event.election;
     final parties = election.partyCodes.length;
-    final year = '${election.lastResultYear ?? 'the last election'}';
+    final year = '${election.lastResultYear ?? tr('the last election')}';
     final tiles = [
       if (!_t.hidden('tiles.seats'))
         (
@@ -879,7 +881,7 @@ class _KeyStoriesState extends State<_KeyStories> {
           child: TextButton(
             onPressed: _retry,
             child: Text(
-              'Could not load the stories. Try again',
+              tr('Could not load the stories. Try again'),
               style: _sans(24, color: c.accent),
             ),
           ),
@@ -888,7 +890,10 @@ class _KeyStoriesState extends State<_KeyStories> {
       final stories = snapshot.requireData;
       if (stories.isEmpty) {
         return Center(
-          child: Text('No key stories yet', style: _sans(24, color: c.inkSoft)),
+          child: Text(
+            tr('No key stories yet'),
+            style: _sans(24, color: c.inkSoft),
+          ),
         );
       }
       return ListView.builder(
@@ -985,7 +990,7 @@ class _StorySkeletons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Loading stories',
+    label: tr('Loading stories'),
     child: ListView.builder(
       scrollDirection: Axis.horizontal,
       physics: const NeverScrollableScrollPhysics(),

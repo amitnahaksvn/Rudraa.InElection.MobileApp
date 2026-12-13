@@ -185,7 +185,7 @@ List<String> _headlines(Manifesto m, int max) {
 List<({String title, List<String> points})> _topics(Manifesto m) =>
     m.sections.isNotEmpty
     ? m.sections
-    : [(title: 'Key promises', points: m.points)];
+    : [(title: tr('Key promises'), points: m.points)];
 
 class _ManifestosPageState extends State<ManifestosPage> {
   /// The reader's choice. Until there is one, the first with promises.
@@ -219,10 +219,14 @@ class _ManifestosPageState extends State<ManifestosPage> {
     }
   }
 
-  String get _state => widget.title.replaceFirst(
-    RegExp(r' manifestos$', caseSensitive: false),
-    '',
-  );
+  String get _state {
+    // The title arrives in the reader's language, so either ending is cut.
+    final ending = tr('{state} manifestos').replaceAll('{state}', '').trim();
+    return widget.title.replaceFirst(
+      RegExp(' (manifestos|${RegExp.escape(ending)})\$', caseSensitive: false),
+      '',
+    );
+  }
 
   String? get _year =>
       RegExp(r'20\d\d').firstMatch(widget.expected ?? '')?.group(0);
@@ -497,7 +501,10 @@ class _ManifestosPageState extends State<ManifestosPage> {
           ),
         ),
         child: Text(
-          '$_state Assembly\n${['Election', ?_year].join(' ')}',
+          [
+            trf('{state} Assembly\nElection', {'state': _state}),
+            ?_year,
+          ].join(' '),
           style: _text(22, const Color(0xFFBFE8F0), FontWeight.w600),
         ),
       ),
@@ -510,7 +517,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
       FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
-        child: Text('Party Manifestos', style: _serif(48, Colors.white)),
+        child: Text(tr('Party Manifestos'), style: _serif(48, Colors.white)),
       ),
     ),
     _at(
@@ -522,7 +529,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
         child: Text(
-          'Promises for a Progressive $_state',
+          trf('Promises for a Progressive {state}', {'state': _state}),
           style: _text(22, Colors.white),
         ),
       ),
@@ -550,7 +557,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
               child: TextButton(
                 onPressed: () => setState(() => _outlook = _load()),
                 child: Text(
-                  'Could not load. Try again',
+                  tr('Could not load. Try again'),
                   style: _text(30, t.accent),
                 ),
               ),
@@ -579,7 +586,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
           _box(t, [
             Expanded(
               child: Center(
-                child: Text('No manifestos yet', style: _serif(34, t.ink)),
+                child: Text(tr('No manifestos yet'), style: _serif(34, t.ink)),
               ),
             ),
           ]),
@@ -599,7 +606,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
         // Its own context, so an iPad opens the sheet beside the button.
         Builder(
           builder: (context) => IconButton(
-            tooltip: 'Share',
+            tooltip: tr('Share'),
             padding: EdgeInsets.zero,
             onPressed: () => _share(context, chosen.manifesto),
             icon: const Icon(
@@ -667,16 +674,16 @@ class _ManifestosPageState extends State<ManifestosPage> {
                       _mark(e.party, logos, 80),
                       const SizedBox(height: 6),
                       Text(
-                        e.party,
+                        e.party == 'Others' ? tr('Others') : e.party,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: _text(20, t.ink, FontWeight.w700),
                       ),
                       Text(
                         switch (_count(e)) {
-                          0 => 'None yet',
-                          1 => '1 promise',
-                          final n => '$n promises',
+                          0 => tr('None yet'),
+                          1 => tr('1 promise'),
+                          final n => trf('{n} promises', {'n': '$n'}),
                         },
                         maxLines: 1,
                         style: _text(
@@ -728,7 +735,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
                     ),
                   ),
                   Text(
-                    m?.summary ?? 'Nothing announced yet.',
+                    m?.summary ?? tr('Nothing announced yet.'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: _text(17, t.soft).copyWith(height: 1.2),
@@ -754,8 +761,9 @@ class _ManifestosPageState extends State<ManifestosPage> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            '${m!.kind == 'Manifesto' ? 'Released' : 'Announced'}'
-                            ': $date',
+                            m!.kind == 'Manifesto'
+                                ? trf('Released: {date}', {'date': date})
+                                : trf('Announced: {date}', {'date': date}),
                             style: _text(17, t.ink, FontWeight.w600),
                           ),
                         ],
@@ -781,7 +789,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
                   child: Row(
                     children: [
                       Text(
-                        pdf != null ? 'Download PDF' : 'Read Source',
+                        pdf != null ? tr('Download PDF') : tr('Read Source'),
                         style: _text(19, t.ink, FontWeight.w700),
                       ),
                       const SizedBox(width: 6),
@@ -813,7 +821,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
             child: m == null
                 ? Center(
                     child: Text(
-                      'No manifestos yet',
+                      tr('No manifestos yet'),
                       textAlign: TextAlign.center,
                       style: _text(22, t.soft),
                     ),
@@ -855,8 +863,8 @@ class _ManifestosPageState extends State<ManifestosPage> {
               child: Text(
                 m.note ??
                     (m.pdf != null
-                        ? "From the party's manifesto."
-                        : 'Summarised from news reports.'),
+                        ? tr("From the party's manifesto.")
+                        : tr('Summarised from news reports.')),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: _text(16, t.soft).copyWith(height: 1.15),
@@ -876,7 +884,10 @@ class _ManifestosPageState extends State<ManifestosPage> {
       await SharePlus.instance.share(
         ShareParams(
           text: [
-            '$_state party manifestos on $kAppName',
+            trf('{state} party manifestos on {app}', {
+              'state': _state,
+              'app': kAppName,
+            }),
             if (m != null) ...[
               '${m.party}:',
               for (final point in _headlines(m, 5)) '• $point',
@@ -889,7 +900,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the share sheet.')),
+        SnackBar(content: Text(tr('Could not open the share sheet.'))),
       );
     }
   }
@@ -943,7 +954,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
       final at = rest ? -1 : place[i];
       final empty = at < 0 && !rest;
       final title = rest
-          ? '${left + 1} more'
+          ? trf('{n} more', {'n': '${left + 1}'})
           : empty
           ? _usual[i]
           : topics[at].title;
@@ -965,7 +976,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
                 Icon(icon, size: 60, color: color),
                 const SizedBox(height: 4),
                 Text(
-                  title,
+                  empty ? tr(title) : title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
@@ -986,10 +997,10 @@ class _ManifestosPageState extends State<ManifestosPage> {
       _head(
         t,
         Icons.star_rounded,
-        'Key Promises',
+        tr('Key Promises'),
         action: m == null
             ? null
-            : _action(t, 'View Details', () => _details(c, m)),
+            : _action(t, tr('View Details'), () => _details(c, m)),
       ),
       const SizedBox(height: 14),
       for (var row = 0; row < 2; row++)
@@ -1200,7 +1211,11 @@ class _ManifestosPageState extends State<ManifestosPage> {
             _chip(c, Icons.description_rounded, m.kind),
             if (m.releasedOn case final on?)
               _chip(c, Icons.calendar_month_rounded, on),
-            _chip(c, Icons.checklist_rounded, '$promises promises'),
+            _chip(
+              c,
+              Icons.checklist_rounded,
+              trf('{n} promises', {'n': '$promises'}),
+            ),
           ],
         ),
         if (m.note case final note?) ...[
@@ -1215,7 +1230,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
             context,
             c,
             Icons.picture_as_pdf_rounded,
-            'Full manifesto (PDF)',
+            tr('Full manifesto (PDF)'),
             link,
             m.party,
           ),
@@ -1224,7 +1239,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
             context,
             c,
             Icons.language_rounded,
-            'Party website',
+            tr('Party website'),
             link,
             m.party,
           ),
@@ -1233,7 +1248,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
             context,
             c,
             Icons.newspaper_rounded,
-            'News report',
+            tr('News report'),
             link,
             m.party,
           ),
@@ -1251,8 +1266,9 @@ class _ManifestosPageState extends State<ManifestosPage> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'A summary of what the party says it will do. It is not an '
-                  'endorsement.',
+                  tr(
+                    'A summary of what the party says it will do. It is not an endorsement.',
+                  ),
                   style: _sans(12, color: c.inkSoft),
                 ),
               ),
@@ -1365,7 +1381,7 @@ class _SkeletonState extends State<_Skeleton>
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Loading manifestos',
+    label: tr('Loading manifestos'),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 20,

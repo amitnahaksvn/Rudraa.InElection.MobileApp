@@ -7,6 +7,7 @@ import '../../news/presentation/widgets/story_timeline_sheet.dart';
 import '../data/pulse_event.dart';
 import 'pulse_parts.dart';
 import 'summit_view.dart';
+import '../../../core/localization/app_localizations.dart';
 
 // The page of one major event: its hero, key highlights, agenda, key
 // participants and latest developments. It is one page, drawn to a design 850
@@ -203,8 +204,9 @@ class _EventPageState extends State<EventPage> {
   bool _settled = false;
   int _measured = 0;
 
-  String get _shownDates =>
-      _d['tentative'] == true ? 'Tentative $_dates' : _dates;
+  String get _shownDates => _d['tentative'] == true
+      ? trf('Tentative {dates}', {'dates': _dates})
+      : _dates;
 
   void _open(List<NewsArticle> news, int i) => Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -357,7 +359,7 @@ class _EventPageState extends State<EventPage> {
       Icon(_icons[name] ?? Icons.star_rounded, color: pulseCyan, size: 38);
 
   Widget _highlights() => _section(
-    'Key Highlights',
+    tr('Key Highlights'),
     boxed: false,
     _tiles([
       for (final h in _list('highlights').take(4))
@@ -385,7 +387,7 @@ class _EventPageState extends State<EventPage> {
   );
 
   Widget _focusCard() => _section(
-    'Key Focus Areas',
+    tr('Key Focus Areas'),
     boxed: false,
     _tiles([
       for (final f in _list('focus').take(4))
@@ -408,9 +410,9 @@ class _EventPageState extends State<EventPage> {
     final rows = _list('agenda');
     return _section(
       switch (_layout) {
-        EventLayout.conflict => 'Timeline',
-        EventLayout.tour => 'Event Agenda',
-        _ => 'Key Dates',
+        EventLayout.conflict => tr('Timeline'),
+        EventLayout.tour => tr('Event Agenda'),
+        _ => tr('Key Dates'),
       },
       Column(
         children: [
@@ -434,14 +436,17 @@ class _EventPageState extends State<EventPage> {
   Widget _participants() {
     final more = (_d['moreParticipants'] as num?)?.toInt() ?? 0;
     return _section(
-      'Teams',
+      tr('Teams'),
       boxed: false,
       Wrap(
         spacing: 10,
         runSpacing: 10,
         children: [
           for (final p in _list('participants')) pulseChip(p),
-          if (more > 0) pulseChip({'name': '+$more more'}),
+          if (more > 0)
+            pulseChip({
+              'name': trf('+{n} more', {'n': '$more'}),
+            }),
         ],
       ),
     );

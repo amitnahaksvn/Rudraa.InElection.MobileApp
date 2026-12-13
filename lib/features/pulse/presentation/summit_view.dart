@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../news/domain/entities/news_article.dart';
 import '../data/pulse_event.dart';
 import 'pulse_parts.dart';
+import '../../../core/localization/app_localizations.dart';
 
 // The summit template, drawn to its design: a canvas 850 wide, scaled to fit
 // the phone's screen. The page stays still; the key moments scroll in their
@@ -145,7 +146,7 @@ class SummitView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        pulseTitle('Participating Countries  •  ${all.length}'),
+        pulseTitle('${tr('Participating Countries')}  •  ${all.length}'),
         SizedBox(
           height: 56,
           child: ListView.separated(
@@ -174,7 +175,7 @@ class SummitView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          pulseTitle(outcomes.isEmpty ? title : 'Summit Results'),
+          pulseTitle(outcomes.isEmpty ? title : tr('Summit Results')),
           const SizedBox(height: 6),
           Expanded(
             child: SingleChildScrollView(
@@ -232,7 +233,7 @@ class SummitView extends StatelessWidget {
   Widget _focus(List<Map<dynamic, dynamic>> focus) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      pulseTitle('Key Focus Areas'),
+      pulseTitle(tr('Key Focus Areas')),
       IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,

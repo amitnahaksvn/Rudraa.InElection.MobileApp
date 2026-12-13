@@ -13,6 +13,7 @@ import '../../news/domain/entities/news_article.dart';
 import '../../news/presentation/widgets/story_timeline_sheet.dart';
 import '../data/pulse_event.dart';
 import 'event_page.dart';
+import '../../../core/localization/app_localizations.dart';
 
 // The Major Events page, drawn to its design and filled with sample events for
 // now. It is laid out on the design's own canvas (853 wide) and scaled to fit
@@ -122,9 +123,9 @@ class _Ev {
 }
 
 String _typeLabel(String? type) => switch (type) {
-  'Summit' => 'Global Summit',
-  'Tour' => 'Tour',
-  _ => 'Event',
+  'Summit' => tr('Global Summit'),
+  'Tour' => tr('Tour'),
+  _ => tr('Event'),
 };
 
 /// "Jul 6–7, 2025", "Aug 29 – Sep 2, 2025", or what is known of it.
@@ -465,7 +466,10 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
         49,
         Align(
           alignment: Alignment.centerLeft,
-          child: Text('Major Events', style: _serif(36)),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(tr('Major Events'), maxLines: 1, style: _serif(36)),
+          ),
         ),
       ),
     ];
@@ -488,8 +492,8 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
                       children: [
                         Text(
                           _failed
-                              ? 'The events could not be loaded.'
-                              : 'No major events yet.',
+                              ? tr('The events could not be loaded.')
+                              : tr('No major events yet.'),
                           style: _sans(26, weight: FontWeight.w700),
                         ),
                         if (_failed) ...[
@@ -497,7 +501,7 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
                           TextButton(
                             onPressed: _load,
                             child: Text(
-                              'Retry',
+                              tr('Retry'),
                               style: _sans(24, color: _blue),
                             ),
                           ),
@@ -631,25 +635,34 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
       icon,
       SizedBox(width: gap),
       Expanded(
-        child: Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: _sans(titleSize, weight: FontWeight.w800),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            title,
+            maxLines: 1,
+            style: _sans(titleSize, weight: FontWeight.w800),
+          ),
         ),
       ),
-      InkWell(
-        onTap: onTap,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              action,
-              style: _sans(21, color: _blue, weight: FontWeight.w800),
+      const SizedBox(width: 12),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 270),
+        child: InkWell(
+          onTap: onTap,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                Text(
+                  action,
+                  style: _sans(21, color: _blue, weight: FontWeight.w800),
+                ),
+                const SizedBox(width: 6),
+                Icon(Icons.arrow_forward_rounded, color: _blue, size: 24),
+              ],
             ),
-            const SizedBox(width: 6),
-            Icon(Icons.arrow_forward_rounded, color: _blue, size: 24),
-          ],
+          ),
         ),
       ),
     ],
@@ -663,25 +676,29 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
         children: [
           _head(
             const _GradIcon(Icons.star_rounded, _gold, 48),
-            'Other Key Events',
-            'View All',
+            tr('Other Key Events'),
+            tr('View All'),
             _viewAll,
             titleSize: 28,
           ),
           const SizedBox(height: 22),
-          SizedBox(
-            height: 260,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final t in others) ...[
-                    _TileCard(tile: t, onTap: () => _show(t)),
-                    const SizedBox(width: 17),
+          // A short screen leaves the cards less room: their pictures give
+          // it up.
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 260),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final t in others) ...[
+                      _TileCard(tile: t, onTap: () => _show(t)),
+                      const SizedBox(width: 17),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -700,8 +717,8 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
           children: [
             _head(
               const _GradIcon(Icons.campaign_rounded, _deepBlue, 50),
-              'Event Highlights',
-              'See All Highlights',
+              tr('Event Highlights'),
+              tr('See All Highlights'),
               () => _story(ev),
               titleSize: 30,
             ),
@@ -731,10 +748,10 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
   Widget _stat(Map<String, dynamic> h) {
     final image = h['image'];
     final named = _highlightIcons[h['icon']] ?? _highlightIcons['star']!;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+    Widget figures(double width) => SizedBox(
+      width: width,
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           if (image is String && image.isNotEmpty)
             CachedNetworkImage(
@@ -771,6 +788,14 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
               ),
             ),
         ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: LayoutBuilder(
+        builder: (context, box) => Center(
+          child: FittedBox(fit: BoxFit.scaleDown, child: figures(box.maxWidth)),
+        ),
       ),
     );
   }
@@ -823,7 +848,7 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
                     const SizedBox(width: 11),
                     Expanded(
                       child: Text(
-                        'What’s Happening?',
+                        tr('What’s Happening?'),
                         style: _sans(28, weight: FontWeight.w800),
                       ),
                     ),
@@ -843,8 +868,8 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
                             ? const CircularProgressIndicator(color: _cyan)
                             : Text(
                                 snap.hasError
-                                    ? 'The news could not be loaded.'
-                                    : 'No developments yet.',
+                                    ? tr('The news could not be loaded.')
+                                    : tr('No developments yet.'),
                                 style: _sans(
                                   21,
                                   color: _muted,
@@ -880,7 +905,7 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
         ),
         const SizedBox(width: 9),
         Text(
-          'Live',
+          tr('Live'),
           style: _sans(
             21,
             color: _dark ? const Color(0xFF4ADE80) : const Color(0xFF15803D),
@@ -1014,7 +1039,7 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Did You Know?',
+                  tr('Did You Know?'),
                   style: _sans(22, color: _blue, weight: FontWeight.w800),
                 ),
                 const SizedBox(height: 3),
@@ -1045,7 +1070,7 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Learn More',
+                      tr('Learn More'),
                       style: _sans(19, color: _blue, weight: FontWeight.w800),
                     ),
                     const SizedBox(width: 5),
@@ -1176,54 +1201,80 @@ class _HeroCard extends StatelessWidget {
             ),
           ),
         ),
+        // The words take what the date line leaves: a taller script or a
+        // shorter screen shrinks them rather than letting the two meet.
         Positioned(
           left: 30,
           top: 80,
-          width: 420,
-          child: Text(
-            hero.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: _serif(55),
-          ),
-        ),
-        Positioned(
-          left: 30,
-          top: 220,
-          width: 470,
-          child: Text(
-            hero.tagline,
-            maxLines: 2,
-            style: _sans(
-              22.5,
-              color: Colors.white,
-              weight: FontWeight.w500,
-              height: 1.38,
-            ),
-          ),
-        ),
-        Positioned(
-          left: 30,
-          bottom: 28,
-          child: Row(
+          width: 530,
+          bottom: 22,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.calendar_month_rounded,
-                color: Colors.white,
-                size: 30,
-              ),
-              const SizedBox(width: 11),
-              Text(hero.date, style: _sans(21, color: Colors.white)),
-              if (hero.venue.isNotEmpty) ...[
-                const SizedBox(width: 34),
-                const Icon(
-                  Icons.location_on_rounded,
-                  color: Colors.white,
-                  size: 30,
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: 470,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 420,
+                          child: Text(
+                            hero.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: _serif(55),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          hero.tagline,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: _sans(
+                            22.5,
+                            color: Colors.white,
+                            weight: FontWeight.w500,
+                            height: 1.38,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 9),
-                Text(hero.venue, style: _sans(21, color: Colors.white)),
-              ],
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 32,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_month_rounded,
+                        color: Colors.white,
+                        size: 30,
+                      ),
+                      const SizedBox(width: 11),
+                      Text(hero.date, style: _sans(21, color: Colors.white)),
+                      if (hero.venue.isNotEmpty) ...[
+                        const SizedBox(width: 34),
+                        const Icon(
+                          Icons.location_on_rounded,
+                          color: Colors.white,
+                          size: 30,
+                        ),
+                        const SizedBox(width: 9),
+                        Text(hero.venue, style: _sans(21, color: Colors.white)),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -1251,20 +1302,24 @@ class _HeroCard extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Explore Event',
-                    style: _sans(22, color: _navy, weight: FontWeight.w800),
-                  ),
-                  const SizedBox(width: 8),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    color: _navy,
-                    size: 28,
-                  ),
-                ],
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              // A longer label shrinks to the button rather than running out.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  children: [
+                    Text(
+                      tr('Explore Event'),
+                      style: _sans(22, color: _navy, weight: FontWeight.w800),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: _navy,
+                      size: 28,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1287,7 +1342,6 @@ class _TileCard extends StatelessWidget {
     borderRadius: BorderRadius.circular(18),
     child: Container(
       width: 232,
-      height: 260,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: _dark
@@ -1299,48 +1353,49 @@ class _TileCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: SizedBox(
-              height: 145,
-              width: 226,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (tile.tileImage != null)
-                    CachedNetworkImage(
-                      imageUrl: tile.tileImage!,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, _, _) => const _TilePlaceholder(),
-                    )
-                  else
-                    const _TilePlaceholder(),
-                  if (tile.chip != null)
-                    Positioned(
-                      left: 0,
-                      bottom: 10,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 5,
-                        ),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFF97316),
-                          borderRadius: BorderRadius.horizontal(
-                            right: Radius.circular(10),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: SizedBox(
+                width: 226,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (tile.tileImage != null)
+                      CachedNetworkImage(
+                        imageUrl: tile.tileImage!,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, _, _) => const _TilePlaceholder(),
+                      )
+                    else
+                      const _TilePlaceholder(),
+                    if (tile.chip != null)
+                      Positioned(
+                        left: 0,
+                        bottom: 10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 5,
                           ),
-                        ),
-                        child: Text(
-                          tile.chip!,
-                          style: _sans(
-                            19,
-                            color: Colors.white,
-                            weight: FontWeight.w800,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFF97316),
+                            borderRadius: BorderRadius.horizontal(
+                              right: Radius.circular(10),
+                            ),
+                          ),
+                          child: Text(
+                            tile.chip!,
+                            style: _sans(
+                              19,
+                              color: Colors.white,
+                              weight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -1353,7 +1408,6 @@ class _TileCard extends StatelessWidget {
               style: _sans(22.5, weight: FontWeight.w800, height: 1.22),
             ),
           ),
-          const Spacer(),
           Padding(
             padding: const EdgeInsets.only(left: 13, right: 4, bottom: 3),
             child: Row(

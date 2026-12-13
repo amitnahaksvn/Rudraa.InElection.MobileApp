@@ -11,6 +11,7 @@ import '../data/election_map.dart';
 import '../data/election_results.dart';
 import '../data/election_seats.dart';
 import 'constituency_map.dart';
+import '../../../core/localization/app_localizations.dart';
 
 TextStyle _sans(
   double size, {
@@ -135,18 +136,26 @@ Future<void> showSeat(BuildContext context, ElectionSeats book, Seat seat) {
           ),
           Text(
             [
-              'Seat ${seat.number}',
-              if (seat.district != null) '${seat.district} district',
+              trf('Seat {n}', {'n': '${seat.number}'}),
+              if (seat.district != null)
+                trf('{district} district', {'district': '${seat.district}'}),
               '${book.year}',
-              if (seat.turnout != null) 'Turnout ${seat.turnout}%',
+              if (seat.turnout != null)
+                trf('Turnout {n}%', {'n': '${seat.turnout}'}),
             ].join(' · '),
             style: _sans(12, color: c.inkSoft),
           ),
           const SizedBox(height: 14),
-          candidate('WINNER', seat.winner, seat.party, seat.votes, seat.share),
+          candidate(
+            tr('WINNER'),
+            seat.winner,
+            seat.party,
+            seat.votes,
+            seat.share,
+          ),
           if (seat.runnerUp != null)
             candidate(
-              'RUNNER-UP',
+              tr('RUNNER-UP'),
               seat.runnerUp!,
               seat.runnerParty,
               seat.runnerVotes,
@@ -154,7 +163,7 @@ Future<void> showSeat(BuildContext context, ElectionSeats book, Seat seat) {
             ),
           if (seat.margin != null)
             Text(
-              'Won by ${number.format(seat.margin)} votes',
+              trf('Won by {n} votes', {'n': number.format(seat.margin)}),
               style: _sans(13, color: c.accent, weight: FontWeight.w700),
             ),
         ],
@@ -272,7 +281,7 @@ class _SeatsPageState extends State<SeatsPage> {
               _data = _load();
             }),
             child: Text(
-              'Could not load the seats. Try again',
+              tr('Could not load the seats. Try again'),
               style: _sans(14, color: c.accent),
             ),
           ),
@@ -282,7 +291,7 @@ class _SeatsPageState extends State<SeatsPage> {
       if (data == null) {
         return Center(
           child: Text(
-            'No seat results yet',
+            tr('No seat results yet'),
             style: _sans(14, color: c.inkSoft),
           ),
         );
@@ -411,7 +420,7 @@ class _SeatsPageState extends State<SeatsPage> {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  '${party ?? 'All'}  $count',
+                  '${party ?? tr('All')}  $count',
                   style: _sans(12.5, weight: FontWeight.w700),
                 ),
               ],
@@ -458,7 +467,7 @@ class _SeatsPageState extends State<SeatsPage> {
               ),
             ),
             Text(
-              'Details →',
+              tr('Details →'),
               style: _sans(12.5, color: c.accent, weight: FontWeight.w700),
             ),
           ],
@@ -511,7 +520,7 @@ class _SeatsPageState extends State<SeatsPage> {
                 style: _sans(14),
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Search seat, district, winner or party',
+                  hintText: tr('Search seat, district, winner or party'),
                   hintStyle: _sans(13, color: c.inkSoft),
                   prefixIcon: Icon(Icons.search, color: c.inkSoft),
                   filled: true,
@@ -525,7 +534,10 @@ class _SeatsPageState extends State<SeatsPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(2, 8, 0, 8),
                 child: Text(
-                  '${seats.length} seats · ${book.year} result',
+                  trf('{n} seats · {year} result', {
+                    'n': '${seats.length}',
+                    'year': '${book.year}',
+                  }),
                   style: _sans(12, color: c.inkSoft),
                 ),
               ),
@@ -594,7 +606,10 @@ class _SeatsPageState extends State<SeatsPage> {
                             number.format(seat.margin),
                             style: _sans(15, weight: FontWeight.w800),
                           ),
-                          Text('margin', style: _sans(10.5, color: c.inkSoft)),
+                          Text(
+                            tr('margin'),
+                            style: _sans(10.5, color: c.inkSoft),
+                          ),
                         ],
                       ),
                   ],

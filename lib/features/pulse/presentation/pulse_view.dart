@@ -9,6 +9,7 @@ import '../data/pulse_event.dart';
 import 'election_outlook_pages.dart';
 import 'major_events_page.dart';
 import 'pulse_event_pages.dart';
+import '../../../core/localization/app_localizations.dart';
 
 /// What lies on a photograph keeps these in both themes.
 const _night = Color(0xFF04151C);
@@ -48,9 +49,16 @@ class _PulseViewState extends State<PulseView> {
   List<PulseEvent> _events = const [];
   bool _loading = true, _failed = false;
 
+  /// The language the events on screen were asked for in.
+  String? _language;
+
+  /// Loads the page, and loads it again when the reader changes language.
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final language = Localizations.localeOf(context).languageCode;
+    if (language == _language) return;
+    _language = language;
     _load();
   }
 
@@ -234,11 +242,11 @@ class _PulseViewState extends State<PulseView> {
           ? TextButton(
               onPressed: _load,
               child: Text(
-                'Could not load the events. Try again',
+                tr('Could not load the events. Try again'),
                 style: _sans(13, color: c.accent),
               ),
             )
-          : Text('No events yet', style: _sans(13, color: c.inkSoft)),
+          : Text(tr('No events yet'), style: _sans(13, color: c.inkSoft)),
     );
   }
 
@@ -395,10 +403,12 @@ class _PulseViewState extends State<PulseView> {
   /// The calendar line: when, and the seats. Nothing where neither is known.
   Widget _facts(PulseEvent e, {String? when}) {
     final facts = [
-      if (e.status == 'Ended') 'Ended',
+      if (e.status == 'Ended') tr('Ended'),
       if ((when ?? e.when).isNotEmpty)
-        e.details['tentative'] == true ? 'Tentative ${e.when}' : when ?? e.when,
-      if (e.seats != null) '${e.seats} Seats',
+        e.details['tentative'] == true
+            ? trf('Tentative {dates}', {'dates': e.when})
+            : when ?? e.when,
+      if (e.seats != null) trf('{n} Seats', {'n': '${e.seats}'}),
     ];
     if (facts.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -447,7 +457,7 @@ class _PulseViewState extends State<PulseView> {
           ),
           const SizedBox(width: 5),
           Text(
-            state.toUpperCase(),
+            tr(state).toUpperCase(),
             style: _sans(
               9,
               color: live ? Colors.white : color,
@@ -484,7 +494,7 @@ class _PulseViewState extends State<PulseView> {
     final begins = e.start;
     if (begins == null) return null;
     final days = begins.difference(DateUtils.dateOnly(DateTime.now())).inDays;
-    return days > 0 && days <= 30 ? 'Starts Soon' : null;
+    return days > 0 && days <= 30 ? tr('Starts Soon') : null;
   }
 
   /// The event in focus, over the full width.

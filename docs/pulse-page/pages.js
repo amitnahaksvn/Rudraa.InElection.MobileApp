@@ -73,6 +73,8 @@ fill('IPL 2027', '6af3eb589f13e75fcaf2771f', {
     big('coins', '₹47.45 cr', 'Largest purse, Lucknow'),
     big('star', '184', 'Players retained'),
   ],
+  // No Teams block: its room goes to Key Moments.
+  participants: [],
   agenda: [
     on('Nov 17, 2026', 'Retained and released lists announced'),
     on('Dec 15, 2026', 'Franchise owners meet the BCCI in Goa'),

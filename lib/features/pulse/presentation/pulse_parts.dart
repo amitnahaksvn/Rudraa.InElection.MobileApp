@@ -345,7 +345,7 @@ Widget pulseTitle(String title, {VoidCallback? onSeeAll}) => Padding(
           child: Row(
             children: [
               Text(
-                'See All',
+                tr('See All'),
                 style: pulseSans(20, color: pulseCyan, weight: FontWeight.w700),
               ),
               const Icon(
@@ -400,7 +400,7 @@ Widget pulseChip(Map<dynamic, dynamic> c, {bool guest = false}) {
         Text('${c['name']}', style: pulseSans(19)),
         if (guest) ...[
           const SizedBox(width: 8),
-          Text('Guest', style: pulseSans(15, color: pulseCyan)),
+          Text(tr('Guest'), style: pulseSans(15, color: pulseCyan)),
         ],
       ],
     ),
@@ -470,7 +470,7 @@ class _PulseStoriesState extends State<PulseStories> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         pulseTitle(
-          'Latest Developments',
+          tr('Latest Developments'),
           onSeeAll: list.isEmpty ? null : onSeeAll,
         ),
         SizedBox(
@@ -480,7 +480,7 @@ class _PulseStoriesState extends State<PulseStories> {
               : list.isEmpty
               ? Center(
                   child: Text(
-                    'No updates yet.',
+                    tr('No updates yet.'),
                     style: pulseSans(22, color: pulseSoft),
                   ),
                 )
@@ -503,7 +503,7 @@ class _PulseStoriesState extends State<PulseStories> {
   /// Cards in the shape of the stories, with the app's passing light, while
   /// they load.
   Widget _skeletons() => Semantics(
-    label: 'Loading stories',
+    label: tr('Loading stories'),
     child: ListView.separated(
       scrollDirection: Axis.horizontal,
       physics: const NeverScrollableScrollPhysics(),
@@ -652,13 +652,13 @@ typedef PulseMoment = ({String date, String text});
         if (m is Map && m['text'] != null)
           (date: '${m['date'] ?? ''}', text: '${m['text']}'),
   ];
-  if (recorded.isNotEmpty) return (title: 'Key Moments', list: recorded);
+  if (recorded.isNotEmpty) return (title: tr('Key Moments'), list: recorded);
   final key = stories.where(PulseEvent.isKey).toList();
   // One or two critical stories do not make a timeline.
   final enough = key.length >= 3;
   final from = enough ? key : stories.skip(2);
   return (
-    title: enough ? 'Key Moments' : 'Earlier Updates',
+    title: enough ? tr('Key Moments') : tr('Earlier Updates'),
     list: [
       for (final a in limit == null ? from : from.take(limit))
         (
@@ -793,7 +793,7 @@ void showPulseMoments(
             padding: const EdgeInsets.symmetric(vertical: 14),
           ),
           child: Text(
-            'All stories of this event',
+            tr('All stories of this event'),
             style: pulseSans(14, color: pulseCyan, weight: FontWeight.w700),
           ),
         ),

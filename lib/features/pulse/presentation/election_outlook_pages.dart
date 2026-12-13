@@ -22,6 +22,7 @@ import '../data/election_results.dart';
 import '../data/manifesto_link.dart';
 
 import '../../news/domain/entities/news_article.dart';
+import '../../../core/localization/app_localizations.dart';
 
 part 'manifestos_page.dart';
 part 'polls_page.dart';
