@@ -2,6 +2,54 @@
  "incidentId": "6a9ffc57066dccc65fc97baf",
  "state": "Goa",
  "source": "Wikipedia, Goa Legislative Assembly election pages",
+ "partyLogos": {
+  "AAP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_aap.png",
+  "Congress": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_inc.png",
+  "INC": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_inc.png",
+  "BJP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_bjp.png",
+  "NDA": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_bjp.png",
+  "SAD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_sad.png",
+  "BSP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/manifesto_bsp.png",
+  "ASP(KR)": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_asp.png",
+  "NISHAD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_nishad.png",
+  "JDL": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_jdl.png",
+  "RGP": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_rgp.png",
+  "UKD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_ukd.png",
+  "WPD": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/polls_mark_wpd.png"
+ },
+ "partyColors": {
+  "BJP": "#FF8C1A",
+  "NDA": "#FF8C1A",
+  "Congress": "#2D7FF9",
+  "INDIA": "#2D7FF9",
+  "Samajwadi Party": "#E03B3B",
+  "SP + Congress": "#E03B3B",
+  "AAP": "#0E8A86",
+  "Aam Aadmi Party": "#0E8A86",
+  "SAD": "#1F3A93",
+  "Shiromani Akali Dal": "#1F3A93",
+  "BSP": "#8B5CF6",
+  "Others": "#7A8699"
+ },
+ "pollColors": {
+  "AAP": "#0A6CF0",
+  "Congress": "#12A07A",
+  "INC": "#12A07A",
+  "INDIA": "#12A07A",
+  "SP + Congress": "#12A07A",
+  "BJP": "#FF9A2E",
+  "NDA": "#FF9A2E",
+  "SAD": "#7A4BE0",
+  "SP": "#E03B3B",
+  "Others": "#8592AB"
+ },
+ "partyOrder": [
+  "AAP",
+  "Congress",
+  "BJP",
+  "SAD",
+  "SP"
+ ],
  "elections": [
   {
    "year": 2022,
@@ -628,34 +676,39 @@
    "note": "Announced in speeches. No manifesto released yet.",
    "url": "https://nenews.in/goa/aap-announces-six-guarantees-for-goa-ahead-of-2027-assembly-elections/67224/",
    "points": [
-    "300 units of free electricity and round-the-clock supply",
-    "₹3,000 a month for every woman",
+    "300 units of free electricity every month",
+    "Round-the-clock power supply",
+    "Pending electricity bills waived",
+    "₹3,000 a month for every woman above 18",
+    "Free bus travel for women",
     "Health insurance of ₹10 lakh for every family",
     "Scrap Section 39A of the Town and Country Planning Act within a month",
-    "Free bus travel for women",
-    "A sports ground in every village"
+    "A sports ground in every village and ward",
+    "Local manifestos prepared at ward and booth level",
+    "AAP says the guarantees add up to ₹15,000 a month for every family"
    ],
    "kind": "Announced promises",
-   "summary": "Six guarantees on power, women, health, land planning and sport.",
+   "summary": "Six guarantees on power, women, health, land planning and sport, with local manifestos.",
    "sections": [
     {
      "title": "Power",
      "points": [
-      "300 units of free electricity",
-      "Round-the-clock supply"
+      "300 units of free electricity every month",
+      "Round-the-clock power supply",
+      "Pending electricity bills waived"
      ]
     },
     {
      "title": "Women",
      "points": [
-      "₹3,000 a month for every woman",
+      "₹3,000 a month for every woman above 18",
       "Free bus travel for women"
      ]
     },
     {
      "title": "Health",
      "points": [
-      "₹10 lakh health insurance for every family"
+      "Health insurance of ₹10 lakh for every family"
      ]
     },
     {
@@ -667,7 +720,19 @@
     {
      "title": "Sport",
      "points": [
-      "A sports ground in every village"
+      "A sports ground in every village and ward"
+     ]
+    },
+    {
+     "title": "Local issues",
+     "points": [
+      "Local manifestos prepared at ward and booth level"
+     ]
+    },
+    {
+     "title": "Cost of living",
+     "points": [
+      "AAP says the guarantees add up to ₹15,000 a month for every family"
      ]
     }
    ]
@@ -742,7 +807,8 @@
      "pct": 7.6
     }
    ],
-   "note": "Sample reported as 1,000+."
+   "note": "Sample reported as 1,000+.",
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_vote_vibe.png"
   }
  ],
  "estimates": [
@@ -779,7 +845,8 @@
     }
    ],
    "note": "Not a survey. Billion Ballots' own seat map applied to the Prudent Media figures.",
-   "url": "https://billionballots.com/opinion-polls/goa-2027/"
+   "url": "https://billionballots.com/opinion-polls/goa-2027/",
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_billion_ballots.png"
   }
  ],
  "opinionPolls": [
@@ -820,7 +887,8 @@
     }
    ],
    "note": "26% were undecided. Figures as listed by Billion Ballots.",
-   "url": "https://www.thegoan.net/goa-news/mood-of-the-state-survey-forecasts-growing-wave-of-discontent-in-goa/157404.html"
+   "url": "https://www.thegoan.net/goa-news/mood-of-the-state-survey-forecasts-growing-wave-of-discontent-in-goa/157404.html",
+   "logo": "https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/ElectionAssets/pollster_prudent_media.png"
   }
  ]
 }

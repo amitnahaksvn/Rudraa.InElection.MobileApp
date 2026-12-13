@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_back_button.dart';
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -108,157 +109,171 @@ class SummaryEventPage extends StatelessWidget {
                                 : () => _openReport(context),
                           )
                         : ListView(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      4,
-                      16,
-                      MediaQuery.paddingOf(context).bottom + 24,
-                    ),
-                    children: [
-                      AspectRatio(
-                        aspectRatio: 16 / 10,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: Stack(
-                            fit: StackFit.expand,
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              4,
+                              16,
+                              MediaQuery.paddingOf(context).bottom + 24,
+                            ),
                             children: [
-                              SummaryPhoto(
-                                url: event.imageUrl,
-                                alignment: const Alignment(0, -0.35),
-                                previewUrl: event.thumbnailUrl,
-                              ),
-                              if (inTop)
-                                Positioned(
-                                  top: 12,
-                                  right: 12,
-                                  child: SummaryCounter(
-                                    index: event.rank,
-                                    count: period.events.length,
+                              AspectRatio(
+                                aspectRatio: 16 / 10,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(18),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      SummaryPhoto(
+                                        url: event.imageUrl,
+                                        alignment: const Alignment(0, -0.35),
+                                        previewUrl: event.thumbnailUrl,
+                                      ),
+                                      if (inTop)
+                                        Positioned(
+                                          top: 12,
+                                          right: 12,
+                                          child: SummaryCounter(
+                                            index: event.rank,
+                                            count: period.events.length,
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
+                              ),
+                              const SizedBox(height: 16),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _DateBlock(date: event.date),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          event.headline,
+                                          style: summarySerif(21),
+                                        ),
+                                        if (event.tags.isNotEmpty) ...[
+                                          const SizedBox(height: 10),
+                                          SummaryTags(
+                                            tags: event.tags,
+                                            size: 12.5,
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              _Source(event: event),
+                              const SizedBox(height: 12),
+                              Text(
+                                event.summary,
+                                style: summarySans(
+                                  16,
+                                  color: SummaryColors.body,
+                                  height: 1.55,
+                                ),
+                              ),
+                              if (event.keyPoints.isNotEmpty) ...[
+                                const SizedBox(height: 18),
+                                _KeyPoints(
+                                  points: event.keyPoints,
+                                  days: period.kind == SummaryKind.week
+                                      ? event.daysInNews
+                                      : 0,
+                                ),
+                              ],
+                              if (event.leaders.isNotEmpty) ...[
+                                const SizedBox(height: 22),
+                                _SectionTitle(
+                                  icon: Icons.groups_rounded,
+                                  title: tr('Related Leaders'),
+                                ),
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  height: 96,
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: event.leaders.length,
+                                    separatorBuilder: (_, _) =>
+                                        const SizedBox(width: 14),
+                                    itemBuilder: (context, i) => _Leader(
+                                      leader: event.leaders[i],
+                                      onTap: () => _openLeader(
+                                        context,
+                                        event.leaders[i],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              if (event.related.isNotEmpty) ...[
+                                const SizedBox(height: 18),
+                                _SectionTitle(
+                                  icon: Icons.account_balance_rounded,
+                                  title: tr('Related Events'),
+                                ),
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  height: 150,
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: event.related.length,
+                                    separatorBuilder: (_, _) =>
+                                        const SizedBox(width: 12),
+                                    itemBuilder: (context, i) => _RelatedTile(
+                                      related: event.related[i],
+                                      onTap: () => _openRelated(
+                                        context,
+                                        event.related[i],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              if (event.url.isNotEmpty) ...[
+                                const SizedBox(height: 24),
+                                FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: SummaryColors.accent,
+                                    foregroundColor: SummaryColors.onAccent,
+                                    minimumSize: const Size.fromHeight(50),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  onPressed: () => openArticleUrl(
+                                    context,
+                                    url: event.url,
+                                    source: event.source,
+                                    colors: SummaryColors.dark
+                                        ? AppColorScheme.dark
+                                        : AppColorScheme.light,
+                                  ),
+                                  icon: const Icon(Icons.article_outlined),
+                                  label: Text(
+                                    event.source.isEmpty
+                                        ? tr('Read the full report')
+                                        : trf(
+                                            'Read the full report · {source}',
+                                            {'source': event.source},
+                                          ),
+                                    style: summarySans(
+                                      15,
+                                      weight: FontWeight.w700,
+                                      color: SummaryColors.onAccent,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _DateBlock(date: event.date),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(event.headline, style: summarySerif(21)),
-                                if (event.tags.isNotEmpty) ...[
-                                  const SizedBox(height: 10),
-                                  SummaryTags(tags: event.tags, size: 12.5),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      _Source(event: event),
-                      const SizedBox(height: 12),
-                      Text(
-                        event.summary,
-                        style: summarySans(
-                          16,
-                          color: SummaryColors.body,
-                          height: 1.55,
-                        ),
-                      ),
-                      if (event.keyPoints.isNotEmpty) ...[
-                        const SizedBox(height: 18),
-                        _KeyPoints(
-                          points: event.keyPoints,
-                          days: period.kind == SummaryKind.week
-                              ? event.daysInNews
-                              : 0,
-                        ),
-                      ],
-                      if (event.leaders.isNotEmpty) ...[
-                        const SizedBox(height: 22),
-                        _SectionTitle(
-                          icon: Icons.groups_rounded,
-                          title: tr('Related Leaders'),
-                        ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          height: 96,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: event.leaders.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 14),
-                            itemBuilder: (context, i) => _Leader(
-                              leader: event.leaders[i],
-                              onTap: () =>
-                                  _openLeader(context, event.leaders[i]),
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (event.related.isNotEmpty) ...[
-                        const SizedBox(height: 18),
-                        _SectionTitle(
-                          icon: Icons.account_balance_rounded,
-                          title: tr('Related Events'),
-                        ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          height: 150,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: event.related.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 12),
-                            itemBuilder: (context, i) => _RelatedTile(
-                              related: event.related[i],
-                              onTap: () =>
-                                  _openRelated(context, event.related[i]),
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (event.url.isNotEmpty) ...[
-                        const SizedBox(height: 24),
-                        FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: SummaryColors.accent,
-                            foregroundColor: SummaryColors.onAccent,
-                            minimumSize: const Size.fromHeight(50),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          onPressed: () => openArticleUrl(
-                            context,
-                            url: event.url,
-                            source: event.source,
-                            colors: SummaryColors.dark
-                                ? AppColorScheme.dark
-                                : AppColorScheme.light,
-                          ),
-                          icon: const Icon(Icons.article_outlined),
-                          label: Text(
-                            event.source.isEmpty
-                                ? tr('Read the full report')
-                                : trf('Read the full report · {source}', {'source': event.source}),
-                            style: summarySans(
-                              15,
-                              weight: FontWeight.w700,
-                              color: SummaryColors.onAccent,
-                              height: 1.1,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
                   ),
                 ),
               ],
@@ -342,11 +357,7 @@ class _Bar extends StatelessWidget {
     height: 52,
     child: Row(
       children: [
-        IconButton(
-          tooltip: tr('Back'),
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: Icon(Icons.arrow_back_rounded, color: SummaryColors.icon),
-        ),
+        AppBackButton(),
         Expanded(
           child: Text(
             tr('Event Details'),
@@ -411,7 +422,10 @@ class _Source extends StatelessWidget {
       if (event.location != null) event.location!,
       if (event.source.isNotEmpty)
         event.sourceCount > 1
-            ? trf('{source} and {n} more', {'source': event.source, 'n': '${event.sourceCount - 1}'})
+            ? trf('{source} and {n} more', {
+                'source': event.source,
+                'n': '${event.sourceCount - 1}',
+              })
             : event.source,
     ];
     if (parts.isEmpty) return const SizedBox.shrink();
@@ -486,7 +500,9 @@ class _KeyPoints extends StatelessWidget {
         _SectionTitle(
           icon: Icons.description_outlined,
           title: tr('Key Points'),
-          trailing: days > 1 ? trf('In the news {n} days', {'n': '$days'}) : null,
+          trailing: days > 1
+              ? trf('In the news {n} days', {'n': '$days'})
+              : null,
         ),
         const SizedBox(height: 10),
         for (final point in points)
@@ -834,7 +850,9 @@ class _FitBody extends StatelessWidget {
             12 -
             headlineHeight -
             10 -
-            (event.source.isEmpty && event.location == null ? 0 : sourceHeight + 10) -
+            (event.source.isEmpty && event.location == null
+                ? 0
+                : sourceHeight + 10) -
             buttonRoom -
             math.max(bottom, 12.0) -
             4;
@@ -845,7 +863,11 @@ class _FitBody extends StatelessWidget {
         var pointsSize = 0.0;
         var showPoints = false;
         if (event.keyPoints.isNotEmpty && summary.isNotEmpty) {
-          for (final (s, p) in const [(15.0, 14.0), (14.0, 13.5), (13.0, 13.0)]) {
+          for (final (s, p) in const [
+            (15.0, 14.0),
+            (14.0, 13.5),
+            (13.0, 13.0),
+          ]) {
             final need =
                 _summaryHeight(summary, s, width, base, scaler, direction) +
                 12 +
@@ -869,14 +891,36 @@ class _FitBody extends StatelessWidget {
         var whole = true;
         if (!showPoints && summary.isNotEmpty) {
           while (summarySize > _summaryMin &&
-              _summaryHeight(summary, summarySize, width, base, scaler, direction) >
+              _summaryHeight(
+                    summary,
+                    summarySize,
+                    width,
+                    base,
+                    scaler,
+                    direction,
+                  ) >
                   room) {
             summarySize -= 0.5;
           }
-          final needed = _summaryHeight(summary, summarySize, width, base, scaler, direction);
+          final needed = _summaryHeight(
+            summary,
+            summarySize,
+            width,
+            base,
+            scaler,
+            direction,
+          );
           whole = needed <= room;
           if (!whole) {
-            lines = _linesIn(summary, summarySize, width, room, base, scaler, direction);
+            lines = _linesIn(
+              summary,
+              summarySize,
+              width,
+              room,
+              base,
+              scaler,
+              direction,
+            );
           }
         }
 
@@ -931,7 +975,10 @@ class _FitBody extends StatelessWidget {
               ),
               if (event.source.isNotEmpty || event.location != null) ...[
                 const SizedBox(height: 10),
-                SizedBox(height: sourceHeight, child: _Source(event: event)),
+                SizedBox(
+                  height: sourceHeight,
+                  child: _Source(event: event),
+                ),
               ],
               const SizedBox(height: 10),
               Expanded(

@@ -88,7 +88,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
     expect(requests, hasLength(1));
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '');
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '',
+    );
     await tester.enterText(find.byType(TextField), '654321');
     await tester.pump(const Duration(milliseconds: 100));
     expect(requests, hasLength(2));

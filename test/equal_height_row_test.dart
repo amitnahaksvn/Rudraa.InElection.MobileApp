@@ -52,7 +52,10 @@ void main() {
     expect(long.width, 145);
     expect(long.left, 155);
     expect(short.height, long.height);
-    expect(long.height, greaterThan(tester.getSize(find.text('a')).height + 28));
+    expect(
+      long.height,
+      greaterThan(tester.getSize(find.text('a')).height + 28),
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -112,7 +115,10 @@ void main() {
           Expanded(child: _card('a', key: const Key('a'))),
           const VerticalDivider(width: 21, key: Key('divider')),
           Expanded(
-            child: _card('a much longer line that wraps onto lines', key: const Key('b')),
+            child: _card(
+              'a much longer line that wraps onto lines',
+              key: const Key('b'),
+            ),
           ),
         ],
       ),
@@ -155,35 +161,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('A fixed child with an Expanded part of its own fills the height', (
-    tester,
-  ) async {
-    await show(
-      tester,
-      EqualHeightRow(
-        children: [
-          SizedBox(
-            width: 24,
-            child: Column(
-              children: [
-                const SizedBox(width: 10, height: 10, key: Key('bullet')),
-                Expanded(child: Container(key: const Key('line'), width: 1, color: Colors.red)),
-              ],
+  testWidgets(
+    'A fixed child with an Expanded part of its own fills the height',
+    (tester) async {
+      await show(
+        tester,
+        EqualHeightRow(
+          children: [
+            SizedBox(
+              width: 24,
+              child: Column(
+                children: [
+                  const SizedBox(width: 10, height: 10, key: Key('bullet')),
+                  Expanded(
+                    child: Container(
+                      key: const Key('line'),
+                      width: 1,
+                      color: Colors.red,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _card(
-              'a long line of text that has to wrap onto several lines',
-              key: const Key('text'),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _card(
+                'a long line of text that has to wrap onto several lines',
+                key: const Key('text'),
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-    final text = tester.getRect(find.byKey(const Key('text')));
-    final line = tester.getRect(find.byKey(const Key('line')));
-    expect(line.bottom, text.bottom);
-    expect(tester.takeException(), isNull);
-  });
+          ],
+        ),
+      );
+      final text = tester.getRect(find.byKey(const Key('text')));
+      final line = tester.getRect(find.byKey(const Key('line')));
+      expect(line.bottom, text.bottom);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

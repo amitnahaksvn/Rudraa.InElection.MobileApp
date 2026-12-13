@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_back_button.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -155,7 +156,9 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
       _precache(_current + 1);
       // Only on the kind's first page, not on every "load more" as the reader scrolls down.
       if (firstLoad) {
-        _primeOtherKind(_kind == SummaryKind.day ? SummaryKind.week : SummaryKind.day);
+        _primeOtherKind(
+          _kind == SummaryKind.day ? SummaryKind.week : SummaryKind.day,
+        );
       }
     } catch (error) {
       if (mounted) setState(() => _error = error);
@@ -191,22 +194,19 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
   /// a real _switchKind to it moments later is served from that cache) and warms its cover photo,
   /// the same one [_precache] warms for a vertical swipe within one kind.
   void _primeOtherKind(SummaryKind other) {
-    _repository
-        .getPage(other)
-        .then((page) {
-          if (!mounted) return;
-          final period = page.items.firstOrNull;
-          _precachePreview(period?.events.firstOrNull);
-          for (final url in [
-            period?.heroImageUrl,
-            period?.events.firstOrNull?.imageUrl,
-          ]) {
-            if (url != null) {
-              precacheImage(CachedNetworkImageProvider(url), context).ignore();
-            }
-          }
-        })
-        .ignore();
+    _repository.getPage(other).then((page) {
+      if (!mounted) return;
+      final period = page.items.firstOrNull;
+      _precachePreview(period?.events.firstOrNull);
+      for (final url in [
+        period?.heroImageUrl,
+        period?.events.firstOrNull?.imageUrl,
+      ]) {
+        if (url != null) {
+          precacheImage(CachedNetworkImageProvider(url), context).ignore();
+        }
+      }
+    }).ignore();
   }
 
   /// Daily to weekly, or back. The switch moves straight away; the periods
@@ -239,7 +239,9 @@ class _NewsSummaryPageState extends State<NewsSummaryPage> {
       });
       _precache(1);
       // The kind just left, so switching back again is just as instant.
-      _primeOtherKind(kind == SummaryKind.day ? SummaryKind.week : SummaryKind.day);
+      _primeOtherKind(
+        kind == SummaryKind.day ? SummaryKind.week : SummaryKind.day,
+      );
     } catch (_) {
       if (!mounted || request != _switching) return;
       // The periods on screen are still good; say so and put the switch back.
@@ -1112,13 +1114,10 @@ class _StoryPage extends StatelessWidget {
                         child: Row(
                           children: [
                             if (heading != null) ...[
-                              IconButton(
-                                tooltip: tr('Back to the summary'),
+                              AppBackButton(
                                 onPressed: onClose,
-                                icon: const Icon(
-                                  Icons.arrow_back_rounded,
-                                  color: Colors.white,
-                                ),
+                                tooltip: tr('Back to the summary'),
+                                onPhoto: true,
                               ),
                               Expanded(
                                 child: Text(

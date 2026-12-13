@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/news_article.dart';
@@ -53,13 +54,5 @@ class _BackButton extends StatelessWidget {
   const _BackButton();
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: tr('Back'),
-    onPressed: () => Navigator.of(context).maybePop(),
-    style: IconButton.styleFrom(
-      backgroundColor: Colors.black45,
-      foregroundColor: Colors.white,
-    ),
-    icon: const Icon(Icons.arrow_back_ios_new, size: 17),
-  );
+  Widget build(BuildContext context) => AppBackButton(onPhoto: true);
 }

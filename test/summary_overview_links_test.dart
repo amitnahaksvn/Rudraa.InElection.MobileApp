@@ -110,53 +110,58 @@ void main() {
     expect(period.eventForOverviewLine('India.'), null);
   });
 
-  testWidgets('A swipe reaches the next story, one at a time, with the same layout', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(400, 880);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.dark(),
-        home: NewsSummaryPage(repository: _Summaries()),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final stories = find.byType(PageView).at(1);
-    // The segments along the top, lit up to the story on screen.
-    List<bool> lit() => tester
-        .widgetList<Container>(
-          find.descendant(
-            of: find.byWidgetPredicate(
-              (w) => w.runtimeType.toString() == '_StorySegments',
+  testWidgets(
+    'A swipe reaches the next story, one at a time, with the same layout',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 880);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: NewsSummaryPage(repository: _Summaries()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final stories = find.byType(PageView).at(1);
+      // The segments along the top, lit up to the story on screen.
+      List<bool> lit() => tester
+          .widgetList<Container>(
+            find.descendant(
+              of: find.byWidgetPredicate(
+                (w) => w.runtimeType.toString() == '_StorySegments',
+              ),
+              matching: find.byType(Container),
             ),
-            matching: find.byType(Container),
-          ),
-        )
-        .map((c) => (c.decoration as BoxDecoration).color == Colors.white)
-        .toList();
-    expect(lit(), [true, false, false]);
-    await tester.drag(stories, const Offset(-300, 0));
-    await tester.pumpAndSettle();
-    expect(lit(), [true, true, false]);
-    await tester.drag(stories, const Offset(-300, 0));
-    await tester.pumpAndSettle();
-    expect(lit(), [true, true, true]);
-    // And back again, to the first.
-    await tester.drag(stories, const Offset(300, 0));
-    await tester.pumpAndSettle();
-    expect(lit(), [true, true, false]);
-    await tester.drag(stories, const Offset(300, 0));
-    await tester.pumpAndSettle();
-    expect(lit(), [true, false, false]);
-  });
+          )
+          .map((c) => (c.decoration as BoxDecoration).color == Colors.white)
+          .toList();
+      expect(lit(), [true, false, false]);
+      await tester.drag(stories, const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      expect(lit(), [true, true, false]);
+      await tester.drag(stories, const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      expect(lit(), [true, true, true]);
+      // And back again, to the first.
+      await tester.drag(stories, const Offset(300, 0));
+      await tester.pumpAndSettle();
+      expect(lit(), [true, true, false]);
+      await tester.drag(stories, const Offset(300, 0));
+      await tester.pumpAndSettle();
+      expect(lit(), [true, false, false]);
+    },
+  );
 
   // The overview's lines are the events' headlines in the reader's language,
   // as the API writes them; a Latin-only key reduced every one of them to
   // nothing, so no line of a Hindi, Telugu or Odia overview was a link.
-  for (final (code, language) in [('hi', 'Hindi'), ('te', 'Telugu'), ('or', 'Odia')]) {
+  for (final (code, language) in [
+    ('hi', 'Hindi'),
+    ('te', 'Telugu'),
+    ('or', 'Odia'),
+  ]) {
     final translated = SummaryPage.fromJson(
       jsonDecode(File('test/fixtures/day_$code.json').readAsStringSync())
           as Map<String, dynamic>,
@@ -170,11 +175,7 @@ void main() {
     test('Every $language overview line finds the story it names', () {
       expect(lines, isNotEmpty);
       for (final line in lines) {
-        expect(
-          translated.eventForOverviewLine(line),
-          isNotNull,
-          reason: line,
-        );
+        expect(translated.eventForOverviewLine(line), isNotNull, reason: line);
       }
     });
 
@@ -185,7 +186,10 @@ void main() {
     });
 
     test('Two different $language headlines are not taken for each other', () {
-      expect(translated.eventForOverviewLine('कोई और खबर जो नहीं है यहाँ'), isNull);
+      expect(
+        translated.eventForOverviewLine('कोई और खबर जो नहीं है यहाँ'),
+        isNull,
+      );
     });
   }
 }

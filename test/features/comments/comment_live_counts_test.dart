@@ -52,7 +52,9 @@ void main() {
   test('a comment on a watched story raises its count at once', () async {
     expect(await repo.countFor('a'), 3);
     final seen = <int>[];
-    repo.countChanges.where((c) => c.articleId == 'a').listen((c) => seen.add(c.count));
+    repo.countChanges
+        .where((c) => c.articleId == 'a')
+        .listen((c) => seen.add(c.count));
     live.watch('a');
 
     live.handle('CommentAdded', [_added('a', 10)]);

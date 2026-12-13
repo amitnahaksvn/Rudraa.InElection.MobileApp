@@ -1,3 +1,4 @@
+import '../../../../core/widgets/app_back_button.dart';
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -117,7 +118,9 @@ class _PartyListViewState extends State<_PartyListView> {
                     colors: colors,
                     icon: Icons.cloud_off_rounded,
                     title: "Couldn't load parties",
-                    body: state.errorMessage ?? tr('Check your connection and try again.'),
+                    body:
+                        state.errorMessage ??
+                        tr('Check your connection and try again.'),
                     actionLabel: tr('Retry'),
                     onAction: () => context.read<PartyBloc>().add(
                       const PartiesLoadRequested(),
@@ -133,7 +136,10 @@ class _PartyListViewState extends State<_PartyListView> {
                     title: tr('No parties found'),
                     body: _query.trim().isEmpty
                         ? tr('Try another filter.')
-                        : trf('Nothing matches “{query}”. Try a name, abbreviation or ideology.', {'query': _query.trim()}),
+                        : trf(
+                            'Nothing matches “{query}”. Try a name, abbreviation or ideology.',
+                            {'query': _query.trim()},
+                          ),
                   ),
                 );
               } else {
@@ -311,11 +317,7 @@ class _TitleBar extends StatelessWidget {
     child: Row(
       children: [
         if (Navigator.of(context).canPop())
-          IconButton(
-            tooltip: tr('Back'),
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: Icon(Icons.arrow_back_ios_new, size: 18, color: colors.ink),
-          )
+          AppBackButton()
         else
           const SizedBox(width: 12),
         Expanded(
@@ -462,8 +464,7 @@ class _Controls extends StatelessWidget {
 
   /// The row's height: a chip, at the reader's text size, and its margins.
   static double extentFor(BuildContext context) =>
-      math.max(40.0, MediaQuery.textScalerOf(context).scale(14) * 1.5 + 8) +
-      16;
+      math.max(40.0, MediaQuery.textScalerOf(context).scale(14) * 1.5 + 8) + 16;
 
   @override
   Widget build(BuildContext context) {
@@ -779,22 +780,22 @@ class _PartyCard extends StatelessWidget {
                         ),
                         child: EqualHeightRow(
                           children: [
-                                                        for (final (i, figure) in figures.indexed) ...[
-                                                          if (i > 0)
-                                                            VerticalDivider(
-                                                              width: 21,
-                                                              color: colors.border,
-                                                            ),
-                                                          Expanded(
-                                                            // A house's seats get the room; the year
-                                                            // needs less.
-                                                            flex: figure.share != null || noSeats && i == 0
-                                                                ? 3
-                                                                : 2,
-                                                            child: figure,
-                                                          ),
-                                                        ],
-                                                      ],
+                            for (final (i, figure) in figures.indexed) ...[
+                              if (i > 0)
+                                VerticalDivider(
+                                  width: 21,
+                                  color: colors.border,
+                                ),
+                              Expanded(
+                                // A house's seats get the room; the year
+                                // needs less.
+                                flex: figure.share != null || noSeats && i == 0
+                                    ? 3
+                                    : 2,
+                                child: figure,
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ],
@@ -946,8 +947,8 @@ class _PartyAvatar extends StatelessWidget {
     // A ring in the party's colour around a white tile, so every logo sits on
     // the background it was drawn for.
     return Container(
-      width: 56,
-      height: 56,
+      width: 68,
+      height: 68,
       padding: const EdgeInsets.all(2.5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
@@ -962,7 +963,7 @@ class _PartyAvatar extends StatelessWidget {
         alignment: Alignment.center,
         child: party.logoImageUrl != null
             ? Padding(
-                padding: const EdgeInsets.all(5),
+                padding: const EdgeInsets.all(3),
                 child: CachedNetworkImage(
                   imageUrl: party.logoImageUrl!,
                   fit: BoxFit.contain,
@@ -1014,7 +1015,11 @@ class _SkeletonCard extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [bar(170, 14), const SizedBox(height: 8), bar(110, 11)],
+                  children: [
+                    bar(170, 14),
+                    const SizedBox(height: 8),
+                    bar(110, 11),
+                  ],
                 ),
               ),
             ],

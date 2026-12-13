@@ -8,8 +8,6 @@ import '../../../core/widgets/heartbeat.dart';
 import 'pulse_data.dart';
 import 'pulse_view.dart';
 
-/// What lies on a photograph keeps these in both themes.
-const _night = Color(0xFF04151C);
 const _nightSoft = Color(0xFFC3CEDD);
 const _glow = Color(0xFF22DDEB);
 
@@ -63,26 +61,16 @@ class _PulsePageState extends State<PulsePage> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: c.bg,
         body: Stack(
           children: [
-            if (dark) const Positioned.fill(child: _Backdrop()),
-            if (_view == 0) ...[
-              Positioned(
-                top:
-                    MediaQuery.viewPaddingOf(context).top +
-                    (PulsePage.showViewSwitch ? 40 : 0),
-                left: 0,
-                right: 0,
-                child: const _Hero(),
-              ),
+            if (_view == 0)
               Column(
                 children: [
                   _header(context),
                   Expanded(child: PulseView(onSoon: _soon)),
                 ],
-              ),
-            ] else
+              )
+            else
               ListView(
                 padding: const EdgeInsets.only(bottom: 24),
                 children: [
@@ -539,83 +527,6 @@ class _PulsePageState extends State<PulsePage> {
       ],
     ),
   );
-}
-
-/// Deep teal, lit from the top right.
-class _Backdrop extends StatelessWidget {
-  const _Backdrop();
-
-  @override
-  Widget build(BuildContext context) => const DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: RadialGradient(
-        center: Alignment(0.7, -0.75),
-        radius: 1.3,
-        colors: [Color(0xFF0C3A4C), Color(0xFF062029), _night],
-        stops: [0, 0.45, 1],
-      ),
-    ),
-  );
-}
-
-/// The globe and Parliament, melting into the page on the left and below.
-class _Hero extends StatelessWidget {
-  const _Hero();
-
-  Widget _fade(
-    AlignmentGeometry from,
-    AlignmentGeometry to,
-    double solid,
-    Widget child, {
-    double clear = 0.04,
-  }) => ShaderMask(
-    blendMode: BlendMode.dstIn,
-    shaderCallback: (r) => LinearGradient(
-      begin: from,
-      end: to,
-      colors: const [Colors.transparent, Colors.white],
-      stops: [clear, solid],
-    ).createShader(r),
-    child: child,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    // On a light page the dark sky stays further from the words on its left.
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Center(
-      // The masks leave the last row as a faint line, so it is cut off.
-      child: ClipRect(
-        child: Align(
-          alignment: Alignment.topCenter,
-          heightFactor: 0.985,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: AspectRatio(
-              aspectRatio: 519 / 212,
-              child: _fade(
-                Alignment.centerLeft,
-                Alignment.centerRight,
-                dark ? 0.35 : 0.72,
-                clear: dark ? 0.04 : 0.36,
-                _fade(
-                  Alignment.bottomCenter,
-                  Alignment.topCenter,
-                  0.4,
-                  _fade(
-                    Alignment.topCenter,
-                    Alignment.bottomCenter,
-                    0.18,
-                    Image.asset('assets/pulse/hero.jpg', fit: BoxFit.cover),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// A rounded card of artwork, darkened at the foot for the words on it.

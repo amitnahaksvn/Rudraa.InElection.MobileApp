@@ -1,3 +1,4 @@
+import '../../../core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -135,11 +136,7 @@ class _NotificationInboxPageState extends State<NotificationInboxPage> {
         backgroundColor: colors.page,
         surfaceTintColor: colors.bg,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-          color: colors.ink,
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
+        leading: Center(child: AppBackButton()),
         titleSpacing: 0,
         title: Text(
           tr('Notifications'),

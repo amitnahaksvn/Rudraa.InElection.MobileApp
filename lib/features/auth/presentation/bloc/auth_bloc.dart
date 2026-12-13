@@ -11,8 +11,9 @@ import '../../../../core/localization/app_localizations.dart';
 /// The API answers 429 once a number or connection has asked for, or tried,
 /// too many codes. Saying so matters: "Invalid OTP" would have people retry a
 /// correct code, and every retry is refused until the limit passes.
-final _tooManyAttempts =
-    tr('Too many attempts. Please wait a few minutes and try again.');
+final _tooManyAttempts = tr(
+  'Too many attempts. Please wait a few minutes and try again.',
+);
 
 bool _isRateLimited(Object error) =>
     error is ApiException && error.statusCode == 429;

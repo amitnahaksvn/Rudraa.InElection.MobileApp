@@ -3,12 +3,12 @@ import 'package:in_election/core/theme/script_fonts.dart';
 
 class AppTypography {
   static TextStyle display(Color color) => GoogleFonts.inter(
-        fontSize: 30,
-        fontWeight: FontWeight.w700,
-        color: color,
-        letterSpacing: -0.02 * 30,
-        height: 1.08,
-      );
+    fontSize: 30,
+    fontWeight: FontWeight.w700,
+    color: color,
+    letterSpacing: -0.02 * 30,
+    height: 1.08,
+  );
 
   static TextStyle headline(Color color, {double size = 24}) =>
       GoogleFonts.inter(
@@ -20,47 +20,51 @@ class AppTypography {
       );
 
   static TextStyle hook(Color color) => GoogleFonts.lora(
-        fontSize: 16,
-        fontWeight: FontWeight.w400,
-        color: color,
-        height: 1.45,
-      );
+    fontSize: 16,
+    fontWeight: FontWeight.w400,
+    color: color,
+    height: 1.45,
+  );
 
   static TextStyle body(Color color, {double size = 15}) => GoogleFonts.inter(
-        fontSize: size,
-        fontWeight: FontWeight.w400,
-        color: color,
-        height: 1.47,
-      );
+    fontSize: size,
+    fontWeight: FontWeight.w400,
+    color: color,
+    height: 1.47,
+  );
 
-  static TextStyle bodyMed(Color color, {double size = 15}) => GoogleFonts.inter(
+  static TextStyle bodyMed(Color color, {double size = 15}) =>
+      GoogleFonts.inter(
         fontSize: size,
         fontWeight: FontWeight.w600,
         color: color,
       );
 
   static TextStyle caption(Color color) => GoogleFonts.inter(
-        fontSize: 13,
-        fontWeight: FontWeight.w400,
-        color: color,
-        height: 1.38,
-      );
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    color: color,
+    height: 1.38,
+  );
 
-  static TextStyle mono(Color color, {double size = 11}) => GoogleFonts.robotoMono(
+  static TextStyle mono(Color color, {double size = 11}) =>
+      GoogleFonts.robotoMono(
         fontSize: size,
         fontWeight: FontWeight.w500,
         color: color,
         letterSpacing: 0.12 * size,
       );
 
-  static TextStyle monoLabel(Color color, {double size = 10}) => GoogleFonts.robotoMono(
+  static TextStyle monoLabel(Color color, {double size = 10}) =>
+      GoogleFonts.robotoMono(
         fontSize: size,
         fontWeight: FontWeight.w600,
         color: color,
         letterSpacing: 0.14 * size,
       );
 
-  static TextStyle data(Color color, {double size = 13}) => GoogleFonts.robotoMono(
+  static TextStyle data(Color color, {double size = 13}) =>
+      GoogleFonts.robotoMono(
         fontSize: size,
         fontWeight: FontWeight.w500,
         color: color,

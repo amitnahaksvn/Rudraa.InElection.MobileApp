@@ -7,6 +7,10 @@ class Heartbeat extends StatefulWidget {
   final double size;
   final double strokeWidth;
 
+  /// Draws the line without the moving light, for a place that wants the
+  /// icon and no motion.
+  final bool still;
+
   /// Off in widget tests, which wait for every animation to end. A reader who
   /// asks the phone for less motion gets the still line too.
   static bool animate = true;
@@ -16,6 +20,7 @@ class Heartbeat extends StatefulWidget {
     required this.color,
     this.size = 24,
     this.strokeWidth = 1.8,
+    this.still = false,
   });
 
   @override
@@ -33,7 +38,10 @@ class _HeartbeatState extends State<Heartbeat>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _still = !Heartbeat.animate || MediaQuery.disableAnimationsOf(context);
+    _still =
+        widget.still ||
+        !Heartbeat.animate ||
+        MediaQuery.disableAnimationsOf(context);
     if (_still) {
       _sweep.stop();
     } else if (!_sweep.isAnimating) {

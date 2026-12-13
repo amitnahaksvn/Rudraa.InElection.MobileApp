@@ -104,7 +104,10 @@ class _PhonePageState extends State<PhonePage> {
               });
         }
         if (state.status == AuthStatus.error) {
-          showLoginError(context, state.errorMessage ?? tr('Something went wrong'));
+          showLoginError(
+            context,
+            state.errorMessage ?? tr('Something went wrong'),
+          );
         }
       },
       child: LoginBackground(
@@ -191,7 +194,9 @@ class _PhonePageState extends State<PhonePage> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            tr("We'll text you a 6-digit code to confirm it's you."),
+                            tr(
+                              "We'll text you a 6-digit code to confirm it's you.",
+                            ),
                             style: GoogleFonts.publicSans(
                               fontSize: 12.5,
                               color: lc.textFaint,

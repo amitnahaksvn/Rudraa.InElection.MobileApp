@@ -114,107 +114,118 @@ class PartyDetail {
   String get abbr => (abbreviation ?? partyCode).toUpperCase();
 
   factory PartyDetail.fromJson(Map<String, dynamic> json) => PartyDetail(
-        id: json['id'] as int,
-        partyCode: json['partyCode'] as String? ?? '',
-        name: json['name'] as String? ?? '',
-        shortName: json['shortName'] as String?,
-        abbreviation: json['abbreviation'] as String?,
-        translation: json['translation'] as String?,
-        partyType: json['partyType'] as String?,
-        recognitionStatus: json['recognitionStatus'] as String?,
-        foundedYear: json['foundedYear'] as int?,
-        foundedDate: json['foundedDate'] != null
-            ? DateTime.tryParse(json['foundedDate'] as String)
-            : null,
-        headquarters: json['headquarters'] as String?,
-        politicalPosition: json['politicalPosition'] as String?,
-        ideologySummary: json['ideologySummary'] as String?,
-        description: json['description'] as String?,
-        foundingStory: json['foundingStory'] as String?,
-        formationPlace: json['formationPlace'] as String?,
-        previousName: json['previousName'] as String?,
-        slogan: json['slogan'] as String?,
-        currentPresident: json['currentPresident'] as String?,
-        currentGeneralSecretary: json['currentGeneralSecretary'] as String?,
-        currentParliamentaryLeader: json['currentParliamentaryLeader'] as String?,
-        youthWing: json['youthWing'] as String?,
-        studentWing: json['studentWing'] as String?,
-        womenWing: json['womenWing'] as String?,
-        labourWing: json['labourWing'] as String?,
-        logoImageUrl: json['logoImageUrl'] as String?,
-        coverImageUrl: json['coverImageUrl'] as String?,
-        electionSymbolImageUrl: json['electionSymbolImageUrl'] as String?,
-        partyFlagImageUrl: json['partyFlagImageUrl'] as String?,
-        flagDescription: json['flagDescription'] as String?,
-        lokSabhaSeatsCurrentCount: json['lokSabhaSeatsCurrentCount'] as int?,
-        rajyaSabhaSeatsCurrentCount: json['rajyaSabhaSeatsCurrentCount'] as int?,
-        totalMembersMillion: (json['totalMembersMillion'] as num?)?.toDouble(),
-        officialWebsite: json['officialWebsite'] as String?,
-        wikipediaUrl: json['wikipediaUrl'] as String?,
-        twitterHandle: json['twitterHandle'] as String?,
-        facebookHandle: json['facebookHandle'] as String?,
-        instagramHandle: json['instagramHandle'] as String?,
-        colors: json['colors'] as String?,
-        electionSymbolName: json['electionSymbolName'] as String?,
-        active: json['active'] as bool? ?? true,
-        isRulingAtCentre: json['isRulingAtCentre'] as bool? ?? false,
-        ideologies: (json['ideologies'] as List<dynamic>?)
-                ?.map((e) => e as String)
-                .toList() ??
-            [],
-        leadershipHighlights: json['leadershipHighlights'] != null
-            ? PartyLeadershipHighlights.fromJson(
-                json['leadershipHighlights'] as Map<String, dynamic>)
-            : null,
-        leaders: (json['leaders'] as List<dynamic>?)
-                ?.map((e) => PartyLeader.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
-        coalitions: (json['coalitions'] as List<dynamic>?)
-                ?.map((e) => PartyCoalitionItem.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
-        statePresences: (json['statePresences'] as List<dynamic>?)
-                ?.map((e) => StatePresence.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
-        stateSeats: (json['stateSeats'] as List<dynamic>?)
-                ?.map((e) => StateSeat.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
-        timeline: (json['timeline'] as List<dynamic>?)
-                ?.map((e) => TimelineEvent.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
-        electionHistory: (json['electionHistory'] as List<dynamic>?)
-                ?.map((e) => ElectionResult.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
-        founders: (json['founders'] as List<dynamic>?)
-                ?.map((e) => PartyFounderItem.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
-        offices: (json['offices'] as List<dynamic>?)
-                ?.map((e) => PartyOffice.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
-        symbols: (json['symbols'] as List<dynamic>?)
-                ?.map((e) => PartySymbolItem.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
-      );
+    id: json['id'] as int,
+    partyCode: json['partyCode'] as String? ?? '',
+    name: json['name'] as String? ?? '',
+    shortName: json['shortName'] as String?,
+    abbreviation: json['abbreviation'] as String?,
+    translation: json['translation'] as String?,
+    partyType: json['partyType'] as String?,
+    recognitionStatus: json['recognitionStatus'] as String?,
+    foundedYear: json['foundedYear'] as int?,
+    foundedDate: json['foundedDate'] != null
+        ? DateTime.tryParse(json['foundedDate'] as String)
+        : null,
+    headquarters: json['headquarters'] as String?,
+    politicalPosition: json['politicalPosition'] as String?,
+    ideologySummary: json['ideologySummary'] as String?,
+    description: json['description'] as String?,
+    foundingStory: json['foundingStory'] as String?,
+    formationPlace: json['formationPlace'] as String?,
+    previousName: json['previousName'] as String?,
+    slogan: json['slogan'] as String?,
+    currentPresident: json['currentPresident'] as String?,
+    currentGeneralSecretary: json['currentGeneralSecretary'] as String?,
+    currentParliamentaryLeader: json['currentParliamentaryLeader'] as String?,
+    youthWing: json['youthWing'] as String?,
+    studentWing: json['studentWing'] as String?,
+    womenWing: json['womenWing'] as String?,
+    labourWing: json['labourWing'] as String?,
+    logoImageUrl: json['logoImageUrl'] as String?,
+    coverImageUrl: json['coverImageUrl'] as String?,
+    electionSymbolImageUrl: json['electionSymbolImageUrl'] as String?,
+    partyFlagImageUrl: json['partyFlagImageUrl'] as String?,
+    flagDescription: json['flagDescription'] as String?,
+    lokSabhaSeatsCurrentCount: json['lokSabhaSeatsCurrentCount'] as int?,
+    rajyaSabhaSeatsCurrentCount: json['rajyaSabhaSeatsCurrentCount'] as int?,
+    totalMembersMillion: (json['totalMembersMillion'] as num?)?.toDouble(),
+    officialWebsite: json['officialWebsite'] as String?,
+    wikipediaUrl: json['wikipediaUrl'] as String?,
+    twitterHandle: json['twitterHandle'] as String?,
+    facebookHandle: json['facebookHandle'] as String?,
+    instagramHandle: json['instagramHandle'] as String?,
+    colors: json['colors'] as String?,
+    electionSymbolName: json['electionSymbolName'] as String?,
+    active: json['active'] as bool? ?? true,
+    isRulingAtCentre: json['isRulingAtCentre'] as bool? ?? false,
+    ideologies:
+        (json['ideologies'] as List<dynamic>?)
+            ?.map((e) => e as String)
+            .toList() ??
+        [],
+    leadershipHighlights: json['leadershipHighlights'] != null
+        ? PartyLeadershipHighlights.fromJson(
+            json['leadershipHighlights'] as Map<String, dynamic>,
+          )
+        : null,
+    leaders:
+        (json['leaders'] as List<dynamic>?)
+            ?.map((e) => PartyLeader.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        [],
+    coalitions:
+        (json['coalitions'] as List<dynamic>?)
+            ?.map((e) => PartyCoalitionItem.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        [],
+    statePresences:
+        (json['statePresences'] as List<dynamic>?)
+            ?.map((e) => StatePresence.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        [],
+    stateSeats:
+        (json['stateSeats'] as List<dynamic>?)
+            ?.map((e) => StateSeat.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        [],
+    timeline:
+        (json['timeline'] as List<dynamic>?)
+            ?.map((e) => TimelineEvent.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        [],
+    electionHistory:
+        (json['electionHistory'] as List<dynamic>?)
+            ?.map((e) => ElectionResult.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        [],
+    founders:
+        (json['founders'] as List<dynamic>?)
+            ?.map((e) => PartyFounderItem.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        [],
+    offices:
+        (json['offices'] as List<dynamic>?)
+            ?.map((e) => PartyOffice.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        [],
+    symbols:
+        (json['symbols'] as List<dynamic>?)
+            ?.map((e) => PartySymbolItem.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        [],
+  );
 
   /// The four party wings, paired with a human label, skipping any that are empty.
   List<({String label, String name})> get wings => [
-        if (youthWing != null && youthWing!.trim().isNotEmpty)
-          (label: 'Youth wing', name: youthWing!),
-        if (studentWing != null && studentWing!.trim().isNotEmpty)
-          (label: 'Student wing', name: studentWing!),
-        if (womenWing != null && womenWing!.trim().isNotEmpty)
-          (label: 'Women wing', name: womenWing!),
-        if (labourWing != null && labourWing!.trim().isNotEmpty)
-          (label: 'Labour wing', name: labourWing!),
-      ];
+    if (youthWing != null && youthWing!.trim().isNotEmpty)
+      (label: 'Youth wing', name: youthWing!),
+    if (studentWing != null && studentWing!.trim().isNotEmpty)
+      (label: 'Student wing', name: studentWing!),
+    if (womenWing != null && womenWing!.trim().isNotEmpty)
+      (label: 'Women wing', name: womenWing!),
+    if (labourWing != null && labourWing!.trim().isNotEmpty)
+      (label: 'Labour wing', name: labourWing!),
+  ];
 }
 
 class PartyLeader {
@@ -247,19 +258,19 @@ class PartyLeader {
   });
 
   factory PartyLeader.fromJson(Map<String, dynamic> json) => PartyLeader(
-        personId: json['personId'] as int,
-        fullName: json['fullName'] as String,
-        photoImageUrl: json['photoImageUrl'] as String?,
-        wikipediaUrl: json['wikipediaUrl'] as String?,
-        role: json['role'] as String,
-        tenure: json['tenure'] as String,
-        isCurrent: json['isCurrent'] as bool? ?? false,
-        startYear: json['startYear'] as int?,
-        endYear: json['endYear'] as int?,
-        displayOrder: json['displayOrder'] as int? ?? 0,
-        stateCode: json['stateCode'] as String?,
-        stateName: json['stateName'] as String?,
-      );
+    personId: json['personId'] as int,
+    fullName: json['fullName'] as String,
+    photoImageUrl: json['photoImageUrl'] as String?,
+    wikipediaUrl: json['wikipediaUrl'] as String?,
+    role: json['role'] as String,
+    tenure: json['tenure'] as String,
+    isCurrent: json['isCurrent'] as bool? ?? false,
+    startYear: json['startYear'] as int?,
+    endYear: json['endYear'] as int?,
+    displayOrder: json['displayOrder'] as int? ?? 0,
+    stateCode: json['stateCode'] as String?,
+    stateName: json['stateName'] as String?,
+  );
 
   String get initials {
     final parts = fullName.trim().split(' ');
@@ -285,25 +296,27 @@ class PartyLeadershipHighlights {
     this.treasurer,
   });
 
-  factory PartyLeadershipHighlights.fromJson(Map<String, dynamic> json) =>
-      PartyLeadershipHighlights(
-        partyChief: json['partyChief'] != null
-            ? PartyLeader.fromJson(json['partyChief'] as Map<String, dynamic>)
-            : null,
-        lokSabhaLeader: json['lokSabhaLeader'] != null
-            ? PartyLeader.fromJson(json['lokSabhaLeader'] as Map<String, dynamic>)
-            : null,
-        rajyaSabhaLeader: json['rajyaSabhaLeader'] != null
-            ? PartyLeader.fromJson(json['rajyaSabhaLeader'] as Map<String, dynamic>)
-            : null,
-        stateAssemblyLeaders: (json['stateAssemblyLeaders'] as List<dynamic>?)
-                ?.map((e) => PartyLeader.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
-        treasurer: json['treasurer'] != null
-            ? PartyLeader.fromJson(json['treasurer'] as Map<String, dynamic>)
-            : null,
-      );
+  factory PartyLeadershipHighlights.fromJson(
+    Map<String, dynamic> json,
+  ) => PartyLeadershipHighlights(
+    partyChief: json['partyChief'] != null
+        ? PartyLeader.fromJson(json['partyChief'] as Map<String, dynamic>)
+        : null,
+    lokSabhaLeader: json['lokSabhaLeader'] != null
+        ? PartyLeader.fromJson(json['lokSabhaLeader'] as Map<String, dynamic>)
+        : null,
+    rajyaSabhaLeader: json['rajyaSabhaLeader'] != null
+        ? PartyLeader.fromJson(json['rajyaSabhaLeader'] as Map<String, dynamic>)
+        : null,
+    stateAssemblyLeaders:
+        (json['stateAssemblyLeaders'] as List<dynamic>?)
+            ?.map((e) => PartyLeader.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        [],
+    treasurer: json['treasurer'] != null
+        ? PartyLeader.fromJson(json['treasurer'] as Map<String, dynamic>)
+        : null,
+  );
 
   bool get isEmpty =>
       partyChief == null &&
@@ -364,12 +377,12 @@ class StatePresence {
   });
 
   factory StatePresence.fromJson(Map<String, dynamic> json) => StatePresence(
-        stateCode: json['stateCode'] as String,
-        stateName: json['stateName'] as String,
-        isKeyState: json['isKeyState'] as bool? ?? false,
-        formsGovernment: json['formsGovernment'] as bool? ?? false,
-        governmentRole: json['governmentRole'] as String?,
-      );
+    stateCode: json['stateCode'] as String,
+    stateName: json['stateName'] as String,
+    isKeyState: json['isKeyState'] as bool? ?? false,
+    formsGovernment: json['formsGovernment'] as bool? ?? false,
+    governmentRole: json['governmentRole'] as String?,
+  );
 }
 
 class StateSeat {
@@ -392,14 +405,14 @@ class StateSeat {
   });
 
   factory StateSeat.fromJson(Map<String, dynamic> json) => StateSeat(
-        stateCode: json['stateCode'] as String,
-        stateName: json['stateName'] as String,
-        house: json['house'] as String,
-        electionYear: json['electionYear'] as int,
-        seatsWon: json['seatsWon'] as int,
-        seatsContested: json['seatsContested'] as int?,
-        voteSharePercent: (json['voteSharePercent'] as num?)?.toDouble(),
-      );
+    stateCode: json['stateCode'] as String,
+    stateName: json['stateName'] as String,
+    house: json['house'] as String,
+    electionYear: json['electionYear'] as int,
+    seatsWon: json['seatsWon'] as int,
+    seatsContested: json['seatsContested'] as int?,
+    voteSharePercent: (json['voteSharePercent'] as num?)?.toDouble(),
+  );
 }
 
 class TimelineEvent {
@@ -420,13 +433,13 @@ class TimelineEvent {
   });
 
   factory TimelineEvent.fromJson(Map<String, dynamic> json) => TimelineEvent(
-        eventType: json['eventType'] as String,
-        title: json['title'] as String,
-        description: json['description'] as String?,
-        year: json['year'] as int?,
-        yearRange: json['yearRange'] as String?,
-        displayOrder: json['displayOrder'] as int? ?? 0,
-      );
+    eventType: json['eventType'] as String,
+    title: json['title'] as String,
+    description: json['description'] as String?,
+    year: json['year'] as int?,
+    yearRange: json['yearRange'] as String?,
+    displayOrder: json['displayOrder'] as int? ?? 0,
+  );
 }
 
 class PartyFounderItem {
@@ -453,7 +466,9 @@ class PartyFounderItem {
   String get initials {
     final parts = founderName.trim().split(' ');
     if (parts.length >= 2) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    return founderName.substring(0, founderName.length.clamp(0, 2)).toUpperCase();
+    return founderName
+        .substring(0, founderName.length.clamp(0, 2))
+        .toUpperCase();
   }
 }
 
@@ -495,29 +510,31 @@ class PartyOffice {
   });
 
   factory PartyOffice.fromJson(Map<String, dynamic> json) => PartyOffice(
-        addressType: json['addressType'] as String?,
-        officeName: json['officeName'] as String?,
-        addressLine1: json['addressLine1'] as String?,
-        addressLine2: json['addressLine2'] as String?,
-        villageArea: json['villageArea'] as String?,
-        city: json['city'] as String?,
-        district: json['district'] as String?,
-        stateName: json['stateName'] as String?,
-        countryName: json['countryName'] as String?,
-        postalCode: json['postalCode'] as String?,
-        latitude: (json['latitude'] as num?)?.toDouble(),
-        longitude: (json['longitude'] as num?)?.toDouble(),
-        googleMapUrl: json['googleMapUrl'] as String?,
-        phoneNumber: json['phoneNumber'] as String?,
-        email: json['email'] as String?,
-        isCurrent: json['isCurrent'] as bool? ?? false,
-      );
+    addressType: json['addressType'] as String?,
+    officeName: json['officeName'] as String?,
+    addressLine1: json['addressLine1'] as String?,
+    addressLine2: json['addressLine2'] as String?,
+    villageArea: json['villageArea'] as String?,
+    city: json['city'] as String?,
+    district: json['district'] as String?,
+    stateName: json['stateName'] as String?,
+    countryName: json['countryName'] as String?,
+    postalCode: json['postalCode'] as String?,
+    latitude: (json['latitude'] as num?)?.toDouble(),
+    longitude: (json['longitude'] as num?)?.toDouble(),
+    googleMapUrl: json['googleMapUrl'] as String?,
+    phoneNumber: json['phoneNumber'] as String?,
+    email: json['email'] as String?,
+    isCurrent: json['isCurrent'] as bool? ?? false,
+  );
 
   /// Single-line, human-readable address built from the populated parts.
   String get formattedAddress {
     final parts = <String>[
-      if (addressLine1 != null && addressLine1!.trim().isNotEmpty) addressLine1!,
-      if (addressLine2 != null && addressLine2!.trim().isNotEmpty) addressLine2!,
+      if (addressLine1 != null && addressLine1!.trim().isNotEmpty)
+        addressLine1!,
+      if (addressLine2 != null && addressLine2!.trim().isNotEmpty)
+        addressLine2!,
       if (villageArea != null && villageArea!.trim().isNotEmpty) villageArea!,
       if (city != null && city!.trim().isNotEmpty) city!,
       if (district != null && district!.trim().isNotEmpty) district!,
@@ -544,7 +561,8 @@ class PartySymbolItem {
     required this.active,
   });
 
-  factory PartySymbolItem.fromJson(Map<String, dynamic> json) => PartySymbolItem(
+  factory PartySymbolItem.fromJson(Map<String, dynamic> json) =>
+      PartySymbolItem(
         symbolName: json['symbolName'] as String,
         imageUrl: json['imageUrl'] as String?,
         fromYear: json['fromYear'] as int?,
@@ -569,12 +587,12 @@ class ElectionResult {
   });
 
   factory ElectionResult.fromJson(Map<String, dynamic> json) => ElectionResult(
-        year: json['year'] as int,
-        electionName: json['electionName'] as String,
-        seatsWon: json['seatsWon'] as int,
-        seatsContested: json['seatsContested'] as int?,
-        voteSharePercent: (json['voteSharePercent'] as num?)?.toDouble(),
-      );
+    year: json['year'] as int,
+    electionName: json['electionName'] as String,
+    seatsWon: json['seatsWon'] as int,
+    seatsContested: json['seatsContested'] as int?,
+    voteSharePercent: (json['voteSharePercent'] as num?)?.toDouble(),
+  );
 }
 
 /// Neutral relevance ranking: current service, senior role, editorial order,

@@ -312,7 +312,10 @@ class _Overview extends StatelessWidget {
                   runSpacing: 10,
                   children: [
                     Semantics(
-                      label: trf('{n} contests, {years}', {'n': '$count', 'years': years}),
+                      label: trf('{n} contests, {years}', {
+                        'n': '$count',
+                        'years': years,
+                      }),
                       excludeSemantics: true,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -645,7 +648,10 @@ class ElectionResultCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 5),
-        Text(localElectionName(e.name), style: AppTypography.headline(c.ink, size: 15.5)),
+        Text(
+          localElectionName(e.name),
+          style: AppTypography.headline(c.ink, size: 15.5),
+        ),
         const SizedBox(height: 3),
         Text(
           '${e.stateName == null ? tr('India') : localName(e.stateName!)}${e.electionDate == null ? '' : ' • ${englishYearMonthDay().format(e.electionDate!)}'}',
@@ -795,8 +801,9 @@ class ElectionResultCard extends StatelessWidget {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Semantics(
-                                        label:
-                                            tr('Recorded seat distribution. Expand party results for the full breakdown.'),
+                                        label: tr(
+                                          'Recorded seat distribution. Expand party results for the full breakdown.',
+                                        ),
                                         child: _Hemicycle(
                                           colors: c,
                                           seats: seats,
@@ -852,10 +859,10 @@ class ElectionResultCard extends StatelessWidget {
                           MediaQuery.textScalerOf(context).scale(1) <= 1.15) {
                         return EqualHeightRow(
                           children: [
-                                                        Expanded(child: actions[0]),
-                                                        VerticalDivider(width: 1, color: c.border),
-                                                        Expanded(child: actions[1]),
-                                                      ],
+                            Expanded(child: actions[0]),
+                            VerticalDivider(width: 1, color: c.border),
+                            Expanded(child: actions[1]),
+                          ],
                         );
                       }
                       return Column(
@@ -991,10 +998,10 @@ class _PartyResultsSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      trf('Party results ({n}) · {seats} seats in recorded results', {
-                        'n': '${results.length}',
-                        'seats': '$seats',
-                      }),
+                      trf(
+                        'Party results ({n}) · {seats} seats in recorded results',
+                        {'n': '${results.length}', 'seats': '$seats'},
+                      ),
                       style: AppTypography.body(c.inkSoft, size: 13),
                     ),
                   ],
@@ -1028,7 +1035,10 @@ class _PartyResultsSheet extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          Text(tr('Bars show seats won'), style: AppTypography.caption(c.inkFaint)),
+          Text(
+            tr('Bars show seats won'),
+            style: AppTypography.caption(c.inkFaint),
+          ),
         ],
       ),
     );

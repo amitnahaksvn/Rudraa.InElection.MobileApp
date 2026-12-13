@@ -43,16 +43,20 @@ class _BlockedAccountsPageState extends State<BlockedAccountsPage> {
     try {
       await _repo.unblock(b.userId);
       if (!mounted) return;
-      setState(() => _blocked = [
-        for (final x in _blocked ?? const <BlockedCommenter>[])
-          if (x.userId != b.userId) x,
-      ]);
+      setState(
+        () => _blocked = [
+          for (final x in _blocked ?? const <BlockedCommenter>[])
+            if (x.userId != b.userId) x,
+        ],
+      );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text(tr('Something went wrong. Please try again.'))),
+          SnackBar(
+            content: Text(tr('Something went wrong. Please try again.')),
+          ),
         );
     }
   }

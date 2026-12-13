@@ -6,6 +6,18 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:in_election/features/pulse/data/election_outlook.dart';
 import 'package:in_election/features/pulse/data/election_results.dart';
 import 'package:in_election/features/pulse/presentation/election_outlook_pages.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
+
+class _FakeShare extends SharePlatform {
+  final shared = <ShareParams>[];
+
+  @override
+  Future<ShareResult> share(ShareParams params) async {
+    shared.add(params);
+    return ShareResult.unavailable;
+  }
+}
 
 void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -16,6 +28,23 @@ void main() {
     expect(outlook.manifestos, isEmpty);
     expect(outlook.before, isEmpty);
     expect(outlook.after, isEmpty);
+  });
+
+  test('Logos and leader photos come from the file when it carries them', () {
+    final outlook = ElectionOutlook.parse(
+      '{"partyLogos": {"AAP": "https://x.test/aap.png"}, '
+      '"exitPolls": [{"agency": "New Agency", '
+      '"logo": "https://x.test/agency.png", '
+      '"seats": [{"party": "AAP", "low": 60, "high": 70}], '
+      '"leaders": [{"name": "A B", "party": "AAP", "pct": 40, '
+      '"photo": "https://x.test/ab.jpg"}]}, '
+      '{"agency": "Plain", "seats": [{"party": "AAP", "low": 50}]}]}',
+    );
+    expect(outlook.partyLogos['AAP'], 'https://x.test/aap.png');
+    expect(outlook.after.first.logo, 'https://x.test/agency.png');
+    expect(outlook.after.first.leaders.single.photo, 'https://x.test/ab.jpg');
+    expect(outlook.after.last.logo, isNull);
+    expect(ElectionOutlook.parse('{}').partyLogos, isEmpty);
   });
 
   testWidgets('Polls show their seat ranges, and what is still to come', (
@@ -39,12 +68,38 @@ void main() {
     await tester.tap(find.text('Post-poll'));
     await tester.pumpAndSettle();
     expect(find.text('No exit polls yet'), findsOneWidget);
-    // The survey is named again below, as how things stood before the vote.
-    expect(find.text('Before the vote'), findsOneWidget);
-    await tester.tap(find.text('Sample Agency'));
+    expect(find.text('Before the vote'), findsNothing);
+    await tester.tap(find.text('Pre-poll'));
     await tester.pumpAndSettle();
     expect(find.text('No exit polls yet'), findsNothing);
+    expect(find.text('Sample Agency'), findsOneWidget);
   });
+
+  for (final (label, url, shown) in const [
+    ('with a link', ', "url": "https://x.test/poll"', true),
+    ('without one', '', false),
+  ]) {
+    testWidgets('A poll $label ${shown ? 'shows' : 'has no'} Source', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      ElectionOutlook.load = (_) async => ElectionOutlook.parse(
+        '{"opinionPolls": [{"agency": "Sample Agency"$url, "seats": '
+        '[{"party": "AAA", "low": 10, "high": 20}, '
+        '{"party": "BBB", "low": 5}]}]}',
+      );
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: PollsPage(title: 'Goa polls', url: 'x'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Source'), shown ? findsOneWidget : findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('Manifestos say so while there are none', (tester) async {
     ElectionOutlook.load = (_) async => const ElectionOutlook();
@@ -82,6 +137,77 @@ void main() {
         const Offset(0, -3000),
       );
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Share sends the party\'s promises and a link to the page', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final previous = SharePlatform.instance;
+    final fake = _FakeShare();
+    SharePlatform.instance = fake;
+    addTearDown(() => SharePlatform.instance = previous);
+    final body = File(
+      'docs/election-results/6aa815e8e729634f9fcb754a.json',
+    ).readAsStringSync();
+    ElectionOutlook.load = (_) async => ElectionOutlook.parse(body);
+    ElectionResult.load = (_) async => ElectionResult.parse(body);
+    addTearDown(() => ElectionResult.load = ElectionResult.fetch);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(brightness: Brightness.dark),
+        home: const ManifestosPage(
+          title: 'Punjab manifestos',
+          url: 'https://x.test/ElectionResults/6aa815e8e729634f9fcb754a.json',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Share'));
+    await tester.pumpAndSettle();
+    expect(fake.shared, hasLength(1));
+    final text = fake.shared.single.text!;
+    expect(text, contains('Punjab party manifestos on'));
+    expect(text, contains('Shiromani Akali Dal:'));
+    expect(text, contains('•'));
+    expect(text, contains('/m/6aa815e8e729634f9fcb754a'));
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('A manifesto\'s details read as cards, ${brightness.name}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(402, 874);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final body = File(
+        'docs/election-results/6aa815e8e729634f9fcb754a.json',
+      ).readAsStringSync();
+      ElectionOutlook.load = (_) async => ElectionOutlook.parse(body);
+      ElectionResult.load = (_) async => ElectionResult.parse(body);
+      addTearDown(() => ElectionResult.load = ElectionResult.fetch);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          home: const ManifestosPage(title: 'Punjab manifestos', url: 'x'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('View Details'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.checklist_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_rounded), findsWidgets);
+      expect(
+        find.text(
+          'A summary of what the party says it will do. It is not an '
+          'endorsement.',
+        ),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
   }

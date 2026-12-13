@@ -130,7 +130,8 @@ class NewsInteractionRepository {
   Future<List<NewsArticle>> getDisliked() => _list('disliked');
 
   Future<List<NewsArticle>> _list(String list) async {
-    final data = await _client.get(withNewsLanguage('$_base/$list')) as List<dynamic>;
+    final data =
+        await _client.get(withNewsLanguage('$_base/$list')) as List<dynamic>;
     return data
         .map((e) => _fromSnapshot(e as Map<String, dynamic>))
         .toList(growable: false);

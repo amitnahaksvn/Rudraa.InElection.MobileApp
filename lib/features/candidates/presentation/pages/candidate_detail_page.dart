@@ -93,7 +93,9 @@ class _CandidateDetailPageState extends State<CandidateDetailPage> {
         return DetailScaffold(
           // The candidate's name, which stays in view once the page scrolls.
           title:
-              snap.data?.personName ?? widget.previewName ?? tr('Candidate record'),
+              snap.data?.personName ??
+              widget.previewName ??
+              tr('Candidate record'),
           colors: colors,
           accent: accent,
           body: CivicViewport(child: body),
@@ -121,7 +123,11 @@ class _CandidateBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = candidate;
-    final tabs = [tr('Overview'), tr('Declarations'), if (_showSources) tr('Sources')];
+    final tabs = [
+      tr('Overview'),
+      tr('Declarations'),
+      if (_showSources) tr('Sources'),
+    ];
     return DefaultTabController(
       length: tabs.length,
       child: NestedScrollView(
@@ -706,11 +712,11 @@ class _TileRow extends StatelessWidget {
       }
       return EqualHeightRow(
         children: [
-                    for (final (i, t) in tiles.indexed) ...[
-                      if (i > 0) const SizedBox(width: 10),
-                      Expanded(child: t),
-                    ],
-                  ],
+          for (final (i, t) in tiles.indexed) ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(child: t),
+          ],
+        ],
       );
     },
   );
@@ -823,7 +829,10 @@ class _Hero extends StatelessWidget {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          [c.constituencyName, if (c.stateName != null) localName(c.stateName!)].join(', '),
+                          [
+                            c.constituencyName,
+                            if (c.stateName != null) localName(c.stateName!),
+                          ].join(', '),
                           style: AppTypography.body(colors.inkSoft, size: 13.5),
                         ),
                       ),
@@ -870,7 +879,10 @@ class _Hero extends StatelessWidget {
                     ? Icons.check_circle_outline
                     : Icons.how_to_vote_outlined,
               ),
-              Pill(trf('{year} election', {'year': '${c.electionYear}'}), colors.inkSoft),
+              Pill(
+                trf('{year} election', {'year': '${c.electionYear}'}),
+                colors.inkSoft,
+              ),
               if (c.isSittingMember) Pill(tr('Sitting member'), colors.inkSoft),
               if (c.isReContesting) Pill(tr('Recontesting'), colors.inkSoft),
             ],
@@ -911,12 +923,12 @@ class _Hero extends StatelessWidget {
                 }
                 return EqualHeightRow(
                   children: [
-                                        for (final (i, f) in figures.indexed) ...[
-                                          if (i > 0)
-                                            VerticalDivider(width: 21, color: colors.border),
-                                          Expanded(child: figure(f)),
-                                        ],
-                                      ],
+                    for (final (i, f) in figures.indexed) ...[
+                      if (i > 0)
+                        VerticalDivider(width: 21, color: colors.border),
+                      Expanded(child: figure(f)),
+                    ],
+                  ],
                 );
               },
             ),
@@ -945,11 +957,17 @@ class _ContestSection extends StatelessWidget {
     final stats = [
       (
         tr('Votes received'),
-        c.votesReceived == null ? tr('Not recorded') : inrGroup(c.votesReceived),
+        c.votesReceived == null
+            ? tr('Not recorded')
+            : inrGroup(c.votesReceived),
       ),
-      if (c.rankPosition != null) (tr('Position in contest'), '#${c.rankPosition}'),
+      if (c.rankPosition != null)
+        (tr('Position in contest'), '#${c.rankPosition}'),
       if (c.marginVotes != null)
-        (tr('Recorded margin'), trf('{n} votes', {'n': inrGroup(c.marginVotes)})),
+        (
+          tr('Recorded margin'),
+          trf('{n} votes', {'n': inrGroup(c.marginVotes)}),
+        ),
     ];
     final ring = _ShareRing(
       percent: c.voteSharePercent,
@@ -1036,7 +1054,9 @@ class _ShareRing extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     label: percent == null
         ? tr('Vote share not recorded')
-        : trf('Recorded vote share {pct} percent', {'pct': percent!.toStringAsFixed(1)}),
+        : trf('Recorded vote share {pct} percent', {
+            'pct': percent!.toStringAsFixed(1),
+          }),
     child: ExcludeSemantics(
       child: SizedBox(
         width: 104,
@@ -1139,10 +1159,17 @@ class _CriminalSection extends StatelessWidget {
             Expanded(
               child: Text(
                 candidate.criminalCaseCount == null
-                    ? tr('No source has stated how many cases this candidate declared. That is not the same as none.')
+                    ? tr(
+                        'No source has stated how many cases this candidate declared. That is not the same as none.',
+                      )
                     : candidate.criminalCaseCount! > 0
-                    ? trf('{n} cases declared; case-level details are not available.', {'n': '${candidate.criminalCaseCount}'})
-                    : tr('No case details are available in this record. Check the original affidavit for the declaration.'),
+                    ? trf(
+                        '{n} cases declared; case-level details are not available.',
+                        {'n': '${candidate.criminalCaseCount}'},
+                      )
+                    : tr(
+                        'No case details are available in this record. Check the original affidavit for the declaration.',
+                      ),
                 style: AppTypography.bodyMed(colors.inkSoft, size: 13.5),
               ),
             ),
@@ -1200,7 +1227,8 @@ class _CriminalCaseCard extends StatelessWidget {
             runSpacing: 6,
             children: [
               Pill(item.status, colors.info),
-              if (item.chargesFramed) Pill(tr('Charges framed'), colors.disputed),
+              if (item.chargesFramed)
+                Pill(tr('Charges framed'), colors.disputed),
               for (final ch in item.charges) Pill(ch.label, colors.inkSoft),
             ],
           ),
@@ -1218,7 +1246,9 @@ class _CriminalCaseCard extends StatelessWidget {
           if (item.sentenceDetails != null) ...[
             const SizedBox(height: 6),
             Text(
-              trf('Sentence: {details}', {'details': '${item.sentenceDetails}'}),
+              trf('Sentence: {details}', {
+                'details': '${item.sentenceDetails}',
+              }),
               style: AppTypography.body(colors.inkSoft, size: 12.5),
             ),
           ],
@@ -1279,7 +1309,9 @@ class _FinancialSection extends StatelessWidget {
           ],
           const SizedBox(height: 12),
           Text(
-            tr('An itemised financial declaration is not available in this record.'),
+            tr(
+              'An itemised financial declaration is not available in this record.',
+            ),
             style: AppTypography.caption(colors.inkSoft),
           ),
         ],
@@ -1313,7 +1345,9 @@ class _FinancialSection extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                trf('Declaration as of {date}', {'date': _fmtDate(f.asOnDate!)}),
+                trf('Declaration as of {date}', {
+                  'date': _fmtDate(f.asOnDate!),
+                }),
                 style: AppTypography.caption(colors.inkSoft),
               ),
             ),
@@ -1550,7 +1584,10 @@ class _IncomeSection extends StatelessWidget {
                           ),
                           Text(
                             [
-                              if (r.itrFiled) tr('ITR filed') else tr('ITR not filed'),
+                              if (r.itrFiled)
+                                tr('ITR filed')
+                              else
+                                tr('ITR not filed'),
                               if (r.panQuoted) tr('PAN quoted'),
                               if (r.incomeSource != null) r.incomeSource!,
                             ].join(' · '),
@@ -1794,7 +1831,9 @@ class _AffidavitSection extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                tr('Use the original documents to check the recorded figures and declarations.'),
+                tr(
+                  'Use the original documents to check the recorded figures and declarations.',
+                ),
                 style: AppTypography.body(colors.inkSoft, size: 13),
               ),
               if (a?.sourceName != null)

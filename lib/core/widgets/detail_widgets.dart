@@ -18,23 +18,23 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                tr(title),
-                style: GoogleFonts.inter(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: colors.ink,
-                ),
-              ),
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            tr(title),
+            style: GoogleFonts.inter(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: colors.ink,
             ),
-            ?trailing,
-          ],
+          ),
         ),
-      );
+        ?trailing,
+      ],
+    ),
+  );
 }
 
 /// A rounded surface card with a hairline border.
@@ -65,7 +65,14 @@ class InfoCard extends StatelessWidget {
       child: child,
     );
     if (onTap == null) return card;
-    return Semantics(button: true, child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(14), child: card));
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: card,
+      ),
+    );
   }
 }
 
@@ -88,34 +95,37 @@ class StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 14, color: valueColor ?? colors.ink),
-                const SizedBox(width: 4),
-              ],
-              Flexible(
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: valueColor ?? colors.ink,
-                  ),
-                ),
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: valueColor ?? colors.ink),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: valueColor ?? colors.ink,
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 3),
-          Text(label.toUpperCase(), style: AppTypography.monoLabel(colors.inkFaint, size: 9.5)),
         ],
-      );
+      ),
+      const SizedBox(height: 3),
+      Text(
+        label.toUpperCase(),
+        style: AppTypography.monoLabel(colors.inkFaint, size: 9.5),
+      ),
+    ],
+  );
 }
 
 /// A horizontal strip of [StatTile]s separated by hairline dividers.
@@ -126,18 +136,18 @@ class StatStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InfoCard(
-        colors: colors,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            for (var i = 0; i < tiles.length; i++) ...[
-              Expanded(child: tiles[i]),
-              if (i < tiles.length - 1)
-                Container(width: 1, height: 30, color: colors.border),
-            ],
-          ],
-        ),
-      );
+    colors: colors,
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    child: Row(
+      children: [
+        for (var i = 0; i < tiles.length; i++) ...[
+          Expanded(child: tiles[i]),
+          if (i < tiles.length - 1)
+            Container(width: 1, height: 30, color: colors.border),
+        ],
+      ],
+    ),
+  );
 }
 
 /// A label → value row, with the value right-aligned and optionally selectable.
@@ -158,25 +168,28 @@ class KeyValueRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.symmetric(vertical: dense ? 5 : 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 120,
-              child: Text(label, style: AppTypography.body(colors.inkFaint, size: 13)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                value,
-                textAlign: TextAlign.right,
-                style: AppTypography.bodyMed(valueColor ?? colors.ink, size: 13.5),
-              ),
-            ),
-          ],
+    padding: EdgeInsets.symmetric(vertical: dense ? 5 : 8),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 120,
+          child: Text(
+            label,
+            style: AppTypography.body(colors.inkFaint, size: 13),
+          ),
         ),
-      );
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: AppTypography.bodyMed(valueColor ?? colors.ink, size: 13.5),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// A small pill/badge with a coloured tint.
@@ -188,29 +201,29 @@ class Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(999),
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+        ],
+        Text(
+          text,
+          style: GoogleFonts.robotoMono(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 12, color: color),
-              const SizedBox(width: 4),
-            ],
-            Text(
-              text,
-              style: GoogleFonts.robotoMono(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      );
+      ],
+    ),
+  );
 }
 
 /// A circular avatar that shows a network photo when present, else initials on
@@ -287,30 +300,30 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: padding,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 34, color: colors.inkFaint.withValues(alpha: 0.6)),
-              const SizedBox(height: 12),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: AppTypography.bodyMed(colors.inkSoft, size: 14),
-              ),
-              if (sub != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  sub!,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.body(colors.inkFaint, size: 12.5),
-                ),
-              ],
-            ],
+    padding: padding,
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 34, color: colors.inkFaint.withValues(alpha: 0.6)),
+          const SizedBox(height: 12),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: AppTypography.bodyMed(colors.inkSoft, size: 14),
           ),
-        ),
-      );
+          if (sub != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              sub!,
+              textAlign: TextAlign.center,
+              style: AppTypography.body(colors.inkFaint, size: 12.5),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 }
 
 /// A simple sliver-free scaffold used by the detail screens: a back button,
@@ -332,22 +345,22 @@ class DetailScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: colors.page,
-        appBar: AppBar(
-          backgroundColor: colors.page,
-          elevation: 0,
-          scrolledUnderElevation: 0.5,
-          iconTheme: IconThemeData(color: colors.ink),
-          title: Text(
-            title,
-            style: GoogleFonts.inter(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: colors.ink,
-            ),
-          ),
-          actions: actions,
+    backgroundColor: colors.page,
+    appBar: AppBar(
+      backgroundColor: colors.page,
+      elevation: 0,
+      scrolledUnderElevation: 0.5,
+      iconTheme: IconThemeData(color: colors.ink),
+      title: Text(
+        title,
+        style: GoogleFonts.inter(
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+          color: colors.ink,
         ),
-        body: body,
-      );
+      ),
+      actions: actions,
+    ),
+    body: body,
+  );
 }

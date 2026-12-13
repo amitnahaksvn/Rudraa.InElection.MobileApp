@@ -149,7 +149,10 @@ class CommentRepository {
   }
 
   Future<void> block(String userId) async {
-    await _client.post('$_base/blocks/${Uri.encodeComponent(userId)}', const {});
+    await _client.post(
+      '$_base/blocks/${Uri.encodeComponent(userId)}',
+      const {},
+    );
     _blocked.add(userId);
   }
 

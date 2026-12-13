@@ -113,7 +113,7 @@ class ExplorePage extends StatelessWidget {
                       // The house itself, faintly, in place of the icon.
                       art: const _HouseArt(),
                       onTap: () => _open(context, const ElectionsPage()),
-                      secondAction: tr('Election map'),
+                      secondAction: tr('Map'),
                       onSecond: () => _open(context, const PoliticalMapPage()),
                     ),
                     _Section(
@@ -418,7 +418,8 @@ class _FeatureCard extends StatelessWidget {
                         ),
                         // Beside the eyebrow, where it costs no height.
                         if (secondAction != null)
-                          Flexible(
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 140),
                             child: Material(
                               type: MaterialType.transparency,
                               child: InkWell(

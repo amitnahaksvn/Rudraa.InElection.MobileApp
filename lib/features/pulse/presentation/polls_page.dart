@@ -86,14 +86,13 @@ TextStyle _text(double size, Color color, [FontWeight? weight]) => _sans(
   weight: weight ?? FontWeight.w500,
 ).copyWith(height: 1.3);
 
-/// The colours the design draws each party in.
-Color _shade(String party) => switch (party) {
-  'AAP' => const Color(0xFF0A6CF0),
-  'Congress' || 'INC' || 'INDIA' || 'SP + Congress' => const Color(0xFF12A07A),
-  'BJP' || 'NDA' => const Color(0xFFFF9A2E),
-  'SAD' => const Color(0xFF7A4BE0),
-  'SP' => const Color(0xFFE03B3B),
-  'Others' => const Color(0xFF8592AB),
+/// The polls page's own palette, from the data of the page shown.
+Map<String, int> _pollColors = const {};
+
+/// The colour the design draws a party in: the polls palette, else the one
+/// every page uses.
+Color _shade(String party) => switch (_pollColors[party]) {
+  final int argb => Color(argb),
   _ => _partyColor(party),
 };
 
@@ -102,9 +101,6 @@ class _PollsPageState extends State<PollsPage> {
   int? _tab;
   int _selected = 0;
 
-  /// How many months the trend looks back; null for all of them.
-  int? _span;
-
   late Future<ElectionOutlook> _outlook = _load();
   late final Future<Map<String, String>> _logos = _partyLogos(widget.url);
 
@@ -112,6 +108,9 @@ class _PollsPageState extends State<PollsPage> {
   ElectionResult? _last;
 
   /// Turns in the state's past that few remember.
+  /// The "Did you know?" card under the polls; switched off for now.
+  static const _showFacts = false;
+
   List<String> _facts = const [];
 
   @override
@@ -181,6 +180,7 @@ class _PollsPageState extends State<PollsPage> {
                       room / _pollTall,
                     );
                     final height = room / scale;
+                    _canvas = scale;
                     return Align(
                       alignment: Alignment.topCenter,
                       child: SizedBox(
@@ -234,6 +234,16 @@ class _PollsPageState extends State<PollsPage> {
     bool failed,
     Map<String, String> logos,
   ) {
+    _alliances = outlook?.alliances ?? const {};
+    _partyColors = outlook?.partyColors ?? const {};
+    _pollColors = outlook?.pollColors ?? const {};
+    // Marks the data carries, kept apart so they win over the results'.
+    if (outlook != null && outlook.partyLogos.isNotEmpty) {
+      logos = {
+        ...logos,
+        for (final e in outlook.partyLogos.entries) 'data:${e.key}': e.value,
+      };
+    }
     final tab = _tab ?? ((outlook?.after.isEmpty ?? true) ? 0 : 1);
     final polls = outlook == null
         ? <Poll>[]
@@ -247,8 +257,11 @@ class _PollsPageState extends State<PollsPage> {
     });
     final index = polls.isEmpty ? 0 : _selected.clamp(0, polls.length - 1);
     final poll = polls.isEmpty ? null : polls[index];
+    if (poll != null && poll.leaders.isNotEmpty) _leaderPhotos(poll);
     final seats = poll == null ? const <PollSeats>[] : _ranked(poll);
-    final trend = _trend(t, polls);
+    // Exit polls fall on the same days, so there is no trend to draw: the
+    // card beside the takeaways averages the providers instead.
+    final trend = tab == 1 ? _consensus(t, polls, logos) : _trend(t, polls);
     const gap = SizedBox(height: 12);
 
     return Column(
@@ -271,16 +284,10 @@ class _PollsPageState extends State<PollsPage> {
             ),
           )
         else if (tab == 1 && (poll == null || seats.isEmpty)) ...[
+          // Nothing to compare yet: the exit-polls card sits in the middle.
+          const Spacer(),
           SizedBox(height: 314, child: _awaited(t)),
-          if (_last case final last?) ...[
-            gap,
-            Expanded(flex: 4, child: _lastTime(t, last, logos)),
-          ],
-          if (outlook.before.isNotEmpty) ...[
-            gap,
-            Expanded(flex: 3, child: _soFar(t, outlook.before)),
-          ] else if (_last == null)
-            const Spacer(),
+          const Spacer(flex: 2),
         ] else if (poll == null || seats.isEmpty) ...[
           SizedBox(height: 270, child: _none(t, tab)),
           gap,
@@ -291,25 +298,23 @@ class _PollsPageState extends State<PollsPage> {
             },
           ),
         ] else ...[
+          // A little air under the title before the providers.
+          const SizedBox(height: 30),
           SizedBox(height: 150, child: _providers(t, polls, index)),
-          gap,
+          const Spacer(),
           SizedBox(
             height: 314,
             child: _snapshot(c, t, outlook, poll, seats, tab, logos),
           ),
-          gap,
-          // A short list keeps its rows together, and the two cards below
-          // take the room it leaves.
-          if (_table(poll).length > 3)
-            Expanded(flex: 4, child: _parties(c, t, outlook, poll, logos))
-          else
-            SizedBox(
-              height: 96 + 66.0 * _table(poll).length,
-              child: _parties(c, t, outlook, poll, logos),
-            ),
-          gap,
-          Expanded(
-            flex: 3,
+          const Spacer(),
+          // Rows sized to their parties, so the page keeps some air.
+          SizedBox(
+            height: 100 + 68.0 * math.min(5, _table(poll).length),
+            child: _parties(c, t, outlook, poll, logos),
+          ),
+          const Spacer(),
+          SizedBox(
+            height: 356,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -322,7 +327,7 @@ class _PollsPageState extends State<PollsPage> {
             ),
           ),
         ],
-        if (_facts.isNotEmpty) ...[
+        if (_showFacts && _facts.isNotEmpty) ...[
           gap,
           SizedBox(height: 108, child: _didYouKnow(t)),
         ],
@@ -330,15 +335,12 @@ class _PollsPageState extends State<PollsPage> {
     );
   }
 
+  /// How much the page's grid is shrunk on this screen.
+  double _canvas = 1;
+
   Widget _title(_Tones t, int tab) => Row(
     children: [
-      IconButton(
-        tooltip: 'Back',
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints.tightFor(width: 56, height: 60),
-        onPressed: () => Navigator.of(context).maybePop(),
-        icon: Icon(Icons.arrow_back_rounded, size: 40, color: t.ink),
-      ),
+      AppBackButton(scale: _canvas),
       const SizedBox(width: 6),
       Expanded(
         child: FittedBox(
@@ -449,7 +451,7 @@ class _PollsPageState extends State<PollsPage> {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(18),
-                        child: _ProviderLogo(p.agency, size: 62),
+                        child: _ProviderLogo(p.agency, size: 62, url: p.logo),
                       ),
                       const SizedBox(height: 4),
                       SizedBox(
@@ -595,7 +597,7 @@ class _PollsPageState extends State<PollsPage> {
               ClipOval(
                 child: ColoredBox(
                   color: Colors.white,
-                  child: _mark(s.party, logos, 88),
+                  child: _mark(s.party, logos, 104),
                 ),
               ),
               const SizedBox(width: 18),
@@ -648,9 +650,52 @@ class _PollsPageState extends State<PollsPage> {
                 child: Text(
                   heading,
                   maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: _text(19, const Color(0xFFBFE0FF), FontWeight.w700),
                 ),
               ),
+              // Where the figures come from, a tap from the card.
+              if (poll.url case final link?) ...[
+                Semantics(
+                  button: true,
+                  label: 'Source: ${poll.agency}',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => openArticleUrl(
+                      context,
+                      url: link,
+                      source: poll.agency,
+                      colors: c,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Source',
+                            style: _text(
+                              19,
+                              const Color(0xFF7FD1FF),
+                              FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.open_in_new_rounded,
+                            size: 22,
+                            color: Color(0xFF7FD1FF),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
               IconButton(
                 tooltip: 'View details',
                 padding: EdgeInsets.zero,
@@ -658,7 +703,7 @@ class _PollsPageState extends State<PollsPage> {
                   width: 40,
                   height: 34,
                 ),
-                onPressed: () => _details(c, outlook, poll),
+                onPressed: () => _details(c, outlook, poll, logos),
                 icon: const Icon(
                   Icons.info_outline_rounded,
                   size: 32,
@@ -732,67 +777,48 @@ class _PollsPageState extends State<PollsPage> {
     );
   }
 
-  /// A party's mark as the design draws it.
+  /// The parties an alliance is marked by, from the data of the page shown.
+  Map<String, List<String>> _alliances = const {};
+
+  /// A party's mark: the data's own, else the results' logo, else initials. An
+  /// alliance the data names is drawn as its members' marks, overlapped.
   Widget _mark(String party, Map<String, String> logos, double size) {
-    final drawn = switch (party) {
-      'AAP' => 'aap',
-      'Congress' || 'INC' => 'inc',
-      'BJP' || 'NDA' => 'bjp',
-      'SAD' => 'sad',
-      'Others' => 'others',
-      'ASP(KR)' => 'asp',
-      'NISHAD' => 'nishad',
-      'JDL' => 'jdl',
-      'RGP' => 'rgp',
-      'UKD' => 'ukd',
-      'WPD' => 'wpd',
-      _ => null,
-    };
-    // The opposition in Uttar Pradesh is two parties: both marks, overlapped.
-    if (party == 'SP + Congress' ||
-        (party == 'INDIA' && _state == 'Uttar Pradesh')) {
+    final members = _alliances[party];
+    if (members != null &&
+        members.length >= 2 &&
+        logos['data:$party'] == null) {
       return SizedBox.square(
         dimension: size,
         child: Stack(
           children: [
             Align(
               alignment: Alignment.topLeft,
-              child: _mark('SP', logos, size * 0.7),
+              child: _mark(members[0], logos, size * 0.7),
             ),
             Align(
               alignment: Alignment.bottomRight,
-              child: _mark('Congress', logos, size * 0.7),
+              child: _mark(members[1], logos, size * 0.7),
             ),
           ],
         ),
       );
     }
-    if (drawn == null) {
-      return Container(
-        width: size,
-        height: size,
-        padding: EdgeInsets.all(size * 0.1),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xFFD6E6F8), width: 2),
-        ),
-        child: _PartyMark(party, logos, size),
-      );
-    }
+    final url = logos['data:$party'];
     return Container(
       width: size,
       height: size,
+      padding: EdgeInsets.all(size * 0.05),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,
         shape: BoxShape.circle,
         border: Border.all(color: const Color(0xFFD6E6F8), width: 2),
       ),
-      child: Image.asset(
-        'assets/pulse/polls_mark_$drawn.png',
-        fit: BoxFit.cover,
+      child: _PartyMark(
+        party,
+        url == null ? logos : {party: url},
+        size,
+        alliances: _alliances,
       ),
     );
   }
@@ -840,15 +866,6 @@ class _PollsPageState extends State<PollsPage> {
                   style: _text(17, t.ink),
                 ),
               ),
-            const SizedBox(width: 14),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _details(c, outlook, poll),
-              child: Text(
-                'See All  →',
-                style: _text(19, t.accent, FontWeight.w700),
-              ),
-            ),
           ],
         ),
       ),
@@ -934,10 +951,10 @@ class _PollsPageState extends State<PollsPage> {
     );
     return Row(
       children: [
-        _mark(party, logos, 48),
+        _mark(party, logos, 58),
         const SizedBox(width: 14),
         SizedBox(
-          width: _barLeft - 62,
+          width: _barLeft - 72,
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -1148,82 +1165,304 @@ class _PollsPageState extends State<PollsPage> {
     );
   }
 
-  /// Who the latest surveys put ahead; a tap opens that one under Pre-poll.
-  Widget _soFar(_Tones t, List<Poll> before) {
-    // In the order the Pre-poll tab lists them: surveys first, newest first.
-    final surveys =
-        [
-          for (final p in before)
-            if (p.kind == null && _ranked(p).isNotEmpty) p,
-        ]..sort(
-          (a, b) => (_date(b.publishedOn) ?? DateTime(0)).compareTo(
-            _date(a.publishedOn) ?? DateTime(0),
-          ),
-        );
-    return _box(t, [
-      Text('Before the vote', style: _text(26, t.ink, FontWeight.w800)),
-      for (final (i, p) in surveys.take(3).indexed)
-        Expanded(
-          child: InkWell(
-            onTap: () => setState(() {
-              _tab = 0;
-              _selected = i;
-            }),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: _ProviderLogo(p.agency, size: 48),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    p.agency,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _text(21, t.ink, FontWeight.w700),
-                  ),
-                ),
-                CircleAvatar(
-                  radius: 8,
-                  backgroundColor: _shade(_ranked(p).first.party),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${_ranked(p).first.party}  '
-                  '${_range(_ranked(p).first)}${p.voteOnly ? '%' : ''}',
-                  style: _text(22, t.ink, FontWeight.w800),
-                ),
-                Icon(Icons.chevron_right_rounded, size: 32, color: t.soft),
-              ],
-            ),
-          ),
-        ),
+  /// Each provider's leader photos, looked up once and kept: opening the
+  /// details again, or another provider and back, asks for nothing more.
+  final _photoLookups = <String, Future<Map<String, String>>>{};
+
+  /// The photos of [poll]'s leaders, started as soon as the poll is on screen
+  /// and fetched into the image cache, so they are there when the details
+  /// open.
+  Future<Map<String, String>> _leaderPhotos(Poll poll) =>
+      _photoLookups.putIfAbsent(poll.agency, () async {
+        final found = await _findLeaderPhotos(poll);
+        if (mounted) {
+          for (final url in [
+            for (final l in poll.leaders) ?(l.photo ?? found[l.name]),
+          ]) {
+            precacheImage(
+              CachedNetworkImageProvider(url),
+              context,
+              onError: (_, _) {},
+            );
+          }
+        }
+        return found;
+      });
+
+  /// Each named leader's photo, from the app's own people records.
+  Future<Map<String, String>> _findLeaderPhotos(Poll poll) async {
+    final repo = CandidateRepository(const ApiClient());
+    final found = <String, String>{};
+    await Future.wait([
+      for (final l in poll.leaders)
+        () async {
+          try {
+            final people = await repo.getCandidatePeople(
+              search: l.name,
+              limit: 5,
+            );
+            // Names are spelt differently in polls and records ("Sukhbir
+            // Badal" / "Sukhbir Singh Badal"), so match on the words, and
+            // prefer the same party, then the better-known person.
+            List<String> words(String n) =>
+                n.toLowerCase().split(RegExp('[^a-z]+'))
+                  ..removeWhere((w) => w.isEmpty);
+            // "Azad" and "Aazad" are one name: ignore doubled letters.
+            String joined(String n) => words(
+              n,
+            ).join().replaceAllMapped(RegExp('(.)\\1+'), (m) => m[1]!);
+            final want = words(l.name);
+            int rank(CandidatePerson p) {
+              final got = words(p.personName);
+              final same = joined(p.personName) == joined(l.name);
+              final within = want.every(got.contains);
+              if (!same && !within) return -1;
+              final party = p.partyCode?.toLowerCase();
+              final mine = l.party.toLowerCase();
+              final samePartyBonus =
+                  party == mine || (party == 'inc' && mine == 'congress')
+                  ? 1
+                  : 0;
+              return (same ? 4 : 2) + samePartyBonus;
+            }
+
+            final hits =
+                [
+                  for (final p in people)
+                    if (p.photoImageUrl != null && rank(p) >= 0) p,
+                ]..sort((a, b) {
+                  final byRank = rank(b).compareTo(rank(a));
+                  return byRank != 0
+                      ? byRank
+                      : (b.popularityScore ?? 0).compareTo(
+                          a.popularityScore ?? 0,
+                        );
+                });
+            if (hits.firstOrNull?.photoImageUrl case final url?) {
+              found[l.name] = url;
+            }
+          } catch (_) {
+            // No photo: the initial stands in.
+          }
+        }(),
     ]);
+    return found;
   }
 
   /// All that the chosen provider published.
-  Future<void> _details(AppColorScheme c, ElectionOutlook outlook, Poll poll) {
-    Widget head(String text) => Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 4),
-      child: Text(
-        text,
-        style: _sans(14, color: c.ink, weight: FontWeight.w800),
-      ),
-    );
-    Widget row(String label, String value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(label, style: _sans(13, color: c.inkSoft)),
+  Future<void> _details(
+    AppColorScheme c,
+    ElectionOutlook outlook,
+    Poll poll,
+    Map<String, String> logos,
+  ) {
+    Widget card(String title, IconData icon, List<Widget> children) =>
+        Container(
+          margin: const EdgeInsets.only(top: 14),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: BoxDecoration(
+            color: c.ink.withValues(alpha: 0.04),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: c.ink.withValues(alpha: 0.08)),
           ),
-          Text(
-            value,
-            style: _sans(13, color: c.ink, weight: FontWeight.w700),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 18, color: c.accent),
+                  const SizedBox(width: 8),
+                  Text(
+                    title,
+                    style: _sans(14.5, color: c.ink, weight: FontWeight.w800),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ...children,
+            ],
+          ),
+        );
+    // A party, its figure and a bar sized against the largest in the list.
+    Widget bar(String party, String value, double fraction) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: _shade(party),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  party,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _sans(13.5, color: c.ink, weight: FontWeight.w600),
+                ),
+              ),
+              Text(
+                value,
+                style: _sans(13.5, color: c.ink, weight: FontWeight.w800),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: fraction.clamp(0.02, 1.0),
+              minHeight: 6,
+              color: _shade(party),
+              backgroundColor: c.ink.withValues(alpha: 0.08),
+            ),
           ),
         ],
       ),
+    );
+    Widget chip(IconData icon, String text, String tip) => Tooltip(
+      message: tip,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: c.accent.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: c.accent),
+            const SizedBox(width: 4),
+            Text(
+              text,
+              style: _sans(11.5, color: c.ink, weight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    );
+    Widget initials(String name) => Container(
+      width: 56,
+      height: 56,
+      alignment: Alignment.center,
+      color: c.accent.withValues(alpha: 0.14),
+      child: Text(
+        name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase(),
+        style: _sans(22, color: c.accent, weight: FontWeight.w800),
+      ),
+    );
+    // A chief-minister choice: photo with the party's mark on its corner.
+    Widget chief(PollLeader l, double top, bool first, String? photo) =>
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 66,
+                height: 62,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      child: Container(
+                        width: 56,
+                        height: 56,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: first
+                                ? _shade(l.party)
+                                : c.ink.withValues(alpha: 0.1),
+                            width: first ? 2.5 : 1.5,
+                          ),
+                        ),
+                        child: photo == null
+                            ? initials(l.name)
+                            : CachedNetworkImage(
+                                imageUrl: photo,
+                                fit: BoxFit.cover,
+                                // A thumbnail's worth of pixels, not the
+                                // whole portrait.
+                                memCacheWidth: 168,
+                                fadeInDuration: const Duration(
+                                  milliseconds: 150,
+                                ),
+                                placeholder: (_, _) => initials(l.name),
+                                errorWidget: (_, _, _) => initials(l.name),
+                              ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: _mark(l.party, logos, 34),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _sans(
+                              first ? 15.5 : 14,
+                              color: c.ink,
+                              weight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${l.pct}%',
+                          style: _sans(
+                            first ? 17 : 14.5,
+                            color: c.ink,
+                            weight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(l.party, style: _sans(12, color: c.inkSoft)),
+                    const SizedBox(height: 5),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: (l.pct / top).toDouble().clamp(0.02, 1.0),
+                        minHeight: 6,
+                        color: _shade(l.party),
+                        backgroundColor: c.ink.withValues(alpha: 0.08),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+    final photos = _leaderPhotos(poll);
+    final table = _table(poll);
+    final useSeats = table.any((r) => r.seats != null);
+    final maxSeats = table.fold<num>(1, (m, r) => r.top > m ? r.top : m);
+    final maxShare = table.fold<double>(
+      0.01,
+      (m, r) => (r.share ?? 0) > m ? r.share! : m,
     );
     return showModalBottomSheet<void>(
       context: context,
@@ -1232,75 +1471,172 @@ class _PollsPageState extends State<PollsPage> {
       isScrollControlled: true,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       // Up from the bottom to part of the screen, like the app's other
       // popups; drag it higher to read on.
       builder: (context) => DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.6,
-        maxChildSize: 0.85,
+        initialChildSize: 0.65,
+        maxChildSize: 0.9,
         builder: (context, scroll) => ListView(
           controller: scroll,
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
           children: [
-            Text(
-              [poll.agency, ?poll.publishedOn].join(' · '),
-              style: _sans(17, color: c.ink, weight: FontWeight.w800),
-            ),
-            head('All parties'),
-            row(
-              'Party',
-              [
-                if (_table(poll).any((r) => r.vote != null)) 'Vote',
-                if (_table(poll).any((r) => r.seats != null)) 'Seats',
-              ].join('   ·   '),
-            ),
-            for (final r in _table(poll))
-              row(r.party, [?r.vote, ?r.seats].join('   ·   ')),
-            if (poll.partySeats.isNotEmpty) ...[
-              head('Alliance seats'),
-              for (final s in poll.seats)
-                row(
-                  s.party,
-                  [
-                    for (final v in poll.shares)
-                      if (v.party == s.party) '${_range(v)}%',
-                    _range(s),
-                  ].join('   ·   '),
+            Row(
+              children: [
+                _ProviderLogo(poll.agency, size: 46, url: poll.logo),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        poll.agency,
+                        style: _sans(18, color: c.ink, weight: FontWeight.w800),
+                      ),
+                      if (poll.publishedOn case final d?)
+                        Text(
+                          'Published $d',
+                          style: _sans(12.5, color: c.inkSoft),
+                        ),
+                      if (poll.sample != null || poll.marginOfError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              if (poll.sample case final n?)
+                                chip(
+                                  Icons.groups_rounded,
+                                  '$n',
+                                  'People asked',
+                                ),
+                              if (poll.marginOfError case final e?)
+                                chip(
+                                  Icons.straighten_rounded,
+                                  '±$e%',
+                                  'Margin of error',
+                                ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-            ],
-            if (poll.leaders.isNotEmpty) ...[
-              head('Preferred chief minister'),
-              for (final l in poll.leaders)
-                row('${l.name} (${l.party})', '${l.pct}%'),
-            ],
-            head('About this poll'),
-            if (poll.sample case final n?) row('People asked', '$n'),
-            if (poll.marginOfError case final e?)
-              row('Margin of error', '±$e%'),
-            if (poll.method case final m?) row('Method', m),
-            if (poll.sample == null && poll.marginOfError == null)
-              Text(
-                'The provider did not publish a sample size or margin of error.',
-                style: _sans(12.5, color: c.inkSoft),
+                IconButton(
+                  tooltip: 'Close',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: Icon(Icons.close_rounded, color: c.inkSoft),
+                ),
+              ],
+            ),
+            if (poll.leaders.isNotEmpty)
+              FutureBuilder<Map<String, String>>(
+                future: photos,
+                builder: (context, found) =>
+                    card('Preferred chief minister', Icons.person_rounded, [
+                      for (final (i, l) in poll.leaders.indexed)
+                        chief(
+                          l,
+                          poll.leaders.first.pct.toDouble(),
+                          i == 0,
+                          l.photo ?? found.data?[l.name],
+                        ),
+                    ]),
               ),
-            if (poll.note case final note?)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(note, style: _sans(12.5, color: c.inkSoft)),
-              ),
-            if (poll.url case final link?)
-              _link(context, c, 'See the source', link, poll.agency),
-            if (outlook.issues case final issues?) ...[
-              head('Key issues'),
-              Text(issues.items.join(', '), style: _sans(13, color: c.inkSoft)),
-              if (issues.url case final link?)
-                _link(context, c, 'Read the analysis', link, issues.source),
-            ],
-            Text(
-              'Polls are estimates, not results, and can be wrong.',
-              style: _sans(12, color: c.inkSoft),
+            if (poll.partySeats.isNotEmpty)
+              card('Alliance seats', Icons.handshake_rounded, [
+                for (final s in poll.seats)
+                  bar(
+                    s.party,
+                    [
+                      for (final v in poll.shares)
+                        if (v.party == s.party) '${_range(v)}%',
+                      _range(s),
+                    ].join('  ·  '),
+                    s.high /
+                        poll.seats.fold<num>(
+                          1,
+                          (m, x) => x.high > m ? x.high : m,
+                        ),
+                  ),
+              ]),
+            card(
+              useSeats ? 'Projected seats' : 'Vote share',
+              Icons.how_to_vote_rounded,
+              [
+                for (final r in table)
+                  bar(
+                    r.party,
+                    [?r.vote, ?r.seats].join('  ·  '),
+                    useSeats ? r.top / maxSeats : (r.share ?? 0) / maxShare,
+                  ),
+              ],
+            ),
+            card('About this poll', Icons.info_outline_rounded, [
+              if (poll.method case final m?)
+                Text(m, style: _sans(13, color: c.ink).copyWith(height: 1.4)),
+              if (poll.sample == null && poll.marginOfError == null)
+                Text(
+                  'The provider did not publish a sample size or margin of error.',
+                  style: _sans(12.5, color: c.inkSoft),
+                ),
+              if (poll.note case final note?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    note,
+                    style: _sans(12.5, color: c.inkSoft).copyWith(height: 1.4),
+                  ),
+                ),
+              if (poll.url case final link?)
+                _link(context, c, 'See the source', link, poll.agency),
+            ]),
+            if (outlook.issues case final issues?)
+              card('Key issues', Icons.flag_rounded, [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final item in issues.items)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.accent.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          item,
+                          style: _sans(
+                            12.5,
+                            color: c.ink,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                if (issues.url case final link?)
+                  _link(context, c, 'Read the analysis', link, issues.source),
+              ]),
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.warning_amber_rounded, size: 16, color: c.inkSoft),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Polls are estimates, not results, and can be wrong.',
+                    style: _sans(12, color: c.inkSoft),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -1320,16 +1656,7 @@ class _PollsPageState extends State<PollsPage> {
       for (final (d, _) in dated) DateTime(d.year, d.month),
     }.toList();
     if (all.length < 2) return null;
-    var months = all;
-    if (_span case final span?) {
-      final from = DateTime(all.last.year, all.last.month - span + 1);
-      months = [
-        for (final m in all)
-          if (!m.isBefore(from)) m,
-      ];
-      // One month is no trend; show the one before it too.
-      if (months.length < 2) months = all.sublist(all.length - 2);
-    }
+    final months = all;
     final lines = [
       for (final party in _ranked(
         dated.last.$2,
@@ -1349,34 +1676,11 @@ class _PollsPageState extends State<PollsPage> {
           ],
         ),
     ];
-    String label(int? span) =>
-        span == null ? 'All months' : 'Last $span months';
     return _box(t, padding: const EdgeInsets.fromLTRB(18, 14, 14, 10), [
       Row(
         children: [
           Expanded(
             child: Text('Poll Trend', style: _text(23, t.ink, FontWeight.w800)),
-          ),
-          PopupMenuButton<int>(
-            tooltip: 'Months shown',
-            onSelected: (n) => setState(() => _span = n == 0 ? null : n),
-            itemBuilder: (_) => [
-              for (final n in const [3, 6, 0])
-                PopupMenuItem(value: n, child: Text(label(n == 0 ? null : n))),
-            ],
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(10, 2, 4, 2),
-              decoration: BoxDecoration(
-                color: t.track,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: Row(
-                children: [
-                  Text(label(_span), style: _text(16, t.ink)),
-                  Icon(Icons.keyboard_arrow_down_rounded, color: t.ink),
-                ],
-              ),
-            ),
           ),
         ],
       ),
@@ -1391,6 +1695,7 @@ class _PollsPageState extends State<PollsPage> {
           ),
         ),
       ),
+      const SizedBox(height: 10),
       FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(
@@ -1407,6 +1712,101 @@ class _PollsPageState extends State<PollsPage> {
           ],
         ),
       ),
+    ]);
+  }
+
+  /// What the exit polls say together: each party's average and the widest
+  /// range any provider gave, and in how many of them the leader has a
+  /// majority. Null until two providers have published seats.
+  Widget? _consensus(_Tones t, List<Poll> polls, Map<String, String> logos) {
+    final usable = [
+      for (final p in polls)
+        if (p.kind == null && !p.voteOnly && _ranked(p).isNotEmpty) p,
+    ];
+    if (usable.length < 2) return null;
+    final byParty = <String, List<PollSeats>>{};
+    for (final p in usable) {
+      for (final s in _ranked(p)) {
+        (byParty[_same(s.party)] ??= []).add(s);
+      }
+    }
+    final rows = [
+      for (final e in byParty.entries)
+        if (e.key != 'Others')
+          (
+            party: e.key,
+            avg: e.value.map(_mid).reduce((a, b) => a + b) / e.value.length,
+            low: e.value.map((s) => s.low).reduce((a, b) => math.min(a, b)),
+            high: e.value.map((s) => s.high).reduce((a, b) => math.max(a, b)),
+          ),
+    ]..sort((a, b) => b.avg.compareTo(a.avg));
+    if (rows.isEmpty) return null;
+    final house = usable.first.house ?? _last?.totalSeats;
+    final majority = house == null ? null : house ~/ 2 + 1;
+    final top = rows.first;
+    final crossing = majority == null
+        ? null
+        : usable.where((p) {
+            final s = _ranked(p).where((x) => _same(x.party) == top.party);
+            return s.isNotEmpty && _mid(s.first) >= majority;
+          }).length;
+    return _box(t, padding: const EdgeInsets.fromLTRB(18, 14, 14, 10), [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Exit Poll Average',
+              style: _text(23, t.ink, FontWeight.w800),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+            decoration: BoxDecoration(
+              color: t.track,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Text('${usable.length} polls', style: _text(16, t.ink)),
+          ),
+        ],
+      ),
+      for (final r in rows.take(4))
+        Expanded(
+          child: Row(
+            children: [
+              _mark(r.party, logos, 46),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  r.party,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _text(19, t.ink, FontWeight.w700),
+                ),
+              ),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${r.avg.round()}',
+                    style: _text(24, t.ink, FontWeight.w800),
+                  ),
+                  Text('${r.low}–${r.high}', style: _text(14, t.soft)),
+                ],
+              ),
+            ],
+          ),
+        ),
+      if (crossing != null && majority != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 2, bottom: 4),
+          child: Text(
+            '${top.party} crosses $majority in $crossing of ${usable.length}.',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _text(16, t.accent, FontWeight.w700),
+          ),
+        ),
     ]);
   }
 
@@ -1455,17 +1855,38 @@ class _PollsPageState extends State<PollsPage> {
               'majority.',
         ),
     ];
-    if (_table(poll).length <= 3) {
-      if (_last case final last?) {
-        if (!points.any((p) => p.$1 == Icons.flag_rounded)) {
-          points.add((
-            Icons.flag_rounded,
-            const Color(0xFFE08A1E),
-            '${last.majority} of ${last.totalSeats} seats are needed for a '
-                'majority.',
-          ));
-        }
-      }
+    // Always four points: majority mark, then the lead, then the poll itself.
+    final hasFlag = points.any((p) => p.$1 == Icons.flag_rounded);
+    if (!hasFlag && _last != null) {
+      points.add((
+        Icons.flag_rounded,
+        const Color(0xFFE08A1E),
+        '${_last!.majority} of ${_last!.totalSeats} seats are needed for a '
+            'majority.',
+      ));
+    }
+    if (points.length < 4 && seats.length > 1) {
+      final gapBy = (_mid(seats[0]) - _mid(seats[1])).abs();
+      points.add((
+        Icons.compare_arrows_rounded,
+        const Color(0xFFD64A6B),
+        close
+            ? 'The gap between ${seats[0].party} and ${seats[1].party} is only '
+                  '${gapBy.round()}$unit, well within the poll’s error.'
+            : '${seats[0].party} leads ${seats[1].party} by '
+                  '${gapBy.round()}$unit.',
+      ));
+    }
+    if (points.length < 4) {
+      points.add((
+        Icons.groups_2_rounded,
+        const Color(0xFF0E7C86),
+        poll.sample != null
+            ? 'Based on a ${poll.agency} survey of ${poll.sample} people'
+                  '${poll.marginOfError != null ? ', ±${poll.marginOfError}%' : ''}.'
+            : 'This is ${poll.agency}’s estimate'
+                  '${poll.publishedOn != null ? ', published ${poll.publishedOn}' : ''}.',
+      ));
     }
     return _box(t, padding: const EdgeInsets.fromLTRB(18, 14, 14, 10), [
       Row(
@@ -1502,7 +1923,11 @@ class _PollsPageState extends State<PollsPage> {
                   text,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: _text(18, t.ink).copyWith(height: 1.2),
+                  style: _text(
+                    19,
+                    t.ink,
+                    FontWeight.w600,
+                  ).copyWith(height: 1.2),
                 ),
               ),
             ],

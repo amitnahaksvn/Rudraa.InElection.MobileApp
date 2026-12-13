@@ -24,7 +24,8 @@ class DonorSummary {
   /// A human-readable one-line subtitle (industry / location), or null.
   String? get subtitle {
     final parts = <String>[
-      if (industrySector != null && industrySector!.trim().isNotEmpty) industrySector!,
+      if (industrySector != null && industrySector!.trim().isNotEmpty)
+        industrySector!,
       if (city != null && city!.trim().isNotEmpty) city!,
       if (stateName != null && stateName!.trim().isNotEmpty) stateName!,
     ];
@@ -32,13 +33,13 @@ class DonorSummary {
   }
 
   factory DonorSummary.fromJson(Map<String, dynamic> json) => DonorSummary(
-        id: json['id'] as int,
-        name: json['name'] as String? ?? '',
-        kind: json['kind'] as String? ?? '',
-        industrySector: json['industrySector'] as String?,
-        city: json['city'] as String?,
-        stateName: json['stateName'] as String?,
-        totalDonationsInr: (json['totalDonationsInr'] as num?)?.toDouble() ?? 0,
-        partiesFundedCount: json['partiesFundedCount'] as int? ?? 0,
-      );
+    id: json['id'] as int,
+    name: json['name'] as String? ?? '',
+    kind: json['kind'] as String? ?? '',
+    industrySector: json['industrySector'] as String?,
+    city: json['city'] as String?,
+    stateName: json['stateName'] as String?,
+    totalDonationsInr: (json['totalDonationsInr'] as num?)?.toDouble() ?? 0,
+    partiesFundedCount: json['partiesFundedCount'] as int? ?? 0,
+  );
 }

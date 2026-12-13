@@ -104,7 +104,9 @@ class _SplitContent extends StatelessWidget {
                     top: BorderSide(color: sideColor, width: 3),
                     left: BorderSide(color: colors.ink.withValues(alpha: 0.1)),
                     right: BorderSide(color: colors.ink.withValues(alpha: 0.1)),
-                    bottom: BorderSide(color: colors.ink.withValues(alpha: 0.1)),
+                    bottom: BorderSide(
+                      color: colors.ink.withValues(alpha: 0.1),
+                    ),
                   ),
                 ),
                 child: Column(
@@ -131,15 +133,16 @@ class _SplitContent extends StatelessWidget {
                     Text(
                       side.outlet,
                       style: AppTypography.mono(
-                          colors.ink.withValues(alpha: 0.6), size: 12),
+                        colors.ink.withValues(alpha: 0.6),
+                        size: 12,
+                      ),
                     ),
                     const SizedBox(height: 7),
                     Text(
                       '"${side.frame}"',
-                      style: AppTypography.hook(colors.ink).copyWith(
-                        fontSize: 15.5,
-                        height: 1.39,
-                      ),
+                      style: AppTypography.hook(
+                        colors.ink,
+                      ).copyWith(fontSize: 15.5, height: 1.39),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -152,13 +155,19 @@ class _SplitContent extends StatelessWidget {
         const SizedBox(height: 10),
         Row(
           children: [
-            Icon(Icons.arrow_forward,
-                color: colors.ink.withValues(alpha: 0.5), size: 16),
+            Icon(
+              Icons.arrow_forward,
+              color: colors.ink.withValues(alpha: 0.5),
+              size: 16,
+            ),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
                 'Swipe — same facts, three framings. $kAppName never picks one.',
-                style: AppTypography.mono(colors.ink.withValues(alpha: 0.5), size: 11),
+                style: AppTypography.mono(
+                  colors.ink.withValues(alpha: 0.5),
+                  size: 11,
+                ),
               ),
             ),
           ],

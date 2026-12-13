@@ -37,7 +37,9 @@ class _CandidatesPageState extends State<CandidatesPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                _allElections ? tr('Across all elections') : tr('Within this election'),
+                _allElections
+                    ? tr('Across all elections')
+                    : tr('Within this election'),
                 style: AppTypography.caption(civicColors(context).inkSoft),
               ),
               TextButton(
@@ -88,8 +90,9 @@ class _CandidatesPageState extends State<CandidatesPage> {
           widget.electionName ??
           tr('Know the person, the contest and the declared record.'),
       searchHint: _searchHint,
-      emptyMessage:
-          tr('No matches in this election. Try another name or search all elections.'),
+      emptyMessage: tr(
+        'No matches in this election. Try another name or search all elections.',
+      ),
       filters: _filters,
       load: (query, filter, offset, limit) =>
           CandidateRepository(ApiClient()).getCandidates(
@@ -322,7 +325,10 @@ class CandidateListTile extends StatelessWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        Pill(trf('{year} election', {'year': '${c.electionYear}'}), colors.inkSoft),
+                        Pill(
+                          trf('{year} election', {'year': '${c.electionYear}'}),
+                          colors.inkSoft,
+                        ),
                         Pill(
                           _resultLabel(c.result),
                           resultColor,
@@ -344,34 +350,34 @@ class CandidateListTile extends StatelessWidget {
                       ),
                       child: EqualHeightRow(
                         children: [
-                                                    Expanded(
-                                                      child: _Declared(
-                                                        colors: colors,
-                                                        icon: Icons.account_balance_wallet_rounded,
-                                                        value: c.totalAssets == null
-                                                            ? '—'
-                                                            : inrCompact(c.totalAssets),
-                                                        label: c.totalAssets == null
-                                                            ? tr('Assets not recorded')
-                                                            : tr('Declared assets'),
-                                                      ),
-                                                    ),
-                                                    VerticalDivider(width: 21, color: colors.border),
-                                                    Expanded(
-                                                      child: _Declared(
-                                                        colors: colors,
-                                                        icon: Icons.gavel_rounded,
-                                                        value: cases == null ? '—' : '$cases',
-                                                        label: cases == null
-                                                            ? tr('Cases not recorded')
-                                                            : tr('Declared cases'),
-                                                        // A declared case stands out; none does not.
-                                                        tone: cases != null && cases > 0
-                                                            ? colors.disputed
-                                                            : null,
-                                                      ),
-                                                    ),
-                                                  ],
+                          Expanded(
+                            child: _Declared(
+                              colors: colors,
+                              icon: Icons.account_balance_wallet_rounded,
+                              value: c.totalAssets == null
+                                  ? '—'
+                                  : inrCompact(c.totalAssets),
+                              label: c.totalAssets == null
+                                  ? tr('Assets not recorded')
+                                  : tr('Declared assets'),
+                            ),
+                          ),
+                          VerticalDivider(width: 21, color: colors.border),
+                          Expanded(
+                            child: _Declared(
+                              colors: colors,
+                              icon: Icons.gavel_rounded,
+                              value: cases == null ? '—' : '$cases',
+                              label: cases == null
+                                  ? tr('Cases not recorded')
+                                  : tr('Declared cases'),
+                              // A declared case stands out; none does not.
+                              tone: cases != null && cases > 0
+                                  ? colors.disputed
+                                  : null,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -673,7 +679,9 @@ class _CandidatePersonTileState extends State<CandidatePersonTile> {
                       Text(
                         p.contests.length == 1
                             ? tr('1 contest')
-                            : trf('{n} contests', {'n': '${p.contests.length}'}),
+                            : trf('{n} contests', {
+                                'n': '${p.contests.length}',
+                              }),
                         style: AppTypography.caption(colors.inkSoft),
                       ),
                     ],
@@ -724,7 +732,9 @@ class _CandidatePersonTileState extends State<CandidatePersonTile> {
                       child: Text(
                         _expanded
                             ? tr('Show fewer')
-                            : trf('Show all {n} elections', {'n': '${elections.length}'}),
+                            : trf('Show all {n} elections', {
+                                'n': '${elections.length}',
+                              }),
                       ),
                     ),
                   ],

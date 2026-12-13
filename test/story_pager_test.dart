@@ -145,14 +145,13 @@ void main() {
   testWidgets('Reaching the oldest loaded development fetches earlier ones', (
     tester,
   ) async {
-    final beginning = development('beginning', 'Where it started', hoursAgo: 90);
-    final repository = FakeTimeline([beginning]);
-    await open(
-      tester,
-      at: 0,
-      cursor: '30',
-      repository: repository,
+    final beginning = development(
+      'beginning',
+      'Where it started',
+      hoursAgo: 90,
     );
+    final repository = FakeTimeline([beginning]);
+    await open(tester, at: 0, cursor: '30', repository: repository);
     // Two developments from the end is close enough to ask for the next page,
     // so the swipe that needs them has somewhere to land.
     await swipe(tester, towardsEarlier: true);

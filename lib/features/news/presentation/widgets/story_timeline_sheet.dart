@@ -257,7 +257,8 @@ class _StoryTimelineState extends State<_StoryTimeline> {
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
-    // The heading stays put while the chronology under it scrolls.
+    // Only the heading stays put; the description and legend scroll with the
+    // chronology.
     child: LayoutBuilder(
       builder: (context, sheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -328,6 +329,19 @@ class _StoryTimelineState extends State<_StoryTimeline> {
                       HeaderCloseButton(tooltip: tr('Close timeline')),
                     ],
                   ),
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            // Every row built, not only those in view as a ListView would, so
+            // the reader's row can be scrolled to however far down the rail.
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   if (_description.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(
@@ -345,18 +359,6 @@ class _StoryTimelineState extends State<_StoryTimeline> {
                     const SizedBox(height: 16),
                   ] else
                     const SizedBox(height: 6),
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            // Every row built, not only those in view as a ListView would, so
-            // the reader's row can be scrolled to however far down the rail.
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
                   ..._rows(),
                   if (_loading)
                     Padding(

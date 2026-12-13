@@ -33,7 +33,10 @@ class FakeTimeline extends NewsRepository {
   FakeTimeline(this.items) : super(client: const ApiClient());
 
   @override
-  Future<StoryTimeline> getTimeline(String incidentId, {String? before}) async =>
+  Future<StoryTimeline> getTimeline(
+    String incidentId, {
+    String? before,
+  }) async =>
       StoryTimeline(description: 'What has happened so far', items: items);
 }
 
@@ -90,51 +93,64 @@ void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   group('The time shown is the publisher’s', () {
-    test('the publisher’s timestamp wins over the event’s and the crawler’s', () {
-      // Ingestion writes roughly half of all events with a date but no clock,
-      // stored as midnight UTC, so an event date is often not a time at all.
-      // The article carries the real one, and the feed orders a day by it.
-      final article = NewsArticle(
-        id: 'a',
-        title: 'A development',
-        summary: '',
-        source: 'Example source',
-        url: 'https://example.com/a',
-        category: 'City',
-        eventDate: DateTime.utc(2026, 9, 13),
-        publishedAt: DateTime.utc(2026, 9, 13, 21, 40),
-        crawledAt: DateTime.utc(2026, 9, 14, 2, 5),
-      );
-      expect(article.displayTime, DateTime.utc(2026, 9, 13, 21, 40));
-    });
+    test(
+      'the publisher’s timestamp wins over the event’s and the crawler’s',
+      () {
+        // Ingestion writes roughly half of all events with a date but no clock,
+        // stored as midnight UTC, so an event date is often not a time at all.
+        // The article carries the real one, and the feed orders a day by it.
+        final article = NewsArticle(
+          id: 'a',
+          title: 'A development',
+          summary: '',
+          source: 'Example source',
+          url: 'https://example.com/a',
+          category: 'City',
+          eventDate: DateTime.utc(2026, 9, 13),
+          publishedAt: DateTime.utc(2026, 9, 13, 21, 40),
+          crawledAt: DateTime.utc(2026, 9, 14, 2, 5),
+        );
+        expect(article.displayTime, DateTime.utc(2026, 9, 13, 21, 40));
+      },
+    );
 
-    test('a report filed without a time falls back rather than showing none', () {
-      NewsArticle withDates({
-        DateTime? published,
-        DateTime? event,
-        DateTime? crawled,
-      }) => NewsArticle(
-        id: 'a',
-        title: 'A development',
-        summary: '',
-        source: 'Example source',
-        url: 'https://example.com/a',
-        category: 'City',
-        eventDate: event,
-        publishedAt: published,
-        crawledAt: crawled,
-      );
-      final published = DateTime.utc(2026, 9, 13, 21, 40);
-      final happened = DateTime.utc(2026, 9, 13, 17, 13);
-      final crawled = DateTime.utc(2026, 9, 14, 2, 5);
-      expect(
-        withDates(published: published, event: happened, crawled: crawled).displayTime,
-        published,
-      );
-      expect(withDates(event: happened, crawled: crawled).displayTime, happened);
-      expect(withDates(crawled: crawled).displayTime, crawled);
-      expect(withDates().displayTime, isNull);
-    });
+    test(
+      'a report filed without a time falls back rather than showing none',
+      () {
+        NewsArticle withDates({
+          DateTime? published,
+          DateTime? event,
+          DateTime? crawled,
+        }) => NewsArticle(
+          id: 'a',
+          title: 'A development',
+          summary: '',
+          source: 'Example source',
+          url: 'https://example.com/a',
+          category: 'City',
+          eventDate: event,
+          publishedAt: published,
+          crawledAt: crawled,
+        );
+        final published = DateTime.utc(2026, 9, 13, 21, 40);
+        final happened = DateTime.utc(2026, 9, 13, 17, 13);
+        final crawled = DateTime.utc(2026, 9, 14, 2, 5);
+        expect(
+          withDates(
+            published: published,
+            event: happened,
+            crawled: crawled,
+          ).displayTime,
+          published,
+        );
+        expect(
+          withDates(event: happened, crawled: crawled).displayTime,
+          happened,
+        );
+        expect(withDates(crawled: crawled).displayTime, crawled);
+        expect(withDates().displayTime, isNull);
+      },
+    );
 
     test('the feed payload carries both times and the impact through', () {
       final article = NewsArticle.fromJson(const {
@@ -166,15 +182,18 @@ void main() {
       expect(ArticleImpact.parse('HIGH'), ArticleImpact.high);
     });
 
-    test('a band this build has never heard of is not mistaken for a real one', () {
-      expect(ArticleImpact.parse(null), ArticleImpact.unknown);
-      expect(ArticleImpact.parse(''), ArticleImpact.unknown);
-      expect(ArticleImpact.parse('Moderate'), ArticleImpact.unknown);
-      expect(ArticleImpact.unknown.isMajor, isFalse);
-      expect(ArticleImpact.critical.isMajor, isTrue);
-      expect(ArticleImpact.high.isMajor, isTrue);
-      expect(ArticleImpact.medium.isMajor, isFalse);
-    });
+    test(
+      'a band this build has never heard of is not mistaken for a real one',
+      () {
+        expect(ArticleImpact.parse(null), ArticleImpact.unknown);
+        expect(ArticleImpact.parse(''), ArticleImpact.unknown);
+        expect(ArticleImpact.parse('Moderate'), ArticleImpact.unknown);
+        expect(ArticleImpact.unknown.isMajor, isFalse);
+        expect(ArticleImpact.critical.isMajor, isTrue);
+        expect(ArticleImpact.high.isMajor, isTrue);
+        expect(ArticleImpact.medium.isMajor, isFalse);
+      },
+    );
   });
 
   group('The chronology gives each development room by impact', () {
@@ -200,8 +219,13 @@ void main() {
       impact: ArticleImpact.low,
     );
 
-    testWidgets('a run of low developments folds into its count', (tester) async {
-      await openTimeline(tester, longStory([major, middling, minorOne, minorTwo]));
+    testWidgets('a run of low developments folds into its count', (
+      tester,
+    ) async {
+      await openTimeline(
+        tester,
+        longStory([major, middling, minorOne, minorTwo]),
+      );
       expect(find.text('2 more events'), findsOneWidget);
       // Folded, not dropped — but not spending a row each either.
       expect(find.text(minorOne.title), findsNothing);
@@ -212,24 +236,35 @@ void main() {
     });
 
     testWidgets('opening the count shows what it was hiding', (tester) async {
-      await openTimeline(tester, longStory([major, middling, minorOne, minorTwo]));
+      await openTimeline(
+        tester,
+        longStory([major, middling, minorOne, minorTwo]),
+      );
       await tester.tap(find.text('2 more events'));
       await tester.pumpAndSettle();
       expect(find.text(minorOne.title), findsOneWidget);
       expect(find.text(minorTwo.title), findsOneWidget);
     });
 
-    testWidgets('one folded development is counted in the singular', (tester) async {
+    testWidgets('one folded development is counted in the singular', (
+      tester,
+    ) async {
       await openTimeline(tester, longStory([major, minorOne]));
       expect(find.text('1 more event'), findsOneWidget);
     });
 
-    testWidgets('a medium development is set smaller than a high one', (tester) async {
-      await openTimeline(tester, longStory([major, middling, minorOne, minorTwo]));
+    testWidgets('a medium development is set smaller than a high one', (
+      tester,
+    ) async {
+      await openTimeline(
+        tester,
+        longStory([major, middling, minorOne, minorTwo]),
+      );
       expect(
         titleSize(tester, middling.title),
         lessThan(titleSize(tester, major.title)),
-        reason: 'the eye should run past the middling entries to the ones that matter',
+        reason:
+            'the eye should run past the middling entries to the ones that matter',
       );
     });
 

@@ -111,65 +111,64 @@ class _Pushes extends NavigatorObserver {
 void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-  testWidgets(
-    'a story gives its reason, and "Read source" opens it in full',
-    (tester) async {
-      tester.view.physicalSize = const Size(400, 880);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final reports = _Reports();
-      final observer = _Pushes();
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark(),
-          builder: (context, child) => MediaQuery(
-            // The feed's bulb breathes for as long as it is on screen, which a
-            // test that waits for the page to settle would wait on for ever.
-            data: MediaQuery.of(context).copyWith(disableAnimations: true),
-            child: child!,
-          ),
-          navigatorObservers: [observer],
-          home: NewsSummaryPage(repository: _OneDay(), newsRepository: reports),
+  testWidgets('a story gives its reason, and "Read source" opens it in full', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 880);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final reports = _Reports();
+    final observer = _Pushes();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        builder: (context, child) => MediaQuery(
+          // The feed's bulb breathes for as long as it is on screen, which a
+          // test that waits for the page to settle would wait on for ever.
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
         ),
-      );
-      await tester.pumpAndSettle();
-      // A swipe from the cover reaches the second story's slide.
-      await tester.drag(find.text('Opening story'), const Offset(-300, 0));
-      await tester.pumpAndSettle();
+        navigatorObservers: [observer],
+        home: NewsSummaryPage(repository: _OneDay(), newsRepository: reports),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // A swipe from the cover reaches the second story's slide.
+    await tester.drag(find.text('Opening story'), const Offset(-300, 0));
+    await tester.pumpAndSettle();
 
-      // The summary page carries no reaction pill of its own: a story here is
-      // read, not acted on, and the article it came from is a tap away.
-      expect(find.byTooltip('Share'), findsNothing);
-      expect(find.byTooltip('Like'), findsNothing);
-      // Whose report it is, under the headline, with how long ago.
-      expect(find.textContaining(RegExp(r'^NDTV · ')), findsOneWidget);
-      // The outlets and "Read more" are not shown on the story itself.
-      expect(find.text('Sources'), findsNothing);
-      expect(find.text('Read more'), findsNothing);
-      // Why it matters, where the event says; blank points are dropped.
-      expect(find.byKey(ImmersiveArticleView.whyItMattersKey), findsOneWidget);
-      expect(find.text('Sets the next hearing date.'), findsOneWidget);
-      expect(find.text('What the summary says.'), findsOneWidget);
+    // The summary page carries no reaction pill of its own: a story here is
+    // read, not acted on, and the article it came from is a tap away.
+    expect(find.byTooltip('Share'), findsNothing);
+    expect(find.byTooltip('Like'), findsNothing);
+    // Whose report it is, under the headline, with how long ago.
+    expect(find.textContaining(RegExp(r'^NDTV · ')), findsOneWidget);
+    // The outlets and "Read more" are not shown on the story itself.
+    expect(find.text('Sources'), findsNothing);
+    expect(find.text('Read more'), findsNothing);
+    // Why it matters, where the event says; blank points are dropped.
+    expect(find.byKey(ImmersiveArticleView.whyItMattersKey), findsOneWidget);
+    expect(find.text('Sets the next hearing date.'), findsOneWidget);
+    expect(find.text('What the summary says.'), findsOneWidget);
 
-      // "Read source" opens the story's publisher in the app's reader. The reader
-      // is a web view, which a widget test cannot build, so the route pushed
-      // for it is what is checked.
-      final pushed = <Route<dynamic>>[];
-      observer.onPush = pushed.add;
-      await tester.tap(find.text('Read source'));
-      await tester.pump();
-      tester.takeException(); // the web view, with no platform to run on
-      expect(pushed, hasLength(1));
-      final reader =
-          (pushed.single as MaterialPageRoute).builder(
-                tester.element(find.byType(NewsSummaryPage)),
-              )
-              as ArticleWebPage;
-      expect(reader.url, 'https://ndtv.example/court');
-      expect(reader.source, 'NDTV');
-    },
-  );
+    // "Read source" opens the story's publisher in the app's reader. The reader
+    // is a web view, which a widget test cannot build, so the route pushed
+    // for it is what is checked.
+    final pushed = <Route<dynamic>>[];
+    observer.onPush = pushed.add;
+    await tester.tap(find.text('Read source'));
+    await tester.pump();
+    tester.takeException(); // the web view, with no platform to run on
+    expect(pushed, hasLength(1));
+    final reader =
+        (pushed.single as MaterialPageRoute).builder(
+              tester.element(find.byType(NewsSummaryPage)),
+            )
+            as ArticleWebPage;
+    expect(reader.url, 'https://ndtv.example/court');
+    expect(reader.source, 'NDTV');
+  });
 
   testWidgets('inside the app an event still offers no reactions', (
     tester,

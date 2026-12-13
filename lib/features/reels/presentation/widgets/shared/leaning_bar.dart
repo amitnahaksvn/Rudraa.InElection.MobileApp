@@ -62,14 +62,20 @@ class LeaningBar extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            Text('L ${leaning.left}',
-                style: AppTypography.data(colors.left, size: 13)),
+            Text(
+              'L ${leaning.left}',
+              style: AppTypography.data(colors.left, size: 13),
+            ),
             const SizedBox(width: 14),
-            Text('C ${leaning.center}',
-                style: AppTypography.data(colors.center, size: 13)),
+            Text(
+              'C ${leaning.center}',
+              style: AppTypography.data(colors.center, size: 13),
+            ),
             const SizedBox(width: 14),
-            Text('R ${leaning.right}',
-                style: AppTypography.data(colors.right, size: 13)),
+            Text(
+              'R ${leaning.right}',
+              style: AppTypography.data(colors.right, size: 13),
+            ),
           ],
         ),
       ],
@@ -104,8 +110,10 @@ class _AnimatedBarState extends State<_AnimatedBar>
       vsync: this,
       duration: const Duration(milliseconds: 700),
     );
-    _widthAnim = Tween<double>(begin: 0, end: widget.targetFlex.toDouble())
-        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
+    _widthAnim = Tween<double>(
+      begin: 0,
+      end: widget.targetFlex.toDouble(),
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
     if (widget.animate) {
       Future.delayed(const Duration(milliseconds: 200), () {
         if (mounted) _ctrl.forward();

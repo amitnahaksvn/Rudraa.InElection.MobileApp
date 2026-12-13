@@ -1,3 +1,4 @@
+import '../../../core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -127,15 +128,7 @@ class PulseCategoryPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                IconButton.filledTonal(
-                  tooltip: 'Back',
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: IconButton.styleFrom(
-                    backgroundColor: c.surface,
-                    foregroundColor: c.ink,
-                  ),
-                  icon: const Icon(Icons.arrow_back_rounded),
-                ),
+                AppBackButton(),
                 const SizedBox(height: 14),
                 Container(width: 28, height: 3, color: color),
                 const SizedBox(height: 6),

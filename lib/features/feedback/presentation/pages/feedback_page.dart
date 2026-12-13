@@ -92,7 +92,9 @@ class _FeedbackPageState extends State<FeedbackPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            tr('Your message couldn’t be sent. Check your connection and try again.'),
+            tr(
+              'Your message couldn’t be sent. Check your connection and try again.',
+            ),
           ),
         ),
       );
@@ -117,7 +119,11 @@ class _FeedbackPageState extends State<FeedbackPage> {
     } catch (_) {}
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(trf('No mail app is set up. Write to {email}.', {'email': email}))),
+        SnackBar(
+          content: Text(
+            trf('No mail app is set up. Write to {email}.', {'email': email}),
+          ),
+        ),
       );
     }
   }

@@ -1,3 +1,4 @@
+import '../../../core/widgets/app_back_button.dart';
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -65,12 +66,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
             padding: const EdgeInsets.fromLTRB(4, 4, 16, 4),
             child: Row(
               children: [
-                IconButton(
-                  tooltip: 'Back',
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  color: c.ink,
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-                ),
+                AppBackButton(),
                 Expanded(
                   child: Text(
                     widget.title,
@@ -173,7 +169,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.1),
+      padding: EdgeInsets.all(size * 0.06),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(size * 0.25),
@@ -228,7 +224,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                             ),
                             const SizedBox(height: 6),
                             if (r.party(r.governmentParty) case final p?) ...[
-                              _logo(p, 28),
+                              _logo(p, 38),
                               const SizedBox(height: 4),
                               Text(
                                 '${p.seats}',
@@ -304,7 +300,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
                 if (government != null)
                   Row(
                     children: [
-                      _logo(government, 34),
+                      _logo(government, 44),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(government.name, style: _sans(12.5)),
@@ -493,7 +489,7 @@ class _ElectionResultsPageState extends State<ElectionResultsPage> {
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          _logo(p, 36),
+          _logo(p, 46),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

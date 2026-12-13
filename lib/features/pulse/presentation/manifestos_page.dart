@@ -47,27 +47,25 @@ class _Dip extends CustomClipper<Path> {
   bool shouldReclip(_Dip old) => false;
 }
 
-/// The design's colours. The page is drawn light, in either theme.
+/// The design's colours: drawn light by day, and from the app's night colours
+/// by night, so the cards never glare against a dark page.
 class _Blue {
-  final card = Colors.white;
-  final line = const Color(0xFFE0ECFC);
-  final ink = const Color(0xFF07135C);
-  final soft = const Color(0xFF3F4C75);
-  final accent = const Color(0xFF0B74E5);
-  final tint = const Color(0xFFE6F1FE);
+  final Color card, line, ink, soft, accent, tint;
+
+  _Blue([AppColorScheme? night])
+    : card = night?.surface ?? Colors.white,
+      line = night?.border ?? const Color(0xFFE0ECFC),
+      ink = night?.ink ?? const Color(0xFF07135C),
+      soft = night?.inkSoft ?? const Color(0xFF3F4C75),
+      accent = night?.accent ?? const Color(0xFF0B74E5),
+      tint = night == null
+          ? const Color(0xFFE6F1FE)
+          : Color.alphaBlend(night.accentSoft, night.surface);
 }
 
 const _lift = [
   BoxShadow(color: Color(0x1F1565C0), blurRadius: 22, offset: Offset(0, 8)),
 ];
-
-/// Where the parties to list are chosen by hand, not by the last result.
-const _chosenParties = {
-  'Uttar Pradesh': ['BJP', 'SP', 'Congress', 'BSP', 'ASP(KR)'],
-};
-
-/// The order the design lists the parties in.
-const _order = ['AAP', 'Congress', 'BJP', 'SAD', 'SP'];
 
 /// Topics a reader looks for, shown faded where a party has said nothing.
 const _usual = [
@@ -119,6 +117,70 @@ typedef _Entry = ({String party, Manifesto? manifesto});
   return (Icons.star_rounded, blue);
 }
 
+/// Up to [max] distinct promises: the headline points first, then each
+/// topic's own, skipping any that say what one already chosen says. A point
+/// is worded differently in a summary and in its topic ("…for every family",
+/// "…for every household"), so words are compared, not the exact text.
+List<String> _headlines(Manifesto m, int max) {
+  const filler = {
+    'a',
+    'an',
+    'the',
+    'of',
+    'for',
+    'to',
+    'in',
+    'on',
+    'and',
+    'every',
+    'all',
+    'by',
+    'at',
+    'with',
+    'will',
+    'be',
+    'is',
+    'are',
+    'per',
+    'from',
+    'it',
+    'its',
+  };
+  String stem(String w) {
+    var r = w;
+    if (r.length > 4 && r.endsWith('ed')) r = r.substring(0, r.length - 2);
+    if (r.length > 3 && (r.endsWith('e') || r.endsWith('s'))) {
+      r = r.substring(0, r.length - 1);
+    }
+    return r;
+  }
+
+  Set<String> words(String text) => {
+    for (final w
+        in text.toLowerCase().replaceAll(',', '').split(RegExp('[^a-z0-9₹]+')))
+      if (w.isNotEmpty && !filler.contains(w)) stem(w),
+  };
+
+  final chosen = <String>[];
+  final seen = <Set<String>>[];
+  for (final point in [
+    ...m.points,
+    for (final topic in m.sections) ...topic.points,
+  ]) {
+    final w = words(point);
+    final dup = seen.any((o) {
+      final common = o.intersection(w).length;
+      final small = o.length < w.length ? o.length : w.length;
+      return small > 0 && common / small >= 0.7;
+    });
+    if (dup) continue;
+    seen.add(w);
+    chosen.add(point);
+    if (chosen.length == max) break;
+  }
+  return chosen;
+}
+
 /// The topics of a manifesto, or its points as one where it has none.
 List<({String title, List<String> points})> _topics(Manifesto m) =>
     m.sections.isNotEmpty
@@ -162,8 +224,6 @@ class _ManifestosPageState extends State<ManifestosPage> {
     '',
   );
 
-  bool get _punjab => _state == 'Punjab';
-
   String? get _year =>
       RegExp(r'20\d\d').firstMatch(widget.expected ?? '')?.group(0);
 
@@ -171,8 +231,9 @@ class _ManifestosPageState extends State<ManifestosPage> {
   /// with promises.
   List<_Entry> _entries(ElectionOutlook outlook) {
     final promised = {for (final m in outlook.manifestos) _brief(m.party): m};
-    int rank(String p) => switch (_order.indexOf(p)) {
-      -1 => _order.length,
+    final order = outlook.partyOrder;
+    int rank(String p) => switch (order.indexOf(p)) {
+      -1 => order.length,
       final i => i,
     };
     final main = [
@@ -181,7 +242,11 @@ class _ManifestosPageState extends State<ManifestosPage> {
           .where((p) => p != 'Others')
           .take(4),
     ]..sort((a, b) => rank(a).compareTo(rank(b)));
-    final names = <String>{..._chosenParties[_state] ?? main, ...promised.keys};
+    final chosen = outlook.manifestoParties;
+    final names = <String>{
+      if (chosen.isEmpty) ...main else ...chosen,
+      ...promised.keys,
+    };
     return [for (final n in names) (party: n, manifesto: promised[n])];
   }
 
@@ -200,14 +265,14 @@ class _ManifestosPageState extends State<ManifestosPage> {
   );
 
   /// Navy with the state's picture, ending in a curve into the page.
-  Widget _hero(double drop) {
+  Widget _hero(double drop, ElectionOutlook? outlook) {
     Widget asset() => Image.asset(widget.fallback, fit: BoxFit.cover);
-    final picture = _punjab
-        ? Image.asset('assets/pulse/manifesto_punjab.png', fit: BoxFit.cover)
-        : widget.photo == null
+    // The data's picture of the state, then the event's, then the app's own.
+    final photo = outlook?.heroImage ?? widget.photo;
+    final picture = photo == null
         ? asset()
         : CachedNetworkImage(
-            imageUrl: widget.photo!,
+            imageUrl: photo,
             fit: BoxFit.cover,
             errorWidget: (_, _, _) => asset(),
           );
@@ -282,26 +347,35 @@ class _ManifestosPageState extends State<ManifestosPage> {
     ),
   );
 
-  /// A party's mark as the design draws it.
+  /// The parties an alliance is marked by, from the data of the page shown.
+  Map<String, List<String>> _alliances = const {};
+
+  /// The marks the page was last drawn with, for the details sheet.
+  Map<String, String> _logoMap = const {};
+
+  /// How much the page's grid is shrunk on this screen.
+  double _canvas = 1;
+
+  /// A party's mark: the data's own, else the results' logo, else initials.
   Widget _mark(String party, Map<String, String> logos, double size) {
-    final drawn = switch (party) {
-      'AAP' => 'aap',
-      'Congress' => 'inc',
-      'BJP' => 'bjp',
-      'SAD' => 'sad',
-      'BSP' => 'bsp',
-      'ASP(KR)' => 'aspkr',
-      _ => null,
-    };
-    if (drawn == null) return _PartyMark(party, logos, size);
-    return ClipOval(
-      child: ColoredBox(
-        color: Colors.white,
-        child: Image.asset(
-          'assets/pulse/manifesto_$drawn.png',
-          width: size,
-          height: size,
-          fit: BoxFit.contain,
+    final own = logos['data:$party'];
+    final fallback = _PartyMark(
+      party,
+      own == null ? logos : {...logos, party: own},
+      size,
+      alliances: _alliances,
+    );
+    if (own == null) return fallback;
+    // The data's mark is cropped to a circle that it fills: its own art, with
+    // no white box or padding round it.
+    return SizedBox.square(
+      dimension: size,
+      child: ClipOval(
+        child: CachedNetworkImage(
+          imageUrl: own,
+          fit: BoxFit.cover,
+          placeholder: (_, _) => fallback,
+          errorWidget: (_, _, _) => fallback,
         ),
       ),
     );
@@ -335,7 +409,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
   @override
   Widget build(BuildContext context) {
     final c = civicColors(context);
-    final t = _Blue();
+    final t = _Blue(Theme.of(context).brightness == Brightness.dark ? c : null);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -358,6 +432,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
                   scale,
                   (box.maxHeight - foot) / (_height + drop),
                 );
+                _canvas = scale;
                 return Align(
                   alignment: Alignment.topCenter,
                   child: SizedBox(
@@ -374,7 +449,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
                             child: Stack(
                               clipBehavior: Clip.none,
                               children: [
-                                _hero(drop),
+                                _hero(drop, outlook),
                                 ..._header(context, drop),
                                 ..._page(
                                   c,
@@ -406,15 +481,9 @@ class _ManifestosPageState extends State<ManifestosPage> {
       96 + drop,
       76,
       76,
-      IconButton(
-        tooltip: 'Back',
-        padding: EdgeInsets.zero,
-        onPressed: () => Navigator.of(context).maybePop(),
-        icon: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-          size: 42,
-          color: Colors.white,
-        ),
+      Align(
+        alignment: Alignment.topLeft,
+        child: AppBackButton(onPhoto: true, scale: _canvas),
       ),
     ),
     Positioned(
@@ -491,6 +560,14 @@ class _ManifestosPageState extends State<ManifestosPage> {
           _at(34, y(414), 784, 1264, const _Skeleton()),
       ];
     }
+    _alliances = outlook.alliances;
+    _partyColors = outlook.partyColors;
+    // Marks the data carries win over the results'.
+    logos = {
+      ...logos,
+      for (final e in outlook.partyLogos.entries) 'data:${e.key}': e.value,
+    };
+    _logoMap = logos;
     final entries = _entries(outlook);
     if (entries.isEmpty) {
       return [
@@ -587,7 +664,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      _mark(e.party, logos, 62),
+                      _mark(e.party, logos, 80),
                       const SizedBox(height: 6),
                       Text(
                         e.party,
@@ -628,19 +705,14 @@ class _ManifestosPageState extends State<ManifestosPage> {
     final pdf = m?.pdf;
     final other = m?.website ?? m?.url;
     final link = pdf ?? other;
-    final points = m == null
-        ? const <String>[]
-        : <String>{
-            ...m.points,
-            for (final topic in m.sections) ...topic.points,
-          }.take(10).toList();
+    final points = m == null ? const <String>[] : _headlines(m, 10);
     return _box(t, padding: const EdgeInsets.all(14), [
       SizedBox(
         height: 132,
         child: Row(
           children: [
             const SizedBox(width: 12),
-            _mark(e.party, logos, 112),
+            _mark(e.party, logos, 132),
             const SizedBox(width: 30),
             Expanded(
               child: Column(
@@ -693,43 +765,38 @@ class _ManifestosPageState extends State<ManifestosPage> {
                 ],
               ),
             ),
-            const SizedBox(width: 14),
-            OutlinedButton(
-              onPressed: link == null
-                  ? null
-                  : () => openArticleUrl(
-                      context,
-                      url: link,
-                      source: name,
-                      colors: c,
-                    ),
-              style: OutlinedButton.styleFrom(
-                fixedSize: const Size(200, 74),
-                padding: EdgeInsets.zero,
-                side: BorderSide(color: t.line, width: 2),
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  children: [
-                    Text(
-                      pdf != null || other == null
-                          ? 'Download PDF'
-                          : 'Read Source',
-                      style: _text(19, t.ink, FontWeight.w700),
-                    ),
-                    const SizedBox(width: 6),
-                    Icon(
-                      pdf != null || other == null
-                          ? Icons.download_rounded
-                          : Icons.open_in_new_rounded,
-                      size: 22,
-                      color: t.accent,
-                    ),
-                  ],
+            // No document, no button: only a link there is to follow.
+            if (link != null) ...[
+              const SizedBox(width: 14),
+              OutlinedButton(
+                onPressed: () =>
+                    openArticleUrl(context, url: link, source: name, colors: c),
+                style: OutlinedButton.styleFrom(
+                  fixedSize: const Size(200, 74),
+                  padding: EdgeInsets.zero,
+                  side: BorderSide(color: t.line, width: 2),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    children: [
+                      Text(
+                        pdf != null ? 'Download PDF' : 'Read Source',
+                        style: _text(19, t.ink, FontWeight.w700),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        pdf != null
+                            ? Icons.download_rounded
+                            : Icons.open_in_new_rounded,
+                        size: 22,
+                        color: t.accent,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -803,27 +870,28 @@ class _ManifestosPageState extends State<ManifestosPage> {
 
   /// The chosen party's promises as text, and a link that opens this page.
   Future<void> _share(BuildContext context, Manifesto? m) async {
-    final box = context.findRenderObject() as RenderBox?;
+    final origin = shareOrigin(context);
     final id = ManifestoLink.idOfFile(widget.url);
-    await SharePlus.instance.share(
-      ShareParams(
-        text: [
-          '$_state party manifestos on $kAppName',
-          if (m != null) ...[
-            '${m.party}:',
-            for (final point in <String>{
-              ...m.points,
-              for (final topic in m.sections) ...topic.points,
-            }.take(5))
-              '• $point',
-          ],
-          if (id != null) ManifestoLink.share(id).toString(),
-        ].join('\n'),
-        sharePositionOrigin: box == null || !box.hasSize
-            ? null
-            : box.localToGlobal(Offset.zero) & box.size,
-      ),
-    );
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: [
+            '$_state party manifestos on $kAppName',
+            if (m != null) ...[
+              '${m.party}:',
+              for (final point in _headlines(m, 5)) '• $point',
+            ],
+            if (id != null) ManifestoLink.share(id).toString(),
+          ].join('\n'),
+          sharePositionOrigin: origin,
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the share sheet.')),
+      );
+    }
   }
 
   Widget _tick(_Blue t, String point) => Row(
@@ -853,22 +921,32 @@ class _ManifestosPageState extends State<ManifestosPage> {
     final topics = m == null
         ? const <({String title, List<String> points})>[]
         : _topics(m);
-    final more = topics.length > 8;
-    // What the party has said, then the usual topics it has not spoken on.
-    final said = {for (final s in topics) _topic(s.title).$1};
-    final unsaid = [
+    // The same eight topics for every party, in the same places: lit where
+    // the manifesto has a section on it, faded where it has none. What the
+    // party says outside those eight takes the faded places, so that nothing
+    // it said is left off; a last tile counts any that still do not fit.
+    final place = [
       for (final u in _usual)
-        if (!said.contains(_topic(u).$1)) u,
+        topics.indexWhere((s) => _topic(s.title).$1 == _topic(u).$1),
     ];
+    final extra = [
+      for (var k = 0; k < topics.length; k++)
+        if (!place.contains(k)) k,
+    ];
+    var next = 0;
+    for (var s = 0; s < place.length && next < extra.length; s++) {
+      if (place[s] < 0) place[s] = extra[next++];
+    }
+    final left = extra.length - next;
     Widget tile(int i) {
-      final empty = i >= topics.length;
-      if (empty && i - topics.length >= unsaid.length) return const SizedBox();
-      final rest = more && i == 7;
+      final rest = left > 0 && i == 7;
+      final at = rest ? -1 : place[i];
+      final empty = at < 0 && !rest;
       final title = rest
-          ? '${topics.length - 7} more'
+          ? '${left + 1} more'
           : empty
-          ? unsaid[i - topics.length]
-          : topics[i].title;
+          ? _usual[i]
+          : topics[at].title;
       final (icon, topic) = rest
           ? (Icons.more_horiz_rounded, t.accent)
           : _topic(title);
@@ -878,7 +956,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
-          onTap: empty ? null : () => _details(c, m!, from: i),
+          onTap: empty ? null : () => _details(c, m!, from: rest ? 0 : at),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: Column(
@@ -958,50 +1036,228 @@ class _ManifestosPageState extends State<ManifestosPage> {
     ),
   );
 
-  Widget _heading(AppColorScheme c, String text) => Padding(
-    padding: const EdgeInsets.only(top: 14, bottom: 2),
-    child: Text(
-      text,
-      style: GoogleFonts.lora(
-        color: c.ink,
-        fontSize: 17,
-        fontWeight: FontWeight.w700,
-      ),
+  /// A small rounded label: the kind of document, its date, how much it holds.
+  Widget _chip(AppColorScheme c, IconData icon, String text) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: c.surface2,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: c.accent),
+        const SizedBox(width: 5),
+        Text(
+          text,
+          style: _sans(12, color: c.ink, weight: FontWeight.w700),
+        ),
+      ],
     ),
   );
 
-  Widget _line(AppColorScheme c, String text) => Padding(
-    padding: const EdgeInsets.only(top: 4),
-    child: Text('•  $text', style: _sans(13.5, color: c.ink)),
+  /// One topic: its icon and name, then each promise under it.
+  Widget _topicCard(
+    AppColorScheme c,
+    ({String title, List<String> points}) topic,
+  ) {
+    final (icon, tone) = _topic(topic.title);
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: tone.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 21, color: tone),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  topic.title,
+                  style: GoogleFonts.lora(
+                    color: c.ink,
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+              Text(
+                '${topic.points.length}',
+                style: _sans(12.5, color: c.inkSoft, weight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (final point in topic.points)
+            Padding(
+              padding: const EdgeInsets.only(top: 7),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Icons.check_circle_rounded,
+                      size: 16,
+                      color: tone,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      point,
+                      style: _sans(14, color: c.ink).copyWith(height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// A way to the party's own words, drawn as a tile.
+  Widget _source(
+    BuildContext context,
+    AppColorScheme c,
+    IconData icon,
+    String label,
+    String url,
+    String party,
+  ) => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: Material(
+      color: c.surface2,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () =>
+            openArticleUrl(context, url: url, source: party, colors: c),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              Icon(icon, size: 22, color: c.accent),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: _sans(14, color: c.ink, weight: FontWeight.w700),
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: c.inkFaint),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 
   /// Every promise, topic by topic, from the tapped one on.
   Future<void> _details(AppColorScheme c, Manifesto m, {int from = 0}) {
     final topics = _topics(m);
+    final promises = topics.fold<int>(0, (n, s) => n + s.points.length);
     return _sheet(
       c,
       (context) => [
-        Text(
-          [m.party, m.kind, ?m.releasedOn].join(' · '),
-          style: _sans(15, color: c.ink, weight: FontWeight.w800),
+        Row(
+          children: [
+            _mark(m.party, _logoMap, 56),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                m.party,
+                style: GoogleFonts.lora(
+                  color: c.ink,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
         ),
-        if (m.note case final note?)
-          Text(note, style: _sans(12.5, color: c.inkSoft)),
-        for (final s in [...topics.skip(from), ...topics.take(from)]) ...[
-          _heading(c, s.title),
-          for (final point in s.points) _line(c, point),
-        ],
         const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _chip(c, Icons.description_rounded, m.kind),
+            if (m.releasedOn case final on?)
+              _chip(c, Icons.calendar_month_rounded, on),
+            _chip(c, Icons.checklist_rounded, '$promises promises'),
+          ],
+        ),
+        if (m.note case final note?) ...[
+          const SizedBox(height: 12),
+          Text(note, style: _sans(12.5, color: c.inkSoft)),
+        ],
+        for (final s in [...topics.skip(from), ...topics.take(from)])
+          _topicCard(c, s),
+        const SizedBox(height: 16),
         if (m.pdf case final link?)
-          _link(context, c, 'Full manifesto (PDF)', link, m.party),
+          _source(
+            context,
+            c,
+            Icons.picture_as_pdf_rounded,
+            'Full manifesto (PDF)',
+            link,
+            m.party,
+          ),
         if (m.website case final link?)
-          _link(context, c, 'Party website', link, m.party),
+          _source(
+            context,
+            c,
+            Icons.language_rounded,
+            'Party website',
+            link,
+            m.party,
+          ),
         if (m.url case final link?)
-          _link(context, c, 'News report', link, m.party),
-        Text(
-          'A summary of what the party says it will do. It is not an '
-          'endorsement.',
-          style: _sans(12, color: c.inkSoft),
+          _source(
+            context,
+            c,
+            Icons.newspaper_rounded,
+            'News report',
+            link,
+            m.party,
+          ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: c.accentSoft,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline_rounded, size: 18, color: c.accent),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'A summary of what the party says it will do. It is not an '
+                  'endorsement.',
+                  style: _sans(12, color: c.inkSoft),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -1077,11 +1333,13 @@ class _SkeletonState extends State<_Skeleton>
     super.dispose();
   }
 
+  bool get _night => Theme.of(context).brightness == Brightness.dark;
+
   Widget _bar(double width, double height, [double radius = 12]) => Container(
     width: width,
     height: height,
     decoration: BoxDecoration(
-      color: const Color(0xFFE3EEFB),
+      color: _night ? civicColors(context).surface2 : const Color(0xFFE3EEFB),
       borderRadius: BorderRadius.circular(radius),
     ),
   );
@@ -1090,7 +1348,7 @@ class _SkeletonState extends State<_Skeleton>
     height: height,
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: _night ? civicColors(context).surface : Colors.white,
       borderRadius: BorderRadius.circular(26),
     ),
     child: FadeTransition(

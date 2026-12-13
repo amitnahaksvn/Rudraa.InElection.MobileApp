@@ -1,4 +1,5 @@
 import '../../../../core/localization/app_localizations.dart';
+
 /// One person in the all-elections candidate list, with every contest they
 /// fought — so a leader who stood three times is one card, not three.
 /// Mirrors the API `CandidatePersonDto`.
@@ -36,8 +37,7 @@ class CandidatePerson {
   });
 
   /// The party label to show, falling back to "Independent" when there's no party.
-  String get partyLabel =>
-      contestingAsIndependent || partyName == null
+  String get partyLabel => contestingAsIndependent || partyName == null
       ? tr('Independent')
       : partyName!;
 

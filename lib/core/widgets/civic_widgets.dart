@@ -1,3 +1,4 @@
+import '../../core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
@@ -27,12 +28,7 @@ class CivicHeader extends StatelessWidget {
           // The way back sits on the title's line, level with it.
           Row(
             children: [
-              if (back)
-                IconButton(
-                  tooltip: tr('Back'),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.arrow_back_rounded),
-                ),
+              if (back) AppBackButton(),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

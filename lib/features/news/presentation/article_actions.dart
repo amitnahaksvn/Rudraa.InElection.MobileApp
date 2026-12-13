@@ -50,7 +50,9 @@ Future<void> interactWithArticle(
               ),
               const SizedBox(height: 8),
               Text(
-                tr('Sign in to keep your likes and saved articles across devices. Reading and sharing are always open.'),
+                tr(
+                  'Sign in to keep your likes and saved articles across devices. Reading and sharing are always open.',
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
@@ -137,9 +139,7 @@ Future<void> shareArticle(BuildContext context, NewsArticle article) async {
   } catch (_) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(tr('Could not open sharing. Please try again.')),
-      ),
+      SnackBar(content: Text(tr('Could not open sharing. Please try again.'))),
     );
   }
 }

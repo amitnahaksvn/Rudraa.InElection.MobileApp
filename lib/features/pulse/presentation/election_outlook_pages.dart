@@ -7,10 +7,15 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/branding/app_brand.dart';
+import '../../../core/network/api_client.dart';
+import '../../candidates/data/repositories/candidate_repository.dart';
+import '../../candidates/domain/entities/candidate_person.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/party_colors.dart';
 import '../../../core/theme/script_fonts.dart';
+import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/civic_widgets.dart';
+import '../../../core/widgets/share_origin.dart';
 import '../../news/presentation/pages/article_web_page.dart';
 import '../data/election_outlook.dart';
 import '../data/election_results.dart';
@@ -32,15 +37,14 @@ TextStyle _sans(
   height: 1.4,
 );
 
-/// The colour readers know a party or alliance by.
-Color _partyColor(String name) => switch (name) {
-  'BJP' || 'NDA' => const Color(0xFFFF8C1A),
-  'Congress' || 'INDIA' => const Color(0xFF2D7FF9),
-  'Samajwadi Party' || 'SP + Congress' => const Color(0xFFE03B3B),
-  'AAP' || 'Aam Aadmi Party' => const Color(0xFF0E8A86),
-  'SAD' || 'Shiromani Akali Dal' => const Color(0xFF1F3A93),
-  'BSP' => const Color(0xFF8B5CF6),
-  'Others' => const Color(0xFF7A8699),
+/// The colours the data gives parties and alliances, by name. The page on
+/// screen sets them from its file before it draws.
+Map<String, int> _partyColors = const {};
+
+/// The colour readers know a party or alliance by: the data's, else one made
+/// from its name.
+Color _partyColor(String name) => switch (_partyColors[name]) {
+  final int argb => Color(argb),
   _ => partyFallbackColor(name),
 };
 
@@ -82,7 +86,15 @@ class _PartyMark extends StatelessWidget {
   final Map<String, String> logos;
   final double size;
 
-  const _PartyMark(this.party, this.logos, this.size);
+  /// The parties an alliance is marked by, from the data.
+  final Map<String, List<String>> alliances;
+
+  const _PartyMark(
+    this.party,
+    this.logos,
+    this.size, {
+    this.alliances = const {},
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -111,12 +123,7 @@ class _PartyMark extends StatelessWidget {
       ),
     );
     // An alliance is marked by its main parties' logos.
-    final members = switch (party) {
-      'NDA' => const ['BJP'],
-      'INDIA' || 'SP + Congress' => const ['SP', 'INC'],
-      'Congress' => const ['INC'],
-      _ => [party],
-    };
+    final members = alliances[party] ?? [party];
     final found = [for (final m in members) ?logos[m]];
     return Container(
       width: size,
@@ -138,7 +145,7 @@ class _PartyMark extends StatelessWidget {
           : found.isEmpty
           ? initials
           : Padding(
-              padding: EdgeInsets.all(size * 0.08),
+              padding: EdgeInsets.all(size * 0.04),
               child: Row(
                 children: [
                   for (final logo in found)
@@ -158,35 +165,16 @@ class _PartyMark extends StatelessWidget {
   }
 }
 
-/// The provider's own logo where it has a site or an account with one, else its
-/// initials. An address here is loaded from the web; the rest ship with the app.
+/// The provider's own logo where the data has one, else its initials.
 class _ProviderLogo extends StatelessWidget {
   final String agency;
 
   final double size;
 
-  const _ProviderLogo(this.agency, {this.size = 46});
+  /// The logo's address, from the data.
+  final String? url;
 
-  static const _logos = {
-    'SCORE Intelligence': 'assets/pulse/pollster_score_intelligence.png',
-    'Times Now Navbharat': 'assets/pulse/pollster_times_now.png',
-    "People's Pulse": 'assets/pulse/pollster_peoples_pulse.png',
-    'DeKoder': 'assets/pulse/pollster_dekoder.png',
-    'Inside Election': 'assets/pulse/pollster_inside_election.png',
-    'Matrize': 'assets/pulse/pollster_matrize.png',
-    'News Leader – Matrize': 'assets/pulse/pollster_matrize.png',
-    'Poll Mitra': 'assets/pulse/pollster_poll_mitra.png',
-    'Spick Media': 'assets/pulse/pollster_spick_media.png',
-    'Survey Sarva': 'assets/pulse/pollster_survey_sarva.png',
-    'Tehelka Digital': 'assets/pulse/pollster_tehelka_digital.png',
-    'Dainik Bhaskar': 'assets/pulse/pollster_dainik_bhaskar.png',
-    'News18': 'assets/pulse/pollster_news18.png',
-    'Billion Ballots': 'assets/pulse/pollster_billion_ballots.png',
-    'Chunaav': 'assets/pulse/pollster_chunaav.png',
-    'Vote Vibe': 'assets/pulse/pollster_vote_vibe.png',
-    'P-Value Analytics': 'assets/pulse/pollster_pvalue.png',
-    'Prudent Media': 'assets/pulse/pollster_prudent_media.png',
-  };
+  const _ProviderLogo(this.agency, {this.size = 46, this.url});
 
   @override
   Widget build(BuildContext context) {
@@ -213,21 +201,26 @@ class _ProviderLogo extends StatelessWidget {
         ),
       ),
     );
-    final logo = _logos[agency];
+    // The data's logo, then initials.
+    final shipped = initials;
     return Container(
       width: size,
       height: size,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         // Logos are drawn for a white page, in either theme.
-        color: logo == null ? c.surface2 : Colors.white,
+        color: url == null ? c.surface2 : Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: c.border),
       ),
-      child: logo == null
-          ? initials
-          // A square picture with its own background fills the tile.
-          : Image.asset(logo, fit: BoxFit.cover),
+      child: url == null
+          ? shipped
+          : CachedNetworkImage(
+              imageUrl: url!,
+              fit: BoxFit.cover,
+              placeholder: (_, _) => shipped,
+              errorWidget: (_, _, _) => shipped,
+            ),
     );
   }
 }

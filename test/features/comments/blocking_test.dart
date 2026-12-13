@@ -157,7 +157,10 @@ void main() {
         find.textContaining('fair point', findRichText: true),
         findsOneWidget,
       );
-      expect(find.text('Blocked. You won’t see their comments.'), findsOneWidget);
+      expect(
+        find.text('Blocked. You won’t see their comments.'),
+        findsOneWidget,
+      );
     },
   );
 
