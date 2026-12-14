@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'pulse_photo.dart';
+import '../../news/presentation/photo_prefetch.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/civic_widgets.dart';
 import '../../../core/theme/script_fonts.dart';
@@ -52,6 +54,29 @@ class _PulseViewState extends State<PulseView> {
   /// The language the events on screen were asked for in.
   String? _language;
 
+  /// What was last shown, for the next visit to draw at once while it asks
+  /// again. Tied to the language and the loaders it was read with.
+  static ({
+    String language,
+    Object loader,
+    Object pageLoader,
+    List<PulseEvent> events,
+    PulsePageContent page,
+  })?
+  _last;
+
+  void _remember() {
+    final language = _language;
+    if (language == null || _events.isEmpty) return;
+    _last = (
+      language: language,
+      loader: PulseEvent.load,
+      pageLoader: PulsePageContent.load,
+      events: _events,
+      page: _page,
+    );
+  }
+
   /// Loads the page, and loads it again when the reader changes language.
   @override
   void didChangeDependencies() {
@@ -59,6 +84,14 @@ class _PulseViewState extends State<PulseView> {
     final language = Localizations.localeOf(context).languageCode;
     if (language == _language) return;
     _language = language;
+    final last = _last;
+    if (last != null &&
+        last.language == language &&
+        identical(last.loader, PulseEvent.load) &&
+        identical(last.pageLoader, PulsePageContent.load)) {
+      _events = last.events;
+      _page = last.page;
+    }
     _load();
   }
 
@@ -71,6 +104,8 @@ class _PulseViewState extends State<PulseView> {
       final events = await PulseEvent.load();
       if (mounted) {
         setState(() => _events = events);
+        _remember();
+        prefetchPhotos(events.map((e) => pulsePhoto(e.picture)));
         _loadPage();
       }
     } catch (error) {
@@ -90,7 +125,12 @@ class _PulseViewState extends State<PulseView> {
 
   Future<void> _loadPage() async {
     final page = await PulsePageContent.load();
-    if (mounted) setState(() => _page = page);
+    prefetchPhotos(page.images.map(pulsePhoto));
+    if (!mounted) return;
+    // A read that failed comes back empty: keep what is on screen.
+    if (page.title == null && _page.title != null) return;
+    setState(() => _page = page);
+    _remember();
   }
 
   /// The event's own picture, wherever its card falls.
@@ -102,24 +142,15 @@ class _PulseViewState extends State<PulseView> {
   Widget _picture(String? url, {Alignment alignment = Alignment.center}) {
     final ground = ColoredBox(color: c.surface);
     if (url == null || !url.startsWith('http')) return ground;
-    return Image.network(
-      url,
+    // Kept on the device, so a picture downloads once, not on every launch.
+    return PulsePhoto(
+      imageUrl: url,
       fit: BoxFit.cover,
       alignment: alignment,
-      frameBuilder: (_, child, frame, wasSync) => wasSync
-          ? child
-          : Stack(
-              fit: StackFit.expand,
-              children: [
-                if (frame == null) const _Shimmer(),
-                AnimatedOpacity(
-                  opacity: frame == null ? 0 : 1,
-                  duration: const Duration(milliseconds: 350),
-                  child: child,
-                ),
-              ],
-            ),
-      errorBuilder: (_, _, _) => ground,
+      fadeInDuration: const Duration(milliseconds: 150),
+      fadeOutDuration: const Duration(milliseconds: 150),
+      placeholder: (_, _) => const _Shimmer(),
+      errorWidget: (_, _, _) => ground,
     );
   }
 
@@ -771,6 +802,10 @@ class _ShimmerState extends State<_Shimmer>
   @override
   Widget build(BuildContext context) {
     final c = civicColors(context);
+    // Well apart from each other: most cards lay a dark shade over their
+    // picture, and two near-alike tones vanished under it.
+    final base = Color.lerp(c.surface, c.ink, 0.1)!;
+    final light = Color.lerp(c.surface, c.ink, 0.35)!;
     return AnimatedBuilder(
       animation: _sweep,
       builder: (_, _) => DecoratedBox(
@@ -778,7 +813,7 @@ class _ShimmerState extends State<_Shimmer>
           gradient: LinearGradient(
             begin: Alignment(-3 + 4 * _sweep.value, -0.3),
             end: Alignment(-1 + 4 * _sweep.value, 0.3),
-            colors: [c.surface, c.border, c.surface],
+            colors: [base, light, base],
           ),
         ),
       ),

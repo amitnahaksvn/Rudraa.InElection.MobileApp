@@ -51,6 +51,12 @@ void main() {
     expect(find.text('Uttar Pradesh Election 2027'), findsOneWidget);
     expect(find.text('STORY SO FAR'), findsOneWidget);
     expect(find.text('6 developments'), findsOneWidget);
+
+    // The two tiles share the row equally.
+    Size tile(String label) => tester.getSize(
+      find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first,
+    );
+    expect(tile('STORY SO FAR'), tile('PULSE'));
   });
 
   testWidgets('A story outside Pulse keeps the plain Story so far row', (

@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../../../vitals/presentation/vitals_view.dart';
+import '../../../watch/presentation/watch_next_view.dart';
 import '../../../../core/storage/token_storage.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -220,12 +222,16 @@ class _NewsFeedPageState extends State<NewsFeedPage>
                         edgeOffset: MediaQuery.paddingOf(context).top + 90,
                         color: colors.accent,
                         backgroundColor: colors.surface,
+                        // A page of its own has nothing to pull for.
+                        notificationPredicate: (n) =>
+                            state.feedTab.isFeed &&
+                            defaultScrollNotificationPredicate(n),
                         child: FeedTabSwipe(
                           tab: state.feedTab,
                           onTab: (tab) => context.read<ReelBloc>().add(
                             ReelFeedTabChanged(tab),
                           ),
-                          child: _body(state, colors),
+                          child: _page(context, state, colors),
                         ),
                       ),
                     ),
@@ -290,6 +296,17 @@ class _NewsFeedPageState extends State<NewsFeedPage>
     );
   }
 
+  /// What fills the tab on screen.
+  Widget _page(BuildContext context, ReelState state, AppColorScheme colors) {
+    // Just under the header's one row.
+    final topInset = MediaQuery.paddingOf(context).top + 58;
+    return switch (state.feedTab) {
+      FeedTab.vitals => VitalsView(topInset: topInset),
+      FeedTab.watchNext => WatchNextView(topInset: topInset),
+      _ => _body(state, colors),
+    };
+  }
+
   /// The feed, cross-faded whenever it is replaced rather than appended to.
   ///
   /// A reload hands back a different list of stories and a different place in
@@ -300,6 +317,9 @@ class _NewsFeedPageState extends State<NewsFeedPage>
   /// its first story, and the switcher dissolves one into the other.
   Widget _body(ReelState state, AppColorScheme colors) {
     return AnimatedSwitcher(
+      // Another tab gets a switcher of its own, so it appears at once: faded,
+      // the two tabs' photos and words showed through each other as a flash.
+      key: ValueKey(state.feedTab),
       duration: const Duration(milliseconds: 280),
       // Otherwise the outgoing feed is sized by the incoming one mid-fade,
       // which relays out every article on screen.

@@ -5,6 +5,7 @@ import 'package:in_election/features/news/domain/entities/news_article.dart';
 import 'package:in_election/features/news/presentation/widgets/follow_story_button.dart';
 import 'package:in_election/features/pulse/data/pulse_event.dart';
 import 'package:in_election/features/pulse/presentation/event_page.dart';
+import 'package:in_election/features/pulse/presentation/pulse_parts.dart';
 
 PulseEvent _event({
   Map<String, dynamic> details = const {},
@@ -73,14 +74,16 @@ void main() {
       expect(find.text('Dec 13–15, 2026'), findsOneWidget);
       expect(find.text('Key Highlights'), findsOneWidget);
       expect(find.text('About the Event'), findsNothing);
-      // The page itself never scrolls; only the updates row moves sideways.
+      // The page itself never scrolls; only the moments move inside their box.
       expect(
         find.byWidgetPredicate(
           (w) => w is Scrollable && w.axis == Axis.vertical,
         ),
-        findsNothing,
+        findsOneWidget,
       );
-      expect(find.text('Event Agenda'), findsOneWidget);
+      // The agenda is listed with the moments, not in a card of its own.
+      expect(find.text('Key Moments'), findsOneWidget);
+      expect(find.text('Event Agenda'), findsNothing);
       expect(find.text('Key Participants'), findsNothing);
       expect(find.text('Latest Developments'), findsOneWidget);
       expect(find.text('Leaders arrive in Miami'), findsOneWidget);
@@ -100,9 +103,9 @@ void main() {
   });
 
   for (final (layout, headings) in const [
-    (EventLayout.conflict, ['Key Highlights', 'Timeline']),
-    (EventLayout.festival, ['Key Highlights', 'Key Dates']),
-    (EventLayout.sports, ['Teams', 'Key Dates']),
+    (EventLayout.conflict, ['Key Highlights', 'Key Moments']),
+    (EventLayout.festival, ['Key Highlights', 'Key Moments']),
+    (EventLayout.sports, ['Teams', 'Key Moments']),
   ]) {
     testWidgets('The ${layout.name} template draws its sections', (
       tester,
@@ -357,14 +360,15 @@ void main() {
     expect(find.text('Key Highlights'), findsOneWidget);
     // The template has no About box, whatever the record says.
     expect(find.text('About the Union Budget'), findsNothing);
-    expect(find.text('Key Focus Areas'), findsOneWidget);
+    // Left out, so the moments have its room.
+    expect(find.text('Key Focus Areas'), findsNothing);
     expect(find.text('Latest Developments'), findsOneWidget);
     expect(find.text('Follow for Live Updates'), findsNothing);
     expect(find.text('Event Agenda'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('A briefing page lists its moments in place of its key dates', (
+  testWidgets('A briefing page scrolls its moments inside their box', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -404,6 +408,35 @@ void main() {
     expect(tester.getTopLeft(find.text('Moment 20')).dy, lessThan(first));
     expect(tester.getTopLeft(find.text('Key Moments')).dy, top);
     expect(tester.takeException(), isNull);
+  });
+
+  test('Agenda and moments make one list, newest first, no day twice', () {
+    final (:title, :list) = pulseMoments(
+      _event(
+        details: {
+          'agenda': [
+            {'date': 'Dec 11', 'text': 'Visit opens'},
+            {'date': 'Dec 14, 2026', 'text': 'Summit'},
+            {'date': '2027', 'text': 'Next round'},
+          ],
+          'moments': [
+            {'date': '12 Dec 2026', 'text': 'Talks'},
+            {'date': '11 Dec 2026', 'text': 'Arrival'},
+          ],
+        },
+      ),
+      const [],
+    );
+    expect(title, 'Key Moments');
+    expect(
+      [for (final m in list) '${m.date}: ${m.text}'],
+      [
+        '2027: Next round',
+        '14 Dec 2026: Summit',
+        '12 Dec 2026: Talks',
+        '11 Dec 2026: Arrival',
+      ],
+    );
   });
 
   testWidgets('A page with no agenda lists the older stories', (tester) async {

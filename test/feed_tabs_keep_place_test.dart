@@ -81,17 +81,46 @@ void main() {
     StoryFollows.follows.value = {};
   });
 
-  test('The tabs are For You, Following, Top Stories and Good News', () async {
-    final paths = <String>[];
-    final client = _PathClient(paths);
-    await NewsRepository(client: client).getFeed(tab: FeedTab.top);
-    expect(paths, ['/api/NewsFeed?limit=25&tab=top']);
-    expect(FeedTab.values.map((t) => t.label), [
-      'For You',
-      'Following',
-      'Top Stories',
-      'Good News',
-    ]);
+  test(
+    'The tabs are For You, Following, Top Stories, Good News, Vitals and Watch Next',
+    () async {
+      final paths = <String>[];
+      final client = _PathClient(paths);
+      await NewsRepository(client: client).getFeed(tab: FeedTab.top);
+      expect(paths, ['/api/NewsFeed?limit=25&tab=top']);
+      expect(FeedTab.values.map((t) => t.label), [
+        'For You',
+        'Following',
+        'Top Stories',
+        'Good News',
+        'Vitals',
+        'Watch Next',
+      ]);
+    },
+  );
+
+  test('Vitals and Watch Next ask the API for nothing', () async {
+    final feed = _Feed();
+    final bloc = ReelBloc(feed, _Interactions());
+    await _settled(bloc);
+    final asked = feed.asked.length;
+
+    await _switchTo(bloc, FeedTab.vitals);
+    bloc.add(const ReelHomeReselected());
+    await pumpEventQueue();
+    expect(bloc.state.feedTab, FeedTab.vitals);
+    expect(bloc.state.refreshing, isFalse);
+    expect(feed.asked.length, asked);
+
+    await _switchTo(bloc, FeedTab.watchNext);
+    bloc.add(const ReelHomeReselected());
+    await pumpEventQueue();
+    expect(bloc.state.feedTab, FeedTab.watchNext);
+    expect(feed.asked.length, asked);
+
+    await _switchTo(bloc, FeedTab.forYou);
+    expect(bloc.state.cards, isNotEmpty);
+    await bloc.close();
   });
 
   test(

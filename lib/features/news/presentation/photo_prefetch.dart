@@ -15,7 +15,12 @@ void prefetchPhotos(Iterable<String?> urls) {
     if (url == null || url.isEmpty || !_requested.add(url)) continue;
     DefaultCacheManager()
         .getSingleFile(url)
-        .then((_) {}, onError: (_) => _requested.remove(url));
+        .then(
+          (_) {},
+          onError: (_) {
+            _requested.remove(url);
+          },
+        );
   }
 }
 

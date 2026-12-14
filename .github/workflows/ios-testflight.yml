@@ -42,7 +42,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  FLUTTER_VERSION: "3.38.8"
+  FLUTTER_VERSION: "3.44.4"
   BUNDLE_ID: com.ampa.civix
   TEAM_ID: PDBY98SCNB
 

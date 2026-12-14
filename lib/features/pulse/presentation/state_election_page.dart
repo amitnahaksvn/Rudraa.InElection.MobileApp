@@ -1,3 +1,4 @@
+import 'pulse_photo.dart';
 import '../../../core/widgets/app_back_button.dart';
 import 'dart:math' as math;
 
@@ -356,11 +357,11 @@ class _StateElectionPageState extends State<StateElectionPage> {
           children: [
             event.imageUrl == null
                 ? fallback(context)
-                : LoadingPhoto(
-                    url: event.imageUrl!,
+                : PulsePhoto(
+                    imageUrl: event.imageUrl!,
                     fit: BoxFit.cover,
-                    ground: c.surface2,
-                    errorBuilder: fallback,
+                    placeholder: (_, _) => PhotoLoading(ground: c.surface2),
+                    errorWidget: (context, _, _) => fallback(context),
                   ),
             const DecoratedBox(
               decoration: BoxDecoration(

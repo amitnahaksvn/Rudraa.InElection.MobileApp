@@ -30,7 +30,7 @@ void main() async {
   await StoryFollows.init();
   unawaited(StoryFollows.sync());
   // Ads stay off until the API's configuration arrives; never waited for.
-  unawaited(AdsConfig.load());
+  if (kAdsEnabled) unawaited(AdsConfig.load());
   await AppVersion.init();
   WidgetsBinding.instance.addObserver(PushLifecycleObserver());
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);

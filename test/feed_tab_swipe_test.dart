@@ -77,10 +77,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(tab, FeedTab.forYou);
 
-    await pumpFeed(tester, FeedTab.goodNews);
+    await pumpFeed(tester, FeedTab.watchNext);
     await tester.flingFrom(const Offset(300, 400), const Offset(-200, 0), 800);
     await tester.pumpAndSettle();
-    expect(tab, FeedTab.goodNews);
+    expect(tab, FeedTab.watchNext);
   });
 
   testWidgets('a swipe from the very edge is the system’s, not a tab change', (

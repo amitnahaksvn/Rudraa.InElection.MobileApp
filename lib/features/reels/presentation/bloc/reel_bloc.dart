@@ -187,6 +187,11 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   /// The feed is replaced and repositioned in one move, when the new page
   /// actually arrives; all this does is turn the progress hairline on.
   void _onHomeReselected(ReelHomeReselected event, Emitter<ReelState> emit) {
+    // A page of its own has no feed to reload.
+    if (!state.feedTab.isFeed) {
+      emit(state.copyWith(activeNavTab: 0));
+      return;
+    }
     emit(state.copyWith(activeNavTab: 0, refreshing: true));
     add(const ReelNewsRequested());
     // A reload is the reader asking for the latest, which includes what they
@@ -225,7 +230,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     // Already reloading — the user's intent is being served, and starting a
     // second reload would only churn the feed. The reload in flight will still
     // reposition the feed when it lands, because that happens on its token.
-    if (_refreshing) return;
+    if (_refreshing || !state.feedTab.isFeed) return;
     _refreshing = true;
     final generation = ++_generation;
 
@@ -460,6 +465,25 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     _loadingMore = false;
     _opening = null;
     _leaveTab();
+    if (!event.tab.isFeed) {
+      _cursor = null;
+      _hasMore = false;
+      _pinned = null;
+      emit(
+        state.copyWith(
+          feedTab: event.tab,
+          cards: const [],
+          activeIndex: 0,
+          loading: false,
+          refreshing: false,
+          loadFailed: false,
+          hasMore: false,
+          loadingMore: false,
+          feedToken: state.feedToken + 1,
+        ),
+      );
+      return;
+    }
     final left = _leftTabs.remove(event.tab);
     if (left != null) {
       _clusterer = left.clusterer;

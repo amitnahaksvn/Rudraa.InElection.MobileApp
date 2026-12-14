@@ -20,9 +20,9 @@ import '../../../core/localization/app_localizations.dart';
 //   heroImage     the picture over the hero (else the event's own image)
 //   highlights    [{icon, value, label}]   icon: people, globe, leaf,
 //                 handshake, flag, calendar, trophy, star, institution
-//   focus         [{icon, label}]
 //   agenda        [{date, text}]   the dates, timeline or fixtures
-//   moments       [{date, text}]   what has happened, where there is no agenda
+//   moments       [{date, text}]   what has happened
+// Agenda and moments are listed together, as Key Moments.
 //   participants  [{name, flag}]   flag is the country's flag emoji; sports
 //                 teams have no flag
 //   moreParticipants  how many more are not shown
@@ -119,33 +119,18 @@ class _EventPageState extends State<EventPage> {
   /// it, the dates and the place.
   List<Widget> _sections() {
     final highlights = _list('highlights').isEmpty ? null : _highlights();
-    final agenda = _list('agenda').isEmpty ? null : _agendaCard();
-    // What has happened. A briefing or conflict page lists what is still ahead
-    // among them, so they take the place of its dates.
+    // The dates and what has happened, in one box.
     final moments = _momentsBox();
-    final recorded = pulseMoments(event, const []).list.isNotEmpty;
     return switch (_layout) {
       // Drawn by [SummitView], not from these sections.
       EventLayout.summit => const [],
-      EventLayout.tour => [?highlights, _updates(), ?agenda, moments],
-      EventLayout.briefing => [
-        ?highlights,
-        if (_list('focus').isNotEmpty) _focusCard(),
-        _updates(),
-        if (!recorded) ?agenda,
-        moments,
-      ],
-      EventLayout.conflict => [
-        ?highlights,
-        _updates(),
-        if (!recorded) ?agenda,
-        moments,
-      ],
-      EventLayout.festival => [?highlights, ?agenda, _updates(), moments],
+      EventLayout.tour ||
+      EventLayout.conflict ||
+      EventLayout.briefing ||
+      EventLayout.festival => [?highlights, _updates(), moments],
       EventLayout.sports => [
         ?highlights,
         if (_list('participants').isNotEmpty) _participants(),
-        ?agenda,
         _updates(),
         moments,
       ],
@@ -220,6 +205,7 @@ class _EventPageState extends State<EventPage> {
 
   @override
   Widget build(BuildContext context) {
+    pulseTone(context);
     if (_layout == EventLayout.summit) return _summit();
     final pad = MediaQuery.viewPaddingOf(context);
     return Scaffold(
@@ -385,52 +371,6 @@ class _EventPageState extends State<EventPage> {
         ),
     ]),
   );
-
-  Widget _focusCard() => _section(
-    tr('Key Focus Areas'),
-    boxed: false,
-    _tiles([
-      for (final f in _list('focus').take(4))
-        Column(
-          children: [
-            _icon(f['icon']),
-            const SizedBox(height: 4),
-            Text(
-              '${f['label']}',
-              maxLines: 3,
-              textAlign: TextAlign.center,
-              style: pulseSans(17, height: 1.25),
-            ),
-          ],
-        ),
-    ]),
-  );
-
-  Widget _agendaCard() {
-    final rows = _list('agenda');
-    return _section(
-      switch (_layout) {
-        EventLayout.conflict => tr('Timeline'),
-        EventLayout.tour => tr('Event Agenda'),
-        _ => tr('Key Dates'),
-      },
-      Column(
-        children: [
-          for (final (i, r) in rows.indexed)
-            IntrinsicHeight(
-              child: pulseTimelineRow(
-                (date: '${r['date']}', text: '${r['text']}'),
-                newest: '',
-                last: i == rows.length - 1,
-                badge: 160,
-                lines: 2,
-                gap: i < rows.length - 1 ? 14 : 0,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 
   /// Countries or teams.
   Widget _participants() {

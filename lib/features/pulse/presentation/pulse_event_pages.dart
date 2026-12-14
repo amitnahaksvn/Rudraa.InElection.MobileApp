@@ -1,3 +1,4 @@
+import 'pulse_photo.dart';
 import '../../../core/widgets/app_back_button.dart';
 import 'dart:math' as math;
 
@@ -251,10 +252,10 @@ class _Highlights extends StatelessWidget {
                         height: 92,
                         child: url == null
                             ? Image.asset(fallback, fit: BoxFit.cover)
-                            : Image.network(
-                                url,
+                            : PulsePhoto(
+                                imageUrl: url,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) =>
+                                errorWidget: (_, _, _) =>
                                     Image.asset(fallback, fit: BoxFit.cover),
                               ),
                       ),
@@ -657,10 +658,10 @@ class _EventPageState extends State<_EventPage> {
           Positioned.fill(
             child: url == null
                 ? Image.asset(fallback, fit: BoxFit.cover)
-                : Image.network(
-                    url,
+                : PulsePhoto(
+                    imageUrl: url,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
+                    errorWidget: (_, _, _) =>
                         Image.asset(fallback, fit: BoxFit.cover),
                   ),
           ),
@@ -782,10 +783,10 @@ class _EventPageState extends State<_EventPage> {
           Positioned.fill(
             child: url == null
                 ? Image.asset(fallback, fit: BoxFit.cover)
-                : Image.network(
-                    url,
+                : PulsePhoto(
+                    imageUrl: url,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
+                    errorWidget: (_, _, _) =>
                         Image.asset(fallback, fit: BoxFit.cover),
                   ),
           ),

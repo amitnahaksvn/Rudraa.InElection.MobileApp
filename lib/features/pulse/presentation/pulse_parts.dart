@@ -1,9 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'pulse_photo.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/loading_photo.dart';
 import '../../../core/widgets/share_origin.dart';
@@ -16,26 +19,39 @@ import '../data/pulse_event.dart';
 // What the event pages share, drawn for a canvas 850 wide: the hero, section
 // headings, news cards, country chips and timelines.
 
-const pulseGround = Color(0xFF03141F);
-const pulseCard = Color(0xFF062533);
-const pulseEdge = Color(0xFF12485C);
-const pulseCyan = Color(0xFF22DCEE);
-const pulseSoft = Color(0xFFA9C0CC);
+/// The pages' colours: the night ones they were drawn in, and their day
+/// counterparts. Each page calls [pulseTone] as it builds.
+bool _day = false;
+
+void pulseTone(BuildContext context) =>
+    _day = Theme.of(context).brightness == Brightness.light;
+
+const _nightGround = Color(0xFF03141F);
+const _nightCyan = Color(0xFF22DCEE);
+
+Color get pulseGround => _day ? AppColorScheme.light.bg : _nightGround;
+Color get pulseCard => _day ? Colors.white : const Color(0xFF062533);
+Color get pulseEdge =>
+    _day ? AppColorScheme.light.border : const Color(0xFF12485C);
+Color get pulseCyan => _day ? AppColorScheme.light.accent : _nightCyan;
+Color get pulseSoft =>
+    _day ? AppColorScheme.light.inkSoft : const Color(0xFFA9C0CC);
+Color get pulseInk => _day ? AppColorScheme.light.ink : Colors.white;
 
 TextStyle pulseSans(
   double size, {
-  Color color = Colors.white,
+  Color? color,
   FontWeight weight = FontWeight.w500,
   double height = 1.35,
 }) => GoogleFonts.inter(
-  color: color,
+  color: color ?? pulseInk,
   fontSize: size,
   fontWeight: weight,
   height: height,
 );
 
 TextStyle pulseSerif(double size, {double height = 1.2}) => GoogleFonts.lora(
-  color: Colors.white,
+  color: pulseInk,
   fontSize: size,
   fontWeight: FontWeight.w700,
   height: height,
@@ -101,7 +117,10 @@ class PulseHero extends StatelessWidget {
     final venue = _text('venue');
     // A dash between two names is not a place to break the line.
     final tagline = event.tagline?.replaceAll('–', '–⁠');
-    return Stack(
+    // Over a photograph in both themes: dark, with white words. By day it
+    // ends in a rounded edge instead of melting into the page.
+    pulseTone(context);
+    final header = Stack(
       children: [
         Positioned.fill(
           left: 250,
@@ -111,7 +130,7 @@ class PulseHero extends StatelessWidget {
               colors: [Colors.transparent, Colors.black],
               stops: [0, 0.4],
             ).createShader(r),
-            child: CachedNetworkImage(
+            child: PulsePhoto(
               imageUrl: image,
               fit: BoxFit.cover,
               alignment: Alignment.topCenter,
@@ -125,7 +144,7 @@ class PulseHero extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Colors.transparent, pulseGround],
+                colors: [Colors.transparent, Colors.transparent, _nightGround],
                 stops: [0, 0.65, 1],
               ),
             ),
@@ -144,7 +163,7 @@ class PulseHero extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [pulseGround, Color(0xB303141F), Colors.transparent],
+                  colors: [_nightGround, Color(0xB303141F), Colors.transparent],
                   stops: [0, 0.4, 1],
                 ),
               ),
@@ -176,16 +195,16 @@ class PulseHero extends StatelessWidget {
                           if (year != null)
                             TextSpan(
                               text: ' ${year.group(1)}',
-                              style: const TextStyle(color: pulseCyan),
+                              style: const TextStyle(color: _nightCyan),
                             ),
                         ],
                       ),
                       maxLines: 4,
                       overflow: TextOverflow.ellipsis,
-                      style: pulseSerif(
-                        64,
-                        height: 1.02,
-                      ).copyWith(fontStyle: FontStyle.italic),
+                      style: pulseSerif(64, height: 1.02).copyWith(
+                        color: Colors.white,
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                   ),
                   ValueListenableBuilder(
@@ -201,7 +220,7 @@ class PulseHero extends StatelessWidget {
                             : tr('Follow this story'),
                         () => toggleFollow(context, pulseArticle(event)),
                         key: FollowStoryButton.buttonKey,
-                        color: on ? pulseCyan : Colors.white,
+                        color: on ? _nightCyan : Colors.white,
                       );
                     },
                   ),
@@ -229,7 +248,7 @@ class PulseHero extends StatelessWidget {
                       tagline,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: pulseSans(22),
+                      style: pulseSans(22, color: Colors.white),
                     ),
                   ),
                 ),
@@ -244,7 +263,7 @@ class PulseHero extends StatelessWidget {
                       size: 28,
                     ),
                     const SizedBox(width: 12),
-                    Text(dates, style: pulseSans(21)),
+                    Text(dates, style: pulseSans(21, color: Colors.white)),
                     if (venue != null) ...[
                       Container(
                         width: 1.5,
@@ -263,7 +282,7 @@ class PulseHero extends StatelessWidget {
                           venue,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: pulseSans(21),
+                          style: pulseSans(21, color: Colors.white),
                         ),
                       ),
                     ],
@@ -274,6 +293,19 @@ class PulseHero extends StatelessWidget {
           ),
         ),
       ],
+    );
+    // The header is dark under the status bar, so its icons are white.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: _day ? 18 : 0),
+        child: ClipRRect(
+          borderRadius: _day
+              ? const BorderRadius.vertical(bottom: Radius.circular(48))
+              : BorderRadius.zero,
+          child: ColoredBox(color: _nightGround, child: header),
+        ),
+      ),
     );
   }
 
@@ -348,11 +380,7 @@ Widget pulseTitle(String title, {VoidCallback? onSeeAll}) => Padding(
                 tr('See All'),
                 style: pulseSans(20, color: pulseCyan, weight: FontWeight.w700),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: pulseCyan,
-                size: 26,
-              ),
+              Icon(Icons.chevron_right_rounded, color: pulseCyan, size: 26),
             ],
           ),
         ),
@@ -368,11 +396,18 @@ Widget pulseBox({
   clipBehavior: Clip.antiAlias,
   padding: padding,
   decoration: BoxDecoration(
-    gradient: const LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [Color(0xFF07303F), pulseCard, Color(0xFF041C28)],
-    ),
+    color: _day ? Colors.white : null,
+    gradient: _day
+        ? null
+        : LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              const Color(0xFF07303F),
+              pulseCard,
+              const Color(0xFF041C28),
+            ],
+          ),
     borderRadius: BorderRadius.circular(24),
     border: Border.all(color: pulseEdge, width: 1.5),
   ),
@@ -456,6 +491,7 @@ class _PulseStoriesState extends State<PulseStories> {
 
   @override
   Widget build(BuildContext context) {
+    pulseTone(context);
     final PulseStories(:snap, :onSeeAll, :height, :titleLines, :topFirst) =
         widget;
     final all = snap.data ?? const <NewsArticle>[];
@@ -524,7 +560,7 @@ class _PulseStoriesState extends State<PulseStories> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Expanded(child: PhotoLoading(ground: pulseEdge)),
+            Expanded(child: PhotoLoading(ground: pulseEdge)),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
               child: Column(
@@ -558,14 +594,14 @@ class _PulseStoriesState extends State<PulseStories> {
     margin: const EdgeInsets.only(top: 5, bottom: 6),
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(borderRadius: BorderRadius.circular(6)),
-    child: const PhotoLoading(ground: pulseEdge),
+    child: PhotoLoading(ground: pulseEdge),
   );
 
   Widget _story(List<NewsArticle> list, int i) {
     final a = list[i];
     final image = a.imageUrl ?? a.thumbnailUrl;
     final when = a.displayTime;
-    const blank = ColoredBox(
+    final blank = ColoredBox(
       color: pulseEdge,
       child: Center(
         child: Icon(Icons.newspaper_rounded, color: pulseSoft, size: 48),
@@ -578,7 +614,7 @@ class _PulseStoriesState extends State<PulseStories> {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: pulseEdge, width: 1.5),
+          side: BorderSide(color: pulseEdge, width: 1.5),
         ),
         child: InkWell(
           onTap: () => widget.onOpen(list, i),
@@ -638,28 +674,31 @@ class _PulseStoriesState extends State<PulseStories> {
 
 typedef PulseMoment = ({String date, String text});
 
-/// What has happened, newest first, under the heading that says what it is:
-/// the record's `moments`, else the critical stories, else the stories older
-/// than the ones on screen.
+/// The event's dates and what has happened, newest first, as one list.
+///
+/// What has happened is the record's `moments`, else the critical stories, else
+/// the stories older than the ones on screen. The record's `agenda` (its dates
+/// or fixtures) joins them, except on a day the moments already tell of.
 ({String title, List<PulseMoment> list}) pulseMoments(
   PulseEvent event,
   List<NewsArticle> stories, {
   int? limit = 10,
 }) {
-  final recorded = <PulseMoment>[
-    if (event.details['moments'] case final List<dynamic> raw)
+  List<PulseMoment> rows(String key) => [
+    if (event.details[key] case final List<dynamic> raw)
       for (final m in raw)
         if (m is Map && m['text'] != null)
           (date: '${m['date'] ?? ''}', text: '${m['text']}'),
   ];
-  if (recorded.isNotEmpty) return (title: tr('Key Moments'), list: recorded);
-  final key = stories.where(PulseEvent.isKey).toList();
-  // One or two critical stories do not make a timeline.
-  final enough = key.length >= 3;
-  final from = enough ? key : stories.skip(2);
-  return (
-    title: enough ? tr('Key Moments') : tr('Earlier Updates'),
-    list: [
+  var happened = rows('moments');
+  var title = tr('Key Moments');
+  if (happened.isEmpty) {
+    final key = stories.where(PulseEvent.isKey).toList();
+    // One or two critical stories do not make a timeline.
+    final enough = key.length >= 3;
+    final from = enough ? key : stories.skip(2);
+    if (!enough) title = tr('Earlier Updates');
+    happened = [
       for (final a in limit == null ? from : from.take(limit))
         (
           date: a.displayTime == null
@@ -667,8 +706,77 @@ typedef PulseMoment = ({String date, String text});
               : DateFormat('d MMM y').format(a.displayTime!.toLocal()),
           text: a.title,
         ),
-    ],
-  );
+    ];
+  }
+  final agenda = rows('agenda');
+  if (agenda.isEmpty) return (title: title, list: happened);
+
+  // A date with no year, such as "Dec 11", is in the event's own.
+  final year =
+      event.start?.year ??
+      int.tryParse(
+        RegExp(r'\d{4}').stringMatch(happened.firstOrNull?.date ?? '') ?? '',
+      ) ??
+      DateTime.now().year;
+  final told = {
+    for (final m in happened)
+      if (_when(m.date, year) case (final day, true)) day,
+  };
+  final merged = [...happened];
+  for (final row in agenda) {
+    final when = _when(row.date, year);
+    if (when == null) {
+      merged.add(row);
+      continue;
+    }
+    final (at, exact) = when;
+    if (exact && told.contains(at)) continue;
+    // Written as the moments write a day, so the list reads as one.
+    final date = exact && !row.date.contains('–')
+        ? DateFormat('d MMM y').format(at)
+        : row.date;
+    // Before the first that is older, leaving the recorded order alone.
+    final i = merged.indexWhere(
+      (m) => _when(m.date, year)?.$1.isBefore(at) ?? false,
+    );
+    merged.insert(i < 0 ? merged.length : i, (date: date, text: row.text));
+  }
+  return (title: tr('Key Moments'), list: merged);
+}
+
+/// The day a written date stands for, and whether it names the day itself:
+/// "1 Mar 2027", "Mar 1, 2027", "Dec 11", "Sep 11–12, 2027", "Feb 2022" or
+/// "2027". Null where it is none of these.
+(DateTime, bool)? _when(String date, int year) {
+  const months = 'janfebmaraprmayjunjulaugsepoctnovdec';
+  int? month(String? name) {
+    if (name == null) return null;
+    final at = months.indexOf(name.substring(0, 3).toLowerCase());
+    return at < 0 || at % 3 != 0 ? null : at ~/ 3 + 1;
+  }
+
+  final words = date.trim();
+  final dayFirst = RegExp(
+    r'^(\d{1,2}) ([A-Za-z]{3,})(?: (\d{4}))?$',
+  ).firstMatch(words);
+  final monthFirst = RegExp(
+    r'^([A-Za-z]{3,}) (\d{1,2})(?:–\d{1,2})?(?:, (\d{4}))?$',
+  ).firstMatch(words);
+  final found = dayFirst ?? monthFirst;
+  if (found != null) {
+    final m = month(found[dayFirst != null ? 2 : 1]);
+    if (m == null) return null;
+    final d = int.parse(found[dayFirst != null ? 1 : 2]!);
+    return (DateTime(int.tryParse(found[3] ?? '') ?? year, m, d), true);
+  }
+  final monthOnly = RegExp(r'^([A-Za-z]{3,}) (\d{4})$').firstMatch(words);
+  if (monthOnly != null) {
+    final m = month(monthOnly[1]);
+    return m == null ? null : (DateTime(int.parse(monthOnly[2]!), m), false);
+  }
+  return RegExp(r'^\d{4}$').hasMatch(words)
+      ? (DateTime(int.parse(words)), false)
+      : null;
 }
 
 /// One line of a timeline: the date in a badge of one size, a ring with the
@@ -751,53 +859,56 @@ void showPulseMoments(
   String title,
   List<PulseMoment> moments, {
   required VoidCallback onSeeAll,
-}) => showModalBottomSheet<void>(
-  context: context,
-  backgroundColor: pulseCard,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
-  builder: (sheet) => SafeArea(
-    child: ListView(
-      shrinkWrap: true,
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      children: [
-        Text(title, style: pulseSerif(22)),
-        const SizedBox(height: 14),
-        for (final m in moments)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  m.date,
-                  style: pulseSans(
-                    12,
-                    color: pulseCyan,
-                    weight: FontWeight.w700,
+}) {
+  pulseTone(context);
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: pulseCard,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        children: [
+          Text(title, style: pulseSerif(22)),
+          const SizedBox(height: 14),
+          for (final m in moments)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    m.date,
+                    style: pulseSans(
+                      12,
+                      color: pulseCyan,
+                      weight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                Text(m.text, style: pulseSans(14)),
-              ],
+                  Text(m.text, style: pulseSans(14)),
+                ],
+              ),
+            ),
+          const SizedBox(height: 4),
+          OutlinedButton(
+            onPressed: () {
+              Navigator.of(sheet).pop();
+              onSeeAll();
+            },
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(color: pulseCyan),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+            child: Text(
+              tr('All stories of this event'),
+              style: pulseSans(14, color: pulseCyan, weight: FontWeight.w700),
             ),
           ),
-        const SizedBox(height: 4),
-        OutlinedButton(
-          onPressed: () {
-            Navigator.of(sheet).pop();
-            onSeeAll();
-          },
-          style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: pulseCyan),
-            padding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-          child: Text(
-            tr('All stories of this event'),
-            style: pulseSans(14, color: pulseCyan, weight: FontWeight.w700),
-          ),
-        ),
-      ],
+        ],
+      ),
     ),
-  ),
-);
+  );
+}
