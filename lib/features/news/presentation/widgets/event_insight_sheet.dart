@@ -8,8 +8,12 @@ import '../../../../core/widgets/civic_widgets.dart';
 import '../../../candidates/presentation/pages/person_profile_page.dart';
 import '../../domain/entities/event_insight.dart';
 
+/// Whether a story offers "Who & why". Off for now; set it to true to have the
+/// pill back on the stories the API sends an insight for.
+bool showWhoAndWhy = false;
+
 /// The pill on a story's photo that opens its [EventInsight]: shown only when
-/// the API sent one.
+/// the API sent one, and [showWhoAndWhy] is on.
 class EventInsightBadge extends StatelessWidget {
   final EventInsight insight;
   final String title;

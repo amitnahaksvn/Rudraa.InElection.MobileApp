@@ -61,7 +61,17 @@ void main() {
     expect(_article(null).insight, isNull);
   });
 
+  testWidgets('Switched off, a story with an insight shows no badge', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_view(_article(_insight)));
+    await tester.pump();
+    expect(find.byKey(EventInsightBadge.badgeKey), findsNothing);
+  });
+
   testWidgets('A story without an insight shows no badge', (tester) async {
+    showWhoAndWhy = true;
+    addTearDown(() => showWhoAndWhy = false);
     await tester.pumpWidget(_view(_article(null)));
     await tester.pump();
     expect(find.byKey(EventInsightBadge.badgeKey), findsNothing);
@@ -71,6 +81,8 @@ void main() {
     'The badge opens who, what and at whom; no "why" the report never gave; '
     'a linked leader opens their profile',
     (tester) async {
+      showWhoAndWhy = true;
+      addTearDown(() => showWhoAndWhy = false);
       await tester.pumpWidget(_view(_article(_insight)));
       await tester.pump();
       await tester.tap(find.byKey(EventInsightBadge.badgeKey));

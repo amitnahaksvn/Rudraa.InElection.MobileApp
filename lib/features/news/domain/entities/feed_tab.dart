@@ -10,7 +10,16 @@ enum FeedTab {
   forYou(null),
   following('following'),
   top('top'),
-  goodNews('good');
+  goodNews('good'),
+
+  /// Not a feed: the day's numbers and the week ahead (see `VitalsView`).
+  vitals(null),
+
+  /// Not a feed: films and shows new and coming (see `WatchNextView`).
+  watchNext(null);
+
+  /// Whether this tab is stories from the API, rather than a page of its own.
+  bool get isFeed => this != vitals && this != watchNext;
 
   /// The API's `tab=`; null for the whole feed.
   final String? apiValue;
@@ -24,5 +33,7 @@ enum FeedTab {
     FeedTab.following => AppLocalizations.current.t('feed.tabFollowing'),
     FeedTab.top => tr('Top Stories'),
     FeedTab.goodNews => tr('Good News'),
+    FeedTab.vitals => tr('Vitals'),
+    FeedTab.watchNext => tr('Watch Next'),
   };
 }

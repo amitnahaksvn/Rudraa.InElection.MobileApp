@@ -360,7 +360,7 @@ class ImmersiveArticleView extends StatelessWidget {
                   if (a.impact.isCritical ||
                       a.isGoodNews ||
                       a.isTrending ||
-                      a.insight != null)
+                      (showWhoAndWhy && a.insight != null))
                     LayoutId(
                       id: _PhotoControls.badges,
                       child: Row(
@@ -391,7 +391,7 @@ class ImmersiveArticleView extends StatelessWidget {
                             const _GoodNewsBadge(
                               key: ImmersiveArticleView.goodNewsBadgeKey,
                             ),
-                          if (a.insight case final insight?)
+                          if (a.insight case final insight? when showWhoAndWhy)
                             EventInsightBadge(insight: insight, title: a.title),
                         ],
                       ),
@@ -781,43 +781,43 @@ class _StoryPulseRow extends StatelessWidget {
     required String label,
     required String value,
     required VoidCallback onTap,
-    bool highlight = false,
+    bool oneLine = false,
   }) {
     final ink = dark ? Colors.white : const Color(0xFF0B2A3A);
+    final valueText = Text(
+      value,
+      maxLines: oneLine ? 1 : 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: ink,
+        fontSize: 12.5,
+        height: 1.2,
+        fontWeight: FontWeight.w700,
+      ),
+    );
     return Material(
-      color: highlight
-          ? accent.withValues(alpha: 0.16)
-          : (dark ? Colors.white10 : Colors.black.withValues(alpha: 0.04)),
+      color: accent.withValues(alpha: 0.16),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: highlight
-              ? accent.withValues(alpha: 0.6)
-              : (dark ? Colors.white24 : Colors.black12),
-        ),
+        side: BorderSide(color: accent.withValues(alpha: 0.6)),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            10,
-            compact ? 6 : 9,
-            12,
-            compact ? 6 : 9,
-          ),
+          padding: EdgeInsets.fromLTRB(8, compact ? 6 : 9, 6, compact ? 6 : 9),
           child: Row(
             children: [
               Container(
-                width: compact ? 28 : 34,
-                height: compact ? 28 : 34,
+                width: compact ? 28 : 30,
+                height: compact ? 28 : 30,
                 decoration: BoxDecoration(
-                  color: highlight ? accent : accent.withValues(alpha: 0.16),
+                  color: accent,
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Center(child: icon),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -834,17 +834,16 @@ class _StoryPulseRow extends StatelessWidget {
                         letterSpacing: 0.7,
                       ),
                     ),
-                    Text(
-                      value,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: ink,
-                        fontSize: 12.5,
-                        height: 1.2,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    // A short count shrinks to fit rather than breaking
+                    // between the number and its word.
+                    if (oneLine)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: valueText,
+                      )
+                    else
+                      valueText,
                   ],
                 ),
               ),
@@ -864,12 +863,12 @@ class _StoryPulseRow extends StatelessWidget {
         children: [
           if (article.hasTimeline) ...[
             Expanded(
-              flex: 9,
               child: _tile(
+                oneLine: true,
                 icon: Icon(
                   Icons.timeline,
-                  size: compact ? 16 : 19,
-                  color: accent,
+                  size: compact ? 16 : 18,
+                  color: const Color(0xFF04212C),
                 ),
                 label: tr('STORY SO FAR'),
                 value: trf('{n} developments', {'n': '${article.eventCount}'}),
@@ -879,17 +878,15 @@ class _StoryPulseRow extends StatelessWidget {
             const SizedBox(width: 10),
           ],
           Expanded(
-            flex: 11,
             child: _tile(
               icon: Heartbeat(
                 still: true,
                 strokeWidth: 2.2,
                 color: const Color(0xFF04212C),
-                size: compact ? 18 : 22,
+                size: compact ? 18 : 20,
               ),
               label: tr('nav.pulse').toUpperCase(),
               value: event.name,
-              highlight: true,
               onTap: () => openPulseEvent(context, event),
             ),
           ),

@@ -2,6 +2,8 @@
     <!-- Only the debug and profile manifests declared this, so a release
          build had no network access at all. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Weather and air quality on the Vitals tab; roughly where is enough. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <!-- Android 13+: asked for when the reader turns on high-priority alerts. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application

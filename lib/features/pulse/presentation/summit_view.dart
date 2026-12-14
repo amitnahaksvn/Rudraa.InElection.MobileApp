@@ -59,77 +59,80 @@ class SummitView extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: pulseGround,
-    body: LayoutBuilder(
-      builder: (context, room) {
-        final s = room.maxWidth / _design;
-        final pad = MediaQuery.viewPaddingOf(context);
-        final bottom = pad.bottom / s + 10;
-        final height = math.max(room.maxHeight / s, _least + bottom);
-        final focus = [
-          if (event.details['focus'] case final List<dynamic> raw)
-            for (final f in raw)
-              if (f is Map && f['label'] != null) f,
-        ];
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.light,
-          child: FittedBox(
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              width: _design,
-              height: height,
-              // The canvas is already sized to the screen.
-              child: MediaQuery.withNoTextScaling(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    PulseHero(
-                      event: event,
-                      dates: dates,
-                      inset: pad.top / s,
-                      scale: s,
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
-                        child: FutureBuilder<List<NewsArticle>>(
-                          future: news,
-                          builder: (context, snap) => Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: 12,
-                            children: [
-                              if (focus.isNotEmpty)
-                                _focus(focus.take(5).toList()),
-                              PulseStories(
-                                snap: snap,
-                                onOpen: onOpen,
-                                onSeeAll: onSeeAll,
-                                // Short, to leave room for the moments.
-                                height: 294,
-                                titleLines: 2,
-                                topFirst: true,
-                                batch: 5,
-                              ),
-                              if (_countries('participants').isNotEmpty)
-                                _attending(),
-                              Expanded(
-                                child: _keyMoments(snap.data ?? const []),
-                              ),
-                            ],
+  Widget build(BuildContext context) {
+    pulseTone(context);
+    return Scaffold(
+      backgroundColor: pulseGround,
+      body: LayoutBuilder(
+        builder: (context, room) {
+          final s = room.maxWidth / _design;
+          final pad = MediaQuery.viewPaddingOf(context);
+          final bottom = pad.bottom / s + 10;
+          final height = math.max(room.maxHeight / s, _least + bottom);
+          final focus = [
+            if (event.details['focus'] case final List<dynamic> raw)
+              for (final f in raw)
+                if (f is Map && f['label'] != null) f,
+          ];
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light,
+            child: FittedBox(
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: _design,
+                height: height,
+                // The canvas is already sized to the screen.
+                child: MediaQuery.withNoTextScaling(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      PulseHero(
+                        event: event,
+                        dates: dates,
+                        inset: pad.top / s,
+                        scale: s,
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
+                          child: FutureBuilder<List<NewsArticle>>(
+                            future: news,
+                            builder: (context, snap) => Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 12,
+                              children: [
+                                if (focus.isNotEmpty)
+                                  _focus(focus.take(5).toList()),
+                                PulseStories(
+                                  snap: snap,
+                                  onOpen: onOpen,
+                                  onSeeAll: onSeeAll,
+                                  // Short, to leave room for the moments.
+                                  height: 294,
+                                  titleLines: 2,
+                                  topFirst: true,
+                                  batch: 5,
+                                ),
+                                if (_countries('participants').isNotEmpty)
+                                  _attending(),
+                                Expanded(
+                                  child: _keyMoments(snap.data ?? const []),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        );
-      },
-    ),
-  );
+          );
+        },
+      ),
+    );
+  }
 
   List<Map<dynamic, dynamic>> _countries(String list) => [
     if (event.details[list] case final List<dynamic> raw)
@@ -216,7 +219,7 @@ class SummitView extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 4),
           child: Icon(Icons.check_circle_rounded, color: pulseCyan, size: 32),
         ),

@@ -41,14 +41,13 @@ class ReelTopBar extends StatelessWidget {
   /// Whether the feed is reloading behind this bar.
   final bool refreshing;
 
-  /// One row, not two. The week's summary moved to the bottom menu's middle
+  /// The week's summary moved to the bottom menu's middle
   /// button.
   ///
   /// The app's own name used to take a row of its own above the tabs. It told
   /// a reader looking at the app which app they had open, and it did it over
-  /// the top third of every photograph. The tabs are the row: For You,
-  /// Following, Top Stories and Good News, scrolling sideways where a long
-  /// language does not fit them across.
+  /// the top third of every photograph. The tabs share one row with search and
+  /// the bell, and scroll sideways under them.
   @override
   Widget build(BuildContext context) {
     // White only reads against the article photo's dark scrim. While the feed
@@ -63,6 +62,7 @@ class ReelTopBar extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // One row: the tabs scroll, search and the bell stay put.
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -133,10 +133,10 @@ class ReelTopBar extends StatelessWidget {
   }
 }
 
-/// The feed's tabs: the chosen one bold and underlined, as on X. All of them
-/// always show whole: where the labels are wider than the bar (Telugu on a
-/// small phone) the row is scaled down to fit rather than cut off at the edge.
-class _FeedTabs extends StatelessWidget {
+/// The feed's tabs: the chosen one bold and underlined, as on X. They scroll
+/// sideways, and the chosen one is brought into view however it was chosen (a
+/// tap or a swipe across the page).
+class _FeedTabs extends StatefulWidget {
   final FeedTab selected;
   final Color chrome;
   final Color indicator;
@@ -152,7 +152,37 @@ class _FeedTabs extends StatelessWidget {
   static Key keyOf(FeedTab tab) => ValueKey('feedTab-${tab.name}');
 
   @override
+  State<_FeedTabs> createState() => _FeedTabsState();
+}
+
+class _FeedTabsState extends State<_FeedTabs> {
+  final _keys = {for (final tab in FeedTab.values) tab: GlobalKey()};
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal(Duration.zero);
+  }
+
+  @override
+  void didUpdateWidget(_FeedTabs old) {
+    super.didUpdateWidget(old);
+    if (old.selected != widget.selected) {
+      _reveal(const Duration(milliseconds: 220));
+    }
+  }
+
+  void _reveal(Duration duration) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _keys[widget.selected]?.currentContext;
+      if (context == null || !context.mounted) return;
+      Scrollable.ensureVisible(context, alignment: 0.5, duration: duration);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final chrome = widget.chrome;
     // Over a photograph, a soft shadow keeps the words legible on a bright sky.
     final shadows = chrome == Colors.white
         ? const [
@@ -162,57 +192,70 @@ class _FeedTabs extends StatelessWidget {
         : null;
     return SizedBox(
       height: 44,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.bottomLeft,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            for (final tab in FeedTab.values)
-              Semantics(
-                selected: tab == selected,
-                button: true,
-                child: InkWell(
-                  key: keyOf(tab),
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => onSelected(tab),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          tab.label,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: TextStyle(
-                            color: tab == selected
-                                ? chrome
-                                : chrome.withValues(alpha: 0.92),
-                            fontSize: 16,
-                            fontWeight: tab == selected
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            shadows: shadows,
+      // A tab half out of view fades away rather than ending mid-letter.
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) => const LinearGradient(
+          colors: [
+            Color(0x00000000),
+            Color(0xFF000000),
+            Color(0xFF000000),
+            Color(0x00000000),
+          ],
+          stops: [0, 0.05, 0.95, 1],
+        ).createShader(bounds),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final tab in FeedTab.values)
+                Semantics(
+                  key: _keys[tab],
+                  selected: tab == widget.selected,
+                  button: true,
+                  child: InkWell(
+                    key: _FeedTabs.keyOf(tab),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => widget.onSelected(tab),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            tab.label,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(
+                              color: tab == widget.selected
+                                  ? chrome
+                                  : chrome.withValues(alpha: 0.92),
+                              fontSize: 16,
+                              fontWeight: tab == widget.selected
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              shadows: shadows,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          height: 3,
-                          width: tab == selected ? 28 : 0,
-                          decoration: BoxDecoration(
-                            color: indicator,
-                            borderRadius: BorderRadius.circular(2),
+                          const SizedBox(height: 6),
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            height: 3,
+                            width: tab == widget.selected ? 28 : 0,
+                            decoration: BoxDecoration(
+                              color: widget.indicator,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                      ],
+                          const SizedBox(height: 4),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

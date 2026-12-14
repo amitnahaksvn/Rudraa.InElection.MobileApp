@@ -1,6 +1,6 @@
+import 'pulse_photo.dart';
 import '../../../core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -754,7 +754,7 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (image is String && image.isNotEmpty)
-            CachedNetworkImage(
+            PulsePhoto(
               imageUrl: image,
               height: 58,
               errorWidget: (_, _, _) => const SizedBox(height: 58),
@@ -935,7 +935,7 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
               child: SizedBox(
                 width: 325,
                 height: 150,
-                child: CachedNetworkImage(
+                child: PulsePhoto(
                   imageUrl: image,
                   fit: BoxFit.cover,
                   errorWidget: (_, _, _) => const SizedBox.shrink(),
@@ -1016,7 +1016,7 @@ class _MajorEventsPageState extends State<MajorEventsPage> {
       child: Row(
         children: [
           if (image != null)
-            CachedNetworkImage(
+            PulsePhoto(
               imageUrl: image,
               width: 70,
               height: 72,
@@ -1124,7 +1124,7 @@ class _HeroCard extends StatelessWidget {
                 colors: [Colors.transparent, Colors.black],
                 stops: [0, 0.3],
               ).createShader(r),
-              child: CachedNetworkImage(
+              child: PulsePhoto(
                 imageUrl: hero.image!,
                 fit: BoxFit.fitHeight,
                 errorWidget: (_, _, _) => const SizedBox.shrink(),
@@ -1132,7 +1132,7 @@ class _HeroCard extends StatelessWidget {
             ),
           ),
         ] else if (hero.image != null)
-          CachedNetworkImage(
+          PulsePhoto(
             imageUrl: hero.image!,
             fit: BoxFit.cover,
             errorWidget: (_, _, _) => const SizedBox.shrink(),
@@ -1170,7 +1170,7 @@ class _HeroCard extends StatelessWidget {
             top: 0,
             width: 160,
             height: 200,
-            child: CachedNetworkImage(
+            child: PulsePhoto(
               imageUrl: hero.logo!,
               fit: BoxFit.contain,
               errorWidget: (_, _, _) => const SizedBox.shrink(),
@@ -1362,7 +1362,7 @@ class _TileCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     if (tile.tileImage != null)
-                      CachedNetworkImage(
+                      PulsePhoto(
                         imageUrl: tile.tileImage!,
                         fit: BoxFit.cover,
                         errorWidget: (_, _, _) => const _TilePlaceholder(),

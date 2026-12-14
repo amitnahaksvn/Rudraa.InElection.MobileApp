@@ -1,3 +1,4 @@
+import 'pulse_photo.dart';
 import '../../../core/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 
@@ -203,10 +204,10 @@ class PulseCategoryPage extends StatelessWidget {
                   children: [
                     url == null
                         ? Image.asset(fallback, fit: BoxFit.cover)
-                        : Image.network(
-                            url,
+                        : PulsePhoto(
+                            imageUrl: url,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) =>
+                            errorWidget: (_, _, _) =>
                                 Image.asset(fallback, fit: BoxFit.cover),
                           ),
                     DecoratedBox(

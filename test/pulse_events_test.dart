@@ -4,6 +4,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:in_election/features/pulse/data/pulse_event.dart';
 import 'package:in_election/features/pulse/presentation/pulse_page.dart';
 
+/// Waits out the page's transitions. Not pumpAndSettle: a picture that is
+/// still loading shimmers for as long as it takes.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 20; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
 
@@ -54,7 +62,7 @@ void main() {
       manifestos: PulseTile(title: 'Party\nManifestos'),
     );
     await tester.pumpWidget(const MaterialApp(home: PulsePage()));
-    await tester.pumpAndSettle();
+    await _settle(tester);
 
     expect(find.text('Parliament\nWinter Session'), findsOneWidget);
     expect(find.text('Uttar Pradesh\nAssembly Election'), findsOneWidget);
