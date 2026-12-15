@@ -891,4 +891,18 @@ const Map<String, String> kOdiaStrings = {
       'ଏହା ଏହି ଖବରର ରିପୋର୍ଟରୁ ନିଆଯାଇଛି; ରିପୋର୍ଟରେ କାରଣ ଥିଲେ ହିଁ ଦେଖାଯାଏ।',
   'Acted': 'କରିଥିଲେ',
   'Mentioned': 'ଉଲ୍ଲେଖ',
+  'Search for what matters': 'ଯାହା ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ, ତାହା ଖୋଜନ୍ତୁ',
+  'Find the latest news, people, places and more in Civix':
+      'Civix ରେ ତାଜା ଖବର, ଲୋକ, ସ୍ଥାନ ଓ ଆହୁରି ଅନେକ କିଛି ଖୋଜନ୍ତୁ',
+  'Try searching for': 'ଏସବୁ ଖୋଜି ଦେଖନ୍ତୁ',
+  'Search is unavailable': 'ଖୋଜ ଏବେ ଉପଲବ୍ଧ ନାହିଁ',
+  'No results found': 'କୌଣସି ଫଳାଫଳ ମିଳିଲା ନାହିଁ',
+  'Did you mean:': 'ଆପଣ କଣ ବୁଝାଇଥିଲେ:',
+  'Try something else': 'ଅନ୍ୟ କିଛି ଚେଷ୍ଟା କରନ୍ତୁ',
+  'Search tips': 'ଖୋଜିବା ପରାମର୍ଶ',
+  'Check the spelling of names or places': 'ନାମ ବା ସ୍ଥାନର ବନାନ ଯାଞ୍ଚ କରନ୍ତୁ',
+  'Try a shorter or different keyword': 'ଛୋଟ ବା ଅଲଗା ଶବ୍ଦ ଚେଷ୍ଟା କରନ୍ତୁ',
+  'Use broader terms (e.g. “Nawab”, “Hyderabad”)':
+      'ବ୍ୟାପକ ଶବ୍ଦ ବ୍ୟବହାର କରନ୍ତୁ (ଯେପରି “ନବାବ”, “ହାଇଦରାବାଦ”)',
+  'Best match': 'ସର୍ବୋତ୍ତମ ମେଳ',
 };

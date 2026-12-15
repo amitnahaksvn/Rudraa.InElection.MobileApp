@@ -99,10 +99,31 @@ void main() {
     },
   );
 
+  test(
+    'The other tabs are fetched ahead, so opening one is not a spinner',
+    () async {
+      final feed = _Feed();
+      final bloc = ReelBloc(feed, _Interactions());
+      addTearDown(bloc.close);
+      await _settled(bloc);
+      await pumpEventQueue();
+      expect(bloc.readyFirstStory(FeedTab.top)?.id, 'top-0');
+      expect(bloc.readyFirstStory(FeedTab.goodNews)?.id, 'goodNews-0');
+      final topFetches = feed.askedFor(FeedTab.top);
+
+      await _switchTo(bloc, FeedTab.top);
+      expect(bloc.state.loading, isFalse);
+      expect(bloc.state.cards.first.id, 'top-0');
+      expect(feed.askedFor(FeedTab.top), topFetches);
+    },
+  );
+
   test('Vitals and Watch Next ask the API for nothing', () async {
     final feed = _Feed();
     final bloc = ReelBloc(feed, _Interactions());
     await _settled(bloc);
+    // The other tabs are fetched ahead in the background; let that finish.
+    await pumpEventQueue();
     final asked = feed.asked.length;
 
     await _switchTo(bloc, FeedTab.vitals);

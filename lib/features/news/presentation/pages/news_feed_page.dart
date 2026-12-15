@@ -140,6 +140,21 @@ class _NewsFeedPageState extends State<NewsFeedPage>
     await finished;
   }
 
+  /// Switches tab. A tab already fetched has its first photo decoded first, so
+  /// it draws on the first frame instead of the loading effect playing over the
+  /// switch; the wait is capped so a slow photo never holds the tab back.
+  Future<void> _selectTab(FeedTab tab) async {
+    final bloc = context.read<ReelBloc>();
+    final first = bloc.readyFirstStory(tab);
+    if (first != null && first.hasFetchableImage) {
+      await Future.any<void>([
+        precachePhotos(context, [first.imageUrl]),
+        Future<void>.delayed(const Duration(milliseconds: 150)),
+      ]);
+    }
+    if (mounted) bloc.add(ReelFeedTabChanged(tab));
+  }
+
   void _openSearch(ReelState state, AppColorScheme colors) {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -228,9 +243,7 @@ class _NewsFeedPageState extends State<NewsFeedPage>
                             defaultScrollNotificationPredicate(n),
                         child: FeedTabSwipe(
                           tab: state.feedTab,
-                          onTab: (tab) => context.read<ReelBloc>().add(
-                            ReelFeedTabChanged(tab),
-                          ),
+                          onTab: _selectTab,
                           child: _page(context, state, colors),
                         ),
                       ),
@@ -280,9 +293,7 @@ class _NewsFeedPageState extends State<NewsFeedPage>
                           onInboxTap: () => NotificationInboxPage.push(context),
                           inboxUnread: unread,
                           tab: state.feedTab,
-                          onTabSelected: (tab) => context.read<ReelBloc>().add(
-                            ReelFeedTabChanged(tab),
-                          ),
+                          onTabSelected: _selectTab,
                         ),
                       ),
                     ),
@@ -300,11 +311,15 @@ class _NewsFeedPageState extends State<NewsFeedPage>
   Widget _page(BuildContext context, ReelState state, AppColorScheme colors) {
     // Just under the header's one row.
     final topInset = MediaQuery.paddingOf(context).top + 58;
-    return switch (state.feedTab) {
-      FeedTab.vitals => VitalsView(topInset: topInset),
-      FeedTab.watchNext => WatchNextView(topInset: topInset),
-      _ => _body(state, colors),
-    };
+    // Each tab eases in, so a switch is a soft change and not a hard cut.
+    return _TabFadeIn(
+      key: ValueKey(state.feedTab),
+      child: switch (state.feedTab) {
+        FeedTab.vitals => VitalsView(topInset: topInset),
+        FeedTab.watchNext => WatchNextView(topInset: topInset),
+        _ => _body(state, colors),
+      },
+    );
   }
 
   /// The feed, cross-faded whenever it is replaced rather than appended to.
@@ -820,6 +835,22 @@ class _EmptyFeed extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Eases its child in when it first appears; keyed by tab, so it plays on a
+/// tab change and not on every rebuild.
+class _TabFadeIn extends StatelessWidget {
+  final Widget child;
+  const _TabFadeIn({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0.0, end: 1.0),
+    duration: const Duration(milliseconds: 220),
+    curve: Curves.easeOut,
+    builder: (_, value, child) => Opacity(opacity: value, child: child),
+    child: child,
+  );
 }
 
 /// A sideways swipe across the feed moves to the tab beside the current one:

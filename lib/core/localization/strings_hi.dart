@@ -890,4 +890,18 @@ const Map<String, String> kHindiStrings = {
       'यह इस ख़बर की रिपोर्टिंग से लिया गया है; कारण तभी दिखाया जाता है जब रिपोर्ट में दिया गया हो।',
   'Acted': 'किया',
   'Mentioned': 'ज़िक्र',
+  'Search for what matters': 'जो मायने रखता है, उसे खोजें',
+  'Find the latest news, people, places and more in Civix':
+      'Civix में ताज़ा ख़बरें, लोग, जगहें और बहुत कुछ खोजें',
+  'Try searching for': 'यह खोजकर देखें',
+  'Search is unavailable': 'खोज अभी उपलब्ध नहीं',
+  'No results found': 'कोई नतीजा नहीं मिला',
+  'Did you mean:': 'क्या आपका मतलब था:',
+  'Try something else': 'कुछ और आज़माएँ',
+  'Search tips': 'खोज के सुझाव',
+  'Check the spelling of names or places': 'नामों या जगहों की वर्तनी जाँचें',
+  'Try a shorter or different keyword': 'छोटा या अलग शब्द आज़माएँ',
+  'Use broader terms (e.g. “Nawab”, “Hyderabad”)':
+      'व्यापक शब्द इस्तेमाल करें (जैसे “नवाब”, “हैदराबाद”)',
+  'Best match': 'सबसे सटीक',
 };

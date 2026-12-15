@@ -22,6 +22,7 @@ class _Archive extends NewsRepository {
   final queries = <(String, String?)>[];
   bool fail = false;
   bool paged = false;
+  bool empty = false;
   _Archive() : super(client: const ApiClient());
 
   @override
@@ -32,6 +33,7 @@ class _Archive extends NewsRepository {
   }) async {
     queries.add((query, before));
     if (fail) throw Exception('offline');
+    if (empty) return const NewsFeedPage(items: [], nextCursor: null);
     if (paged) {
       final start = before == null ? 0 : int.parse(before);
       return NewsFeedPage(
@@ -128,4 +130,63 @@ void main() {
     expect(archive.queries, [('kejriwal', null), ('kejriwal', '20')]);
     expect(find.text('Kejriwal story number 25'), findsOneWidget);
   });
+
+  testWidgets('The start page invites a search and offers no made-up terms', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_page(_Archive()));
+    await tester.pump();
+
+    expect(find.text('Search for what matters'), findsOneWidget);
+    expect(
+      find.text('Try searching for'),
+      findsNothing,
+      reason: 'one story gives too few terms to suggest',
+    );
+  });
+
+  testWidgets('A search nothing matches shows the no-results page', (
+    tester,
+  ) async {
+    final archive = _Archive()..empty = true;
+    await tester.pumpWidget(_page(archive));
+
+    await tester.enterText(find.byType(TextField), 'zzzzqq');
+    await tester.pump(NewsSearchPage.debounce);
+    await tester.pump();
+
+    expect(find.text('No results found'), findsOneWidget);
+    expect(find.textContaining('zzzzqq'), findsWidgets);
+    expect(find.text('Search tips'), findsOneWidget);
+  });
+
+  for (final scheme in [AppColorScheme.light, AppColorScheme.dark]) {
+    testWidgets('Results and the failure page draw without errors in '
+        '${scheme == AppColorScheme.dark ? 'night' : 'day'} colours', (
+      tester,
+    ) async {
+      final archive = _Archive()..fail = true;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: NewsSearchPage(
+            articles: [_story('loaded', 'Loaded story about Kejriwal')],
+            colors: scheme,
+            repository: archive,
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), 'kejri');
+      await tester.pump(NewsSearchPage.debounce);
+      await tester.pump();
+      expect(find.text('Loaded story about Kejriwal'), findsOneWidget);
+      expect(find.textContaining('1 article'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'zzzzqq');
+      await tester.pump(NewsSearchPage.debounce);
+      await tester.pump();
+      expect(find.text('Search is unavailable'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

@@ -28,18 +28,26 @@ void prefetchPhotos(Iterable<String?> urls) {
 /// the story draws them. A photo only on disk is still read and decoded after
 /// the swipe, and the loading effect showed while it was; one already in
 /// memory draws on the first frame.
-void precachePhotos(BuildContext context, Iterable<String?> urls) {
+Future<void> precachePhotos(BuildContext context, Iterable<String?> urls) {
   final width =
       (MediaQuery.sizeOf(context).width *
               MediaQuery.devicePixelRatioOf(context))
           .round();
+  final done = <Future<void>>[];
   for (final url in urls) {
     if (url == null || url.isEmpty) continue;
-    precacheImage(
-      // The same key the story's own image asks the memory cache for.
-      ResizeImage.resizeIfNeeded(width, null, CachedNetworkImageProvider(url)),
-      context,
-      onError: (_, _) {},
+    done.add(
+      precacheImage(
+        // The same key the story's own image asks the memory cache for.
+        ResizeImage.resizeIfNeeded(
+          width,
+          null,
+          CachedNetworkImageProvider(url),
+        ),
+        context,
+        onError: (_, _) {},
+      ),
     );
   }
+  return Future.wait(done).then((_) {});
 }

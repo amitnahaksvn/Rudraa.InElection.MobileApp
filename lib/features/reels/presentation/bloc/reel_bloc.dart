@@ -9,6 +9,8 @@ import '../../../news/data/story_follows.dart';
 import '../../../news/domain/entities/feed_tab.dart';
 import '../../../news/domain/entities/news_article.dart';
 import '../../../news/domain/news_clusterer.dart';
+import '../../../news/presentation/photo_prefetch.dart';
+import '../../../vitals/data/vitals_repository.dart';
 import '../../domain/entities/news_card.dart';
 import '../../domain/entities/reel_card.dart';
 import 'reel_event.dart';
@@ -76,6 +78,9 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   /// The tabs the reader has left, each as it stood, so that coming back to
   /// one puts them where they were instead of at its first story again.
   final Map<FeedTab, _LeftTab> _leftTabs = {};
+
+  /// Tabs whose first page is being fetched ahead of the reader opening them.
+  final Set<FeedTab> _warming = {};
 
   /// The story a tapped alert or link opened, shown first in For You until the
   /// feed is next reloaded.
@@ -202,6 +207,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   /// Back in the foreground: this account's likes may have been changed on
   /// another device, and other readers may have liked the stories in view.
   void _onResumed(ReelResumed event, Emitter<ReelState> emit) {
+    _warmTabs();
     add(const ReelInteractionsRequested());
     _requestCounts(_aroundActive(), force: true);
   }
@@ -268,6 +274,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       // Eagerly pull a second page so there's a buffer of stories ready before
       // the user reaches the end of the first one.
       add(const ReelNewsLoadMore());
+      _warmTabs();
     } catch (_) {
       if (generation == _generation) {
         // A failed *re*load leaves the stories already on screen alone and says
@@ -525,6 +532,74 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       ),
     );
     add(const ReelNewsRequested());
+  }
+
+  /// The first story of [tab] when the tab is already fetched and waiting, so
+  /// the screen can have its photo decoded before the switch is made.
+  NewsArticle? readyFirstStory(FeedTab tab) {
+    final left = _leftTabs[tab];
+    if (left == null || left.cards.isEmpty) return null;
+    final card = left.cards[left.activeIndex.clamp(0, left.cards.length - 1)];
+    return card is NewsCard ? card.article : null;
+  }
+
+  /// Fetches the first page of the other tabs in the background, with the
+  /// photos of their first stories, so that opening one is a swap to a feed
+  /// already in hand rather than a spinner and then photos arriving one by
+  /// one. A failure is ignored: the tab then loads when it is opened, as before.
+  Future<void> _warmTabs() async {
+    // Vitals too, once the reader has shared their place.
+    VitalsRepository.prewarm();
+    for (final tab in const [
+      FeedTab.top,
+      FeedTab.following,
+      FeedTab.goodNews,
+    ]) {
+      if (isClosed ||
+          tab == state.feedTab ||
+          _leftTabs.containsKey(tab) ||
+          !_warming.add(tab)) {
+        continue;
+      }
+      try {
+        final follows = StoryFollows.follows.value.keys;
+        if (tab == FeedTab.following && follows.isEmpty) continue;
+        final page = await _newsRepo.getFeed(
+          limit: _pageSize,
+          tab: tab,
+          following: follows,
+        );
+        if (isClosed || tab == state.feedTab || _leftTabs.containsKey(tab)) {
+          continue;
+        }
+        final clusterer = NewsClusterer()
+          ..addAll(page.items.where((a) => a.impact != ArticleImpact.low));
+        final cards = <ReelCard>[
+          for (final s in clusterer.stories)
+            NewsCard(s.primary, related: s.related),
+        ];
+        if (cards.isEmpty) continue;
+        _leftTabs[tab] = _LeftTab(
+          clusterer: clusterer,
+          cursor: page.nextCursor,
+          hasMore: page.hasMore,
+          cards: cards,
+          activeIndex: 0,
+          pinned: null,
+        );
+        prefetchPhotos([
+          for (final card in cards.take(2))
+            if (card is NewsCard) ...[
+              card.article.thumbnailUrl,
+              card.article.imageUrl,
+            ],
+        ]);
+      } catch (_) {
+        // Opened later, it loads as it always did.
+      } finally {
+        _warming.remove(tab);
+      }
+    }
   }
 
   /// Keeps the tab on screen to come back to. Only a feed that loaded is

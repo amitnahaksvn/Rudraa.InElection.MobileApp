@@ -111,6 +111,7 @@ flutter:
     - assets/spotlight/
     - assets/pulse/
     - assets/watch/
+    - assets/vitals/
 
   # Inter, Lora and the rest are found by google_fonts in assets/fonts/. This
   # one is named by lib/core/theme/script_fonts.dart, so it is declared here.
