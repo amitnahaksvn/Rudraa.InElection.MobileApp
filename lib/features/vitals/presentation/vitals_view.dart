@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 
+import '../../../core/localization/app_localizations.dart';
+import '../../../core/localization/names.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../pulse/data/pulse_event.dart';
 import '../../pulse/presentation/pulse_event_pages.dart';
@@ -143,13 +145,13 @@ class _VitalsViewState extends State<VitalsView> with WidgetsBindingObserver {
   }
 
   String get _updated {
-    if (_loading) return 'Updating…';
+    if (_loading) return tr('Updating…');
     final at = _vitals.at;
-    if (at == null) return 'Not updated';
+    if (at == null) return tr('Not updated');
     final minutes = VitalsRepository.now().difference(at).inMinutes;
-    if (minutes < 1) return 'Updated just now';
-    if (minutes < 60) return 'Updated $minutes min ago';
-    return 'Updated ${minutes ~/ 60} h ago';
+    if (minutes < 1) return tr('Updated just now');
+    if (minutes < 60) return trf('Updated {n} min ago', {'n': '$minutes'});
+    return trf('Updated {n} h ago', {'n': '${minutes ~/ 60}'});
   }
 
   @override
@@ -306,16 +308,17 @@ class _NeedsLocation extends StatelessWidget {
   });
 
   String get _action => switch (status) {
-    PlaceStatus.off => 'Turn on location',
-    PlaceStatus.deniedForever => 'Open settings',
-    _ => 'Share My Location',
+    PlaceStatus.off => tr('Turn on location'),
+    PlaceStatus.deniedForever => tr('Open settings'),
+    _ => tr('Share My Location'),
   };
 
   String? get _hint => switch (status) {
-    PlaceStatus.off => 'Location is turned off on this phone.',
-    PlaceStatus.deniedForever =>
+    PlaceStatus.off => tr('Location is turned off on this phone.'),
+    PlaceStatus.deniedForever => tr(
       'Location is blocked for this app. Allow it in Settings.',
-    PlaceStatus.unknown => 'We couldn’t find your location yet. Try again.',
+    ),
+    PlaceStatus.unknown => tr('We couldn’t find your location yet. Try again.'),
     _ => null,
   };
 
@@ -383,12 +386,18 @@ class _NeedsLocation extends StatelessWidget {
                 Text.rich(
                   TextSpan(
                     children: [
-                      const TextSpan(text: 'Make '),
-                      TextSpan(
-                        text: 'Vitals',
-                        style: TextStyle(color: accent),
-                      ),
-                      const TextSpan(text: ' Yours'),
+                      // The word order differs by language, so the sentence is
+                      // one label with the highlighted word's place marked.
+                      for (final (i, part) in tr(
+                        'Make {vitals} Yours',
+                      ).split('{vitals}').indexed) ...[
+                        if (i > 0)
+                          TextSpan(
+                            text: tr('Vitals'),
+                            style: TextStyle(color: accent),
+                          ),
+                        TextSpan(text: part),
+                      ],
                     ],
                   ),
                   textAlign: TextAlign.center,
@@ -396,8 +405,9 @@ class _NeedsLocation extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Get real-time updates for your city —\n'
-                  'weather, air quality, fuel, gold, silver and more.',
+                  tr(
+                    'Get real-time updates for your city —\nweather, air quality, fuel, gold, silver and more.',
+                  ),
                   textAlign: TextAlign.center,
                   style: _text(p.ink.withValues(alpha: 0.86), 12.5),
                 ),
@@ -437,9 +447,18 @@ class _NeedsLocation extends StatelessWidget {
                           color: onButton,
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          busy ? 'Checking…' : _action,
-                          style: _text(onButton, 15, FontWeight.w700),
+                        // A longer word in another language shrinks to fit.
+                        Flexible(
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                busy ? tr('Checking…') : _action,
+                                style: _text(onButton, 15, FontWeight.w700),
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -458,7 +477,7 @@ class _NeedsLocation extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
-                  'Here’s what you’ll get',
+                  tr('Here’s what you’ll get'),
                   style: _text(p.ink, 15, FontWeight.w700),
                 ),
               ),
@@ -512,13 +531,14 @@ class _NeedsLocation extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Your privacy is safe',
+                        tr('Your privacy is safe'),
                         style: _text(p.ink, 14, FontWeight.w700),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'We only use your approximate location '
-                        '(within ~1 km) to show relevant updates.',
+                        tr(
+                          'We only use your approximate location (within ~1 km) to show relevant updates.',
+                        ),
                         style: _text(p.soft, 11.5),
                       ),
                     ],
@@ -684,9 +704,9 @@ class _GetTile extends StatelessWidget {
               children: [
                 Icon(item.icon, size: 22, color: tint),
                 const SizedBox(height: 8),
-                _OneLine(item.title, _text(p.ink, 14, FontWeight.w700)),
+                _OneLine(tr(item.title), _text(p.ink, 14, FontWeight.w700)),
                 const SizedBox(height: 2),
-                Text(item.body, maxLines: 2, style: _text(p.soft, 10.5)),
+                Text(tr(item.body), maxLines: 2, style: _text(p.soft, 10.5)),
               ],
             ),
           ),
@@ -860,8 +880,9 @@ class _Weather extends StatelessWidget {
                       children: [
                         Flexible(
                           child: _OneLine(
-                            vitals.city ??
-                                (located ? 'Your location' : 'Location'),
+                            vitals.city == null
+                                ? tr(located ? 'Your location' : 'Location')
+                                : localName(vitals.city!),
                             _text(Colors.white, 13.5, FontWeight.w600),
                           ),
                         ),
@@ -878,8 +899,8 @@ class _Weather extends StatelessWidget {
                     ),
                     _OneLine(
                       !located && temperature == null
-                          ? 'Tap to allow location'
-                          : look.label,
+                          ? tr('Tap to allow location')
+                          : tr(look.label),
                       _text(soft, 12.5),
                     ),
                   ],
@@ -908,7 +929,7 @@ class _Weather extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'AQI',
+                                  tr('AQI'),
                                   style: _text(
                                     Colors.white,
                                     13,
@@ -950,7 +971,7 @@ class _Weather extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: _OneLine(
-                        air.label,
+                        tr(air.label),
                         _text(Colors.white, 12, FontWeight.w700),
                       ),
                     ),
@@ -1025,7 +1046,8 @@ void _showAqiScale(BuildContext context, int? aqi) {
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
     builder: (sheet) => SafeArea(
-      child: Padding(
+      // Scrolls where the lines, longer in another language, outgrow the screen.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1042,10 +1064,13 @@ void _showAqiScale(BuildContext context, int? aqi) {
               ),
             ),
             const SizedBox(height: 12),
-            Text('Air Quality Index', style: _text(p.ink, 18, FontWeight.w800)),
+            Text(
+              tr('Air Quality Index'),
+              style: _text(p.ink, 18, FontWeight.w800),
+            ),
             const SizedBox(height: 2),
             Text(
-              'US AQI: the higher the number, the worse the air.',
+              tr('US AQI: the higher the number, the worse the air.'),
               style: _text(p.soft, 12.5),
             ),
             const SizedBox(height: 10),
@@ -1089,11 +1114,11 @@ Widget _aqiRow(_Palette p, _AqiBand band, String? mine) {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${band.name} · ${band.range}${here ? '  (you are here)' : ''}',
+                '${tr(band.name)} · ${tr(band.range)}${here ? '  ${tr('(you are here)')}' : ''}',
                 style: _text(p.ink, 13, FontWeight.w700),
               ),
               const SizedBox(height: 1),
-              Text(band.advice, style: _text(p.soft, 12)),
+              Text(tr(band.advice), style: _text(p.soft, 12)),
             ],
           ),
         ),
@@ -1373,7 +1398,9 @@ class _CardHead extends StatelessWidget {
       children: [
         icon,
         const SizedBox(width: 6),
-        Expanded(child: _OneLine(title, _text(p.ink, 13.5, FontWeight.w700))),
+        Expanded(
+          child: _OneLine(tr(title), _text(p.ink, 13.5, FontWeight.w700)),
+        ),
       ],
     ),
   );
@@ -1392,7 +1419,7 @@ class _Markets extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _OneLine(name, _text(p.soft, 11.5)),
+            _OneLine(tr(name), _text(p.soft, 11.5)),
             _OneLine(
               r == null ? '—' : _number(r.value),
               _text(p.ink, 17, FontWeight.w800),
@@ -1526,7 +1553,7 @@ class _Metals extends StatelessWidget {
     child: Row(
       spacing: 4,
       children: [
-        Expanded(flex: 10, child: _OneLine(name, _text(p.soft, 10.5))),
+        Expanded(flex: 10, child: _OneLine(tr(name), _text(p.soft, 10.5))),
         Expanded(
           flex: 7,
           child: _OneLine(_rupees(r), _text(p.ink, 12, FontWeight.w700)),
@@ -1600,7 +1627,7 @@ class _QuickPulse extends StatelessWidget {
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(name, style: _text(p.soft, 11.5)),
+            child: Text(tr(name), style: _text(p.soft, 11.5)),
           ),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -1621,7 +1648,7 @@ class _QuickPulse extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Quick Pulse', style: _text(p.ink, 16, FontWeight.w800)),
+              Text(tr('Quick Pulse'), style: _text(p.ink, 16, FontWeight.w800)),
             ],
           ),
           const SizedBox(width: 8),
@@ -1647,7 +1674,9 @@ class _QuickPulse extends StatelessWidget {
             'Petrol',
             vitals.readings['petrol'] == null
                 ? '—'
-                : '${_rupees(vitals.readings['petrol'], 2)}/L',
+                : trf('{price}/L', {
+                    'price': _rupees(vitals.readings['petrol'], 2),
+                  }),
             const Color(0xFFE5484D),
           ),
           _tile(
@@ -1659,7 +1688,9 @@ class _QuickPulse extends StatelessWidget {
             'Diesel',
             vitals.readings['diesel'] == null
                 ? '—'
-                : '${_rupees(vitals.readings['diesel'], 2)}/L',
+                : trf('{price}/L', {
+                    'price': _rupees(vitals.readings['diesel'], 2),
+                  }),
             const Color(0xFFE08A12),
           ),
           _tile(
@@ -1685,7 +1716,9 @@ class _QuickPulse extends StatelessWidget {
             'Crude Oil',
             vitals.readings['crude'] == null
                 ? '—'
-                : '${_dollars(vitals.readings['crude'], 2)}/bbl',
+                : trf('{price}/bbl', {
+                    'price': _dollars(vitals.readings['crude'], 2),
+                  }),
             const Color(0xFF1D8FE0),
           ),
         ],
@@ -1721,7 +1754,9 @@ class _QuickPulse extends StatelessWidget {
             'CNG',
             vitals.readings['cng'] == null
                 ? '—'
-                : '${_rupees(vitals.readings['cng'], 2)}/kg',
+                : trf('{price}/kg', {
+                    'price': _rupees(vitals.readings['cng'], 2),
+                  }),
             const Color(0xFF1FB58A),
           ),
           _tile(
@@ -1730,7 +1765,7 @@ class _QuickPulse extends StatelessWidget {
             vitals.humidity == null && vitals.wind == null
                 ? '—'
                 : '${vitals.humidity ?? '—'}% · '
-                      '${vitals.wind?.round() ?? '—'} km/h',
+                      '${trf('{speed} km/h', {'speed': '${vitals.wind?.round() ?? '—'}'})}',
             const Color(0xFF6C7BE0),
           ),
         ],
@@ -1883,7 +1918,7 @@ class _UpcomingState extends State<_Upcoming> {
               const SizedBox(width: 8),
               Expanded(
                 child: _OneLine(
-                  'Trending Pulse',
+                  tr('Trending Pulse'),
                   _text(p.ink, 15.5, FontWeight.w800),
                 ),
               ),

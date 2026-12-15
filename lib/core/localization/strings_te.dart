@@ -895,4 +895,19 @@ const Map<String, String> kTeluguStrings = {
       'ఈ వార్త రిపోర్టింగ్ నుంచి తీసుకున్నది; రిపోర్ట్‌లో కారణం ఉంటేనే అది చూపిస్తాం.',
   'Acted': 'చేశారు',
   'Mentioned': 'ప్రస్తావన',
+  'Search for what matters': 'ముఖ్యమైనది వెతకండి',
+  'Find the latest news, people, places and more in Civix':
+      'Civixలో తాజా వార్తలు, వ్యక్తులు, ప్రదేశాలు మరెన్నో వెతకండి',
+  'Try searching for': 'వీటి కోసం వెతికి చూడండి',
+  'Search is unavailable': 'ప్రస్తుతం వెతకడం అందుబాటులో లేదు',
+  'No results found': 'ఫలితాలు ఏవీ కనబడలేదు',
+  'Did you mean:': 'మీరు ఉద్దేశించింది:',
+  'Try something else': 'మరొకటి ప్రయత్నించండి',
+  'Search tips': 'వెతుకులాట చిట్కాలు',
+  'Check the spelling of names or places':
+      'పేర్లు లేదా ప్రదేశాల స్పెల్లింగ్ తనిఖీ చేయండి',
+  'Try a shorter or different keyword': 'చిన్న లేదా వేరే పదాన్ని ప్రయత్నించండి',
+  'Use broader terms (e.g. “Nawab”, “Hyderabad”)':
+      'విస్తృత పదాలను వాడండి (ఉదా. “నవాబ్”, “హైదరాబాద్”)',
+  'Best match': 'అత్యంత సరిపోలినవి',
 };

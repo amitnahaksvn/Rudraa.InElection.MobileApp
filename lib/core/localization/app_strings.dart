@@ -12,6 +12,7 @@ import '../branding/app_brand.dart';
 import 'strings_hi.dart';
 import 'strings_or.dart';
 import 'strings_pulse.dart';
+import 'strings_vitals.dart';
 import 'strings_te.dart';
 
 const Map<String, String> _en = {
@@ -376,11 +377,13 @@ const Map<String, String> _or = {
 /// [AppLocalizations.t].
 const Map<String, Map<String, String>> kTranslations = {
   'en': _en,
-  'hi': {..._hi, ...kHindiStrings, ...kPulseHindi},
-  'te': {..._te, ...kTeluguStrings, ...kPulseTelugu},
-  'or': {..._or, ...kOdiaStrings, ...kPulseOdia},
-  // The server words the rest of the app in these; it has no Pulse labels.
-  'kn': kPulseKannada,
-  'ta': kPulseTamil,
-  'bn': kPulseBengali,
+  // The Vitals labels come first so a label a table already has is kept.
+  'hi': {...kVitalsHindi, ..._hi, ...kHindiStrings, ...kPulseHindi},
+  'te': {...kVitalsTelugu, ..._te, ...kTeluguStrings, ...kPulseTelugu},
+  'or': {...kVitalsOdia, ..._or, ...kOdiaStrings, ...kPulseOdia},
+  // The server words the rest of the app in these; it has no Pulse or Vitals
+  // labels, so the app carries them.
+  'kn': {...kVitalsKannada, ...kPulseKannada},
+  'ta': {...kVitalsTamil, ...kPulseTamil},
+  'bn': {...kVitalsBengali, ...kPulseBengali},
 };

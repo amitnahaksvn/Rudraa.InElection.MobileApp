@@ -181,12 +181,11 @@ class VitalsRepository {
     final at = vitals?.at;
     if (at == null) return false;
     final age = now().difference(at);
-    // A reading missing what the page now shows (fuel, LPG, rain, humidity) is
+    // A reading missing what the page now shows (fuel, rain, humidity) is
     // read again soon, whatever version of the app saved it.
     final whole =
         vitals!.readings.containsKey('petrol') &&
         vitals.readings.containsKey('diesel') &&
-        vitals.readings.containsKey('lpg') &&
         vitals.rain != null &&
         vitals.humidity != null;
     return age < (whole ? refreshEvery : incompleteFor);
@@ -316,8 +315,22 @@ class VitalsRepository {
               publish();
             },
             fuelKnown: fuel != null,
+            have: {...?fuel?.keys},
           );
           reads = {...rest, ...reads};
+        } else {
+          // The cylinder and CNG are the state's, which the server's rates are
+          // not: where its fuel list has none, they are read from here.
+          final gas = await _gas(
+            city,
+            state,
+            have: {...reads.keys},
+            found: (name, reading) {
+              reads = {...reads, name: reading};
+              publish();
+            },
+          );
+          reads = {...gas, ...reads};
         }
       }
     }
@@ -376,8 +389,22 @@ class VitalsRepository {
                     publish();
                   },
                   fuelKnown: fuel != null,
+                  have: {...?fuel?.keys},
                 );
-            reads = {...rest, ...?fuel};
+            // Where the server's rates were had but its fuel list has no
+            // cylinder or CNG for the state, those are read from here.
+            final gas = served == null
+                ? const <String, Reading>{}
+                : await _gas(
+                    city,
+                    state,
+                    have: {...?fuel?.keys, ...served.keys},
+                    found: (name, reading) {
+                      reads = {...reads, name: reading};
+                      publish();
+                    },
+                  );
+            reads = {...gas, ...rest, ...?fuel};
             publish();
           }();
     await Future.wait([weatherRead, airRead, skyRead, ratesRead, named]);
@@ -571,14 +598,6 @@ class VitalsRepository {
         if (row[name] case final num price when price > 0)
           name: Reading(price.toDouble(), when),
     };
-    // A cylinder costs much the same in every state, so where the state has
-    // no price of its own, Delhi's stands.
-    if (!out.containsKey('lpg')) {
-      final delhi = rows.where((r) => same(r['state'], 'Delhi')).firstOrNull;
-      if (delhi?['lpg'] case final num price when price > 0) {
-        out['lpg'] = Reading(price.toDouble(), when);
-      }
-    }
     return out.isEmpty ? null : out;
   }
 
@@ -655,6 +674,7 @@ class VitalsRepository {
     String? state, {
     void Function(String name, Reading reading)? found,
     bool fuelKnown = false,
+    Set<String> have = const {},
   }) async {
     final out = <String, Reading>{};
     void keep(String name, Reading? reading) {
@@ -677,6 +697,7 @@ class VitalsRepository {
         keep('gold22', gold.$2);
       }),
       _silver().then((r) => keep('silver', r)),
+      _gas(city, state, have: have, found: keep).then((_) {}),
     ]);
     return out;
   }
@@ -762,7 +783,7 @@ class VitalsRepository {
   };
 
   /// The price of a litre of petrol in [city]; failing that in the state's
-  /// main city, failing that in Delhi. bankbazaar.com answers quickly, where
+  /// main city, and failing that in the state itself. bankbazaar.com answers quickly, where
   /// the site tried before it was slow, or turned the app away.
   static Future<Reading?> _petrol(String? city, String? state) async =>
       await _fuel('petrol', city, state) ?? await _petrolElsewhere(city, state);
@@ -773,7 +794,16 @@ class VitalsRepository {
     String? city,
     String? state,
   ) async {
-    final places = <String>{?city, ?_stateCity[state], 'Delhi'};
+    // The reader's city, then their state's main city, then the state's own
+    // page (bankbazaar.com has one for Sikkim, whose city pages are not all
+    // there). Delhi's price stands in only where the place is not known: it is
+    // not another state's price.
+    final places = <String>{
+      ?city,
+      ?_stateCity[state],
+      ?state,
+      if (state == null) 'Delhi',
+    };
     for (final place in places) {
       final slug =
           _fuelPages[place] ?? place.toLowerCase().trim().replaceAll(' ', '-');
@@ -781,12 +811,7 @@ class VitalsRepository {
         final words = _words(
           await _page('https://www.bankbazaar.com/fuel/$kind-price-$slug.html'),
         );
-        final match = RegExp(
-          r'Price Change 1 ltr ₹ ?([\d,]+(?:\.\d+)?)',
-        ).firstMatch(words);
-        final price = double.tryParse(
-          (match?.group(1) ?? '').replaceAll(',', ''),
-        );
+        final price = litrePrice(words, kind);
         // Anything outside this is some other number on the page.
         return price != null && price > 50 && price < 200
             ? Reading(price, now())
@@ -795,6 +820,165 @@ class VitalsRepository {
       if (reading != null) return reading;
     }
     return null;
+  }
+
+  /// The price of a litre in a bankbazaar.com page's [words]: the figure after
+  /// "Price Change 1 ltr". A diesel page may give that row as petrol, diesel
+  /// and the gap between them ("₹ 115.34 ₹ 104.15 ₹ 11.19", as Kerala's does),
+  /// and then the diesel price is the second figure, not the first.
+  static double? litrePrice(String words, String kind) {
+    final match = RegExp(
+      r'Price Change 1 ltr ₹ ?([\d,]+(?:\.\d+)?)'
+      r'(?: ₹ ?([\d,]+(?:\.\d+)?))?(?: ₹ ?([\d,]+(?:\.\d+)?))?',
+    ).firstMatch(words);
+    if (match == null) return null;
+    double? figure(int group) =>
+        double.tryParse((match.group(group) ?? '').replaceAll(',', ''));
+    final first = figure(1), second = figure(2), gap = figure(3);
+    // A day's move is never rupees; the gap between petrol and diesel always
+    // is, and is exactly the difference of the two figures before it.
+    if (kind == 'diesel' &&
+        first != null &&
+        second != null &&
+        gap != null &&
+        gap > 3 &&
+        (first - second - gap).abs() < 0.02) {
+      return second;
+    }
+    return first;
+  }
+
+  /// bankbazaar.com's cylinder pages, by state: the cities whose page gives the
+  /// price of a 14.2 kg cylinder, tried in order. The server reads every state
+  /// from one list; these are for a phone the server has not answered.
+  static const _lpgPages = {
+    'andhra pradesh': ['visakhapatnam'],
+    'assam': ['guwahati'],
+    'bihar': ['patna', 'muzaffarpur'],
+    'chandigarh': ['chandigarh'],
+    'chhattisgarh': ['raipur'],
+    'delhi': ['delhi'],
+    'gujarat': ['ahmedabad', 'vadodara', 'surat'],
+    'haryana': ['gurgaon', 'faridabad'],
+    'jammu and kashmir': ['srinagar'],
+    'jharkhand': ['ranchi'],
+    'karnataka': ['bangalore'],
+    'kerala': ['trivandrum'],
+    'madhya pradesh': ['bhopal', 'indore', 'jabalpur'],
+    'maharashtra': ['mumbai', 'pune', 'nagpur'],
+    'odisha': ['bhubaneshwar'],
+    'puducherry': ['pondicherry'],
+    'punjab': ['ludhiana', 'amritsar'],
+    'rajasthan': ['jodhpur', 'kota'],
+    'tamil nadu': ['chennai'],
+    'telangana': ['hyderabad'],
+    'uttar pradesh': ['kanpur', 'agra', 'aligarh'],
+    'west bengal': ['kolkata'],
+  };
+
+  /// The cities bankbazaar.com's one CNG list has for a state, as it spells
+  /// them (it writes Vijayawada "Vijaywada" and Bengaluru "Bangalore").
+  static const _cngCities = {
+    'andhra pradesh': ['Vijaywada'],
+    'telangana': ['Hyderabad'],
+    'haryana': ['Gurgaon', 'Faridabad'],
+    'delhi': ['Delhi'],
+    'gujarat': ['Ahmedabad', 'Gandhinagar', 'Vadodara'],
+    'madhya pradesh': ['Indore', 'Ujjain', 'Gwalior'],
+    'maharashtra': ['Mumbai', 'Pune', 'Nashik'],
+    'punjab': ['Amritsar'],
+    'rajasthan': ['Kota', 'Ajmer'],
+    'uttar pradesh': ['Lucknow', 'Noida', 'Kanpur', 'Agra'],
+    'karnataka': ['Bangalore'],
+  };
+
+  static String _stateKey(String? state) {
+    final text = (state ?? '')
+        .toLowerCase()
+        .replaceAll('&', 'and')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    return switch (text) {
+      'orissa' => 'odisha',
+      'pondicherry' => 'puducherry',
+      'uttaranchal' => 'uttarakhand',
+      'nct of delhi' || 'national capital territory of delhi' => 'delhi',
+      _ => text,
+    };
+  }
+
+  /// A 14.2 kg cylinder in [state], from bankbazaar.com's page for one of its
+  /// cities ("Today's LPG Price ... Rs.944.50"); null where it has no page.
+  static Future<Reading?> _lpg(String? state) async {
+    for (final page in _lpgPages[_stateKey(state)] ?? const <String>[]) {
+      final reading = await _try(() async {
+        final words = _words(
+          await _page(
+            'https://www.bankbazaar.com/gas-connection/lpg-price-$page.html',
+          ),
+        ).replaceAll('&#x27;', "'");
+        final match = RegExp(
+          r"Today's LPG Price[^R]{0,60}Rs\.?\s?([\d,]+(?:\.\d+)?)",
+        ).firstMatch(words);
+        final price = double.tryParse(
+          (match?.group(1) ?? '').replaceAll(',', ''),
+        );
+        // Anything outside this is not what a cylinder costs.
+        return price != null && price > 500 && price < 2000
+            ? Reading(price, now())
+            : null;
+      });
+      if (reading != null) return reading;
+    }
+    return null;
+  }
+
+  /// CNG per kg in the reader's city where bankbazaar.com's list has it, else in
+  /// one of their state's cities; null where the state has none listed.
+  static Future<Reading?> _cng(String? city, String? state) => _try(() async {
+    const spelling = {'Bengaluru': 'Bangalore', 'Vijayawada': 'Vijaywada'};
+    final places = <String>{
+      if (city != null) spelling[city] ?? city,
+      ...?_cngCities[_stateKey(state)],
+    };
+    if (places.isEmpty) return null;
+    final words = _words(
+      await _page(
+        'https://www.bankbazaar.com/gas-connection/cng-price-india.html',
+      ),
+    );
+    for (final place in places) {
+      final match = RegExp(
+        '\\b${RegExp.escape(place)}\\s+Rs\\.?\\s?(\\d{2,3}(?:\\.\\d+)?)',
+      ).firstMatch(words);
+      final price = double.tryParse(match?.group(1) ?? '');
+      if (price != null && price > 40 && price < 150) {
+        return Reading(price, now());
+      }
+    }
+    return null;
+  });
+
+  /// The cylinder and CNG the server did not give ([have] names what it did),
+  /// each passed to [found] as soon as it is read.
+  static Future<Map<String, Reading>> _gas(
+    String? city,
+    String? state, {
+    Set<String> have = const {},
+    void Function(String name, Reading reading)? found,
+  }) async {
+    final out = <String, Reading>{};
+    void keep(String name, Reading? reading) {
+      if (reading == null) return;
+      out[name] = reading;
+      found?.call(name, reading);
+    }
+
+    await Future.wait([
+      if (!have.contains('lpg')) _lpg(state).then((r) => keep('lpg', r)),
+      if (!have.contains('cng')) _cng(city, state).then((r) => keep('cng', r)),
+    ]);
+    return out;
   }
 
   /// The same, from mypetrolprice.com, where the first has no answer.

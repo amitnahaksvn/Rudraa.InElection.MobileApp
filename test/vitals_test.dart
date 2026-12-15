@@ -7,10 +7,14 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:in_election/core/localization/app_localizations.dart';
+import 'package:in_election/core/localization/app_strings.dart';
 import 'package:in_election/features/pulse/data/pulse_event.dart';
 import 'package:in_election/features/vitals/data/vitals_location.dart';
 import 'package:in_election/features/vitals/data/vitals_repository.dart';
 import 'package:in_election/features/vitals/presentation/vitals_view.dart';
+
+import 'support/indic.dart';
 
 const _bengaluru = VitalsPlace(
   PlaceStatus.found,
@@ -124,6 +128,18 @@ void main() {
         final html = request.url.path == '/'
             ? '<a href="https://www.mypetrolprice.com/0/17/Petrol-Prices-in-Karnataka">K</a>'
             : '<div>Bengaluru</div> <b>&#8377;</b><b>Bengaluru ₹ 110.93</b>';
+        return http.Response.bytes(utf8.encode(html), 200);
+      }
+      if (request.url.host == 'www.bankbazaar.com' &&
+          request.url.path.startsWith('/gas-connection/')) {
+        final path = request.url.path;
+        final html = path.contains('cng-price-india')
+            ? '<td>Delhi</td><td>Rs.83.09</td><td>Bangalore</td><td>Rs.88.95</td>'
+            : path.contains('lpg-price-bangalore')
+            ? "<p>Today&#x27;s LPG Price with Subsidy Rs.944.50</p>"
+            : path.contains('lpg-price-trivandrum')
+            ? "<p>Today&#x27;s LPG Price with Subsidy Rs.951.00</p>"
+            : '<p>no price</p>';
         return http.Response.bytes(utf8.encode(html), 200);
       }
       if (request.url.host == 'groww.in') {
@@ -436,15 +452,24 @@ void main() {
           },
         ],
       };
-      final hosts = <String>[];
+      final paths = <String>[];
       VitalsRepository.client = MockClient((request) async {
-        hosts.add(request.url.host);
+        paths.add('${request.url.host}${request.url.path}');
         return http.Response('{}', 200);
       });
       final vitals = await VitalsRepository.refresh();
       expect(vitals.readings['petrol']!.value, 110.93);
       expect(vitals.readings['diesel']!.value, 98.8);
-      expect(hosts, isNot(contains('www.bankbazaar.com')));
+      // The litre prices are not read; the state's cylinder and CNG, which
+      // the row has none of, are.
+      expect(
+        paths.where((p) => p.startsWith('www.bankbazaar.com/fuel/')),
+        isEmpty,
+      );
+      expect(
+        paths,
+        contains('www.bankbazaar.com/gas-connection/cng-price-india.html'),
+      );
     },
   );
 
@@ -497,28 +522,114 @@ void main() {
     expect(petrol('Jammu & Kashmir'), 108.43);
   });
 
-  test('a state with no LPG price of its own takes Delhi’s', () {
-    final body = {
-      'states': [
-        {'state': 'Sikkim', 'city': 'Sikkim', 'petrol': 110.8, 'diesel': 97.7},
-        {
-          'state': 'Delhi',
-          'city': 'Delhi',
-          'petrol': 102.12,
-          'diesel': 95.2,
-          'lpg': 942.0,
-        },
-      ],
-    };
-    final got = VitalsRepository.fuelFrom(
-      body,
-      null,
-      'Sikkim',
-      DateTime(2026),
-    )!;
-    expect(got['lpg']!.value, 942.0);
-    expect(got.containsKey('cng'), isFalse);
+  test(
+    'a state the server has no LPG price for is shown none, not Delhi’s',
+    () {
+      final body = {
+        'states': [
+          {
+            'state': 'Sikkim',
+            'city': 'Sikkim',
+            'petrol': 110.8,
+            'diesel': 97.7,
+          },
+          {
+            'state': 'Delhi',
+            'city': 'Delhi',
+            'petrol': 102.12,
+            'diesel': 95.2,
+            'lpg': 942.0,
+          },
+        ],
+      };
+      final got = VitalsRepository.fuelFrom(
+        body,
+        null,
+        'Sikkim',
+        DateTime(2026),
+      )!;
+      expect(got.containsKey('lpg'), isFalse);
+      expect(got.containsKey('cng'), isFalse);
+    },
+  );
+
+  test(
+    'the cylinder and CNG are read from here when the server cannot',
+    () async {
+      final vitals = await VitalsRepository.refresh();
+      expect(vitals.readings['lpg']!.value, 944.5);
+      expect(vitals.readings['cng']!.value, 88.95);
+    },
+  );
+
+  test('a state with no CNG on the list has the cylinder and no CNG', () async {
+    VitalsRepository.locate = ({required ask}) async => const VitalsPlace(
+      PlaceStatus.found,
+      latitude: 8.52,
+      longitude: 76.94,
+      city: 'Thiruvananthapuram',
+      state: 'Kerala',
+    );
+    final vitals = await VitalsRepository.refresh();
+    expect(vitals.readings['lpg']!.value, 951.0);
+    expect(vitals.readings.containsKey('cng'), isFalse);
   });
+
+  test(
+    'the server\'s fuel row without LPG or CNG has them read from here',
+    () async {
+      VitalsRepository.server = () async => _served;
+      VitalsRepository.fuelServer = () async => {
+        'states': [
+          {
+            'state': 'Karnataka',
+            'city': 'Bengaluru',
+            'petrol': 110.93,
+            'diesel': 98.8,
+          },
+        ],
+      };
+      final vitals = await VitalsRepository.refresh();
+      expect(vitals.readings['petrol']!.value, 110.93);
+      expect(vitals.readings['lpg']!.value, 944.5);
+      expect(vitals.readings['cng']!.value, 88.95);
+    },
+  );
+
+  test(
+    'a diesel page that lists petrol, diesel and the gap gives the diesel',
+    () {
+      expect(
+        VitalsRepository.litrePrice(
+          'Price Change 1 ltr ₹ 115.34 ₹ 104.15 ₹ 11.19 ▲',
+          'diesel',
+        ),
+        104.15,
+      );
+      expect(
+        VitalsRepository.litrePrice(
+          'Price Change 1 ltr ₹ 115.34 ₹ 104.15 ₹ 11.19 ▲',
+          'petrol',
+        ),
+        115.34,
+      );
+      expect(
+        VitalsRepository.litrePrice(
+          'Price Change 1 ltr ₹ 95.48 ₹ 95.48 -',
+          'diesel',
+        ),
+        95.48,
+      );
+      expect(
+        VitalsRepository.litrePrice(
+          'Price Change 1 ltr ₹ 100.5 ₹ 99.8 ₹ 0.7',
+          'diesel',
+        ),
+        100.5,
+        reason: 'a move of 70 paise is a day’s change, not the gap',
+      );
+    },
+  );
 
   testWidgets('Quick Pulse shows rain and UV, LPG, CNG, humidity and wind', (
     tester,
@@ -610,6 +721,86 @@ void main() {
     // The reading in the test is 162: Unhealthy.
     expect(find.textContaining('(you are here)'), findsOneWidget);
     expect(find.textContaining('Unhealthy · 151 – 200'), findsOneWidget);
+  });
+
+  // Drawn in the fonts those scripts really use (test/support/indic.dart).
+  for (final code in ['hi', 'te', 'or', 'bn']) {
+    testWidgets('Vitals reads in the reader\'s language: $code', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await useLanguage(code);
+        await loadFonts();
+      });
+      AppLocalizations.current = AppLocalizations(Locale(code));
+      addTearDown(
+        () => AppLocalizations.current = const AppLocalizations(Locale('en')),
+      );
+      String t(String english) => kTranslations[code]![english]!;
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      ThemeData theme() => withIndicFallback(ThemeData.light());
+
+      // Without a place: the ask.
+      VitalsRepository.locate = ({required ask}) async =>
+          const VitalsPlace(PlaceStatus.unknown);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme(),
+          home: const Scaffold(body: VitalsView(topInset: 110)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(t('Share My Location')), findsOneWidget);
+      expect(find.text(t('Fuel Prices')), findsOneWidget);
+      expect(find.text('Share My Location'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // With one: the page, and the air quality scale.
+      VitalsRepository.locate = ({required ask}) async => _bengaluru;
+      VitalsRepository.server = () async => _served;
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          theme: theme(),
+          home: const Scaffold(body: VitalsView(topInset: 58)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(t('Quick Pulse')), findsOneWidget);
+      expect(find.text(t('Unhealthy')), findsOneWidget);
+      expect(find.text('Quick Pulse'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey('aqi-info')));
+      await tester.pumpAndSettle();
+      expect(find.text(t('Air Quality Index')), findsOneWidget);
+      expect(find.textContaining(t('(you are here)')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  test('Kannada and Tamil have every Vitals label too', () {
+    for (final code in ['kn', 'ta']) {
+      for (final english in [
+        'Share My Location',
+        'Fuel Prices',
+        'Make {vitals} Yours',
+        'Quick Pulse',
+        'Trending Pulse',
+        'Unhealthy',
+        'Very poor',
+        'Air Quality Index',
+        '(you are here)',
+        'Updated {n} min ago',
+        '{speed} km/h',
+        'Emergency conditions. Stay indoors with windows closed.',
+        'Partly Cloudy',
+      ]) {
+        final text = AppLocalizations(Locale(code)).t(english);
+        expect(text, isNot(english), reason: '$code is missing "$english"');
+      }
+    }
   });
 
   testWidgets('Trending Pulse tries again when the first read fails', (
