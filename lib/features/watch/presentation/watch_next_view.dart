@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_typography.dart';
+import '../data/watch_next_repository.dart';
 
 /// The Watch Next tab: what is new in theatres and on OTT, and what is coming.
 ///
-/// Everything here is sample data, written into the app with the artwork in
-/// `assets/watch/`: nothing is fetched, and "This Week", the play
-/// button and "Notify Me" do not do anything yet.
+/// The films come from the server (TMDB's records, posters in our own bucket,
+/// see [WatchNextRepository]). Until it has any, or where it cannot be
+/// reached, the page shows the sample data written into the app with the
+/// artwork in `assets/watch/`. "This Week" and "Notify Me" do not do anything
+/// yet.
 class WatchNextView extends StatefulWidget {
   /// The room the header over the page takes.
   final double topInset;
@@ -31,6 +34,17 @@ enum _Shelf {
 class _WatchNextViewState extends State<WatchNextView> {
   _Shelf _shelf = _Shelf.all;
 
+  /// What the server has; null shows the sample page.
+  WatchNextData? _data;
+
+  @override
+  void initState() {
+    super.initState();
+    WatchNextRepository.load().then((data) {
+      if (mounted && data != null) setState(() => _data = data);
+    });
+  }
+
   bool get _dark => Theme.of(context).brightness == Brightness.dark;
   Color get _ink => _dark ? Colors.white : const Color(0xFF0B2233);
   Color get _soft => _dark ? const Color(0xFFA7BDCA) : const Color(0xFF55707F);
@@ -52,38 +66,155 @@ class _WatchNextViewState extends State<WatchNextView> {
     children: [
       _heading(),
       const SizedBox(height: 8),
-      _art('hero', 808 / 274, radius: 16),
+      if (_data case final data?) ..._live(data) else ..._sample(),
+    ],
+  );
+
+  List<Widget> _live(WatchNextData data) {
+    final hero = data.theatres.firstWhere(
+      (f) => f.backdrop != null,
+      orElse: () => data.theatres.isNotEmpty
+          ? data.theatres.first
+          : (data.soon.isNotEmpty ? data.soon.first : data.ott.first),
+    );
+    return [
+      _filmCard(hero, 808 / 274, radius: 16, big: true),
       const SizedBox(height: 7),
       _dots(),
       const SizedBox(height: 9),
       _chips(),
-      if (_shows(_Shelf.theatres)) ...[
+      if (_shows(_Shelf.theatres) && data.theatres.isNotEmpty) ...[
         _title('🍿', 'In Theatres Now'),
-        _posters(
-          const ['khukri', 'thama', 'avatar'],
-          253 / 216,
-          const [
-            'Khukri, Dec 20, UA',
-            'Thama, Dec 20, UA',
-            'Avatar: Fire and Ash, Dec 26, U/A',
-          ],
-        ),
+        _filmRow(data.theatres, (f) => f.day),
       ],
-      if (_shows(_Shelf.ott)) ...[
+      if (_shows(_Shelf.ott) && data.ott.isNotEmpty) ...[
         _title('📺', 'New on OTT'),
-        _posters(
-          const ['crown', 'meera', 'panda'],
-          253 / 189,
-          const [
-            'The Crown, Final Season, Netflix, Dec 21',
-            'Meera, Prime Video, Dec 22',
-            'Kung Fu Panda 4, Disney+ Hotstar, Dec 20',
-          ],
-        ),
+        _filmRow(data.ott, (f) => '${f.provider ?? ''} · ${f.day}'),
       ],
-      if (_shows(_Shelf.soon)) ...[_title('🎬', 'Coming Soon'), _comingSoon()],
+      if (_shows(_Shelf.soon) && data.soon.isNotEmpty) ...[
+        _title('🎬', 'Coming Soon'),
+        _filmRow(data.soon, (f) => f.day),
+      ],
+    ];
+  }
+
+  /// A film's picture with its name over the foot of it.
+  Widget _filmCard(
+    WatchFilm film,
+    double ratio, {
+    double radius = 12,
+    bool big = false,
+    String? line,
+  }) {
+    final url = film.wide;
+    return Semantics(
+      image: true,
+      label: '${film.title}, ${line ?? film.day}',
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: AspectRatio(
+          aspectRatio: ratio,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ColoredBox(color: _dark ? const Color(0xFF12303D) : _edge),
+              if (url != null)
+                Image.network(
+                  url,
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00000000), Color(0xCC000000)],
+                    stops: [0.45, 1],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 8,
+                right: 8,
+                bottom: 6,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      film.title,
+                      maxLines: big ? 2 : 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _text(
+                        Colors.white,
+                        big ? 16 : 12,
+                        FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      line ?? film.day,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _text(const Color(0xFFE9DCD5), big ? 12 : 10.5),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _filmRow(List<WatchFilm> films, String Function(WatchFilm) line) =>
+      SizedBox(
+        height: 130,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: films.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 9),
+          itemBuilder: (_, i) => SizedBox(
+            width: 112,
+            child: _filmCard(films[i], 112 / 130, line: line(films[i])),
+          ),
+        ),
+      );
+
+  List<Widget> _sample() => [
+    _art('hero', 808 / 274, radius: 16),
+    const SizedBox(height: 7),
+    _dots(),
+    const SizedBox(height: 9),
+    _chips(),
+    if (_shows(_Shelf.theatres)) ...[
+      _title('🍿', 'In Theatres Now'),
+      _posters(
+        const ['khukri', 'thama', 'avatar'],
+        253 / 216,
+        const [
+          'Khukri, Dec 20, UA',
+          'Thama, Dec 20, UA',
+          'Avatar: Fire and Ash, Dec 26, U/A',
+        ],
+      ),
     ],
-  );
+    if (_shows(_Shelf.ott)) ...[
+      _title('📺', 'New on OTT'),
+      _posters(
+        const ['crown', 'meera', 'panda'],
+        253 / 189,
+        const [
+          'The Crown, Final Season, Netflix, Dec 21',
+          'Meera, Prime Video, Dec 22',
+          'Kung Fu Panda 4, Disney+ Hotstar, Dec 20',
+        ],
+      ),
+    ],
+    if (_shows(_Shelf.soon)) ...[_title('🎬', 'Coming Soon'), _comingSoon()],
+  ];
 
   // The tab above already names the page.
   Widget _heading() => Row(
