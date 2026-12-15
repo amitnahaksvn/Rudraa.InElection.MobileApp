@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:in_election/core/widgets/heartbeat.dart';
 import 'package:in_election/features/comments/data/comment_live_counts.dart';
+import 'package:in_election/features/news/presentation/photo_prefetch.dart';
 import 'package:in_election/features/pulse/data/pulse_event.dart';
 
 /// Applies to every test file: the live comment counts open a socket to the API, which widget
@@ -10,6 +11,8 @@ import 'package:in_election/features/pulse/data/pulse_event.dart';
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   CommentLiveCounts.enabled = false;
   Heartbeat.animate = false;
+  // Feed tabs are fetched ahead, with their photos; widget tests have no disk cache for them.
+  photoPrefetchEnabled = false;
   // No Pulse events from the network; the tests of them give their own.
   PulseEvent.load = () async => const [];
   PulseEvent.keyStories = (_) async => const [];

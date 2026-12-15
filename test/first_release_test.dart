@@ -44,7 +44,11 @@ model.NewsArticle article(
 );
 
 class ReleaseFeed extends NewsRepository {
+  /// Reads of the For You feed, the one these tests are about.
   int calls = 0;
+
+  /// Reads of the other tabs, which the bloc fetches ahead of their being opened.
+  int warmCalls = 0;
   int articleCalls = 0;
   final bool lowFirst;
 
@@ -58,7 +62,11 @@ class ReleaseFeed extends NewsRepository {
     FeedTab tab = FeedTab.forYou,
     Iterable<String> following = const [],
   }) async {
-    calls++;
+    if (tab != FeedTab.forYou) {
+      warmCalls++;
+    } else {
+      calls++;
+    }
     if (lowFirst && before == null) {
       return model.NewsFeedPage(
         items: [article('low', impact: model.ArticleImpact.low)],
