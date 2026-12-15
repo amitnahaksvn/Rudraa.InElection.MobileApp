@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/features/vitals/data/vitals_location.dart';
+import 'package:in_election/features/vitals/data/vitals_repository.dart';
 import 'package:in_election/features/vitals/presentation/vitals_view.dart';
 import 'package:in_election/features/watch/presentation/watch_next_view.dart';
 
@@ -30,6 +32,11 @@ void main() {
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    // No place: Vitals shows its ask page, which settles; a spinner would not.
+    final locate = VitalsRepository.locate;
+    VitalsRepository.locate = ({required ask}) async =>
+        const VitalsPlace(PlaceStatus.denied);
+    addTearDown(() => VitalsRepository.locate = locate);
     for (final theme in [ThemeData.light(), ThemeData.dark()]) {
       for (final page in const [
         VitalsView(topInset: 100),
@@ -41,9 +48,11 @@ void main() {
             home: Scaffold(body: page),
           ),
         );
-        await tester.pumpAndSettle();
-        await tester.drag(find.byType(ListView), const Offset(0, -600));
-        await tester.pumpAndSettle();
+        // Vitals' ask page breathes for ever, so it is pumped, not settled.
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+        await tester.pump(const Duration(seconds: 1));
         expect(tester.takeException(), isNull);
       }
     }
