@@ -54,6 +54,13 @@ class Vitals {
   /// US AQI.
   final int? aqi;
 
+  /// Today's chance of rain in per cent, the day's highest UV index, and now's
+  /// humidity (per cent) and wind (km/h).
+  final int? rain;
+  final double? uv;
+  final int? humidity;
+  final double? wind;
+
   /// By name: see [VitalsRepository]'s sources.
   final Map<String, Reading> readings;
 
@@ -67,6 +74,10 @@ class Vitals {
     this.sky,
     this.night = false,
     this.aqi,
+    this.rain,
+    this.uv,
+    this.humidity,
+    this.wind,
     this.readings = const {},
     this.at,
   });
@@ -78,6 +89,10 @@ class Vitals {
     'sky': sky?.name,
     'night': night,
     'aqi': aqi,
+    'rain': rain,
+    'uv': uv,
+    'humidity': humidity,
+    'wind': wind,
     'readings': {for (final e in readings.entries) e.key: e.value.toJson()},
     'at': at?.toIso8601String(),
   };
@@ -89,6 +104,10 @@ class Vitals {
     sky: Sky.values.asNameMap()[json['sky']],
     night: json['night'] == true,
     aqi: (json['aqi'] as num?)?.toInt(),
+    rain: (json['rain'] as num?)?.toInt(),
+    uv: (json['uv'] as num?)?.toDouble(),
+    humidity: (json['humidity'] as num?)?.toInt(),
+    wind: (json['wind'] as num?)?.toDouble(),
     readings: {
       for (final e in (json['readings'] as Map? ?? {}).entries)
         '${e.key}': ?Reading.fromJson(e.value),
@@ -107,26 +126,44 @@ class Vitals {
 /// (`/api/Vitals/rates`). Where the server has none, they are read here:
 /// open.er-api.com, Coinbase and Yahoo Finance's unofficial chart feed, and the
 /// Indian retail rates of gold and silver (groww.in) and petrol
-/// (mypetrolprice.com), which the server's daily jobs read too.
+/// and diesel, which the server's daily jobs read too.
 class VitalsRepository {
   static const refreshEvery = Duration(hours: 1);
+
+  /// How long a reading that is missing the fuel prices stands: it is read
+  /// again soon, rather than showing a dash for the rest of the hour.
+  static const incompleteFor = Duration(minutes: 5);
 
   /// A figure that could not be read again is shown no longer than this.
   static const keepFor = Duration(hours: 24);
 
   static const _cacheKey = 'vitals_cache';
   static const _daysKey = 'vitals_days';
-  static const _askedKey = 'vitals_location_asked';
   static const _agent = 'Civix/1.0 (in.civix.app)';
 
   /// Tests replace these.
   static http.Client client = http.Client();
   static Future<VitalsPlace> Function({required bool ask}) locate =
-      VitalsPlace.read;
+      ({required ask}) => VitalsPlace.read(ask: ask, name: false);
+  static Future<(String?, String?)> Function(double, double) nameOf =
+      VitalsPlace.nameOf;
   static DateTime Function() now = DateTime.now;
   static Future<dynamic> Function() server = () => const ApiClient()
       .getPublic('/api/Vitals/rates')
-      .timeout(const Duration(seconds: 10));
+      .timeout(const Duration(seconds: 6));
+
+  /// Everything for a place in one call: the weather, air and fuel the server
+  /// keeps in its database for the reader's place, and the shared rates. The
+  /// server refreshes them every 30 minutes, so this never waits on a source.
+  static Future<dynamic> Function(double latitude, double longitude)
+  overviewServer = (latitude, longitude) => const ApiClient()
+      .getPublic('/api/Vitals/overview?lat=$latitude&lon=$longitude')
+      .timeout(const Duration(seconds: 8));
+
+  /// The server's petrol and diesel by state, read daily into its database.
+  static Future<dynamic> Function() fuelServer = () => const ApiClient()
+      .getPublic('/api/Vitals/fuel')
+      .timeout(const Duration(seconds: 6));
 
   /// What was read last, however old.
   static Future<Vitals?> cached() async {
@@ -142,59 +179,212 @@ class VitalsRepository {
 
   static bool isFresh(Vitals? vitals) {
     final at = vitals?.at;
-    return at != null && now().difference(at) < refreshEvery;
+    if (at == null) return false;
+    final age = now().difference(at);
+    // A reading missing what the page now shows (fuel, LPG, rain, humidity) is
+    // read again soon, whatever version of the app saved it.
+    final whole =
+        vitals!.readings.containsKey('petrol') &&
+        vitals.readings.containsKey('diesel') &&
+        vitals.readings.containsKey('lpg') &&
+        vitals.rain != null &&
+        vitals.humidity != null;
+    return age < (whole ? refreshEvery : incompleteFor);
+  }
+
+  /// Reads everything in the background for a reader who has already shared
+  /// their location, so the Vitals tab is already filled in when it is opened.
+  /// Never asks for the permission: it does nothing for a reader who has not.
+  static Future<void> prewarm() async {
+    try {
+      final last = await cached();
+      if (last?.place != PlaceStatus.found || isFresh(last)) return;
+      await refresh();
+    } catch (_) {}
   }
 
   /// Reads everything again. With [askLocation] the permission prompt may
-  /// show; on its own it shows only the first time.
-  static Future<Vitals> refresh({bool askLocation = false}) async {
+  /// show; on its own it never does.
+  ///
+  /// [onUpdate] is called as each part arrives - the place first, then the
+  /// weather, the air and the rates as each is read - so the page can fill in
+  /// as it goes instead of waiting for the slowest source. Without a place,
+  /// [ratesWithoutPlace] false returns as soon as that is known.
+  static Future<Vitals> refresh({
+    bool askLocation = false,
+    bool ratesWithoutPlace = true,
+    void Function(Vitals vitals)? onUpdate,
+  }) async {
     final old = await cached() ?? const Vitals();
     SharedPreferences? prefs;
-    var ask = askLocation;
     try {
       prefs = await SharedPreferences.getInstance();
-      ask = ask || !(prefs.getBool(_askedKey) ?? false);
-      await prefs.setBool(_askedKey, true);
     } catch (_) {}
-    final place = await locate(ask: ask);
+    // The phone's permission prompt is shown only when the reader taps to
+    // share: opening the page asked at once, and the page waited behind the
+    // prompt for as long as the reader took to answer it.
+    final place = await locate(ask: askLocation);
     final at = now();
 
     final latitude = place.latitude, longitude = place.longitude;
     final here = latitude != null && longitude != null;
-    final weatherRead = here
-        ? _weather(latitude, longitude)
-        : Future<({double temperature, Sky sky, bool night})?>.value();
-    final airRead = here ? _air(latitude, longitude) : Future<int?>.value();
-    final served = await _try(
-      () async => ratesFrom(await server(), place.city, place.state, at),
-    );
-    final reads = served ?? await _direct(place.city, place.state);
-
-    final weather = await weatherRead;
-    final air = await airRead;
-    final readings = <String, Reading>{};
-    var any = weather != null || air != null || reads.isNotEmpty;
-    for (final name in {...old.readings.keys, ...reads.keys}) {
-      final reading = reads[name] ?? old.readings[name];
-      if (reading != null && at.difference(reading.at) < keepFor) {
-        readings[name] = reading;
-      }
-    }
-    await _addChanges(prefs, readings, at);
-
     // Weather read elsewhere, or long ago, is not this place's weather.
     final recent = old.at != null && at.difference(old.at!) < keepFor;
     final keep = here && recent;
-    final vitals = Vitals(
-      city: place.city ?? (keep ? old.city : null),
+    var city = place.city, state = place.state;
+
+    ({double temperature, Sky sky, bool night})? weather;
+    int? air;
+    ({int? rain, double? uv, int? humidity, double? wind})? sky2;
+    var reads = <String, Reading>{};
+
+    Map<String, Reading> merged() {
+      final readings = <String, Reading>{};
+      for (final name in {...old.readings.keys, ...reads.keys}) {
+        final reading = reads[name] ?? old.readings[name];
+        if (reading != null && at.difference(reading.at) < keepFor) {
+          readings[name] = reading;
+        }
+      }
+      return readings;
+    }
+
+    Vitals assemble(Map<String, Reading> readings) => Vitals(
+      city: city ?? (keep ? old.city : null),
       place: place.status,
       temperature: weather?.temperature ?? (keep ? old.temperature : null),
       sky: weather?.sky ?? (keep ? old.sky : null),
       night: weather?.night ?? (keep && old.night),
       aqi: air ?? (keep ? old.aqi : null),
+      rain: sky2?.rain ?? (keep ? old.rain : null),
+      uv: sky2?.uv ?? (keep ? old.uv : null),
+      humidity: sky2?.humidity ?? (keep ? old.humidity : null),
+      wind: sky2?.wind ?? (keep ? old.wind : null),
       readings: readings,
-      at: any ? at : old.at,
+      at: (weather != null || air != null || sky2 != null || reads.isNotEmpty)
+          ? at
+          : old.at,
     );
+
+    void publish() => onUpdate?.call(assemble(merged()));
+    // The place is known now: the page can say so before anything is fetched.
+    publish();
+    // A page that has nothing to show without a place need not read the rates.
+    if (!here && !ratesWithoutPlace) return assemble(merged());
+
+    // The server has it all, from its database: one call. Only where it cannot
+    // answer (or has no weather yet) is each source read from here, below.
+    var fromServer = false;
+    if (here) {
+      final body = await _try(
+        () async => await overviewServer(latitude, longitude),
+      );
+      final w = body is Map ? body['weather'] : null;
+      final temp = w is Map ? (w['temp'] as num?)?.toDouble() : null;
+      if (body is Map && w is Map && temp != null) {
+        fromServer = true;
+        final where = body['place'];
+        if (where is Map) {
+          city = (where['city'] as String?) ?? city;
+          state = (where['state'] as String?) ?? state;
+        }
+        weather = (
+          temperature: temp,
+          sky: Sky.values.asNameMap()['${w['sky']}'] ?? Sky.clear,
+          night: w['night'] == true,
+        );
+        air = (w['aqi'] as num?)?.round();
+        sky2 = (
+          rain: (w['rain'] as num?)?.round(),
+          uv: (w['uv'] as num?)?.toDouble(),
+          humidity: (w['humidity'] as num?)?.round(),
+          wind: (w['wind'] as num?)?.toDouble(),
+        );
+        final fuel = fuelFrom(body['fuel'], city, state, at);
+        final served = await _try(
+          () async => ratesFrom(body['rates'], city, state, at),
+        );
+        reads = {...?served, ...?fuel};
+        publish();
+        // Rates the server has not gathered yet are read from here.
+        if (served == null) {
+          final rest = await _direct(
+            city,
+            state,
+            found: (name, reading) {
+              reads = {...reads, name: reading};
+              publish();
+            },
+            fuelKnown: fuel != null,
+          );
+          reads = {...rest, ...reads};
+        }
+      }
+    }
+
+    // The place's name can take a moment: the weather does not wait for it.
+    final named = !fromServer && here && city == null
+        ? nameOf(latitude, longitude).then((name) {
+            city = name.$1 ?? city;
+            state = name.$2 ?? state;
+            publish();
+          })
+        : Future<void>.value();
+    final weatherRead = here && !fromServer
+        ? _weather(latitude, longitude).then((w) {
+            weather = w;
+            publish();
+          })
+        : Future<void>.value();
+    final skyRead = here && !fromServer
+        ? _atmosphere(latitude, longitude).then((a) {
+            sky2 = a;
+            publish();
+          })
+        : Future<void>.value();
+    final airRead = here && !fromServer
+        ? _air(latitude, longitude).then((a) {
+            air = a;
+            publish();
+          })
+        : Future<void>.value();
+    final fuelBody = fromServer
+        ? Future<dynamic>.value()
+        : _try(() async => await fuelServer());
+    final ratesRead = fromServer
+        ? Future<void>.value()
+        : () async {
+            final body = await _try(() async => await server());
+            await named;
+            // The server's fuel prices for the reader's state, where it has them:
+            // the sites are only read for what it lacks.
+            final fuel = fuelFrom(await fuelBody, city, state, at);
+            final served = body == null
+                ? null
+                : await _try(() async => ratesFrom(body, city, state, at));
+            if (fuel != null) {
+              reads = {...reads, ...fuel};
+              publish();
+            }
+            final rest =
+                served ??
+                await _direct(
+                  city,
+                  state,
+                  found: (name, reading) {
+                    reads = {...reads, name: reading};
+                    publish();
+                  },
+                  fuelKnown: fuel != null,
+                );
+            reads = {...rest, ...?fuel};
+            publish();
+          }();
+    await Future.wait([weatherRead, airRead, skyRead, ratesRead, named]);
+
+    final readings = merged();
+    await _addChanges(prefs, readings, at);
+    final vitals = assemble(readings);
     try {
       await prefs?.setString(_cacheKey, jsonEncode(vitals.toJson()));
     } catch (_) {}
@@ -242,7 +432,7 @@ class VitalsRepository {
   static Future<dynamic> _get(String url) async {
     final response = await client
         .get(Uri.parse(url), headers: const {'User-Agent': _agent})
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 10));
     if (response.statusCode != 200) {
       throw http.ClientException('${response.statusCode}', Uri.parse(url));
     }
@@ -292,6 +482,27 @@ class VitalsRepository {
     return Sky.clear;
   }
 
+  /// Today's chance of rain and highest UV index, and now's humidity and wind.
+  static Future<({int? rain, double? uv, int? humidity, double? wind})?>
+  _atmosphere(double latitude, double longitude) => _try(() async {
+    final body = await _get(
+      'https://api.open-meteo.com/v1/forecast?latitude=$latitude'
+      '&longitude=$longitude&current=relative_humidity_2m,wind_speed_10m'
+      '&daily=precipitation_probability_max,uv_index_max'
+      '&timezone=auto&forecast_days=1&wind_speed_unit=kmh',
+    );
+    final now = body['current'] as Map?;
+    final day = body['daily'] as Map?;
+    num? first(Object? list) =>
+        list is List && list.isNotEmpty ? list.first as num? : null;
+    return (
+      rain: first(day?['precipitation_probability_max'])?.round(),
+      uv: first(day?['uv_index_max'])?.toDouble(),
+      humidity: (now?['relative_humidity_2m'] as num?)?.round(),
+      wind: (now?['wind_speed_10m'] as num?)?.toDouble(),
+    );
+  });
+
   static Future<int?> _air(double latitude, double longitude) => _try(() async {
     final body = await _get(
       'https://air-quality-api.open-meteo.com/v1/air-quality'
@@ -319,6 +530,57 @@ class VitalsRepository {
       ],
     );
   });
+
+  /// Petrol and diesel for [state] from the server's list, or null where it has
+  /// no row for the state (then the sites are read, as before).
+  static Map<String, Reading>? fuelFrom(
+    Object? body,
+    String? city,
+    String? state,
+    DateTime at,
+  ) {
+    final list = body is Map ? body['states'] : null;
+    if (list is! List) return null;
+    // The phone's own spelling of a state, and the older names for some.
+    String name(Object? value) {
+      final text = '$value'
+          .trim()
+          .toLowerCase()
+          .replaceAll('&', 'and')
+          .replaceAll(RegExp(r'\s+'), ' ');
+      return switch (text) {
+        'orissa' => 'odisha',
+        'pondicherry' => 'puducherry',
+        'uttaranchal' => 'uttarakhand',
+        'nct of delhi' ||
+        'national capital territory of delhi' ||
+        'new delhi' => 'delhi',
+        _ => text,
+      };
+    }
+
+    bool same(Object? a, String? b) => b != null && name(a) == name(b);
+    final rows = list.whereType<Map>();
+    final row =
+        rows.where((r) => same(r['state'], state)).firstOrNull ??
+        rows.where((r) => same(r['city'], city)).firstOrNull;
+    if (row == null) return null;
+    final when = DateTime.tryParse('${row['at']}') ?? at;
+    final out = <String, Reading>{
+      for (final name in const ['petrol', 'diesel', 'lpg', 'cng'])
+        if (row[name] case final num price when price > 0)
+          name: Reading(price.toDouble(), when),
+    };
+    // A cylinder costs much the same in every state, so where the state has
+    // no price of its own, Delhi's stands.
+    if (!out.containsKey('lpg')) {
+      final delhi = rows.where((r) => same(r['state'], 'Delhi')).firstOrNull;
+      if (delhi?['lpg'] case final num price when price > 0) {
+        out['lpg'] = Reading(price.toDouble(), when);
+      }
+    }
+    return out.isEmpty ? null : out;
+  }
 
   /// The server's rates for where the phone is, or null where it has none.
   static Map<String, Reading>? ratesFrom(
@@ -365,8 +627,11 @@ class VitalsRepository {
     if (Reading.fromJson(body['Silver']) case final silver?) {
       out['silver'] = silver;
     }
-    if (cityOf(body['Fuel'], 'Delhi')?['petrol'] case final num petrol) {
-      out['petrol'] = Reading(petrol.toDouble(), read(body['Fuel']));
+    final fuel = cityOf(body['Fuel'], 'Delhi');
+    for (final name in const ['petrol', 'diesel']) {
+      if (fuel?[name] case final num price) {
+        out[name] = Reading(price.toDouble(), read(body['Fuel']));
+      }
     }
     return out.isEmpty ? null : out;
   }
@@ -383,28 +648,36 @@ class VitalsRepository {
     'Kerala': 'Kochi',
   };
 
-  /// The rates read from their sources by this phone.
+  /// The rates read from their sources by this phone. Each is passed to
+  /// [found] as soon as it is read, so the page need not wait for the slowest.
   static Future<Map<String, Reading>> _direct(
     String? city,
-    String? state,
-  ) async {
-    final reads = <String, Future<Reading?>>{
-      'sensex': _chart('%5EBSESN'),
-      'nifty': _chart('%5ENSEI'),
-      'crude': _chart('BZ=F'),
-      'usdInr': _dollar(),
-      'bitcoin': _bitcoin(),
-      'petrol': _petrol(city, state),
-    };
-    final goldRead = _gold(city, state), silverRead = _silver();
+    String? state, {
+    void Function(String name, Reading reading)? found,
+    bool fuelKnown = false,
+  }) async {
     final out = <String, Reading>{};
-    for (final e in reads.entries) {
-      if (await e.value case final reading?) out[e.key] = reading;
+    void keep(String name, Reading? reading) {
+      if (reading == null) return;
+      out[name] = reading;
+      found?.call(name, reading);
     }
-    final gold = await goldRead;
-    if (gold.$1 != null) out['gold24'] = gold.$1!;
-    if (gold.$2 != null) out['gold22'] = gold.$2!;
-    if (await silverRead case final silver?) out['silver'] = silver;
+
+    await Future.wait([
+      _chart('%5EBSESN').then((r) => keep('sensex', r)),
+      _chart('%5ENSEI').then((r) => keep('nifty', r)),
+      _chart('BZ=F').then((r) => keep('crude', r)),
+      _dollar().then((r) => keep('usdInr', r)),
+      if (!fuelKnown) ...[
+        _petrol(city, state).then((r) => keep('petrol', r)),
+        _fuel('diesel', city, state).then((r) => keep('diesel', r)),
+      ],
+      _gold(city, state).then((gold) {
+        keep('gold24', gold.$1);
+        keep('gold22', gold.$2);
+      }),
+      _silver().then((r) => keep('silver', r)),
+    ]);
     return out;
   }
 
@@ -472,16 +745,60 @@ class VitalsRepository {
   static Future<String> _page(String url) async {
     final response = await client
         .get(Uri.parse(url), headers: const {'User-Agent': _agent})
-        .timeout(const Duration(seconds: 20));
+        .timeout(const Duration(seconds: 10));
     if (response.statusCode != 200) {
       throw http.ClientException('${response.statusCode}', Uri.parse(url));
     }
     return utf8.decode(response.bodyBytes, allowMalformed: true);
   }
 
-  /// The price of a litre in [city], from the page for [state]; the state's
-  /// main city where the page does not list the reader's own.
-  static Future<Reading?> _petrol(String? city, String? state) =>
+  /// bankbazaar.com's names for the cities whose page is not their own name.
+  static const _fuelPages = {
+    'Bengaluru': 'bangalore',
+    'Gurugram': 'gurgaon',
+    'Thiruvananthapuram': 'trivandrum',
+    'Kochi': 'kochi',
+    'Visakhapatnam': 'visakhapatnam',
+  };
+
+  /// The price of a litre of petrol in [city]; failing that in the state's
+  /// main city, failing that in Delhi. bankbazaar.com answers quickly, where
+  /// the site tried before it was slow, or turned the app away.
+  static Future<Reading?> _petrol(String? city, String? state) async =>
+      await _fuel('petrol', city, state) ?? await _petrolElsewhere(city, state);
+
+  /// The price of a litre of [kind] ('petrol' or 'diesel'), as above.
+  static Future<Reading?> _fuel(
+    String kind,
+    String? city,
+    String? state,
+  ) async {
+    final places = <String>{?city, ?_stateCity[state], 'Delhi'};
+    for (final place in places) {
+      final slug =
+          _fuelPages[place] ?? place.toLowerCase().trim().replaceAll(' ', '-');
+      final reading = await _try(() async {
+        final words = _words(
+          await _page('https://www.bankbazaar.com/fuel/$kind-price-$slug.html'),
+        );
+        final match = RegExp(
+          r'Price Change 1 ltr ₹ ?([\d,]+(?:\.\d+)?)',
+        ).firstMatch(words);
+        final price = double.tryParse(
+          (match?.group(1) ?? '').replaceAll(',', ''),
+        );
+        // Anything outside this is some other number on the page.
+        return price != null && price > 50 && price < 200
+            ? Reading(price, now())
+            : null;
+      });
+      if (reading != null) return reading;
+    }
+    return null;
+  }
+
+  /// The same, from mypetrolprice.com, where the first has no answer.
+  static Future<Reading?> _petrolElsewhere(String? city, String? state) =>
       _try(() async {
         if (state == null) return null;
         const site = 'https://www.mypetrolprice.com';
@@ -497,7 +814,6 @@ class VitalsRepository {
             '${RegExp.escape(place)} ₹ ?([\\d.]+)',
           ).firstMatch(words);
           final price = double.tryParse(match?.group(1) ?? '');
-          // Anything outside this is some other number on the page.
           if (price != null && price > 50 && price < 200) {
             return Reading(price, now());
           }
@@ -508,10 +824,5 @@ class VitalsRepository {
   static Future<Reading?> _dollar() => _try(() async {
     final body = await _get('https://open.er-api.com/v6/latest/USD');
     return Reading((body['rates']['INR'] as num).toDouble(), now());
-  });
-
-  static Future<Reading?> _bitcoin() => _try(() async {
-    final body = await _get('https://api.coinbase.com/v2/prices/BTC-USD/spot');
-    return Reading(double.parse('${body['data']['amount']}'), now());
   });
 }
