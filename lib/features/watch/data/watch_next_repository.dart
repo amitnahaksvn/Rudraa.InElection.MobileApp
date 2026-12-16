@@ -86,7 +86,7 @@ class WatchNextData {
 
 class WatchNextRepository {
   /// What the server has, or null where it has nothing yet or cannot be
-  /// reached: the tab then keeps its sample page.
+  /// reached: the tab then says it has no films.
   static Future<WatchNextData?> Function() load = () async {
     try {
       final data = WatchNextData.parse(

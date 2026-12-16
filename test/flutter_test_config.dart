@@ -18,7 +18,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   PulseEvent.load = () async => const [];
   PulseEvent.keyStories = (_) async => const [];
   PulseEvent.news = (_) async => const [];
-  // The Watch Next tab keeps its sample page; the tests of live data give their own.
+  // No films from the network, so the Watch Next tab says it has none; the tests of films give their own.
   WatchNextRepository.load = () async => null;
   await testMain();
 }
