@@ -327,17 +327,37 @@ class PulseEvent {
     }
   }
 
+  /// A story list that fails is asked for again: a server that is starting up,
+  /// or briefly busy, answers on a later try.
+  static Future<T> patiently<T>(
+    Future<T> Function() load, {
+    List<Duration> waits = const [Duration(seconds: 1), Duration(seconds: 4)],
+  }) async {
+    for (final wait in waits) {
+      try {
+        return await load();
+      } catch (_) {
+        await Future<void>.delayed(wait);
+      }
+    }
+    return load();
+  }
+
   /// The newest developments of an event; tests replace it.
   static Future<List<NewsArticle>> Function(String incidentId) news =
-      (incidentId) async => (await NewsRepository(
-        client: const ApiClient(),
-      ).getTimeline(incidentId)).items;
+      (incidentId) => patiently(
+        () async => (await NewsRepository(
+          client: const ApiClient(),
+        ).getTimeline(incidentId)).items,
+      );
 
   /// The developments that matter, newest first; tests replace it.
   static Future<List<NewsArticle>> Function(String incidentId) keyStories =
-      (incidentId) => fetchKeyStories(
-        NewsRepository(client: const ApiClient()),
-        incidentId,
+      (incidentId) => patiently(
+        () => fetchKeyStories(
+          NewsRepository(client: const ApiClient()),
+          incidentId,
+        ),
       );
 
   /// Only the critical developments are key stories, unless the election's

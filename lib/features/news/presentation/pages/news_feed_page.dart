@@ -5,6 +5,7 @@ import '../../../watch/presentation/watch_next_view.dart';
 import '../../../../core/storage/token_storage.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -481,6 +482,13 @@ class _FeedPagerState extends State<_FeedPager> {
   /// The ads ready to fill them; null on a tab without ads or while ads are off.
   FeedAdPool? _adPool;
 
+  /// A Pulse page this many swipes away is built, off the screen, so that its
+  /// data and pictures are in by the time it is swiped to.
+  static const int _pulseBuiltAhead = 2;
+
+  /// Whether the pager last built was keeping such a page.
+  bool _builtNear = false;
+
   /// The topics already seen on the feed that starts with [_pulseFeed], so that
   /// coming back to the tab goes on with the next one.
   static String? _pulseFeed;
@@ -618,6 +626,17 @@ class _FeedPagerState extends State<_FeedPager> {
     }
   }
 
+  bool _pulseNear(int page) {
+    for (
+      var p = max(0, page - _pulseBuiltAhead);
+      p <= page + _pulseBuiltAhead && p < _pageCount;
+      p++
+    ) {
+      if (_slotAt(p).ad is PulseEvent) return true;
+    }
+    return false;
+  }
+
   int get _pageCount =>
       _between?.pageCount(widget.state.cards.length) ??
       widget.state.cards.length;
@@ -681,6 +700,7 @@ class _FeedPagerState extends State<_FeedPager> {
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
+    _builtNear = _pulseNear(_page);
     return Stack(
       children: [
         NotificationListener<ScrollEndNotification>(
@@ -693,11 +713,16 @@ class _FeedPagerState extends State<_FeedPager> {
             physics: const AlwaysScrollableScrollPhysics(),
             scrollDirection: Axis.vertical,
             itemCount: _pageCount,
+            allowImplicitScrolling: _builtNear,
+            scrollCacheExtent: _builtNear
+                ? const ScrollCacheExtent.viewport(_pulseBuiltAhead + 0.0)
+                : null,
             // A story page is reported to the bloc, which advances activeIndex and
             // prefetches the next page as the end approaches. An ad page is not a
             // story: the bloc stays on the one before it.
             onPageChanged: (page) {
               _page = page;
+              if (_pulseNear(page) != _builtNear) setState(() {});
               final slot = _slotAt(page);
               widget.adPhoto.value = switch (slot.ad) {
                 PulseEvent() => true,

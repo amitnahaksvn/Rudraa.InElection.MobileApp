@@ -146,6 +146,14 @@ void main() {
     }
 
     final tabs = find.byType(ReelTopBar).hitTestable();
+    final built = find.byType(FeedPulsePage, skipOffstage: false);
+    // Three swipes short, nothing of the topic yet; two short, its screen is
+    // already built off the screen, to load ahead.
+    await goTo(4);
+    expect(built, findsNothing);
+    await goTo(5);
+    expect(built, findsOneWidget);
+    expect(find.byType(FeedPulsePage), findsNothing);
     await goTo(6);
     expect(find.byType(FeedPulsePage), findsNothing);
     expect(tabs, findsOneWidget);

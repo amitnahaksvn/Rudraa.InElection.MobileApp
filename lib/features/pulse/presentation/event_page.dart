@@ -85,8 +85,14 @@ class _EventPageState extends State<EventPage> {
   Map<String, dynamic> get _d => event.details;
 
   /// The event's stories, without those its record says do not belong here.
-  late final Future<List<NewsArticle>> _news = PulseEvent.news(event.incidentId)
-      .then((stories) {
+  late Future<List<NewsArticle>> _news = _loadNews();
+
+  void _retryNews() => setState(() {
+    _news = _loadNews();
+  });
+
+  Future<List<NewsArticle>> _loadNews() =>
+      PulseEvent.news(event.incidentId).then((stories) {
         final raw = _d['hidden'];
         final hidden = {if (raw is List) ...raw.map((id) => '$id')};
         return [
@@ -282,6 +288,7 @@ class _EventPageState extends State<EventPage> {
     event: event,
     dates: _shownDates,
     news: _news,
+    onRetry: _retryNews,
     onSeeAll: _story,
     onOpen: _open,
   );
@@ -439,7 +446,11 @@ class _EventPageState extends State<EventPage> {
 
   Widget _updates() => FutureBuilder<List<NewsArticle>>(
     future: _news,
-    builder: (context, snap) =>
-        PulseStories(snap: snap, onOpen: _open, onSeeAll: _story),
+    builder: (context, snap) => PulseStories(
+      snap: snap,
+      onOpen: _open,
+      onSeeAll: _story,
+      onRetry: _retryNews,
+    ),
   );
 }
