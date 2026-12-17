@@ -864,4 +864,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Event 1'), findsOneWidget);
   });
+
+  for (final size in const [Size(390, 844), Size(430, 932), Size(440, 956)]) {
+    testWidgets(
+      'on a tall phone the page reaches the bottom, ${size.width.toInt()}x${size.height.toInt()}',
+      (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final was = PulseEvent.load;
+        addTearDown(() => PulseEvent.load = was);
+        PulseEvent.load = () async => [
+          for (var i = 1; i <= 4; i++)
+            PulseEvent(
+              incidentId: 'e$i',
+              name: 'Event $i 2027',
+              status: 'Upcoming',
+              type: 'Other',
+              actualStartDate: '2027-02-0$i',
+            ),
+        ];
+        VitalsRepository.server = () async => _served;
+        await tester.pumpWidget(
+          const MaterialApp(home: Scaffold(body: VitalsView(topInset: 58))),
+        );
+        await tester.pumpAndSettle();
+        // Trending Pulse, the last block, ends just above the page's bottom
+        // margin: no empty band below it.
+        final box = find
+            .ancestor(
+              of: find.text('Trending Pulse'),
+              matching: find.byType(Container),
+            )
+            .first;
+        expect(tester.getRect(box).bottom, closeTo(size.height - 8, 1));
+        // Drawn at full size, and its rows spread down the box.
+        expect(tester.getRect(box).width, closeTo(size.width - 24, 1));
+        expect(
+          tester.getRect(find.text('Event 4')).bottom,
+          greaterThan(size.height - 60),
+        );
+      },
+    );
+  }
 }

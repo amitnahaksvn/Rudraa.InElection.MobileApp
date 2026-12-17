@@ -1,5 +1,8 @@
 import '../../../../core/localization/app_localizations.dart';
 
+/// Shows the Watch Next tab. Hidden for now; set it to true to bring it back.
+const kWatchNextEnabled = false;
+
 /// The tabs along the top of the feed, as on X: the whole feed, the stories
 /// the reader follows, the top stories, and the good news. Top Stories is the
 /// critical stories (the ones with the Top Story badge) and the latest of each
@@ -20,6 +23,13 @@ enum FeedTab {
 
   /// Whether this tab is stories from the API, rather than a page of its own.
   bool get isFeed => this != vitals && this != watchNext;
+
+  /// The tabs along the top, in order, and the ones a swipe moves between:
+  /// all of them but those switched off in this build.
+  static List<FeedTab> get shown => [
+    for (final tab in values)
+      if (tab != watchNext || kWatchNextEnabled) tab,
+  ];
 
   /// The API's `tab=`; null for the whole feed.
   final String? apiValue;

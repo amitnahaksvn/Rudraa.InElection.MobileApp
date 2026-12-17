@@ -15,6 +15,10 @@
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-9545201070616411~8810069243"/>
+        <!-- No "AdMob native ad validator" popup over test ads in debug builds. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.NATIVE_AD_DEBUGGER_ENABLED"
+            android:value="false"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

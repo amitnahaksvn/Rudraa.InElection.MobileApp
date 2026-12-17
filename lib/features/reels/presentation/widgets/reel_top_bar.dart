@@ -209,7 +209,7 @@ class _FeedTabsState extends State<_FeedTabs> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (final tab in FeedTab.values)
+              for (final tab in FeedTab.shown)
                 Semantics(
                   key: _keys[tab],
                   selected: tab == widget.selected,

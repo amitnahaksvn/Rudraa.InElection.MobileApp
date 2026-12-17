@@ -9,6 +9,9 @@
 	<!-- AdMob app id (AMPA LAB account, pub-9545201070616411); ad unit ids come from the API. -->
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-9545201070616411~6041590621</string>
+	<!-- No "AdMob native ad validator" popup over test ads in debug builds. -->
+	<key>GADNativeAdValidatorEnabled</key>
+	<false/>
 	<!-- Google's ad network, so its installs can be attributed without tracking. -->
 	<key>SKAdNetworkItems</key>
 	<array>

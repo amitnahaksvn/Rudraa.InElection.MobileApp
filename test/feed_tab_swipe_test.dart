@@ -77,10 +77,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(tab, FeedTab.forYou);
 
-    await pumpFeed(tester, FeedTab.watchNext);
+    await pumpFeed(tester, FeedTab.shown.last);
     await tester.flingFrom(const Offset(300, 400), const Offset(-200, 0), 800);
     await tester.pumpAndSettle();
-    expect(tab, FeedTab.watchNext);
+    expect(tab, FeedTab.shown.last);
+  });
+
+  test('Watch Next is hidden while it is switched off', () {
+    expect(FeedTab.shown.contains(FeedTab.watchNext), kWatchNextEnabled);
+    expect(
+      FeedTab.shown.last,
+      kWatchNextEnabled ? FeedTab.watchNext : FeedTab.vitals,
+    );
   });
 
   testWidgets('a swipe from the very edge is the system’s, not a tab change', (

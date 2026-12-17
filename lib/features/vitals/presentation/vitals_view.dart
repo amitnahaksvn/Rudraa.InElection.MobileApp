@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 
 import '../../../core/localization/app_localizations.dart';
@@ -189,35 +190,44 @@ class _VitalsViewState extends State<VitalsView> with WidgetsBindingObserver {
         ),
       );
     }
-    // One screen, never scrolled: on a phone too short for all of it, the page
-    // is drawn a little smaller rather than cut off or scrolled.
+    // One screen, never scrolled, and all of it used: on a phone taller than
+    // the page, Trending Pulse grows to the bottom; on one too short for all
+    // of it, the page is drawn a little smaller rather than cut off or
+    // scrolled.
+    const padding = 8.0;
     return LayoutBuilder(
       key: const ValueKey('vitals'),
       builder: (context, box) => Padding(
-        padding: EdgeInsets.fromLTRB(12, widget.topInset, 12, 8),
+        padding: EdgeInsets.fromLTRB(12, widget.topInset, 12, padding),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.topCenter,
           child: SizedBox(
             width: box.maxWidth - 24,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            child: _FillToBottom(
+              // At least the screen's height; the page's own if that is more.
+              minHeight: math.max(0, box.maxHeight - widget.topInset - padding),
               children: [
-                _Weather(_vitals, onAllow: _allowLocation),
-                const SizedBox(height: 8),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: _Markets(p, _vitals)),
-                      const SizedBox(width: 8),
-                      Expanded(child: _Metals(p, _vitals)),
-                    ],
-                  ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _Weather(_vitals, onAllow: _allowLocation),
+                    const SizedBox(height: 8),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: _Markets(p, _vitals)),
+                          const SizedBox(width: 8),
+                          Expanded(child: _Metals(p, _vitals)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _QuickPulse(p, _vitals, _updated),
+                    const SizedBox(height: 8),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                _QuickPulse(p, _vitals, _updated),
-                const SizedBox(height: 8),
                 _Upcoming(p),
               ],
             ),
@@ -1910,21 +1920,26 @@ class _UpcomingState extends State<_Upcoming> {
       p,
       edge: p.cyan.withValues(alpha: 0.4),
       padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
+      // Given more height than it needs (a tall phone, see _FillToBottom),
+      // the rows spread evenly down the box rather than leave a gap below.
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Icon(Icons.bolt_rounded, size: 19, color: p.cyan),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _OneLine(
-                  tr('Trending Pulse'),
-                  _text(p.ink, 15.5, FontWeight.w800),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: Row(
+              children: [
+                Icon(Icons.bolt_rounded, size: 19, color: p.cyan),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _OneLine(
+                    tr('Trending Pulse'),
+                    _text(p.ink, 15.5, FontWeight.w800),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 2),
           if (_events.isEmpty)
             for (var i = 0; i < 4; i++) _placeholder()
           else
@@ -1984,4 +1999,77 @@ class _ShimmerState extends State<_Shimmer>
       ),
     );
   }
+}
+
+/// The page in two parts, the cards and then Trending Pulse, at least
+/// [minHeight] tall: each part at its own height, and the last one stretched
+/// to whatever is left, so on a tall phone the page reaches the bottom. The
+/// first part is never stretched or squeezed, and a page taller than
+/// [minHeight] keeps its own height (the page shrinks it to fit).
+class _FillToBottom extends MultiChildRenderObjectWidget {
+  final double minHeight;
+  const _FillToBottom({required this.minHeight, required super.children})
+    : assert(children.length == 2);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderFillToBottom(minHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderFillToBottom renderObject,
+  ) => renderObject.minHeight = minHeight;
+}
+
+class _FillParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderFillToBottom extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _FillParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _FillParentData> {
+  _RenderFillToBottom(this._minHeight);
+
+  double _minHeight;
+  set minHeight(double value) {
+    if (value == _minHeight) return;
+    _minHeight = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _FillParentData) {
+      child.parentData = _FillParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final top = firstChild!;
+    final rest = childAfter(top)!;
+    final free = BoxConstraints.tightFor(width: width);
+    top.layout(free, parentUsesSize: true);
+    rest.layout(free, parentUsesSize: true);
+    final left = _minHeight - top.size.height;
+    if (rest.size.height < left) {
+      rest.layout(
+        BoxConstraints.tightFor(width: width, height: left),
+        parentUsesSize: true,
+      );
+    }
+    (rest.parentData! as _FillParentData).offset = Offset(0, top.size.height);
+    size = constraints.constrain(
+      Size(width, top.size.height + rest.size.height),
+    );
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }

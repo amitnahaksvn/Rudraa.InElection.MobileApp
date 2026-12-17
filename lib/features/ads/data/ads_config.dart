@@ -4,9 +4,10 @@ import '../../../core/constants/api_constants.dart';
 import '../../../core/network/api_client.dart';
 import '../../news/domain/entities/feed_tab.dart';
 
-/// Switches ads off in this build whatever the API says. Off for now; set it
-/// to true to have the API decide again.
-const kAdsEnabled = false;
+/// Lets the API decide whether this build shows ads (`/api/AppConfig/ads`,
+/// the `Ads` settings section). Set it to false to switch ads off in this
+/// build whatever the API says.
+const kAdsEnabled = true;
 
 /// Whether and how the feed shows ads, from `/api/AppConfig/ads` so it changes
 /// without a release. Off until the API says otherwise (and while offline).

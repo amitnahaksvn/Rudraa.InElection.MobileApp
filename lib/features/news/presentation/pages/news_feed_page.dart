@@ -905,7 +905,7 @@ class _FeedTabSwipeState extends State<FeedTabSwipe> {
     if (!far && !fast) return;
     // The flick's direction, or the drag's where it was slow.
     final forward = fast ? velocity < 0 : _dx < 0;
-    final tabs = FeedTab.values;
+    final tabs = FeedTab.shown;
     final next = tabs.indexOf(widget.tab) + (forward ? 1 : -1);
     if (next < 0 || next >= tabs.length) return;
     HapticFeedback.selectionClick();
