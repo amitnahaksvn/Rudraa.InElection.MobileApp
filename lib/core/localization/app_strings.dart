@@ -14,6 +14,7 @@ import 'strings_or.dart';
 import 'strings_pulse.dart';
 import 'strings_vitals.dart';
 import 'strings_te.dart';
+import 'strings_watch.dart';
 
 const Map<String, String> _en = {
   // Common
@@ -377,13 +378,26 @@ const Map<String, String> _or = {
 /// [AppLocalizations.t].
 const Map<String, Map<String, String>> kTranslations = {
   'en': _en,
-  // The Vitals labels come first so a label a table already has is kept.
-  'hi': {...kVitalsHindi, ..._hi, ...kHindiStrings, ...kPulseHindi},
-  'te': {...kVitalsTelugu, ..._te, ...kTeluguStrings, ...kPulseTelugu},
-  'or': {...kVitalsOdia, ..._or, ...kOdiaStrings, ...kPulseOdia},
-  // The server words the rest of the app in these; it has no Pulse or Vitals
-  // labels, so the app carries them.
-  'kn': {...kVitalsKannada, ...kPulseKannada},
-  'ta': {...kVitalsTamil, ...kPulseTamil},
-  'bn': {...kVitalsBengali, ...kPulseBengali},
+  // The Vitals and Watchlist labels come first so a label a table already has
+  // is kept.
+  'hi': {
+    ...kVitalsHindi,
+    ...kWatchHindi,
+    ..._hi,
+    ...kHindiStrings,
+    ...kPulseHindi,
+  },
+  'te': {
+    ...kVitalsTelugu,
+    ...kWatchTelugu,
+    ..._te,
+    ...kTeluguStrings,
+    ...kPulseTelugu,
+  },
+  'or': {...kVitalsOdia, ...kWatchOdia, ..._or, ...kOdiaStrings, ...kPulseOdia},
+  // The server words the rest of the app in these; it has no Pulse, Vitals or
+  // Watchlist labels, so the app carries them.
+  'kn': {...kVitalsKannada, ...kWatchKannada, ...kPulseKannada},
+  'ta': {...kVitalsTamil, ...kWatchTamil, ...kPulseTamil},
+  'bn': {...kVitalsBengali, ...kWatchBengali, ...kPulseBengali},
 };

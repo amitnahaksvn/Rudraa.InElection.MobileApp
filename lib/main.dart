@@ -12,6 +12,7 @@ import 'core/storage/onboarding_storage.dart';
 import 'app.dart';
 import 'prefetch.dart';
 import 'features/news/data/story_follows.dart';
+import 'features/watch/data/watchlist.dart';
 import 'core/branding/app_version.dart';
 import 'core/storage/theme_storage.dart';
 
@@ -29,6 +30,8 @@ void main() async {
   await PushNotifications.init();
   await StoryFollows.init();
   unawaited(StoryFollows.sync());
+  await Watchlist.init();
+  unawaited(Watchlist.sync());
   // Ads stay off until the API's configuration arrives; never waited for.
   if (kAdsEnabled) unawaited(AdsConfig.load());
   await AppVersion.init();

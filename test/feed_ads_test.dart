@@ -197,6 +197,19 @@ void main() {
     expect(pool.taken, 0);
   });
 
+  test('Vitals and Watch Next show no ads, whatever the configuration', () {
+    const config = AdsConfig(
+      enabled: true,
+      tabs: {'all', 'following', 'top', 'good'},
+      adMobEnabled: true,
+      directEnabled: true,
+    );
+    expect(config.showsOn(FeedTab.forYou), isTrue);
+    expect(config.showsOn(FeedTab.goodNews), isTrue);
+    expect(config.showsOn(FeedTab.watchNext), isFalse);
+    expect(config.showsOn(FeedTab.vitals), isFalse);
+  });
+
   test('A pool of direct ads, ready at once, refills without re-entering '
       'whoever takes from it', () async {
     final pool = MixedFeedAdPool(

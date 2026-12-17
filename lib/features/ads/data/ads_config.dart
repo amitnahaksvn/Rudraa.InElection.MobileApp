@@ -6,6 +6,12 @@ import '../../news/domain/entities/feed_tab.dart';
 
 /// Switches ads off in this build whatever the API says. Off for now; set it
 /// to true to have the API decide again.
+///
+/// The app is ad-free on purpose. The Watch Next tab's films come from TMDB,
+/// whose data is free only for non-commercial use, and TMDB's terms count an
+/// app earning from advertising as commercial: that needs a separate written
+/// agreement with TMDB, which may cost money. Settle it with TMDB before
+/// turning this on.
 const kAdsEnabled = false;
 
 /// Whether and how the feed shows ads, from `/api/AppConfig/ads` so it changes
@@ -51,8 +57,10 @@ class AdsConfig {
     );
   }
 
-  /// Whether [tab] shows ads.
+  /// Whether [tab] shows ads. Only the feeds can: Vitals and Watch Next are
+  /// pages of their own, and Watch Next stays ad-free (see [kAdsEnabled]).
   bool showsOn(FeedTab tab) =>
+      tab.isFeed &&
       enabled &&
       (adMobEnabled || directEnabled) &&
       tabs.contains(tab.apiValue ?? 'all');

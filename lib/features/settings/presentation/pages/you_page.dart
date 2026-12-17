@@ -31,6 +31,8 @@ import '../widgets/language_picker_sheet.dart';
 import '../../../feedback/presentation/pages/feedback_page.dart';
 import 'terms_page.dart';
 import '../../../news/presentation/pages/saved_articles_page.dart';
+import '../../../watch/data/watchlist.dart';
+import '../../../watch/presentation/watchlist_page.dart';
 import '../../../news/presentation/widgets/immersive_article_view.dart';
 import '../../../../core/widgets/app_back_button.dart';
 
@@ -47,6 +49,7 @@ class YouPage extends StatelessWidget {
 
   static const Key deleteAccountKey = ValueKey('deleteAccount');
   static const Key followedStoriesKey = ValueKey('followedStories');
+  static const Key watchlistKey = ValueKey('watchlist');
   static const Key blockedAccountsKey = ValueKey('blockedAccounts');
   static const Key versionKey = ValueKey('appVersion');
 
@@ -146,6 +149,22 @@ class YouPage extends StatelessWidget {
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => const FollowedStoriesPage(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Films and series kept from Watch Next, by category.
+                    ValueListenableBuilder(
+                      valueListenable: Watchlist.entries,
+                      builder: (context, entries, _) => _Tile(
+                        key: YouPage.watchlistKey,
+                        icon: Icons.video_library_rounded,
+                        title: tr('Watchlist'),
+                        trailingText: '${entries.length}',
+                        colors: colors,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const WatchlistPage(),
                           ),
                         ),
                       ),

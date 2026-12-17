@@ -44,6 +44,10 @@ dependencies:
   image: ^4.3.0
   url_launcher: ^6.3.1
   webview_flutter: ^4.10.0
+  # Each platform's own WebView settings, for trailers playing inline, at once
+  # (see WatchTrailer).
+  webview_flutter_android: ^4.12.0
+  webview_flutter_wkwebview: ^3.25.1
   intl: any
   share_plus: ^11.1.0
   # Delivers the shared article links this app registers — see ArticleLink.
@@ -111,6 +115,7 @@ flutter:
     - assets/spotlight/
     - assets/pulse/
     - assets/vitals/
+    - assets/credits/
 
   # Inter, Lora and the rest are found by google_fonts in assets/fonts/. This
   # one is named by lib/core/theme/script_fonts.dart, so it is declared here.
