@@ -48,6 +48,9 @@ class AroundYou {
     'West Bengal',
   ];
 
+  /// How the phone's place read last; null until it has been asked.
+  static final ValueNotifier<PlaceStatus?> placeStatus = ValueNotifier(null);
+
   /// The state in use; null until the reader picks one or the phone gives one.
   static final ValueNotifier<String?> state = ValueNotifier(null);
 
@@ -64,6 +67,7 @@ class AroundYou {
     final saved = (await SharedPreferences.getInstance()).getString(storageKey);
     _chosen = states.contains(saved);
     state.value = _chosen ? saved : null;
+    placeStatus.value = null;
   }
 
   static Future<void> choose(String name) async {
@@ -85,6 +89,16 @@ class AroundYou {
     return true;
   }
 
+  /// Looks again without prompting, for a reader back from the phone's
+  /// settings with no state yet. The tab reloads if one is found.
+  static Future<void> recheck() async {
+    if (state.value != null) return;
+    final found = await _fromPhone(ask: false);
+    if (found == null || state.value != null) return;
+    state.value = found;
+    choices.value++;
+  }
+
   /// The state to read the tab with. A picked one stands; otherwise the phone
   /// is asked, without showing the permission prompt, so it follows the reader.
   static Future<String?> current() async {
@@ -94,6 +108,7 @@ class AroundYou {
 
   static Future<String?> _fromPhone({required bool ask}) async {
     final place = await locate(ask: ask);
+    placeStatus.value = place.status;
     return states.contains(place.state) ? place.state : null;
   }
 }

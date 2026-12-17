@@ -740,7 +740,7 @@ class _EmptyFeed extends StatelessWidget {
     }
 
     if (tab == FeedTab.aroundYou && AroundYou.state.value == null && !failed) {
-      return AroundYouAsk(colors: colors);
+      return AroundYouAsk(topInset: MediaQuery.paddingOf(context).top + 58);
     }
 
     // A tab with nothing in it is not an error: say what fills it.
