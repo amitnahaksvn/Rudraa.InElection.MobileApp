@@ -40,15 +40,16 @@ TextStyle _serif(double size) =>
 /// Opens the page made for the event's type. A type without one of its own
 /// gets the plain page, so a new type still opens something.
 void openPulseEvent(BuildContext context, PulseEvent event) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (context) => switch (event.type) {
-        'StateElection' => StateElectionPage(event: event),
-        _ => EventPage(event: event),
-      },
-    ),
-  );
+  Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (context) => pulseEventPage(event)));
 }
+
+/// The screen itself, which the feed also draws between its stories.
+Widget pulseEventPage(PulseEvent event) => switch (event.type) {
+  'StateElection' => StateElectionPage(event: event),
+  _ => EventPage(event: event),
+};
 
 /// The story so far, in the pop-up sheet.
 void _openStory(BuildContext context, PulseEvent event) => showStoryTimeline(

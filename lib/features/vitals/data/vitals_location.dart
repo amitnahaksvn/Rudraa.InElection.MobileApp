@@ -1,5 +1,9 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Whether the phone's place can be read, and why not.
 enum PlaceStatus { found, denied, deniedForever, off, unknown }
@@ -66,9 +70,122 @@ class VitalsPlace {
     'WB': 'West Bengal',
   };
 
-  /// Reads where the phone is. With [ask], the phone's own permission prompt
-  /// is shown if it has not been answered.
+  /// How a fresh fix is asked for. On Android, Google's reader puts up its
+  /// "Location Accuracy" prompt whenever that setting is off, and closing the
+  /// prompt brings the reader back to the app, which reads again: cancelled,
+  /// it came straight back, for ever. So only a read the reader asked for
+  /// ([ask]) may use it. The rest use Android's own, which never prompts.
+  static LocationSettings _settings({required bool ask}) {
+    const accuracy = LocationAccuracy.low;
+    const limit = Duration(seconds: 8);
+    if (!ask && defaultTargetPlatform == TargetPlatform.android) {
+      return AndroidSettings(
+        accuracy: accuracy,
+        timeLimit: limit,
+        forceLocationManager: true,
+      );
+    }
+    return const LocationSettings(accuracy: accuracy, timeLimit: limit);
+  }
+
+  static const _savedKey = 'saved_place';
+  static const _stoppedKey = 'location_stopped';
+
+  /// The place saved on this phone, for pages that show it.
+  static final ValueNotifier<VitalsPlace?> kept = ValueNotifier(null);
+
+  /// Counts the reader's changes to the location in Settings, after which what
+  /// was read for the old place is read again.
+  static final ValueNotifier<int> changes = ValueNotifier(0);
+
+  /// Where the reader is. Once the phone has given a place it is saved and
+  /// used, without asking the phone again, until the reader asks for a new one
+  /// or stops sharing it. [ask] is only for a reader's own tap: it reads the
+  /// phone afresh, showing its prompts if something has not been allowed.
   static Future<VitalsPlace> read({required bool ask, bool name = true}) async {
+    if (!ask) {
+      if (await _stopped()) return const VitalsPlace(PlaceStatus.denied);
+      var place = await saved();
+      if (place != null) {
+        // Vitals saves a place without its names, which Around You needs.
+        if (name && place.state == null) {
+          final (city, state) = await nameOf(place.latitude!, place.longitude!);
+          if (state != null) {
+            place = VitalsPlace(
+              PlaceStatus.found,
+              latitude: place.latitude,
+              longitude: place.longitude,
+              city: city,
+              state: state,
+            );
+            await _keep(place);
+          }
+        }
+        return place;
+      }
+    }
+    final place = await _fromPhone(ask: ask, name: name);
+    if (place.status == PlaceStatus.found) await _keep(place);
+    return place;
+  }
+
+  /// The saved place; null when there is none.
+  static Future<VitalsPlace?> saved() async {
+    try {
+      final text = (await SharedPreferences.getInstance()).getString(_savedKey);
+      if (text == null) return kept.value = null;
+      final map = jsonDecode(text) as Map<String, dynamic>;
+      return kept.value = VitalsPlace(
+        PlaceStatus.found,
+        latitude: (map['latitude'] as num).toDouble(),
+        longitude: (map['longitude'] as num).toDouble(),
+        city: map['city'] as String?,
+        state: map['state'] as String?,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Forgets the saved place, and reads the phone no more until the reader
+  /// shares it again.
+  static Future<void> stop() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_stoppedKey, true);
+    await prefs.remove(_savedKey);
+    kept.value = null;
+  }
+
+  static Future<bool> _stopped() async {
+    try {
+      return (await SharedPreferences.getInstance()).getBool(_stoppedKey) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> _keep(VitalsPlace place) async {
+    kept.value = place;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_stoppedKey);
+      await prefs.setString(
+        _savedKey,
+        jsonEncode({
+          'latitude': place.latitude,
+          'longitude': place.longitude,
+          'city': place.city,
+          'state': place.state,
+        }),
+      );
+    } catch (_) {}
+  }
+
+  static Future<VitalsPlace> _fromPhone({
+    required bool ask,
+    required bool name,
+  }) async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
         return const VitalsPlace(PlaceStatus.off);
@@ -95,13 +212,19 @@ class VitalsPlace {
         final stale = position;
         try {
           position = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.low,
-              timeLimit: Duration(seconds: 8),
-            ),
+            locationSettings: _settings(ask: ask),
           );
         } catch (_) {
           position = stale;
+          // Google's prompt was closed, with location allowed all the same:
+          // Android's own reader needs nothing more.
+          if (ask && defaultTargetPlatform == TargetPlatform.android) {
+            try {
+              position = await Geolocator.getCurrentPosition(
+                locationSettings: _settings(ask: false),
+              );
+            } catch (_) {}
+          }
         }
       }
       if (position == null) return const VitalsPlace(PlaceStatus.unknown);

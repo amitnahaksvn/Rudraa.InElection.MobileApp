@@ -6,7 +6,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/loading_photo.dart';
-import '../../reels/presentation/widgets/reel_top_bar.dart';
 import '../../news/presentation/widgets/immersive_article_view.dart';
 import '../data/direct_ads.dart';
 import '../data/feed_ad_pool.dart';
@@ -30,12 +29,11 @@ class FeedAdPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (ad) {
     DirectFeedAd(:final ad) => _DirectAdStory(ad: ad, colors: colors),
-    // The native view carries its own layout and label. It starts below the
-    // header: nothing of ours may sit over an AdMob ad.
+    // The native view carries its own layout and label. It has the screen
+    // below the status bar: the feed's header goes while an ad shows, and
+    // nothing of ours may sit over an AdMob ad.
     AdMobFeedAd(:final ad) => Padding(
-      padding: EdgeInsets.only(
-        top: MediaQuery.paddingOf(context).top + ReelTopBar.contentHeight,
-      ),
+      padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
       child: AdWidget(key: labelKey, ad: ad),
     ),
   };

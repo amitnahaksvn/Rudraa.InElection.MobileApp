@@ -4,9 +4,16 @@
 // The API's own labels, where it has them, win over these (see RemoteStrings).
 
 const Map<String, String> kVitalsHindi = {
+  'Chosen by you for Around You news.': 'आसपास की खबरों के लिए आपने चुना है।',
+  'Not shared': 'साझा नहीं की गई',
+  'Stop using my location': 'मेरी लोकेशन का इस्तेमाल बंद करें',
+  'Saved on this phone and used until you change it.':
+      'इस फ़ोन पर सहेजी गई है और आपके बदलने तक इस्तेमाल होती है।',
+  'Location is unavailable right now.': 'लोकेशन अभी उपलब्ध नहीं है।',
   'Search states': 'राज्य खोजें',
   'No state found': 'कोई राज्य नहीं मिला',
-  'Get the news from your state —\ngovernment, transport, water, weather and more.': 'अपने राज्य की खबरें पाएँ —\nसरकार, परिवहन, पानी, मौसम और बहुत कुछ।',
+  'Get the news from your state —\ngovernment, transport, water, weather and more.':
+      'अपने राज्य की खबरें पाएँ —\nसरकार, परिवहन, पानी, मौसम और बहुत कुछ।',
   'Government': 'सरकार',
   'Decisions and\nnew schemes': 'फ़ैसले और\nनई योजनाएँ',
   'Transport': 'परिवहन',
@@ -18,7 +25,8 @@ const Map<String, String> kVitalsHindi = {
   'Rulings and\npublic safety': 'फ़ैसले और\nजन सुरक्षा',
   'More Stories': 'और खबरें',
   'Other news from\nyour state': 'आपके राज्य की\nअन्य खबरें',
-  'Only your state’s name is sent to get the news.': 'खबरें लाने के लिए केवल आपके राज्य का नाम भेजा जाता है।',
+  'Only your state’s name is sent to get the news.':
+      'खबरें लाने के लिए केवल आपके राज्य का नाम भेजा जाता है।',
   'Around You': 'आसपास',
   'Change': 'बदलें',
   'Use my location': 'मेरी लोकेशन इस्तेमाल करें',
@@ -119,9 +127,17 @@ const Map<String, String> kVitalsHindi = {
 };
 
 const Map<String, String> kVitalsTelugu = {
+  'Chosen by you for Around You news.':
+      'చుట్టుపక్కల వార్తల కోసం మీరు ఎంచుకున్నారు.',
+  'Not shared': 'షేర్ చేయలేదు',
+  'Stop using my location': 'నా లొకేషన్ వాడటం ఆపండి',
+  'Saved on this phone and used until you change it.':
+      'ఈ ఫోన్‌లో సేవ్ చేయబడింది, మీరు మార్చే వరకు ఇదే వాడబడుతుంది.',
+  'Location is unavailable right now.': 'లొకేషన్ ప్రస్తుతం అందుబాటులో లేదు.',
   'Search states': 'రాష్ట్రాలను వెతకండి',
   'No state found': 'ఏ రాష్ట్రం దొరకలేదు',
-  'Get the news from your state —\ngovernment, transport, water, weather and more.': 'మీ రాష్ట్ర వార్తలు పొందండి —\nప్రభుత్వం, రవాణా, నీరు, వాతావరణం మరెన్నో.',
+  'Get the news from your state —\ngovernment, transport, water, weather and more.':
+      'మీ రాష్ట్ర వార్తలు పొందండి —\nప్రభుత్వం, రవాణా, నీరు, వాతావరణం మరెన్నో.',
   'Government': 'ప్రభుత్వం',
   'Decisions and\nnew schemes': 'నిర్ణయాలు,\nకొత్త పథకాలు',
   'Transport': 'రవాణా',
@@ -133,7 +149,8 @@ const Map<String, String> kVitalsTelugu = {
   'Rulings and\npublic safety': 'తీర్పులు,\nప్రజా భద్రత',
   'More Stories': 'మరిన్ని వార్తలు',
   'Other news from\nyour state': 'మీ రాష్ట్రంలోని\nఇతర వార్తలు',
-  'Only your state’s name is sent to get the news.': 'వార్తలు తేవడానికి మీ రాష్ట్రం పేరు మాత్రమే పంపబడుతుంది.',
+  'Only your state’s name is sent to get the news.':
+      'వార్తలు తేవడానికి మీ రాష్ట్రం పేరు మాత్రమే పంపబడుతుంది.',
   'Around You': 'మీ చుట్టూ',
   'Change': 'మార్చండి',
   'Use my location': 'నా లొకేషన్ వాడండి',
@@ -236,9 +253,16 @@ const Map<String, String> kVitalsTelugu = {
 };
 
 const Map<String, String> kVitalsOdia = {
+  'Chosen by you for Around You news.': 'ଆଖପାଖର ଖବର ପାଇଁ ଆପଣ ବାଛିଛନ୍ତି।',
+  'Not shared': 'ସେୟାର୍ କରାଯାଇନାହିଁ',
+  'Stop using my location': 'ମୋ ଲୋକେସନ୍ ବ୍ୟବହାର ବନ୍ଦ କରନ୍ତୁ',
+  'Saved on this phone and used until you change it.':
+      'ଏହି ଫୋନରେ ସେଭ୍ ହୋଇଛି ଏବଂ ଆପଣ ବଦଳାଇବା ପର୍ଯ୍ୟନ୍ତ ବ୍ୟବହୃତ ହେବ।',
+  'Location is unavailable right now.': 'ଲୋକେସନ୍ ଏବେ ଉପଲବ୍ଧ ନାହିଁ।',
   'Search states': 'ରାଜ୍ୟ ଖୋଜନ୍ତୁ',
   'No state found': 'କୌଣସି ରାଜ୍ୟ ମିଳିଲା ନାହିଁ',
-  'Get the news from your state —\ngovernment, transport, water, weather and more.': 'ନିଜ ରାଜ୍ୟର ଖବର ପାଆନ୍ତୁ —\nସରକାର, ପରିବହନ, ପାଣି, ପାଣିପାଗ ଓ ଅନ୍ୟାନ୍ୟ।',
+  'Get the news from your state —\ngovernment, transport, water, weather and more.':
+      'ନିଜ ରାଜ୍ୟର ଖବର ପାଆନ୍ତୁ —\nସରକାର, ପରିବହନ, ପାଣି, ପାଣିପାଗ ଓ ଅନ୍ୟାନ୍ୟ।',
   'Government': 'ସରକାର',
   'Decisions and\nnew schemes': 'ନିଷ୍ପତ୍ତି ଓ\nନୂଆ ଯୋଜନା',
   'Transport': 'ପରିବହନ',
@@ -250,7 +274,8 @@ const Map<String, String> kVitalsOdia = {
   'Rulings and\npublic safety': 'ରାୟ ଓ\nଜନ ସୁରକ୍ଷା',
   'More Stories': 'ଅଧିକ ଖବର',
   'Other news from\nyour state': 'ଆପଣଙ୍କ ରାଜ୍ୟର\nଅନ୍ୟ ଖବର',
-  'Only your state’s name is sent to get the news.': 'ଖବର ଆଣିବା ପାଇଁ କେବଳ ଆପଣଙ୍କ ରାଜ୍ୟର ନାମ ପଠାଯାଏ।',
+  'Only your state’s name is sent to get the news.':
+      'ଖବର ଆଣିବା ପାଇଁ କେବଳ ଆପଣଙ୍କ ରାଜ୍ୟର ନାମ ପଠାଯାଏ।',
   'Around You': 'ଆଖପାଖ',
   'Change': 'ବଦଳାନ୍ତୁ',
   'Use my location': 'ମୋ ଲୋକେସନ୍ ବ୍ୟବହାର କରନ୍ତୁ',
@@ -351,9 +376,17 @@ const Map<String, String> kVitalsOdia = {
 };
 
 const Map<String, String> kVitalsKannada = {
+  'Chosen by you for Around You news.':
+      'ಸುತ್ತಮುತ್ತಲಿನ ಸುದ್ದಿಗಾಗಿ ನೀವು ಆಯ್ಕೆ ಮಾಡಿದ್ದೀರಿ.',
+  'Not shared': 'ಹಂಚಿಕೊಂಡಿಲ್ಲ',
+  'Stop using my location': 'ನನ್ನ ಸ್ಥಳ ಬಳಸುವುದನ್ನು ನಿಲ್ಲಿಸಿ',
+  'Saved on this phone and used until you change it.':
+      'ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ, ನೀವು ಬದಲಾಯಿಸುವವರೆಗೆ ಬಳಸಲಾಗುತ್ತದೆ.',
+  'Location is unavailable right now.': 'ಸ್ಥಳ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ.',
   'Search states': 'ರಾಜ್ಯಗಳನ್ನು ಹುಡುಕಿ',
   'No state found': 'ಯಾವುದೇ ರಾಜ್ಯ ಸಿಗಲಿಲ್ಲ',
-  'Get the news from your state —\ngovernment, transport, water, weather and more.': 'ನಿಮ್ಮ ರಾಜ್ಯದ ಸುದ್ದಿ ಪಡೆಯಿರಿ —\nಸರ್ಕಾರ, ಸಾರಿಗೆ, ನೀರು, ಹವಾಮಾನ ಮತ್ತು ಇನ್ನಷ್ಟು.',
+  'Get the news from your state —\ngovernment, transport, water, weather and more.':
+      'ನಿಮ್ಮ ರಾಜ್ಯದ ಸುದ್ದಿ ಪಡೆಯಿರಿ —\nಸರ್ಕಾರ, ಸಾರಿಗೆ, ನೀರು, ಹವಾಮಾನ ಮತ್ತು ಇನ್ನಷ್ಟು.',
   'Government': 'ಸರ್ಕಾರ',
   'Decisions and\nnew schemes': 'ನಿರ್ಧಾರಗಳು,\nಹೊಸ ಯೋಜನೆಗಳು',
   'Transport': 'ಸಾರಿಗೆ',
@@ -365,7 +398,8 @@ const Map<String, String> kVitalsKannada = {
   'Rulings and\npublic safety': 'ತೀರ್ಪುಗಳು,\nಸಾರ್ವಜನಿಕ ಸುರಕ್ಷತೆ',
   'More Stories': 'ಇನ್ನಷ್ಟು ಸುದ್ದಿ',
   'Other news from\nyour state': 'ನಿಮ್ಮ ರಾಜ್ಯದ\nಇತರ ಸುದ್ದಿ',
-  'Only your state’s name is sent to get the news.': 'ಸುದ್ದಿ ತರಲು ನಿಮ್ಮ ರಾಜ್ಯದ ಹೆಸರನ್ನು ಮಾತ್ರ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.',
+  'Only your state’s name is sent to get the news.':
+      'ಸುದ್ದಿ ತರಲು ನಿಮ್ಮ ರಾಜ್ಯದ ಹೆಸರನ್ನು ಮಾತ್ರ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.',
   'Around You': 'ನಿಮ್ಮ ಸುತ್ತ',
   'Change': 'ಬದಲಿಸಿ',
   'Use my location': 'ನನ್ನ ಸ್ಥಳ ಬಳಸಿ',
@@ -504,9 +538,17 @@ const Map<String, String> kVitalsKannada = {
 };
 
 const Map<String, String> kVitalsTamil = {
+  'Chosen by you for Around You news.':
+      'அருகிலுள்ள செய்திகளுக்கு நீங்கள் தேர்ந்தெடுத்தது.',
+  'Not shared': 'பகிரப்படவில்லை',
+  'Stop using my location': 'என் இருப்பிடத்தைப் பயன்படுத்துவதை நிறுத்து',
+  'Saved on this phone and used until you change it.':
+      'இந்த ஃபோனில் சேமிக்கப்பட்டுள்ளது, நீங்கள் மாற்றும் வரை பயன்படுத்தப்படும்.',
+  'Location is unavailable right now.': 'இருப்பிடம் இப்போது கிடைக்கவில்லை.',
   'Search states': 'மாநிலங்களைத் தேடுங்கள்',
   'No state found': 'எந்த மாநிலமும் கிடைக்கவில்லை',
-  'Get the news from your state —\ngovernment, transport, water, weather and more.': 'உங்கள் மாநிலச் செய்திகளைப் பெறுங்கள் —\nஅரசு, போக்குவரத்து, குடிநீர், வானிலை மற்றும் பல.',
+  'Get the news from your state —\ngovernment, transport, water, weather and more.':
+      'உங்கள் மாநிலச் செய்திகளைப் பெறுங்கள் —\nஅரசு, போக்குவரத்து, குடிநீர், வானிலை மற்றும் பல.',
   'Government': 'அரசு',
   'Decisions and\nnew schemes': 'முடிவுகள்,\nபுதிய திட்டங்கள்',
   'Transport': 'போக்குவரத்து',
@@ -518,7 +560,8 @@ const Map<String, String> kVitalsTamil = {
   'Rulings and\npublic safety': 'தீர்ப்புகள்,\nபொதுப் பாதுகாப்பு',
   'More Stories': 'மேலும் செய்திகள்',
   'Other news from\nyour state': 'உங்கள் மாநிலத்தின்\nபிற செய்திகள்',
-  'Only your state’s name is sent to get the news.': 'செய்திகளைப் பெற உங்கள் மாநிலத்தின் பெயர் மட்டுமே அனுப்பப்படுகிறது.',
+  'Only your state’s name is sent to get the news.':
+      'செய்திகளைப் பெற உங்கள் மாநிலத்தின் பெயர் மட்டுமே அனுப்பப்படுகிறது.',
   'Around You': 'உங்களைச் சுற்றி',
   'Change': 'மாற்று',
   'Use my location': 'என் இருப்பிடத்தைப் பயன்படுத்து',
@@ -660,9 +703,17 @@ const Map<String, String> kVitalsTamil = {
 };
 
 const Map<String, String> kVitalsBengali = {
+  'Chosen by you for Around You news.':
+      'আশেপাশের খবরের জন্য আপনি বেছে নিয়েছেন।',
+  'Not shared': 'শেয়ার করা হয়নি',
+  'Stop using my location': 'আমার লোকেশন ব্যবহার বন্ধ করুন',
+  'Saved on this phone and used until you change it.':
+      'এই ফোনে সেভ করা আছে, আপনি না বদলানো পর্যন্ত ব্যবহার হবে।',
+  'Location is unavailable right now.': 'লোকেশন এখন পাওয়া যাচ্ছে না।',
   'Search states': 'রাজ্য খুঁজুন',
   'No state found': 'কোনো রাজ্য পাওয়া যায়নি',
-  'Get the news from your state —\ngovernment, transport, water, weather and more.': 'আপনার রাজ্যের খবর পান —\nসরকার, পরিবহন, জল, আবহাওয়া ও আরও অনেক কিছু।',
+  'Get the news from your state —\ngovernment, transport, water, weather and more.':
+      'আপনার রাজ্যের খবর পান —\nসরকার, পরিবহন, জল, আবহাওয়া ও আরও অনেক কিছু।',
   'Government': 'সরকার',
   'Decisions and\nnew schemes': 'সিদ্ধান্ত ও\nনতুন প্রকল্প',
   'Transport': 'পরিবহন',
@@ -674,7 +725,8 @@ const Map<String, String> kVitalsBengali = {
   'Rulings and\npublic safety': 'রায় ও\nজননিরাপত্তা',
   'More Stories': 'আরও খবর',
   'Other news from\nyour state': 'আপনার রাজ্যের\nঅন্য খবর',
-  'Only your state’s name is sent to get the news.': 'খবর আনতে শুধু আপনার রাজ্যের নাম পাঠানো হয়।',
+  'Only your state’s name is sent to get the news.':
+      'খবর আনতে শুধু আপনার রাজ্যের নাম পাঠানো হয়।',
   'Around You': 'আশেপাশে',
   'Change': 'বদলান',
   'Use my location': 'আমার লোকেশন ব্যবহার করুন',

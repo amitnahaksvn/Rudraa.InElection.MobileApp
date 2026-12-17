@@ -7,7 +7,7 @@
 /// reader has already seen never move, and an unfilled slot is simply left out
 /// rather than shown blank.
 class FeedAdLayout<A> {
-  final int everyN;
+  int everyN;
 
   /// Story index an ad follows → that ad. Kept sorted by key on read.
   final Map<int, A> _placed = {};
@@ -18,6 +18,9 @@ class FeedAdLayout<A> {
   FeedAdLayout(this.everyN) : assert(everyN > 0);
 
   Iterable<MapEntry<int, A>> get placed => _placed.entries;
+
+  /// Whether a page already follows story [card].
+  bool has(int card) => _placed.containsKey(card);
 
   List<int> _positions(int cards) =>
       (_placed.keys.where((c) => c < cards - 1).toList()..sort());

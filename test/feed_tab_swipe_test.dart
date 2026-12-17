@@ -109,4 +109,40 @@ void main() {
     expect(stories.page, 1);
     expect(tab, FeedTab.forYou);
   });
+
+  testWidgets('a tab slides in from the side it sits on', (tester) async {
+    var shown = FeedTab.forYou;
+    late StateSetter show;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            show = setState;
+            return TabSlide(
+              tab: shown,
+              child: SizedBox.expand(child: Text(shown.name)),
+            );
+          },
+        ),
+      ),
+    );
+    double left(FeedTab tab) => tester.getTopLeft(find.text(tab.name)).dx;
+    final width = tester.getSize(find.byType(TabSlide)).width;
+
+    Future<void> change(FeedTab from, FeedTab to, {required int side}) async {
+      show(() => shown = to);
+      await tester.pump();
+      await tester.pump(TabSlide.duration ~/ 3);
+      // Both on screen, edge to edge, each moving off or in from its own side.
+      expect(left(to) * side, greaterThan(0));
+      expect(left(from) * side, lessThan(0));
+      expect(left(to) - left(from), closeTo(width * side, 0.5));
+      await tester.pumpAndSettle();
+      expect(left(to), 0);
+      expect(find.text(from.name), findsNothing);
+    }
+
+    await change(FeedTab.forYou, FeedTab.aroundYou, side: 1);
+    await change(FeedTab.aroundYou, FeedTab.forYou, side: -1);
+  });
 }

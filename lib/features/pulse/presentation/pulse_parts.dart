@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'pulse_embed.dart';
 import 'pulse_photo.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_back_button.dart';
@@ -183,10 +184,11 @@ class PulseHero extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Transform.translate(
-                    offset: const Offset(-28, -6),
-                    child: AppBackButton(onPhoto: true, scale: scale),
-                  ),
+                  if (!PulseEmbed.of(context))
+                    Transform.translate(
+                      offset: const Offset(-28, -6),
+                      child: AppBackButton(onPhoto: true, scale: scale),
+                    ),
                   Expanded(
                     child: Text.rich(
                       TextSpan(
