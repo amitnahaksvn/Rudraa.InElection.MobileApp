@@ -27,6 +27,7 @@ import 'election_outlook_pages.dart';
 import 'election_results_page.dart';
 import 'pulse_parts.dart';
 import 'seat_views.dart';
+import 'pulse_embed.dart';
 
 TextStyle _sans(
   double size, {
@@ -384,7 +385,8 @@ class _StateElectionPageState extends State<StateElectionPage> {
               top: inset + 8,
               child: Row(
                 children: [
-                  AppBackButton(onPhoto: true, scale: _canvas),
+                  if (!PulseEmbed.of(context))
+                    AppBackButton(onPhoto: true, scale: _canvas),
                   const Spacer(),
                   _onPhoto(
                     FittedBox(

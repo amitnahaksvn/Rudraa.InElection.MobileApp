@@ -63,6 +63,9 @@ class AroundYou {
 
   static bool _chosen = false;
 
+  /// Whether [state] is one the reader picked from the list.
+  static bool get chosen => _chosen;
+
   static Future<void> init() async {
     final saved = (await SharedPreferences.getInstance()).getString(storageKey);
     _chosen = states.contains(saved);
@@ -96,6 +99,14 @@ class AroundYou {
     final found = await _fromPhone(ask: false);
     if (found == null || state.value != null) return;
     state.value = found;
+    choices.value++;
+  }
+
+  /// The reader stopped sharing their location: a state read from it goes,
+  /// one they picked themselves stays.
+  static void forgetPlace() {
+    placeStatus.value = PlaceStatus.denied;
+    if (!_chosen) state.value = null;
     choices.value++;
   }
 

@@ -165,6 +165,13 @@ class VitalsRepository {
       .getPublic('/api/Vitals/fuel')
       .timeout(const Duration(seconds: 6));
 
+  /// Drops what was read for a place the reader has since changed.
+  static Future<void> forget() async {
+    try {
+      await (await SharedPreferences.getInstance()).remove(_cacheKey);
+    } catch (_) {}
+  }
+
   /// What was read last, however old.
   static Future<Vitals?> cached() async {
     try {

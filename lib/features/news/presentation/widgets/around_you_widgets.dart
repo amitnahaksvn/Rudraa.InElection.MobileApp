@@ -6,56 +6,6 @@ import '../../../vitals/data/vitals_location.dart';
 import '../../../vitals/presentation/vitals_view.dart';
 import '../../data/around_you.dart';
 
-/// The state Around You is showing, over the top of its stories; a tap changes it.
-class AroundYouChip extends StatelessWidget {
-  static const chipKey = ValueKey('aroundYouState');
-
-  const AroundYouChip({super.key});
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<String?>(
-    valueListenable: AroundYou.state,
-    builder: (context, state, _) => state == null
-        ? const SizedBox.shrink()
-        : Semantics(
-            button: true,
-            child: Material(
-              key: chipKey,
-              color: const Color(0xE6031E30),
-              shape: const StadiumBorder(
-                side: BorderSide(color: Color(0x994FD0E4)),
-              ),
-              child: InkWell(
-                customBorder: const StadiumBorder(),
-                onTap: () => pickAroundYouState(context),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.place_rounded,
-                        size: 18,
-                        color: Color(0xFF4FD0E4),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${localName(state)} · ${tr('Change')}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-  );
-}
-
 const _gets = <LocationPerk>[
   LocationPerk(
     Icons.account_balance_rounded,

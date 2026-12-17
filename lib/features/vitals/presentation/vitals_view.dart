@@ -43,6 +43,7 @@ class _VitalsViewState extends State<VitalsView> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    VitalsPlace.changes.addListener(_placeChanged);
     _start();
     // Moves the "updated" time on, and reads again once an hour has passed.
     _clock = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -76,6 +77,7 @@ class _VitalsViewState extends State<VitalsView> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    VitalsPlace.changes.removeListener(_placeChanged);
     _clock?.cancel();
     _watch?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -90,6 +92,16 @@ class _VitalsViewState extends State<VitalsView> with WidgetsBindingObserver {
         _vitals.place != PlaceStatus.found) {
       _refresh();
     }
+  }
+
+  // The location was changed in Settings: nothing on show is for it.
+  void _placeChanged() {
+    if (!mounted) return;
+    setState(() {
+      _vitals = const Vitals();
+      _checked = false;
+    });
+    _refresh();
   }
 
   Future<void> _start() async {
@@ -195,37 +207,44 @@ class _VitalsViewState extends State<VitalsView> with WidgetsBindingObserver {
       key: const ValueKey('vitals'),
       builder: (context, box) => Padding(
         padding: EdgeInsets.fromLTRB(12, widget.topInset, 12, padding),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
+        // Align, or a page shrunk to fit would sit against the left edge.
+        child: Align(
           alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: box.maxWidth - 24,
-            child: _FillToBottom(
-              // At least the screen's height; the page's own if that is more.
-              minHeight: math.max(0, box.maxHeight - widget.topInset - padding),
-              children: [
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _Weather(_vitals, onAllow: _allowLocation),
-                    const SizedBox(height: 8),
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(child: _Markets(p, _vitals)),
-                          const SizedBox(width: 8),
-                          Expanded(child: _Metals(p, _vitals)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _QuickPulse(p, _vitals, _updated),
-                    const SizedBox(height: 8),
-                  ],
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: box.maxWidth - 24,
+              child: _FillToBottom(
+                // At least the screen's height; the page's own if that is more.
+                minHeight: math.max(
+                  0,
+                  box.maxHeight - widget.topInset - padding,
                 ),
-                _Upcoming(p),
-              ],
+                children: [
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _Weather(_vitals, onAllow: _allowLocation),
+                      const SizedBox(height: 8),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: _Markets(p, _vitals)),
+                            const SizedBox(width: 8),
+                            Expanded(child: _Metals(p, _vitals)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      _QuickPulse(p, _vitals, _updated),
+                      const SizedBox(height: 8),
+                    ],
+                  ),
+                  _Upcoming(p),
+                ],
+              ),
             ),
           ),
         ),
@@ -1827,14 +1846,19 @@ class _Upcoming extends StatefulWidget {
   State<_Upcoming> createState() => _UpcomingState();
 }
 
-/// "Trending Pulse": the Pulse page's first four events, in the
+/// "Trending Pulse": the Pulse page's first five events, in the
 /// server's own order, ended or not, each with its small photo and opening its event page.
 class _UpcomingState extends State<_Upcoming> {
+  /// How many events the block lists, and the side of each one's photo.
+  static const _shown = 5;
+  static const _photo = 36.0;
+
   static const _tints = [
     Color(0xFF1FB8A6),
     Color(0xFFD9538F),
     Color(0xFF2F9BFF),
     Color(0xFFE8A33D),
+    Color(0xFF8B7CF6),
   ];
 
   List<PulseEvent> _events = const [];
@@ -1864,7 +1888,7 @@ class _UpcomingState extends State<_Upcoming> {
       if (!mounted) return;
       if (all.isNotEmpty) {
         setState(() {
-          _events = all.take(4).toList();
+          _events = all.take(_shown).toList();
           _loading = false;
         });
         return;
@@ -1884,10 +1908,10 @@ class _UpcomingState extends State<_Upcoming> {
 
   /// A row's shape while the events are on their way.
   Widget _placeholder() => Padding(
-    padding: const EdgeInsets.only(top: 5),
+    padding: const EdgeInsets.only(top: 4),
     child: Row(
       children: [
-        _Shimmer(p, width: 40, height: 40, radius: 10),
+        _Shimmer(p, width: _photo, height: _photo, radius: 10),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -1907,12 +1931,12 @@ class _UpcomingState extends State<_Upcoming> {
     return InkWell(
       onTap: () => openPulseEvent(context, e),
       child: Padding(
-        padding: const EdgeInsets.only(top: 5),
+        padding: const EdgeInsets.only(top: 4),
         child: Row(
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: _photo,
+              height: _photo,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 color: Color.alphaBlend(tint.withValues(alpha: 0.25), p.card),
@@ -1976,7 +2000,7 @@ class _UpcomingState extends State<_Upcoming> {
             ),
           ),
           if (_events.isEmpty)
-            for (var i = 0; i < 4; i++) _placeholder()
+            for (var i = 0; i < _shown; i++) _placeholder()
           else
             for (var i = 0; i < _events.length; i++)
               _row(_events[i], _tints[i % _tints.length]),

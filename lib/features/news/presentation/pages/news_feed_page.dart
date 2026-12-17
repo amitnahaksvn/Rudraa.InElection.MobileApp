@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import '../../../vitals/presentation/vitals_view.dart';
 import '../../../watch/presentation/watch_next_view.dart';
 import '../../../../core/storage/token_storage.dart';
@@ -39,6 +40,9 @@ import '../../../../core/widgets/swipe_hint.dart';
 import '../../data/around_you.dart';
 import '../widgets/around_you_widgets.dart';
 import '../../../../core/localization/names.dart';
+import '../../../pulse/data/feed_pulse_plan.dart';
+import '../../../pulse/data/pulse_event.dart';
+import '../../../pulse/presentation/feed_pulse_page.dart';
 
 /// Whether the feed's header offers search (the whole archive, served by
 /// /api/NewsFeed/search). Flip to false to hide it again.
@@ -67,6 +71,10 @@ class _NewsFeedPageState extends State<NewsFeedPage>
   /// Whether the pager is on an ad page (the header then has no photo behind it).
   final ValueNotifier<bool?> _adPhoto = ValueNotifier(null);
 
+  /// Whether the page on screen has the whole of it: an ad or a Pulse topic,
+  /// with the feed's tabs out of the way.
+  final ValueNotifier<bool> _fullScreen = ValueNotifier(false);
+
   /// [DeepLinkListener.opens] when the app went to the background.
   int _opensAtBackground = 0;
 
@@ -85,6 +93,7 @@ class _NewsFeedPageState extends State<NewsFeedPage>
   void dispose() {
     PushNotifications.receivedWhileOpen.removeListener(_alertArrived);
     _adPhoto.dispose();
+    _fullScreen.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -155,7 +164,11 @@ class _NewsFeedPageState extends State<NewsFeedPage>
         Future<void>.delayed(const Duration(milliseconds: 150)),
       ]);
     }
-    if (mounted) bloc.add(ReelFeedTabChanged(tab));
+    if (!mounted) return;
+    // The page being left no longer says how the header reads.
+    _adPhoto.value = null;
+    _fullScreen.value = false;
+    bloc.add(ReelFeedTabChanged(tab));
   }
 
   void _openSearch(ReelState state, AppColorScheme colors) {
@@ -261,13 +274,19 @@ class _NewsFeedPageState extends State<NewsFeedPage>
                         left: 0,
                         right: 0,
                         height: MediaQuery.paddingOf(context).top + 120,
-                        child: const IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [Color(0x8C000000), Color(0x00000000)],
+                        child: _AwayOnFullScreen(
+                          fullScreen: _fullScreen,
+                          child: const IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Color(0x8C000000),
+                                    Color(0x00000000),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -277,26 +296,31 @@ class _NewsFeedPageState extends State<NewsFeedPage>
                       top: 0,
                       left: 0,
                       right: 0,
-                      child: ValueListenableBuilder<bool>(
-                        valueListenable: NotificationInbox.unread,
-                        builder: (context, unread, _) => ReelTopBar(
-                          isDark:
-                              (Theme.of(context).brightness == Brightness.dark),
-                          colors: colors,
-                          // White chrome only reads against the article's own top scrim.
-                          // Where there's no imagery behind the header — an empty
-                          // feed, a user's own post, or an article that arrived
-                          // without a photo — there's no scrim either, so it falls
-                          // back to theme colours.
-                          overPhoto: overPhoto,
-                          refreshing: state.refreshing,
-                          onSearchTap: kFeedSearchEnabled
-                              ? () => _openSearch(state, colors)
-                              : null,
-                          onInboxTap: () => NotificationInboxPage.push(context),
-                          inboxUnread: unread,
-                          tab: state.feedTab,
-                          onTabSelected: _selectTab,
+                      child: _AwayOnFullScreen(
+                        fullScreen: _fullScreen,
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: NotificationInbox.unread,
+                          builder: (context, unread, _) => ReelTopBar(
+                            isDark:
+                                (Theme.of(context).brightness ==
+                                Brightness.dark),
+                            colors: colors,
+                            // White chrome only reads against the article's own top scrim.
+                            // Where there's no imagery behind the header — an empty
+                            // feed, a user's own post, or an article that arrived
+                            // without a photo — there's no scrim either, so it falls
+                            // back to theme colours.
+                            overPhoto: overPhoto,
+                            refreshing: state.refreshing,
+                            onSearchTap: kFeedSearchEnabled
+                                ? () => _openSearch(state, colors)
+                                : null,
+                            onInboxTap: () =>
+                                NotificationInboxPage.push(context),
+                            inboxUnread: unread,
+                            tab: state.feedTab,
+                            onTabSelected: _selectTab,
+                          ),
                         ),
                       ),
                     ),
@@ -314,23 +338,11 @@ class _NewsFeedPageState extends State<NewsFeedPage>
   Widget _page(BuildContext context, ReelState state, AppColorScheme colors) {
     // Just under the header's one row.
     final topInset = MediaQuery.paddingOf(context).top + 58;
-    // Each tab eases in, so a switch is a soft change and not a hard cut.
-    return _TabFadeIn(
-      key: ValueKey(state.feedTab),
+    return TabSlide(
+      tab: state.feedTab,
       child: switch (state.feedTab) {
         FeedTab.vitals => VitalsView(topInset: topInset),
         FeedTab.watchNext => WatchNextView(topInset: topInset),
-        FeedTab.aroundYou => Stack(
-          fit: StackFit.expand,
-          children: [
-            _body(state, colors),
-            Positioned(
-              top: topInset + 2,
-              left: 14,
-              child: const AroundYouChip(),
-            ),
-          ],
-        ),
         _ => _body(state, colors),
       },
     );
@@ -346,8 +358,9 @@ class _NewsFeedPageState extends State<NewsFeedPage>
   /// its first story, and the switcher dissolves one into the other.
   Widget _body(ReelState state, AppColorScheme colors) {
     return AnimatedSwitcher(
-      // Another tab gets a switcher of its own, so it appears at once: faded,
-      // the two tabs' photos and words showed through each other as a flash.
+      // Another tab gets a switcher of its own, so it is not cross-faded here:
+      // faded, the two tabs' photos and words showed through each other as a
+      // flash. [TabSlide] moves one out and the other in.
       key: ValueKey(state.feedTab),
       duration: const Duration(milliseconds: 280),
       // Otherwise the outgoing feed is sized by the incoming one mid-fade,
@@ -376,9 +389,43 @@ class _NewsFeedPageState extends State<NewsFeedPage>
               state: state,
               colors: colors,
               adPhoto: _adPhoto,
+              fullScreen: _fullScreen,
             ),
     );
   }
+}
+
+/// Slides [child] up out of the way while a page has the whole screen.
+class _AwayOnFullScreen extends StatelessWidget {
+  final ValueNotifier<bool> fullScreen;
+  final Widget child;
+
+  const _AwayOnFullScreen({required this.fullScreen, required this.child});
+
+  static const _duration = Duration(milliseconds: 220);
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: fullScreen,
+    child: child,
+    // Out of sight is out of reach too, for a finger and a screen reader.
+    builder: (context, away, child) => IgnorePointer(
+      ignoring: away,
+      child: ExcludeSemantics(
+        excluding: away,
+        child: AnimatedSlide(
+          offset: Offset(0, away ? -1 : 0),
+          duration: _duration,
+          curve: Curves.easeOut,
+          child: AnimatedOpacity(
+            opacity: away ? 0 : 1,
+            duration: _duration,
+            child: child,
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// One generation of the feed, with the pager position that belongs to it.
@@ -393,11 +440,15 @@ class _FeedPager extends StatefulWidget {
   /// Null on a story page; on an ad page, whether the ad has a photo.
   final ValueNotifier<bool?> adPhoto;
 
+  /// Set on a page that hides the header.
+  final ValueNotifier<bool> fullScreen;
+
   const _FeedPager({
     super.key,
     required this.state,
     required this.colors,
     required this.adPhoto,
+    required this.fullScreen,
   });
 
   @override
@@ -423,10 +474,17 @@ class _FeedPagerState extends State<_FeedPager> {
   /// pages sit between stories.
   late int _page = widget.state.activeIndex;
 
-  /// Ad pages between stories, and the ads ready to fill them; null on a tab
-  /// without ads or while ads are off. See [FeedAdLayout].
-  FeedAdLayout<FeedAd>? _ads;
+  /// The pages between stories: ads, and on For You one Pulse topic at a time.
+  /// Null while there are neither. See [FeedAdLayout].
+  FeedAdLayout<Object>? _between;
+
+  /// The ads ready to fill them; null on a tab without ads or while ads are off.
   FeedAdPool? _adPool;
+
+  /// The topics already seen on the feed that starts with [_pulseFeed], so that
+  /// coming back to the tab goes on with the next one.
+  static String? _pulseFeed;
+  static final Set<String> _pulseSeen = {};
 
   /// AdMob's small ads for stories with room for a badge.
   StoryBadgeAds? _adMobBadges;
@@ -437,6 +495,52 @@ class _FeedPagerState extends State<_FeedPager> {
     _prefetchAhead();
     AdsConfig.current.addListener(_setUpAds);
     _setUpAds();
+    _placePulse();
+    // A new feed opens on a story: not on the page the last one was left on.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.adPhoto.value = null;
+      widget.fullScreen.value = false;
+    });
+  }
+
+  /// Puts the Pulse topics between For You's stories, once they are read.
+  Future<void> _placePulse() async {
+    if (widget.state.feedTab != FeedTab.forYou) return;
+    final List<PulseEvent> all;
+    try {
+      all = await PulseEvent.load();
+    } catch (_) {
+      return;
+    }
+    if (!mounted || widget.state.cards.isEmpty) return;
+    final feed = widget.state.cards.first.id;
+    if (feed != _pulseFeed) {
+      _pulseFeed = feed;
+      _pulseSeen.clear();
+    }
+    final topics = [
+      for (final event in FeedPulsePlan.pick(all))
+        if (!_pulseSeen.contains(event.incidentId)) event,
+    ];
+    if (topics.isEmpty) return;
+    final layout = _between ??= FeedAdLayout<Object>(
+      AdsConfig.current.value.everyN,
+    );
+    final slots = FeedPulsePlan.slots(
+      topics.length,
+      Random(),
+      from: _current,
+      // Never where an ad is, or is going to be.
+      taken: (story) =>
+          layout.has(story) ||
+          (_adPool != null && (story + 1) % layout.everyN == 0),
+    );
+    setState(() {
+      for (var i = 0; i < slots.length; i++) {
+        layout.place(slots[i], topics[i]);
+      }
+    });
   }
 
   /// Starts ads for this feed once the configuration allows them on its tab.
@@ -446,7 +550,7 @@ class _FeedPagerState extends State<_FeedPager> {
     if (_adPool != null) return;
     final config = AdsConfig.current.value;
     if (!config.showsOn(widget.state.feedTab)) return;
-    _ads = FeedAdLayout<FeedAd>(config.everyN);
+    (_between ??= FeedAdLayout<Object>(config.everyN)).everyN = config.everyN;
     _adPool = FeedAdPool.create(config)..addListener(_placeAds);
     _adPool!.fill();
     if (config.adMobEnabled) {
@@ -478,7 +582,7 @@ class _FeedPagerState extends State<_FeedPager> {
 
   /// Gives the next open slot ahead of the reader an ad, if one is ready.
   void _placeAds() {
-    final ads = _ads;
+    final ads = _between;
     final pool = _adPool;
     if (ads == null || pool == null || !mounted) return;
     final slot = ads.nextOpenSlot(widget.state.cards.length, _page);
@@ -504,11 +608,22 @@ class _FeedPagerState extends State<_FeedPager> {
     if (slot.ad case DirectFeedAd(:final ad)) DirectAds.impression(ad);
   }
 
-  int get _pageCount =>
-      _ads?.pageCount(widget.state.cards.length) ?? widget.state.cards.length;
+  /// Moves one page on (1) or back (-1).
+  void _turn(int by) {
+    const duration = Duration(milliseconds: 280);
+    if (by > 0) {
+      _pager.nextPage(duration: duration, curve: Curves.easeOut);
+    } else {
+      _pager.previousPage(duration: duration, curve: Curves.easeOut);
+    }
+  }
 
-  FeedSlot<FeedAd> _slotAt(int page) =>
-      _ads?.slotAt(page, widget.state.cards.length) ?? FeedSlot.story(page);
+  int get _pageCount =>
+      _between?.pageCount(widget.state.cards.length) ??
+      widget.state.cards.length;
+
+  FeedSlot<Object> _slotAt(int page) =>
+      _between?.slotAt(page, widget.state.cards.length) ?? FeedSlot.story(page);
 
   @override
   void didUpdateWidget(covariant _FeedPager oldWidget) {
@@ -556,8 +671,8 @@ class _FeedPagerState extends State<_FeedPager> {
     AdsConfig.current.removeListener(_setUpAds);
     _adPool?.removeListener(_placeAds);
     _adPool?.dispose();
-    for (final placed in _ads?.placed ?? const <MapEntry<int, FeedAd>>[]) {
-      placed.value.dispose();
+    for (final placed in _between?.placed ?? const <MapEntry<int, Object>>[]) {
+      if (placed.value case final FeedAd ad) ad.dispose();
     }
     _pager.dispose();
     super.dispose();
@@ -584,9 +699,15 @@ class _FeedPagerState extends State<_FeedPager> {
             onPageChanged: (page) {
               _page = page;
               final slot = _slotAt(page);
-              widget.adPhoto.value = slot.ad == null
-                  ? null
-                  : FeedAdPage.hasPhoto(slot.ad!);
+              widget.adPhoto.value = switch (slot.ad) {
+                PulseEvent() => true,
+                final FeedAd ad => FeedAdPage.hasPhoto(ad),
+                _ => null,
+              };
+              widget.fullScreen.value = slot.isAd;
+              if (slot.ad case final PulseEvent event) {
+                _pulseSeen.add(event.incidentId);
+              }
               if (slot.card case final card?) {
                 _current = card;
                 _prefetchAhead();
@@ -597,9 +718,14 @@ class _FeedPagerState extends State<_FeedPager> {
             },
             itemBuilder: (context, page) {
               final slot = _slotAt(page);
-              return slot.ad != null
-                  ? FeedAdPage(ad: slot.ad!, colors: widget.colors)
-                  : _articleFor(state.cards[slot.card!]);
+              return switch (slot.ad) {
+                final PulseEvent event => FeedPulsePage(
+                  event: event,
+                  onPast: _turn,
+                ),
+                final FeedAd ad => FeedAdPage(ad: ad, colors: widget.colors),
+                _ => _articleFor(state.cards[slot.card!]),
+              };
             },
           ),
         ),
@@ -864,17 +990,56 @@ class _EmptyFeed extends StatelessWidget {
 
 /// Eases its child in when it first appears; keyed by tab, so it plays on a
 /// tab change and not on every rebuild.
-class _TabFadeIn extends StatelessWidget {
+/// Changing tab slides the new one in from the side it sits on, pushing the one
+/// before it out: from the right for a later tab, from the left for an earlier
+/// one. The two move edge to edge, so neither is ever seen through the other.
+class TabSlide extends StatefulWidget {
+  final FeedTab tab;
   final Widget child;
-  const _TabFadeIn({super.key, required this.child});
+
+  const TabSlide({super.key, required this.tab, required this.child});
+
+  static const Duration duration = Duration(milliseconds: 280);
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0.0, end: 1.0),
-    duration: const Duration(milliseconds: 220),
-    curve: Curves.easeOut,
-    builder: (_, value, child) => Opacity(opacity: value, child: child),
-    child: child,
+  State<TabSlide> createState() => _TabSlideState();
+}
+
+class _TabSlideState extends State<TabSlide> {
+  bool _forward = true;
+
+  @override
+  void didUpdateWidget(TabSlide old) {
+    super.didUpdateWidget(old);
+    if (old.tab != widget.tab) {
+      final tabs = FeedTab.shown;
+      _forward = tabs.indexOf(widget.tab) > tabs.indexOf(old.tab);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : TabSlide.duration,
+      switchInCurve: Curves.easeOutCubic,
+      // Played backwards on the way out, so it keeps pace with the one coming.
+      switchOutCurve: Curves.easeOutCubic.flipped,
+      layoutBuilder: (current, previous) =>
+          Stack(fit: StackFit.expand, children: [...previous, ?current]),
+      transitionBuilder: (child, animation) {
+        final coming = child.key == ValueKey(widget.tab);
+        return SlideTransition(
+          position: Tween(
+            begin: Offset(coming == _forward ? 1 : -1, 0),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
+        );
+      },
+      child: KeyedSubtree(key: ValueKey(widget.tab), child: widget.child),
+    ),
   );
 }
 
@@ -883,8 +1048,8 @@ class _TabFadeIn extends StatelessWidget {
 ///
 /// A flick switches, rather than the tabs sliding under the finger: only the
 /// current tab's stories are built, and the others would have to be loaded
-/// and drawn alongside it to slide in. The feed's own cross-fade plays as on a
-/// tapped tab. It stops at the first and the last tab.
+/// and drawn alongside it to follow the finger. The new tab then slides in as a
+/// tapped one does (see [TabSlide]). It stops at the first and the last tab.
 ///
 /// A swipe that starts at the very edge of the screen is left alone: there it
 /// is Android's back gesture, which on the feed would close the app. Up and

@@ -28,6 +28,10 @@ import '../../../reels/presentation/bloc/reel_bloc.dart';
 import '../../../reels/presentation/bloc/reel_event.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../widgets/language_picker_sheet.dart';
+import '../widgets/location_sheet.dart';
+import '../../../vitals/data/vitals_location.dart';
+import '../../../news/data/around_you.dart';
+import '../../../../core/localization/names.dart';
 import '../../../feedback/presentation/pages/feedback_page.dart';
 import 'terms_page.dart';
 import '../../../news/presentation/pages/saved_articles_page.dart';
@@ -192,6 +196,7 @@ class YouPage extends StatelessWidget {
                       colors: colors,
                       onTap: () => _pickScreenMode(context, reelState),
                     ),
+                    _LocationTile(colors: colors),
                     _AlertsTile(topic: AlertTopic.highPriority, colors: colors),
                     _AlertsTile(topic: AlertTopic.summaries, colors: colors),
                   ],
@@ -924,6 +929,50 @@ class _Tile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The saved place, and the way to change it.
+class _LocationTile extends StatefulWidget {
+  final AppColorScheme colors;
+  const _LocationTile({required this.colors});
+
+  @override
+  State<_LocationTile> createState() => _LocationTileState();
+}
+
+class _LocationTileState extends State<_LocationTile> {
+  @override
+  void initState() {
+    super.initState();
+    // Fills in the saved place and its name. Never prompts.
+    VitalsPlace.read(ask: false);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([
+      VitalsPlace.kept,
+      AroundYou.state,
+      AroundYou.choices,
+    ]),
+    builder: (context, _) {
+      final place = VitalsPlace.kept.value;
+      final picked = AroundYou.chosen ? AroundYou.state.value : null;
+      final name = picked ?? place?.state ?? place?.city;
+      return _Tile(
+        key: const ValueKey('locationTile'),
+        icon: Icons.location_on_outlined,
+        title: tr('Location'),
+        trailingText: name != null
+            ? localName(name)
+            : place == null
+            ? tr('Not shared')
+            : null,
+        colors: widget.colors,
+        onTap: () => showLocationSheet(context),
+      );
+    },
+  );
 }
 
 /// The switch for one kind of alert: high-priority stories, or the evening

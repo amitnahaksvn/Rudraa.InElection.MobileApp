@@ -19,6 +19,7 @@ import 'package:in_election/features/news/domain/entities/news_article.dart'
     as model;
 import 'package:in_election/features/news/presentation/pages/news_feed_page.dart';
 import 'package:in_election/features/reels/presentation/bloc/reel_bloc.dart';
+import 'package:in_election/features/reels/presentation/widgets/reel_top_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 model.NewsArticle _story(int i) => model.NewsArticle(
@@ -162,11 +163,16 @@ void main() {
       expect(find.byKey(FeedAdPage.labelKey), findsOneWidget);
       expect(find.text('Ad title 1'), findsOneWidget);
       expect(bloc.state.activeIndex, 4, reason: 'an ad is not a story');
+      // The ad has the whole screen; the next story brings the tabs back.
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(ReelTopBar).hitTestable(), findsNothing);
 
       await swipeUp(tester);
       expect(find.byKey(FeedAdPage.labelKey), findsNothing);
       expect(find.text('Story number 5'), findsOneWidget);
       expect(bloc.state.activeIndex, 5);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(ReelTopBar).hitTestable(), findsOneWidget);
 
       // Swiping back down passes the same ad again: pages behind never move.
       await tester.drag(find.byType(PageView), const Offset(0, 500));

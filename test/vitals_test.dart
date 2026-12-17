@@ -662,7 +662,7 @@ void main() {
   });
 
   testWidgets(
-    'Trending Pulse lists the Pulse page\'s first four events, each with its photo',
+    'Trending Pulse lists the Pulse page\'s first five events, each with its photo',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -692,10 +692,9 @@ void main() {
         tester.getBottomLeft(find.text('Trending Pulse')).dy,
         lessThan(tester.view.physicalSize.height),
       );
-      for (final n in [1, 2, 3, 4]) {
+      for (final n in [1, 2, 3, 4, 5]) {
         expect(find.text('Event $n'), findsOneWidget);
       }
-      expect(find.text('Event 5'), findsNothing);
       expect(find.text('Event 6'), findsNothing);
       expect(find.text('See all in Pulse'), findsNothing);
     },
@@ -850,7 +849,7 @@ void main() {
       const MaterialApp(home: Scaffold(body: VitalsView(topInset: 58))),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    // The block is there at once, as four shapes, and no scroll came with it.
+    // The block is there at once, as five shapes, and no scroll came with it.
     expect(find.text('Trending Pulse'), findsOneWidget);
     expect(find.byType(Scrollable), findsNothing);
     answer.complete([
@@ -863,6 +862,41 @@ void main() {
     ]);
     await tester.pumpAndSettle();
     expect(find.text('Event 1'), findsOneWidget);
+  });
+
+  testWidgets('on a short phone the shrunk page stays in the middle', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final was = PulseEvent.load;
+    addTearDown(() => PulseEvent.load = was);
+    PulseEvent.load = () async => [
+      for (var i = 1; i <= 5; i++)
+        PulseEvent(
+          incidentId: 'e$i',
+          name: 'Event $i 2027',
+          status: 'Upcoming',
+          type: 'Other',
+        ),
+    ];
+    VitalsRepository.server = () async => _served;
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: VitalsView(topInset: 58))),
+    );
+    await tester.pumpAndSettle();
+    final box = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('Trending Pulse'),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect(box.width, lessThan(390 - 24)); // it did have to shrink
+    expect(box.left, closeTo(390 - box.right, 1));
+    expect(box.bottom, lessThanOrEqualTo(640));
   });
 
   for (final size in const [Size(390, 844), Size(430, 932), Size(440, 956)]) {
