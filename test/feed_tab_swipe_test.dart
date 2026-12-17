@@ -41,7 +41,7 @@ void main() {
     await pumpFeed(tester, FeedTab.forYou);
     await tester.flingFrom(const Offset(300, 400), const Offset(-200, 0), 800);
     await tester.pumpAndSettle();
-    expect(tab, FeedTab.following);
+    expect(tab, FeedTab.aroundYou);
     await tester.flingFrom(const Offset(100, 400), const Offset(200, 0), 800);
     await tester.pumpAndSettle();
     expect(tab, FeedTab.forYou);

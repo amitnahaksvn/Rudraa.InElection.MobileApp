@@ -82,7 +82,7 @@ void main() {
   });
 
   test(
-    'The tabs are For You, Following, Top Stories, Good News, Vitals and Watch Next',
+    'The tabs are For You, Around You, Following, Top Stories, Good News, Vitals and Watch Next',
     () async {
       final paths = <String>[];
       final client = _PathClient(paths);
@@ -90,6 +90,7 @@ void main() {
       expect(paths, ['/api/NewsFeed?limit=25&tab=top']);
       expect(FeedTab.values.map((t) => t.label), [
         'For You',
+        'Around You',
         'Following',
         'Top Stories',
         'Good News',

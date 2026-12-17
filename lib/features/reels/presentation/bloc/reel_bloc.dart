@@ -15,6 +15,7 @@ import '../../domain/entities/news_card.dart';
 import '../../domain/entities/reel_card.dart';
 import 'reel_event.dart';
 import 'reel_state.dart';
+import '../../../news/data/around_you.dart';
 
 class ReelBloc extends Bloc<ReelEvent, ReelState> {
   final NewsRepository _newsRepo;
@@ -127,6 +128,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     on<ReelLeftTabsExpired>((event, emit) => _leftTabs.clear());
     on<ReelArticleOpened>(_onArticleOpened);
     StoryFollows.follows.addListener(_followsChanged);
+    AroundYou.choices.addListener(_stateChanged);
     TokenStorage.changes.addListener(_accountChanged);
     add(const ReelNewsRequested());
     add(const ReelInteractionsRequested());
@@ -140,6 +142,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
   Future<void> close() {
     TokenStorage.changes.removeListener(_accountChanged);
     StoryFollows.follows.removeListener(_followsChanged);
+    AroundYou.choices.removeListener(_stateChanged);
     return super.close();
   }
 
@@ -443,6 +446,17 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     }
   }
 
+  /// Around You is one state's stories: when the reader picks another it is
+  /// reloaded, now if it is on screen, otherwise when they next open it.
+  void _stateChanged() {
+    if (isClosed) return;
+    if (state.feedTab == FeedTab.aroundYou) {
+      add(const ReelNewsRequested());
+    } else {
+      _leftTabs.remove(FeedTab.aroundYou);
+    }
+  }
+
   /// A page of the tab on screen, after [before].
   Future<NewsFeedPage> _page({String? before}) => _newsRepo.getFeed(
     before: before,
@@ -551,6 +565,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     // Vitals too, once the reader has shared their place.
     VitalsRepository.prewarm();
     for (final tab in const [
+      FeedTab.aroundYou,
       FeedTab.top,
       FeedTab.following,
       FeedTab.goodNews,

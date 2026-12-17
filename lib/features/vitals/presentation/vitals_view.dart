@@ -170,23 +170,19 @@ class _VitalsViewState extends State<VitalsView> with WidgetsBindingObserver {
           ],
         );
       }
-      // One screen: the ask, what it gives, and the privacy note. A phone too
-      // short for it scrolls rather than clips.
-      return LayoutBuilder(
+      return LocationAsk(
         key: const ValueKey('vitals-needs-location'),
-        builder: (context, box) => SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: box.maxHeight),
-            child: IntrinsicHeight(
-              child: _NeedsLocation(
-                p,
-                topInset: widget.topInset,
-                status: _vitals.place,
-                busy: _loading,
-                onAllow: _allowLocation,
-              ),
-            ),
-          ),
+        topInset: widget.topInset,
+        name: tr('Vitals'),
+        about: tr(
+          'Get real-time updates for your city —\nweather, air quality, fuel, gold, silver and more.',
+        ),
+        status: _vitals.place,
+        busy: _loading,
+        onAllow: _allowLocation,
+        gets: _gets,
+        privacy: tr(
+          'We only use your approximate location (within ~1 km) to show relevant updates.',
         ),
       );
     }
@@ -301,20 +297,84 @@ class _OneLine extends StatelessWidget {
   );
 }
 
-/// What the page shows until the phone's place is known: the ask, and what
-/// the reader gets for it. It is built to fit one screen, without scrolling.
-class _NeedsLocation extends StatelessWidget {
-  final _Palette p;
+/// What the Vitals ask promises.
+const _gets = <LocationPerk>[
+  LocationPerk(
+    Icons.wb_cloudy_rounded,
+    'Weather',
+    'Temperature, rain\nand more',
+    Color(0xFF3FA9F5),
+    'assets/vitals/weather.png',
+  ),
+  LocationPerk(
+    Icons.air_rounded,
+    'Air Quality',
+    'AQI and\nair health',
+    Color(0xFF35E0A1),
+    null,
+  ),
+  LocationPerk(
+    Icons.local_gas_station_rounded,
+    'Fuel Prices',
+    'Petrol and diesel\nrates in your city',
+    Color(0xFFFFA726),
+    'assets/vitals/fuel.png',
+  ),
+  LocationPerk(
+    Icons.workspace_premium_rounded,
+    'Gold Price',
+    '24K and 22K\n(per 10 g)',
+    Color(0xFFFFC53D),
+    'assets/vitals/gold.png',
+  ),
+  LocationPerk(
+    Icons.diamond_rounded,
+    'Silver Price',
+    'Per kg\nrates',
+    Color(0xFFB0BEC5),
+    'assets/vitals/silver.png',
+  ),
+  LocationPerk(
+    Icons.trending_up_rounded,
+    'More Vitals',
+    'Other city updates\nthat matter',
+    Color(0xFF9B6BFF),
+    'assets/vitals/trend.png',
+  ),
+];
+
+/// What a page shows while it has no place for the reader: the ask, what it
+/// gives, and a word on privacy. Built to fit one screen; a phone too short for
+/// it scrolls rather than clips. Vitals and Around You both use it.
+class LocationAsk extends StatelessWidget {
   final double topInset;
+
+  /// The page's name, picked out in the title.
+  final String name;
+  final String about, privacy;
   final PlaceStatus status;
+
+  /// Said under [about] in place of what [status] would say.
+  final String? note;
   final bool busy;
   final VoidCallback onAllow;
-  const _NeedsLocation(
-    this.p, {
+
+  /// Another way in, under the button.
+  final Widget? otherWay;
+  final List<LocationPerk> gets;
+
+  const LocationAsk({
+    super.key,
     required this.topInset,
+    required this.name,
+    required this.about,
     required this.status,
     required this.busy,
     required this.onAllow,
+    required this.gets,
+    required this.privacy,
+    this.note,
+    this.otherWay,
   });
 
   String get _action => switch (status) {
@@ -323,62 +383,30 @@ class _NeedsLocation extends StatelessWidget {
     _ => tr('Share My Location'),
   };
 
-  String? get _hint => switch (status) {
-    PlaceStatus.off => tr('Location is turned off on this phone.'),
-    PlaceStatus.deniedForever => tr(
-      'Location is blocked for this app. Allow it in Settings.',
-    ),
-    PlaceStatus.unknown => tr('We couldn’t find your location yet. Try again.'),
-    _ => null,
-  };
-
-  static const _gets = <_Get>[
-    _Get(
-      Icons.wb_cloudy_rounded,
-      'Weather',
-      'Temperature, rain\nand more',
-      Color(0xFF3FA9F5),
-      'assets/vitals/weather.png',
-    ),
-    _Get(
-      Icons.air_rounded,
-      'Air Quality',
-      'AQI and\nair health',
-      Color(0xFF35E0A1),
-      null,
-    ),
-    _Get(
-      Icons.local_gas_station_rounded,
-      'Fuel Prices',
-      'Petrol and diesel\nrates in your city',
-      Color(0xFFFFA726),
-      'assets/vitals/fuel.png',
-    ),
-    _Get(
-      Icons.workspace_premium_rounded,
-      'Gold Price',
-      '24K and 22K\n(per 10 g)',
-      Color(0xFFFFC53D),
-      'assets/vitals/gold.png',
-    ),
-    _Get(
-      Icons.diamond_rounded,
-      'Silver Price',
-      'Per kg\nrates',
-      Color(0xFFB0BEC5),
-      'assets/vitals/silver.png',
-    ),
-    _Get(
-      Icons.trending_up_rounded,
-      'More Vitals',
-      'Other city updates\nthat matter',
-      Color(0xFF9B6BFF),
-      'assets/vitals/trend.png',
-    ),
-  ];
+  String? get _hint =>
+      note ??
+      switch (status) {
+        PlaceStatus.off => tr('Location is turned off on this phone.'),
+        PlaceStatus.deniedForever => tr(
+          'Location is blocked for this app. Allow it in Settings.',
+        ),
+        PlaceStatus.unknown => tr(
+          'We couldn’t find your location yet. Try again.',
+        ),
+        _ => null,
+      };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: box.maxHeight),
+        child: IntrinsicHeight(child: _content(context, _Palette.of(context))),
+      ),
+    ),
+  );
+
+  Widget _content(BuildContext context, _Palette p) {
     const onButton = Color(0xFF06283A);
     final accent = p.dark ? p.cyan : const Color(0xFF0DB7DB);
     return Column(
@@ -403,7 +431,7 @@ class _NeedsLocation extends StatelessWidget {
                       ).split('{vitals}').indexed) ...[
                         if (i > 0)
                           TextSpan(
-                            text: tr('Vitals'),
+                            text: name,
                             style: TextStyle(color: accent),
                           ),
                         TextSpan(text: part),
@@ -415,18 +443,27 @@ class _NeedsLocation extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  tr(
-                    'Get real-time updates for your city —\nweather, air quality, fuel, gold, silver and more.',
-                  ),
+                  about,
                   textAlign: TextAlign.center,
                   style: _text(p.ink.withValues(alpha: 0.86), 12.5),
                 ),
                 if (_hint case final hint?) ...[
                   const SizedBox(height: 4),
-                  Text(
-                    hint,
-                    textAlign: TextAlign.center,
-                    style: _text(p.gold, 12, FontWeight.w600),
+                  // On a backing: the line falls across the skyline.
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: p.card.withValues(alpha: 0.88),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      hint,
+                      textAlign: TextAlign.center,
+                      style: _text(p.gold, 12, FontWeight.w600),
+                    ),
                   ),
                 ],
                 const SizedBox(height: 12),
@@ -478,6 +515,8 @@ class _NeedsLocation extends StatelessWidget {
             ),
           ),
         ),
+        // Under the skyline, on the plain page, where it reads.
+        if (otherWay case final other?) Center(child: other),
         const Spacer(),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -508,7 +547,7 @@ class _NeedsLocation extends StatelessWidget {
                     children: [
                       for (var i = row * 3; i < row * 3 + 3; i++) ...[
                         if (i % 3 > 0) const SizedBox(width: 8),
-                        Expanded(child: _GetTile(p, _gets[i])),
+                        Expanded(child: _GetTile(p, gets[i])),
                       ],
                     ],
                   ),
@@ -545,12 +584,7 @@ class _NeedsLocation extends StatelessWidget {
                         style: _text(p.ink, 14, FontWeight.w700),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        tr(
-                          'We only use your approximate location (within ~1 km) to show relevant updates.',
-                        ),
-                        style: _text(p.soft, 11.5),
-                      ),
+                      Text(privacy, style: _text(p.soft, 11.5)),
                     ],
                   ),
                 ),
@@ -635,20 +669,21 @@ class _Rule extends StatelessWidget {
 }
 
 /// One of the things the reader gets: its icon, name and what it covers.
-class _Get {
+/// [title] and [body] are the English words, translated where they are drawn.
+class LocationPerk {
   final IconData icon;
   final String title, body;
   final Color tint;
 
   /// Its picture, where there is one.
   final String? art;
-  const _Get(this.icon, this.title, this.body, this.tint, this.art);
+  const LocationPerk(this.icon, this.title, this.body, this.tint, this.art);
 }
 
 /// One of the things the reader gets, tinted its own colour.
 class _GetTile extends StatelessWidget {
   final _Palette p;
-  final _Get item;
+  final LocationPerk item;
   const _GetTile(this.p, this.item);
 
   @override

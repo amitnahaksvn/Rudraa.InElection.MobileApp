@@ -14,6 +14,7 @@ import 'prefetch.dart';
 import 'features/news/data/story_follows.dart';
 import 'core/branding/app_version.dart';
 import 'core/storage/theme_storage.dart';
+import 'features/news/data/around_you.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +29,7 @@ void main() async {
   await ThemeStorage.init();
   await PushNotifications.init();
   await StoryFollows.init();
+  await AroundYou.init();
   unawaited(StoryFollows.sync());
   // Ads stay off until the API's configuration arrives; never waited for.
   if (kAdsEnabled) unawaited(AdsConfig.load());

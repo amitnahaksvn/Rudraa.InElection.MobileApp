@@ -3,6 +3,7 @@ import '../../../../core/localization/news_language.dart';
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/feed_tab.dart';
 import '../../domain/entities/news_article.dart';
+import '../around_you.dart';
 
 /// Reads the curated Cosmos projection through the election API. The feed is
 /// cursor-paginated: the first call omits `before`, and each subsequent call
@@ -28,11 +29,17 @@ class NewsRepository {
     if (tab == FeedTab.following && ids.isEmpty) {
       return const NewsFeedPage(items: [], nextCursor: null);
     }
+    // Around You asks for one state's stories; with no state there are none.
+    final state = tab == FeedTab.aroundYou ? await AroundYou.current() : null;
+    if (tab == FeedTab.aroundYou && state == null) {
+      return const NewsFeedPage(items: [], nextCursor: null);
+    }
     final params = <String>[
       'limit=$limit',
       if (before != null) 'before=${Uri.encodeQueryComponent(before)}',
       if (tab.apiValue != null) 'tab=${tab.apiValue}',
       if (tab == FeedTab.following) 'incidents=${ids.join(',')}',
+      if (state != null) 'state=${Uri.encodeQueryComponent(state)}',
     ];
     final data =
         await _client.getPublic(
