@@ -46,6 +46,7 @@ class SummitView extends StatelessWidget {
   final PulseEvent event;
   final String dates;
   final Future<List<NewsArticle>> news;
+  final VoidCallback? onRetry;
   final void Function(List<NewsArticle> news, int index) onOpen;
   final VoidCallback onSeeAll;
 
@@ -54,6 +55,7 @@ class SummitView extends StatelessWidget {
     required this.event,
     required this.dates,
     required this.news,
+    this.onRetry,
     required this.onOpen,
     required this.onSeeAll,
   });
@@ -112,6 +114,7 @@ class SummitView extends StatelessWidget {
                                   titleLines: 2,
                                   topFirst: true,
                                   batch: 5,
+                                  onRetry: onRetry,
                                 ),
                                 if (_countries('participants').isNotEmpty)
                                   _attending(),

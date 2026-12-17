@@ -473,7 +473,11 @@ class PulseStories extends StatefulWidget {
     this.titleLines = 3,
     this.topFirst = false,
     this.batch,
+    this.onRetry,
   });
+
+  /// Asks for the stories again after they failed to load.
+  final VoidCallback? onRetry;
 
   @override
   State<PulseStories> createState() => _PulseStoriesState();
@@ -515,6 +519,17 @@ class _PulseStoriesState extends State<PulseStories> {
           height: height,
           child: snap.connectionState != ConnectionState.done
               ? _skeletons()
+              // Not the same as having none: say so, and offer to ask again.
+              : snap.hasError && widget.onRetry != null
+              ? Center(
+                  child: TextButton(
+                    onPressed: widget.onRetry,
+                    child: Text(
+                      tr('Could not load the stories. Try again'),
+                      style: pulseSans(22, color: pulseSoft),
+                    ),
+                  ),
+                )
               : list.isEmpty
               ? Center(
                   child: Text(

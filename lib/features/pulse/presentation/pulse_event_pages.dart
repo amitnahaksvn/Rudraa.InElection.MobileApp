@@ -12,6 +12,7 @@ import '../../../core/theme/script_fonts.dart';
 import '../../news/domain/entities/news_article.dart';
 import '../../news/presentation/widgets/story_timeline_sheet.dart';
 import '../data/pulse_event.dart';
+import '../../../core/localization/app_localizations.dart';
 import 'event_page.dart';
 import 'state_election_page.dart';
 
@@ -526,9 +527,13 @@ class _EventPage extends StatefulWidget {
 class _EventPageState extends State<_EventPage> {
   AppColorScheme get c => civicColors(context);
 
-  late final Future<List<NewsArticle>> _news = PulseEvent.news(
+  late Future<List<NewsArticle>> _news = PulseEvent.news(
     widget.event.incidentId,
   );
+
+  void _retryNews() => setState(() {
+    _news = PulseEvent.news(widget.event.incidentId);
+  });
 
   PulseEvent get event => widget.event;
 
@@ -885,6 +890,14 @@ class _EventPageState extends State<_EventPage> {
         return const Padding(
           padding: EdgeInsets.all(20),
           child: Center(child: CircularProgressIndicator()),
+        );
+      }
+      if (snapshot.hasError) {
+        return Center(
+          child: TextButton(
+            onPressed: _retryNews,
+            child: Text(tr('Could not load the stories. Try again')),
+          ),
         );
       }
       final items = (snapshot.data ?? const <NewsArticle>[]).take(5).toList();

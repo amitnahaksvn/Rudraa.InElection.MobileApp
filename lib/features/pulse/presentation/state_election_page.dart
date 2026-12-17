@@ -869,7 +869,9 @@ class _KeyStoriesState extends State<_KeyStories> {
           impacts: {for (final i in widget.impacts) ArticleImpact.parse(i)},
         );
 
-  void _retry() => setState(() => _stories = _fetch());
+  void _retry() => setState(() {
+    _stories = _fetch();
+  });
 
   @override
   Widget build(BuildContext context) => FutureBuilder(

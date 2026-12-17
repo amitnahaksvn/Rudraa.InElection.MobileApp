@@ -45,6 +45,40 @@ void main() {
     ];
   });
 
+  testWidgets('A failed load says so and can be asked for again', (
+    tester,
+  ) async {
+    var down = true;
+    PulseEvent.news = (_) async {
+      if (down) throw Exception('server starting');
+      return [
+        NewsArticle(
+          id: 'n1',
+          title: 'Leaders arrive in Miami',
+          summary: '',
+          source: 'Mint',
+          url: '',
+          category: 'News',
+        ),
+      ];
+    };
+    await _open(tester, _event(details: const {}), size: const Size(390, 844));
+    expect(find.text('No updates yet.'), findsNothing);
+    down = false;
+    await tester.tap(find.text('Could not load the stories. Try again'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Leaders arrive'), findsWidgets);
+  });
+
+  test('a story list is asked for again before giving up', () async {
+    var asked = 0;
+    final answer = await PulseEvent.patiently(() async {
+      if (++asked < 3) throw Exception('busy');
+      return asked;
+    }, waits: const [Duration.zero, Duration.zero]);
+    expect(answer, 3);
+  });
+
   for (final size in const [Size(390, 844), Size(360, 640), Size(430, 932)]) {
     testWidgets('The event page draws every section at ${size.width.toInt()}', (
       tester,
