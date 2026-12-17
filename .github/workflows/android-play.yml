@@ -135,6 +135,19 @@ jobs:
           keyPassword=$KEY_PASSWORD
           EOF
 
+      # The project's gradle.properties asks for 8 GB of heap, more than this
+      # runner has: the build ran it out of memory and the runner was lost.
+      # The user-level file wins over the project's, on the runner only.
+      - name: Fit Gradle to the runner's memory
+        run: |
+          free -g
+          mkdir -p "$HOME/.gradle"
+          cat >> "$HOME/.gradle/gradle.properties" <<'PROPS'
+          org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m
+          org.gradle.workers.max=2
+          kotlin.compiler.execution.strategy=in-process
+          PROPS
+
       - name: Build app bundle
         run: |
           flutter build appbundle --release \
