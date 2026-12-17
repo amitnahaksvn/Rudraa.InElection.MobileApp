@@ -36,6 +36,9 @@ import '../../../notifications/presentation/notification_inbox_page.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/swipe_hint.dart';
+import '../../data/around_you.dart';
+import '../widgets/around_you_widgets.dart';
+import '../../../../core/localization/names.dart';
 
 /// Whether the feed's header offers search (the whole archive, served by
 /// /api/NewsFeed/search). Flip to false to hide it again.
@@ -317,6 +320,17 @@ class _NewsFeedPageState extends State<NewsFeedPage>
       child: switch (state.feedTab) {
         FeedTab.vitals => VitalsView(topInset: topInset),
         FeedTab.watchNext => WatchNextView(topInset: topInset),
+        FeedTab.aroundYou => Stack(
+          fit: StackFit.expand,
+          children: [
+            _body(state, colors),
+            Positioned(
+              top: topInset + 2,
+              left: 14,
+              child: const AroundYouChip(),
+            ),
+          ],
+        ),
         _ => _body(state, colors),
       },
     );
@@ -725,6 +739,10 @@ class _EmptyFeed extends StatelessWidget {
       );
     }
 
+    if (tab == FeedTab.aroundYou && AroundYou.state.value == null && !failed) {
+      return AroundYouAsk(colors: colors);
+    }
+
     // A tab with nothing in it is not an error: say what fills it.
     if (!failed && !hasMore && tab != FeedTab.forYou) {
       final (icon, title, body) = switch (tab) {
@@ -736,6 +754,13 @@ class _EmptyFeed extends StatelessWidget {
           tr(
             'Tap the bell on any story to follow it. Its new developments appear in this tab.',
           ),
+        ),
+        FeedTab.aroundYou => (
+          Icons.place_outlined,
+          trf('No news from {state} yet', {
+            'state': localName(AroundYou.state.value ?? ''),
+          }),
+          tr('New stories appear here as they come in.'),
         ),
         FeedTab.top => (
           Icons.star_rounded,

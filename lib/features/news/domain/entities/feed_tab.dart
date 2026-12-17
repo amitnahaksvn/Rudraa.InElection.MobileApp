@@ -11,6 +11,10 @@ const kWatchNextEnabled = false;
 /// (`/api/NewsFeed?tab=`).
 enum FeedTab {
   forYou(null),
+
+  /// The stories of the reader's own state (see `AroundYou`).
+  aroundYou('state'),
+
   following('following'),
   top('top'),
   goodNews('good'),
@@ -38,6 +42,7 @@ enum FeedTab {
 
   String get label => switch (this) {
     FeedTab.forYou => tr('For You'),
+    FeedTab.aroundYou => tr('Around You'),
     // Its own key: the follow button's "Following" reads as a sentence in
     // Hindi ("फ़ॉलो कर रहे हैं"), too long and odd for a tab.
     FeedTab.following => AppLocalizations.current.t('feed.tabFollowing'),

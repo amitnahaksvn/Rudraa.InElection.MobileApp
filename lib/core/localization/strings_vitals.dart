@@ -4,6 +4,15 @@
 // The API's own labels, where it has them, win over these (see RemoteStrings).
 
 const Map<String, String> kVitalsHindi = {
+  'Around You': 'आसपास',
+  'Change': 'बदलें',
+  'See the news from your state': 'अपने राज्य की खबरें देखें',
+  'Use my location': 'मेरी लोकेशन इस्तेमाल करें',
+  'Choose your state': 'अपना राज्य चुनें',
+  'Location is unavailable. Choose your state instead.':
+      'लोकेशन उपलब्ध नहीं है। अपना राज्य चुनें।',
+  'No news from {state} yet': '{state} से अभी कोई खबर नहीं',
+  'New stories appear here as they come in.': 'नई खबरें आते ही यहाँ दिखेंगी।',
   'Updating…': 'अपडेट हो रहा है…',
   'Not updated': 'अपडेट नहीं हुआ',
   'Updated just now': 'अभी अपडेट हुआ',
@@ -96,6 +105,16 @@ const Map<String, String> kVitalsHindi = {
 };
 
 const Map<String, String> kVitalsTelugu = {
+  'Around You': 'మీ చుట్టూ',
+  'Change': 'మార్చండి',
+  'See the news from your state': 'మీ రాష్ట్ర వార్తలు చూడండి',
+  'Use my location': 'నా లొకేషన్ వాడండి',
+  'Choose your state': 'మీ రాష్ట్రాన్ని ఎంచుకోండి',
+  'Location is unavailable. Choose your state instead.':
+      'లొకేషన్ అందుబాటులో లేదు. మీ రాష్ట్రాన్ని ఎంచుకోండి.',
+  'No news from {state} yet': '{state} నుండి ఇంకా వార్తలు లేవు',
+  'New stories appear here as they come in.':
+      'కొత్త వార్తలు రాగానే ఇక్కడ కనిపిస్తాయి.',
   'Updating…': 'అప్‌డేట్ అవుతోంది…',
   'Not updated': 'అప్‌డేట్ కాలేదు',
   'Updated just now': 'ఇప్పుడే అప్‌డేట్ అయింది',
@@ -189,6 +208,15 @@ const Map<String, String> kVitalsTelugu = {
 };
 
 const Map<String, String> kVitalsOdia = {
+  'Around You': 'ଆଖପାଖ',
+  'Change': 'ବଦଳାନ୍ତୁ',
+  'See the news from your state': 'ନିଜ ରାଜ୍ୟର ଖବର ଦେଖନ୍ତୁ',
+  'Use my location': 'ମୋ ଲୋକେସନ୍ ବ୍ୟବହାର କରନ୍ତୁ',
+  'Choose your state': 'ନିଜ ରାଜ୍ୟ ବାଛନ୍ତୁ',
+  'Location is unavailable. Choose your state instead.':
+      'ଲୋକେସନ୍ ଉପଲବ୍ଧ ନାହିଁ। ନିଜ ରାଜ୍ୟ ବାଛନ୍ତୁ।',
+  'No news from {state} yet': '{state}ରୁ ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଖବର ନାହିଁ',
+  'New stories appear here as they come in.': 'ନୂଆ ଖବର ଆସିଲେ ଏଠାରେ ଦେଖାଯିବ।',
   'Updating…': 'ଅପଡେଟ୍ ହେଉଛି…',
   'Not updated': 'ଅପଡେଟ୍ ହୋଇନାହିଁ',
   'Updated just now': 'ଏବେ ଅପଡେଟ୍ ହେଲା',
@@ -281,6 +309,16 @@ const Map<String, String> kVitalsOdia = {
 };
 
 const Map<String, String> kVitalsKannada = {
+  'Around You': 'ನಿಮ್ಮ ಸುತ್ತ',
+  'Change': 'ಬದಲಿಸಿ',
+  'See the news from your state': 'ನಿಮ್ಮ ರಾಜ್ಯದ ಸುದ್ದಿ ನೋಡಿ',
+  'Use my location': 'ನನ್ನ ಸ್ಥಳ ಬಳಸಿ',
+  'Choose your state': 'ನಿಮ್ಮ ರಾಜ್ಯ ಆಯ್ಕೆಮಾಡಿ',
+  'Location is unavailable. Choose your state instead.':
+      'ಸ್ಥಳ ಲಭ್ಯವಿಲ್ಲ. ನಿಮ್ಮ ರಾಜ್ಯ ಆಯ್ಕೆಮಾಡಿ.',
+  'No news from {state} yet': '{state}ದಿಂದ ಇನ್ನೂ ಸುದ್ದಿ ಇಲ್ಲ',
+  'New stories appear here as they come in.':
+      'ಹೊಸ ಸುದ್ದಿ ಬಂದಂತೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.',
   'Updating…': 'ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತಿದೆ…',
   'Not updated': 'ಅಪ್‌ಡೇಟ್ ಆಗಿಲ್ಲ',
   'Updated just now': 'ಇದೀಗ ಅಪ್‌ಡೇಟ್ ಆಯಿತು',
@@ -410,6 +448,16 @@ const Map<String, String> kVitalsKannada = {
 };
 
 const Map<String, String> kVitalsTamil = {
+  'Around You': 'உங்களைச் சுற்றி',
+  'Change': 'மாற்று',
+  'See the news from your state': 'உங்கள் மாநிலச் செய்திகளைப் பாருங்கள்',
+  'Use my location': 'என் இருப்பிடத்தைப் பயன்படுத்து',
+  'Choose your state': 'உங்கள் மாநிலத்தைத் தேர்ந்தெடுங்கள்',
+  'Location is unavailable. Choose your state instead.':
+      'இருப்பிடம் கிடைக்கவில்லை. உங்கள் மாநிலத்தைத் தேர்ந்தெடுங்கள்.',
+  'No news from {state} yet': '{state} செய்திகள் இன்னும் இல்லை',
+  'New stories appear here as they come in.':
+      'புதிய செய்திகள் வரும்போது இங்கே தோன்றும்.',
   'Updating…': 'புதுப்பிக்கப்படுகிறது…',
   'Not updated': 'புதுப்பிக்கப்படவில்லை',
   'Updated just now': 'இப்போதுதான் புதுப்பிக்கப்பட்டது',
@@ -542,6 +590,15 @@ const Map<String, String> kVitalsTamil = {
 };
 
 const Map<String, String> kVitalsBengali = {
+  'Around You': 'আশেপাশে',
+  'Change': 'বদলান',
+  'See the news from your state': 'আপনার রাজ্যের খবর দেখুন',
+  'Use my location': 'আমার লোকেশন ব্যবহার করুন',
+  'Choose your state': 'আপনার রাজ্য বেছে নিন',
+  'Location is unavailable. Choose your state instead.':
+      'লোকেশন পাওয়া যাচ্ছে না। আপনার রাজ্য বেছে নিন।',
+  'No news from {state} yet': '{state} থেকে এখনও কোনো খবর নেই',
+  'New stories appear here as they come in.': 'নতুন খবর এলে এখানে দেখা যাবে।',
   'Updating…': 'আপডেট হচ্ছে…',
   'Not updated': 'আপডেট হয়নি',
   'Updated just now': 'এইমাত্র আপডেট হয়েছে',
