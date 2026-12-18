@@ -405,7 +405,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
                         onPressed: () => sharePulse(context, [
                           event.name,
                           event.election.expectedLabel,
-                        ]),
+                        ], incidentId: event.incidentId),
                         icon: const Icon(
                           Icons.ios_share_rounded,
                           size: 42,

@@ -16,6 +16,7 @@ import '../../news/data/story_follows.dart';
 import '../../news/domain/entities/news_article.dart';
 import '../../news/presentation/widgets/follow_story_button.dart';
 import '../data/pulse_event.dart';
+import '../data/pulse_link.dart';
 
 // What the event pages share, drawn for a canvas 850 wide: the hero, section
 // headings, news cards, country chips and timelines.
@@ -72,11 +73,20 @@ NewsArticle pulseArticle(PulseEvent event) => NewsArticle(
   imageUrl: event.imageUrl,
 );
 
-/// Shares [parts] as one line, from the button [context] belongs to.
-void sharePulse(BuildContext context, List<String?> parts) {
+/// Shares [parts] as one line, then the link that opens the topic [incidentId]
+/// in the app (or shows it to someone without it), from the button [context]
+/// belongs to.
+void sharePulse(
+  BuildContext context,
+  List<String?> parts, {
+  required String incidentId,
+}) {
   SharePlus.instance.share(
     ShareParams(
-      text: parts.nonNulls.where((p) => p.isNotEmpty).join(' · '),
+      text: [
+        parts.nonNulls.where((p) => p.isNotEmpty).join(' · '),
+        PulseLink.share(incidentId).toString(),
+      ].join('\n'),
       // An iPad opens the sheet beside the button.
       sharePositionOrigin: shareOrigin(context),
     ),
@@ -232,7 +242,11 @@ class PulseHero extends StatelessWidget {
                     builder: (context) => _tap(
                       Icons.ios_share_rounded,
                       tr('Share'),
-                      () => sharePulse(context, [event.name, dates, venue]),
+                      () => sharePulse(context, [
+                        event.name,
+                        dates,
+                        venue,
+                      ], incidentId: event.incidentId),
                     ),
                   ),
                 ],
