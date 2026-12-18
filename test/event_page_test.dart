@@ -6,6 +6,17 @@ import 'package:in_election/features/news/presentation/widgets/follow_story_butt
 import 'package:in_election/features/pulse/data/pulse_event.dart';
 import 'package:in_election/features/pulse/presentation/event_page.dart';
 import 'package:in_election/features/pulse/presentation/pulse_parts.dart';
+import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
+
+class _FakeShare extends SharePlatform {
+  final shared = <ShareParams>[];
+
+  @override
+  Future<ShareResult> share(ShareParams params) async {
+    shared.add(params);
+    return ShareResult.unavailable;
+  }
+}
 
 PulseEvent _event({
   Map<String, dynamic> details = const {},
@@ -43,6 +54,22 @@ void main() {
         category: 'News',
       ),
     ];
+  });
+
+  testWidgets('Sharing a topic sends its line and a link that opens it', (
+    tester,
+  ) async {
+    final previous = SharePlatform.instance;
+    final fake = _FakeShare();
+    SharePlatform.instance = fake;
+    addTearDown(() => SharePlatform.instance = previous);
+    await _open(tester, _event(details: const {}), size: const Size(390, 844));
+    await tester.tap(find.byIcon(Icons.ios_share_rounded).first);
+    await tester.pumpAndSettle();
+    expect(fake.shared, hasLength(1));
+    final text = fake.shared.single.text!;
+    expect(text, contains('G20 Summit 2026'));
+    expect(text, endsWith('/p/x'));
   });
 
   testWidgets('A failed load says so and can be asked for again', (

@@ -65,6 +65,9 @@
                 <data android:scheme="https"
                       android:host="app.civixapp.in"
                       android:pathPrefix="/m/"/>
+                <data android:scheme="https"
+                      android:host="app.civixapp.in"
+                      android:pathPrefix="/p/"/>
                 <!-- The host shares used before app.civixapp.in. Links already
                      passed on carry it, so it stays claimed. -->
                 <data android:scheme="https"

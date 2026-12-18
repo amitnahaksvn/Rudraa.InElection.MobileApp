@@ -6,6 +6,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/notifications/push_notifications.dart';
 import '../../pulse/data/manifesto_link.dart';
+import '../../pulse/data/pulse_link.dart';
+import '../../pulse/presentation/pulse_event_pages.dart';
 import '../../pulse/data/pulse_event.dart';
 import '../../pulse/presentation/election_outlook_pages.dart';
 import '../../reels/presentation/bloc/reel_bloc.dart';
@@ -98,6 +100,11 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
       _openManifestos(incidentId);
       return;
     }
+    final topicId = PulseLink.incidentIdOf(uri);
+    if (topicId != null) {
+      _openPulse(topicId);
+      return;
+    }
     final articleId = ArticleLink.articleIdOf(uri);
     // Anything else is not ours to act on. A link that names no article is
     // dropped rather than guessed at: it arrives from outside the app, so
@@ -116,6 +123,28 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
 
   /// iOS hands a launch link over twice.
   String? _opening;
+
+  /// A shared Pulse topic: its own screen, over the feed.
+  Future<void> _openPulse(String incidentId) async {
+    if (_opening == incidentId) return;
+    _opening = incidentId;
+    try {
+      final events = await PulseEvent.load();
+      final event = events.where((e) => e.incidentId == incidentId).firstOrNull;
+      final navigator = widget.navigatorKey.currentState;
+      if (event == null || navigator == null) return;
+      DeepLinkListener._opens++;
+      DeepLinkListener._lastOpenedStory = false;
+      navigator.popUntil((route) => route.isFirst);
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => pulseEventPage(event)),
+      );
+    } catch (_) {
+      // Left on the feed; the link can be tapped again.
+    } finally {
+      _opening = null;
+    }
+  }
 
   Future<void> _openManifestos(String incidentId) async {
     if (_opening == incidentId) return;
