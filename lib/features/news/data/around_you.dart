@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/localization/names.dart';
 import '../../vitals/data/vitals_location.dart';
 
 /// The state the Around You tab shows: the one the reader picked, else the one
@@ -47,6 +48,58 @@ class AroundYou {
     'Uttarakhand',
     'West Bengal',
   ];
+
+  /// The short forms of the states, as the post and the number plates write them.
+  static const _short = {
+    'Andaman and Nicobar Islands': 'AN',
+    'Andhra Pradesh': 'AP',
+    'Arunachal Pradesh': 'AR',
+    'Assam': 'AS',
+    'Bihar': 'BR',
+    'Chandigarh': 'CH',
+    'Chhattisgarh': 'CG',
+    'Dadra and Nagar Haveli and Daman and Diu': 'DN',
+    'Delhi': 'DL',
+    'Goa': 'GA',
+    'Gujarat': 'GJ',
+    'Haryana': 'HR',
+    'Himachal Pradesh': 'HP',
+    'Jammu and Kashmir': 'JK',
+    'Jharkhand': 'JH',
+    'Karnataka': 'KA',
+    'Kerala': 'KL',
+    'Ladakh': 'LA',
+    'Lakshadweep': 'LD',
+    'Madhya Pradesh': 'MP',
+    'Maharashtra': 'MH',
+    'Manipur': 'MN',
+    'Meghalaya': 'ML',
+    'Mizoram': 'MZ',
+    'Nagaland': 'NL',
+    'Odisha': 'OD',
+    'Puducherry': 'PY',
+    'Punjab': 'PB',
+    'Rajasthan': 'RJ',
+    'Sikkim': 'SK',
+    'Tamil Nadu': 'TN',
+    'Telangana': 'TS',
+    'Tripura': 'TR',
+    'Uttar Pradesh': 'UP',
+    'Uttarakhand': 'UK',
+    'West Bengal': 'WB',
+  };
+
+  /// What a story's photograph says about where it is: "Bengaluru, KA" when
+  /// the story names a district, else the state alone, in the reader's
+  /// language. Null with no state.
+  static String? placeLabel(String? state, String? district) {
+    final name = state?.trim() ?? '';
+    if (name.isEmpty) return null;
+    final place = district?.trim() ?? '';
+    final short = _short[name];
+    if (place.isEmpty || short == null) return localName(name);
+    return '$place, $short';
+  }
 
   /// How the phone's place read last; null until it has been asked.
   static final ValueNotifier<PlaceStatus?> placeStatus = ValueNotifier(null);

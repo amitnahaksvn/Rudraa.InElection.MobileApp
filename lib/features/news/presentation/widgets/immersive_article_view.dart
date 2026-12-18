@@ -20,6 +20,8 @@ import '../../../../core/widgets/heartbeat.dart';
 import '../../../pulse/data/pulse_event.dart';
 import '../../../pulse/data/pulse_index.dart';
 import '../../../pulse/presentation/pulse_event_pages.dart';
+import '../../data/around_you.dart';
+import 'around_you_widgets.dart';
 import 'story_mark.dart';
 import 'story_timeline_sheet.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -70,6 +72,11 @@ class ImmersiveArticleView extends StatelessWidget {
   /// Whether this is a page of the feed's Good News tab, where a story carries
   /// only the good-news badge, whatever else it is.
   final bool goodNewsTab;
+
+  /// Whether this is a page of the feed's Around You tab, where the photograph
+  /// names the state in the place of the story's badge. The panel's colour for
+  /// a critical, trending or good-news story stays.
+  final bool aroundYou;
 
   /// Whether the tag chips are drawn above the headline. Off: the row took
   /// about 40pt the story needs, and on a small phone it was the difference
@@ -124,6 +131,7 @@ class ImmersiveArticleView extends StatelessWidget {
     this.adBadge,
     this.showTags = false,
     this.goodNewsTab = false,
+    this.aroundYou = false,
   });
 
   static const accent = AppColors.accentDark;
@@ -357,7 +365,8 @@ class ImmersiveArticleView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (a.impact.isCritical ||
+                  if (aroundYou ||
+                      a.impact.isCritical ||
                       a.isGoodNews ||
                       a.isTrending ||
                       (showWhoAndWhy && a.insight != null))
@@ -373,7 +382,17 @@ class ImmersiveArticleView extends StatelessWidget {
                           // is trending too, a trending one is trending, and
                           // either takes the good-news green when it is good
                           // news as well.
-                          if (goodTab)
+                          // A little below the pill's middle, so the label sits
+                          // on the photograph and not against the panel's edge.
+                          if (aroundYou)
+                            Transform.translate(
+                              offset: const Offset(0, 8),
+                              child: AroundYouChip(
+                                state: a.state ?? AroundYou.state.value,
+                                district: a.district,
+                              ),
+                            )
+                          else if (goodTab)
                             const _GoodNewsBadge(
                               key: ImmersiveArticleView.goodNewsBadgeKey,
                             )

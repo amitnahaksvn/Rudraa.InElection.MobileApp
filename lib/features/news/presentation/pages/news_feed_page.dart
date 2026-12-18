@@ -804,6 +804,7 @@ class _FeedPagerState extends State<_FeedPager> {
         hasNext: hasNext,
         loadingMore: state.loadingMore && index == state.cards.length - 1,
         goodNewsTab: state.feedTab == FeedTab.goodNews,
+        aroundYou: state.feedTab == FeedTab.aroundYou,
       );
     }
     // Something the user composed — not a crawled article, so no photo, source
