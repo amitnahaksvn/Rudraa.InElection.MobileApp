@@ -16,7 +16,7 @@ PulseStory _story() => PulseStory.fromJson({
       'template': 'editorial',
       'title': 'World leaders meet in Miami',
       'kicker': 'Global Summit · Miami',
-      'imageUrl': 'https://example.com/a.jpg',
+      'imageUrl': 'assets/pulse/parliament.jpg',
       'paragraphs': ['Leaders of the G20 meet in Miami.', 'It matters.'],
     },
     {
@@ -53,6 +53,7 @@ PulseEvent _event({bool hasStory = true}) => PulseEvent(
   status: 'Ended',
   type: 'Summit',
   tagline: 'The dashboard tagline',
+  imageUrl: 'assets/pulse/parliament.jpg',
   hasStory: hasStory,
 );
 
@@ -68,6 +69,7 @@ void main() {
   setUp(() {
     GoogleFonts.config.allowRuntimeFetching = false;
     PulseEvent.load = () async => const [];
+    PulseEvent.news = (_) async => const [];
     PulseStory.load = (_) async => _story();
   });
 
