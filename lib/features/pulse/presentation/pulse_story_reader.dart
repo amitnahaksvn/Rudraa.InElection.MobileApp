@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/widgets/app_back_button.dart';
+import '../../../core/widgets/civic_widgets.dart';
 import '../data/pulse_event.dart';
 import '../data/pulse_story.dart';
 import 'pulse_event_pages.dart';
@@ -19,7 +20,6 @@ import 'pulse_story_templates.dart';
 /// Room kept under every page for the capsule of dots.
 const _capsule = 52.0;
 
-const _cyan = Color(0xFF22DCEE);
 
 /// Opens [event] full screen, on its dashboard with its editorial pages beside it.
 Future<void> openPulseReader(BuildContext context, PulseEvent event) =>
@@ -113,11 +113,14 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
     return false;
   }
 
-  void _goTo(int page) => _pages.animateToPage(
-    page,
-    duration: const Duration(milliseconds: 350),
-    curve: Curves.easeOutCubic,
-  );
+  void _goTo(int page) {
+    if (!_pages.hasClients || page < 0 || page >= _count) return;
+    _pages.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   /// The next two pages' photographs are fetched while this one is read.
   void _warm(PulseStory story, int page) {
@@ -132,7 +135,7 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     return Scaffold(
-      backgroundColor: pulseNight,
+      backgroundColor: storyBackground(context),
       body: FutureBuilder<PulseStory?>(
         future: _story,
         builder: (context, snap) {
@@ -185,29 +188,18 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
                   ),
                 ),
                 if (story != null) ...[
-                  // Under the capsule, so text scrolling past it stays readable.
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: 150,
-                    child: IgnorePointer(
-                      child: AnimatedOpacity(
-                        duration: const Duration(milliseconds: 200),
-                        opacity: _page > 1 ? 1 : 0,
-                        child: const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [Color(0x00031622), Color(0xF2031622)],
-                              stops: [0, 0.7],
-                            ),
-                          ),
-                        ),
+                  // Keep the editorial footer opaque; do not fade or obscure
+                  // the bottom portion of the article.
+                  if (_page > 0)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: media.padding.bottom + _capsule,
+                      child: IgnorePointer(
+                        child: ColoredBox(color: storyBackground(context)),
                       ),
                     ),
-                  ),
                   _Header(visible: _page > 0),
                   _Bubbles(page: _page, count: count, onTap: _goTo),
                 ],
@@ -259,20 +251,14 @@ class _Header extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           opacity: visible ? 1 : 0,
           child: DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x99031622), Color(0x00031622)],
-              ),
-            ),
+            decoration: BoxDecoration(color: storyBackground(context)),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(8, top + 4, 8, 14),
+              padding: EdgeInsets.fromLTRB(8, top + 4, 8, 6),
               child: Row(
                 children: [
                   const Padding(
                     padding: EdgeInsets.all(4),
-                    child: AppBackButton(onPhoto: true),
+                    child: AppBackButton(),
                   ),
                   Expanded(
                     child: Center(
@@ -283,13 +269,13 @@ class _Header extends StatelessWidget {
                             children: [
                               TextSpan(
                                 text: 'PULSE',
-                                style: TextStyle(color: _cyan),
+                                style: TextStyle(color: storyAccent(context)),
                               ),
                             ],
                           ),
                           style: pulseSans(
                             16,
-                            color: Colors.white,
+                            color: civicColors(context).ink,
                             weight: FontWeight.w700,
                           ).copyWith(letterSpacing: 0.6),
                         ),
@@ -319,15 +305,18 @@ class _Bubbles extends StatelessWidget {
     required this.onTap,
   });
 
-  static const _window = 11;
 
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final from = count <= _window
+    final available = MediaQuery.sizeOf(context).width - 32;
+    // Twelve dots fit typical phones. On a narrow device or a long story the
+    // window follows the reader, rather than overflowing the screen.
+    final window = ((available - 20) / 28).floor().clamp(1, 12).toInt();
+    final from = count <= window
         ? 0
-        : (page - _window ~/ 2).clamp(0, count - _window);
-    final to = count <= _window ? count : from + _window;
+        : (page - window ~/ 2).clamp(0, count - window).toInt();
+    final to = count <= window ? count : from + window;
     return Positioned(
       left: 0,
       right: 0,
@@ -336,9 +325,9 @@ class _Bubbles extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: const Color(0xCC07202C),
+            color: storyBackground(context),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: Colors.white12),
+            border: Border.all(color: civicColors(context).border),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -362,7 +351,7 @@ class _Bubbles extends StatelessWidget {
                           width: i == page ? 24 : 8,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: i == page ? _cyan : Colors.white54,
+                            color: i == page ? storyAccent(context) : civicColors(context).inkFaint,
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
