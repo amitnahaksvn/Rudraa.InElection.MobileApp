@@ -20,7 +20,6 @@ import 'pulse_story_templates.dart';
 /// Room kept under every page for the capsule of dots.
 const _capsule = 52.0;
 
-
 /// Opens [event] full screen, on its dashboard with its editorial pages beside it.
 Future<void> openPulseReader(BuildContext context, PulseEvent event) =>
     Navigator.of(context).push(
@@ -305,7 +304,6 @@ class _Bubbles extends StatelessWidget {
     required this.onTap,
   });
 
-
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
@@ -351,7 +349,9 @@ class _Bubbles extends StatelessWidget {
                           width: i == page ? 24 : 8,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: i == page ? storyAccent(context) : civicColors(context).inkFaint,
+                            color: i == page
+                                ? storyAccent(context)
+                                : civicColors(context).inkFaint,
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
