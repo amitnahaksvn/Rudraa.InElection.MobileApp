@@ -50,6 +50,13 @@ class PulsePhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (imageUrl.startsWith('assets/')) {
+      return Image.asset(
+        imageUrl, fit: fit, alignment: alignment, width: width, height: height,
+        errorBuilder: (context, error, stack) =>
+            errorWidget?.call(context, imageUrl, error) ?? const SizedBox.shrink(),
+      );
+    }
     final small = pulsePhoto(imageUrl);
     return small == imageUrl || _missing.contains(small)
         ? _image(imageUrl, errorWidget)
