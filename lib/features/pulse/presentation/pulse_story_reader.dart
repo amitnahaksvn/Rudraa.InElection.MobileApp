@@ -137,7 +137,10 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
       };
       if (widget.photoBuilder == null) {
         for (final url in urls.take(3)) {
-          precacheImage(CachedNetworkImageProvider(url), context, onError: (_, _) {});
+          final ImageProvider provider = url.startsWith('assets/')
+              ? AssetImage(url)
+              : CachedNetworkImageProvider(url);
+          precacheImage(provider, context, onError: (_, _) {});
         }
       }
     }
