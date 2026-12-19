@@ -1,8 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/localization/app_localizations.dart';
-import '../../../core/widgets/app_back_button.dart';
+import '../../../core/widgets/civic_widgets.dart';
 import '../data/pulse_event.dart';
 import '../data/pulse_story.dart';
 import 'pulse_event_pages.dart';
@@ -19,7 +20,6 @@ import 'pulse_story_templates.dart';
 /// Room kept under every page for the capsule of dots.
 const _capsule = 52.0;
 
-const _cyan = Color(0xFF22DCEE);
 
 /// Opens [event] full screen, on its dashboard with its editorial pages beside it.
 Future<void> openPulseReader(BuildContext context, PulseEvent event) =>
@@ -60,17 +60,19 @@ class PulseReaderScope extends InheritedWidget {
 
 class PulseStoryReader extends StatefulWidget {
   final PulseEvent event;
-  const PulseStoryReader({super.key, required this.event});
+  final Widget Function(BuildContext, String, double)? photoBuilder;
+  const PulseStoryReader({super.key, required this.event, this.photoBuilder});
 
   @override
   State<PulseStoryReader> createState() => _PulseStoryReaderState();
 }
 
 class _PulseStoryReaderState extends State<PulseStoryReader> {
-  late final Future<PulseStory?> _story = _load();
+  late Future<PulseStory?> _story = _load();
   final _pages = PageController();
   int _page = 0;
   int _count = 1;
+  bool _retrying = false;
 
   /// How far a horizontal list inside a page has been dragged past its own end,
   /// which turns the page instead: a list never swallows the reader's swipe.
@@ -113,18 +115,29 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
     return false;
   }
 
-  void _goTo(int page) => _pages.animateToPage(
-    page,
-    duration: const Duration(milliseconds: 350),
-    curve: Curves.easeOutCubic,
-  );
+  void _goTo(int page) {
+    if (!_pages.hasClients || page < 0 || page >= _count) return;
+    _pages.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   /// The next two pages' photographs are fetched while this one is read.
   void _warm(PulseStory story, int page) {
     for (var i = page; i < page + 2 && i < story.cards.length; i++) {
       final card = story.cards[i];
-      final url = card.imageUrl ?? card.images.firstOrNull?.url;
-      if (url != null) precacheImage(CachedNetworkImageProvider(url), context);
+      final urls = <String>{
+        if (card.imageUrl != null) card.imageUrl!,
+        for (final image in card.images) image.url,
+        for (final item in card.items) if (item.imageUrl != null) item.imageUrl!,
+      };
+      if (widget.photoBuilder == null) {
+        for (final url in urls.take(3)) {
+          precacheImage(CachedNetworkImageProvider(url), context, onError: (_, _) {});
+        }
+      }
     }
   }
 
@@ -132,7 +145,7 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     return Scaffold(
-      backgroundColor: pulseNight,
+      backgroundColor: storyBackground(context),
       body: FutureBuilder<PulseStory?>(
         future: _story,
         builder: (context, snap) {
@@ -152,7 +165,24 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
                   ),
                 );
           return PulseReaderScope(
-            goToStory: () => story == null ? null : _goTo(1),
+            goToStory: () {
+              if (story != null) {
+                _goTo(1);
+              } else if (snap.connectionState == ConnectionState.done && !_retrying) {
+                _retrying = true;
+                final future = _load();
+                setState(() => _story = future);
+                future.then((loaded) {
+                  if (!mounted) return;
+                  _retrying = false;
+                  if (loaded != null) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) _goTo(1);
+                    });
+                  }
+                });
+              }
+            },
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -177,6 +207,7 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
                                 card: story!.cards[i - 1],
                                 event: widget.event,
                                 pad: inset.padding,
+                                photoBuilder: widget.photoBuilder,
                                 onExplore: () =>
                                     openPulseTimeline(context, widget.event),
                               ),
@@ -185,30 +216,20 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
                   ),
                 ),
                 if (story != null) ...[
-                  // Under the capsule, so text scrolling past it stays readable.
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: 150,
-                    child: IgnorePointer(
-                      child: AnimatedOpacity(
-                        duration: const Duration(milliseconds: 200),
-                        opacity: _page > 1 ? 1 : 0,
-                        child: const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [Color(0x00031622), Color(0xF2031622)],
-                              stops: [0, 0.7],
-                            ),
-                          ),
-                        ),
+                  // Keep the editorial footer opaque; do not fade or obscure
+                  // the bottom portion of the article.
+                  if (_page > 0)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: media.padding.bottom + _capsule,
+                      child: IgnorePointer(
+                        child: ColoredBox(color: storyBackground(context)),
                       ),
                     ),
-                  ),
-                  _Header(visible: _page > 0),
+                  if (_page > 0 && _page < count)
+                    _Header(onPhoto: _usesHero(story.cards[_page - 1])),
                   _Bubbles(page: _page, count: count, onTap: _goTo),
                 ],
               ],
@@ -219,6 +240,11 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
     );
   }
 }
+
+bool _usesHero(StoryCard card) =>
+    (card.template == StoryTemplate.editorial ||
+        card.template == StoryTemplate.impact) &&
+    (card.imageUrl != null || card.images.isNotEmpty);
 
 /// Keeps a page built while it is off screen, so the dashboard keeps its
 /// scroll position and state when the reader swipes away and back.
@@ -243,63 +269,59 @@ class _KeepState extends State<_Keep> with AutomaticKeepAliveClientMixin {
 
 /// The way out and the name, over the editorial pages. The dashboard has its own.
 class _Header extends StatelessWidget {
-  final bool visible;
-  const _Header({required this.visible});
+  final bool onPhoto;
+  const _Header({required this.onPhoto});
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = onPhoto ? Colors.white : civicColors(context).ink;
+    final accent = onPhoto ? const Color(0xFF22DDEB) : storyAccent(context);
     return Positioned(
       top: 0,
       left: 0,
       right: 0,
-      child: IgnorePointer(
-        ignoring: !visible,
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 200),
-          opacity: visible ? 1 : 0,
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x99031622), Color(0x00031622)],
-              ),
-            ),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(8, top + 4, 8, 14),
-              child: Row(
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.all(4),
-                    child: AppBackButton(onPhoto: true),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: ExcludeSemantics(
-                        child: Text.rich(
-                          TextSpan(
-                            text: 'CIVIX ',
-                            children: [
-                              TextSpan(
-                                text: 'PULSE',
-                                style: TextStyle(color: _cyan),
-                              ),
-                            ],
-                          ),
-                          style: pulseSans(
-                            16,
-                            color: Colors.white,
-                            weight: FontWeight.w700,
-                          ).copyWith(letterSpacing: 0.6),
-                        ),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: onPhoto || dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: onPhoto ? null : storyBackground(context),
+            gradient: onPhoto
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xA0000000), Color(0x00000000)],
+                  )
+                : null,
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(12, top + 2, 12, 8),
+            child: Row(
+              children: [
+                SizedBox.square(dimension: 40, child: IconButton(
+                  tooltip: tr('Back'),
+                  padding: EdgeInsets.zero,
+                  color: ink,
+                  icon: const Icon(Icons.arrow_back_rounded, size: 23),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                )),
+                Expanded(
+                  child: Center(
+                    child: Text.rich(
+                      TextSpan(
+                        text: 'CIVIX ',
+                        children: [
+                          TextSpan(text: 'PULSE', style: TextStyle(color: accent)),
+                        ],
                       ),
+                      style: pulseSans(17, color: ink, weight: FontWeight.w700)
+                          .copyWith(letterSpacing: 0.6),
                     ),
                   ),
-                  // Balances the back button, so the name sits in the middle.
-                  const SizedBox(width: 48),
-                ],
-              ),
+                ),
+                const SizedBox(width: 40),
+              ],
             ),
           ),
         ),
@@ -319,26 +341,30 @@ class _Bubbles extends StatelessWidget {
     required this.onTap,
   });
 
-  static const _window = 11;
 
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final from = count <= _window
+    final available = MediaQuery.sizeOf(context).width - 32;
+    // Twelve dots fit typical phones. On a narrow device or a long story the
+    // window follows the reader, rather than overflowing the screen.
+    final window = ((available - 44) / 21).floor().clamp(1, 12).toInt();
+    final from = count <= window
         ? 0
-        : (page - _window ~/ 2).clamp(0, count - _window);
-    final to = count <= _window ? count : from + _window;
+        : (page - window ~/ 2).clamp(0, count - window).toInt();
+    final to = count <= window ? count : from + window;
     return Positioned(
       left: 0,
       right: 0,
       bottom: bottom + 10 - (bottom > 0 ? 4 : 0),
       child: Center(
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 15),
           decoration: BoxDecoration(
-            color: const Color(0xCC07202C),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF17252D) : civicColors(context).surface,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: Colors.white12),
+            border: Border.all(color: civicColors(context).border),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -353,17 +379,17 @@ class _Bubbles extends StatelessWidget {
                     onTap: () => onTap(i),
                     // A large target around a small dot.
                     child: SizedBox(
-                      width: 28,
+                      width: i == page ? 38 : 21,
                       height: 40,
                       child: Center(
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 220),
                           curve: Curves.easeOut,
-                          width: i == page ? 24 : 8,
-                          height: 8,
+                          width: i == page ? 30 : 7,
+                          height: i == page ? 11 : 7,
                           decoration: BoxDecoration(
-                            color: i == page ? _cyan : Colors.white54,
-                            borderRadius: BorderRadius.circular(4),
+                            color: i == page ? storyAccent(context) : (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFADB7BE) : civicColors(context).inkFaint),
+                            borderRadius: BorderRadius.circular(999),
                           ),
                         ),
                       ),

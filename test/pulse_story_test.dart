@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:in_election/features/pulse/presentation/pulse_story_templates.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:in_election/features/pulse/data/pulse_event.dart';
@@ -188,4 +190,51 @@ void main() {
       expect(find.text('World leaders meet in Miami'), findsOneWidget);
     }
   });
+
+  testWidgets('Numbers uses supplied photographs in both themes', (tester) async {
+    final card = StoryCard.fromJson({
+      'template': 'numbers',
+      'title': 'Census figures',
+      'stat': {'value': '2', 'label': 'Key stages'},
+      'images': [
+        {'url': 'https://example.com/one.jpg', 'caption': 'House listing'},
+        {'url': 'https://example.com/two.jpg', 'caption': 'Enumeration'},
+      ],
+    });
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      await tester.pumpWidget(MaterialApp(
+        theme: ThemeData.light(),
+        darkTheme: ThemeData.dark(),
+        themeMode: mode,
+        home: Scaffold(body: StoryTemplatePage(
+          card: card, event: _event(), pad: EdgeInsets.zero,
+          onExplore: () {},
+        )),
+      ));
+      await tester.pump();
+      expect(find.text('House listing'), findsOneWidget);
+      expect(find.text('Enumeration'), findsOneWidget);
+      expect(find.byType(CachedNetworkImage), findsNWidgets(2));
+      final context = tester.element(find.byType(StoryTemplatePage));
+      expect(storyBackground(context), mode == ThemeMode.dark ? pulseNight : isNot(pulseNight));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('Pagination does not overflow a narrow phone with twelve slides', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final story = _story();
+    PulseStory.load = (_) async => PulseStory(
+      incidentId: story.incidentId,
+      title: story.title,
+      cards: List.generate(11, (i) => story.cards[i % story.cards.length]),
+    );
+    await tester.pumpWidget(MaterialApp(home: PulseStoryReader(event: _event())));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Slide 1 of 12'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }
