@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:in_election/core/theme/app_theme.dart';
@@ -83,6 +84,11 @@ void main() {
     tester.view.physicalSize = const Size(402, 874);
     tester.view.devicePixelRatio = 1;
     final names = ['editorial', 'numbers', 'impact', 'timeline'];
+    await tester.runAsync(() async {
+      final icons = FontLoader('MaterialIcons')
+        ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+      await icons.load();
+    });
 
     for (final dark in [true, false]) {
       await tester.pumpWidget(MaterialApp(
@@ -104,18 +110,26 @@ void main() {
               status: 'Upcoming',
               type: 'ParliamentSession',
               hasStory: true,
-            ),
-            photoBuilder: (context, path, focusX) => Image.asset(
-              path,
-              fit: BoxFit.cover,
-              alignment: Alignment(focusX, 0),
+              imageUrl: _parliament,
             ),
           ),
         ),
       ));
       await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        final context = tester.element(find.byType(PulseStoryReader));
+        for (final path in [_parliament, _budget, _election]) {
+          await precacheImage(AssetImage(path), context, onError: (error, stack) {
+            throw StateError('Reference photograph failed to decode: $path ($error)');
+          });
+        }
+        await GoogleFonts.pendingFonts();
+      });
+      await tester.pumpAndSettle();
       for (var i = 0; i < names.length; i++) {
         await tester.tap(find.bySemanticsLabel('Slide ${i + 2} of 5'));
+        await tester.pumpAndSettle();
+        await tester.runAsync(() async { await GoogleFonts.pendingFonts(); });
         await tester.pumpAndSettle();
         expect(find.text(_reference.cards[i].title!), findsOneWidget);
         expect(tester.takeException(), isNull);
