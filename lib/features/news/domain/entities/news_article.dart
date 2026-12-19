@@ -144,6 +144,12 @@ class NewsArticle {
   /// every report of it agrees; false wherever the API doesn't say.
   final bool isGoodNews;
 
+  /// The Indian state the story is about, and the district or city inside it,
+  /// as the pipeline named them (in English). Null wherever the API doesn't
+  /// say, or the story is about neither.
+  final String? state;
+  final String? district;
+
   /// What the story changes or decides, as the pipeline put it: usually two or
   /// three short points, and empty for most stories.
   final List<String> whyItMatters;
@@ -182,6 +188,8 @@ class NewsArticle {
     this.crawledAt,
     this.isTrending = false,
     this.isGoodNews = false,
+    this.state,
+    this.district,
     this.whyItMatters = const [],
     this.insight,
     this.sources = const [],
@@ -260,6 +268,8 @@ class NewsArticle {
     crawledAt: _parseDate(json['crawledAt']),
     isTrending: json['isTrending'] == true,
     isGoodNews: json['goodNews'] == true,
+    state: _clean(json['state']),
+    district: _clean(json['district']),
     whyItMatters: (json['whyItMatters'] as List<dynamic>? ?? const [])
         .map((e) => e?.toString().trim() ?? '')
         .where((e) => e.isNotEmpty)
@@ -459,4 +469,10 @@ class StoryTimeline {
         .toList(),
     nextCursor: json['nextCursor'] as String?,
   );
+}
+
+/// A name from the API with nothing in it: null.
+String? _clean(Object? value) {
+  final text = value is String ? value.trim() : '';
+  return text.isEmpty ? null : text;
 }

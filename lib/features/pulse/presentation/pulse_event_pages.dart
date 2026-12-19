@@ -1,4 +1,5 @@
 import 'pulse_photo.dart';
+import 'pulse_story_reader.dart';
 import '../../../core/widgets/app_back_button.dart';
 import 'dart:math' as math;
 
@@ -38,34 +39,45 @@ TextStyle _sans(
 TextStyle _serif(double size) =>
     GoogleFonts.lora(fontSize: size, fontWeight: FontWeight.w700, height: 1.2);
 
-/// Opens the page made for the event's type. A type without one of its own
+/// Opens the page made for the event's type, or, for a topic with editorial
+/// pages, the reader that has that page first. A type without a page of its own
 /// gets the plain page, so a new type still opens something.
 void openPulseEvent(BuildContext context, PulseEvent event) {
-  Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (context) => pulseEventPage(event)));
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      // A full-screen route hides the app's bottom menu, as the reader wants.
+      fullscreenDialog: event.hasStory,
+      builder: (context) => pulseEventPage(event),
+    ),
+  );
 }
 
-/// The screen itself, which the feed also draws between its stories.
-Widget pulseEventPage(PulseEvent event) => switch (event.type) {
+/// What opens for a topic: its reader when it has editorial pages, else its dashboard.
+Widget pulseEventPage(PulseEvent event) =>
+    event.hasStory ? PulseStoryReader(event: event) : pulseDashboardPage(event);
+
+/// The topic's own dashboard, the first page of its reader; the feed also
+/// draws it between its stories.
+Widget pulseDashboardPage(PulseEvent event) => switch (event.type) {
   'StateElection' => StateElectionPage(event: event),
   _ => EventPage(event: event),
 };
 
 /// The story so far, in the pop-up sheet.
-void _openStory(BuildContext context, PulseEvent event) => showStoryTimeline(
-  context,
-  NewsArticle(
-    id: event.incidentId,
-    incidentId: event.incidentId,
-    incidentName: event.name,
-    title: event.name,
-    summary: event.tagline ?? '',
-    source: '',
-    url: '',
-    category: 'News',
-  ),
-);
+void openPulseTimeline(BuildContext context, PulseEvent event) =>
+    showStoryTimeline(
+      context,
+      NewsArticle(
+        id: event.incidentId,
+        incidentId: event.incidentId,
+        incidentName: event.name,
+        title: event.name,
+        summary: event.tagline ?? '',
+        source: '',
+        url: '',
+        category: 'News',
+      ),
+    );
 
 const _navy = Color(0xFF0B2A5B);
 const _blue = Color(0xFF1D4ED8);
@@ -130,7 +142,7 @@ class ParliamentSessionPage extends StatelessWidget {
             info,
             event.imageUrl,
             event.fallbackImage,
-            () => _openStory(context, event),
+            () => openPulseTimeline(context, event),
           ),
         ],
         if (hasBills || info.watch.isNotEmpty) ...[_BillsAndWatch(info)],
@@ -537,7 +549,7 @@ class _EventPageState extends State<_EventPage> {
 
   PulseEvent get event => widget.event;
 
-  void _story() => _openStory(context, event);
+  void _story() => openPulseTimeline(context, event);
 
   /// The session pages fit one screen: the content is laid out on a canvas
   /// of the screen's shape and scaled down, never scrolled.

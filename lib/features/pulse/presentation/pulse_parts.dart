@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'pulse_embed.dart';
 import 'pulse_photo.dart';
+import 'pulse_story_reader.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/loading_photo.dart';
@@ -308,6 +309,53 @@ class PulseHero extends StatelessWidget {
             ],
           ),
         ),
+        // A topic with a story offers it, beside the line under its title.
+        if (event.hasStory)
+          Positioned(
+            right: 30,
+            bottom: 96,
+            child: Builder(
+              builder: (context) => Semantics(
+                button: true,
+                label: tr('Read the story'),
+                child: ExcludeSemantics(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => openPulseStory(context, event),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 26,
+                        vertical: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _nightCyan,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 10,
+                        children: [
+                          const Icon(
+                            Icons.auto_stories_rounded,
+                            color: Color(0xFF002331),
+                            size: 30,
+                          ),
+                          Text(
+                            tr('Read the story'),
+                            style: pulseSans(
+                              22,
+                              color: const Color(0xFF002331),
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
     // The header is dark under the status bar, so its icons are white.

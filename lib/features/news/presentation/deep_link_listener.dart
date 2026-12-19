@@ -137,7 +137,10 @@ class _DeepLinkListenerState extends State<DeepLinkListener> {
       DeepLinkListener._lastOpenedStory = false;
       navigator.popUntil((route) => route.isFirst);
       navigator.push(
-        MaterialPageRoute<void>(builder: (_) => pulseEventPage(event)),
+        MaterialPageRoute<void>(
+          fullscreenDialog: event.hasStory,
+          builder: (_) => pulseEventPage(event),
+        ),
       );
     } catch (_) {
       // Left on the feed; the link can be tapped again.

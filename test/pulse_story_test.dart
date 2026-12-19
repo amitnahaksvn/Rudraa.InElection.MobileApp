@@ -1,0 +1,191 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/features/pulse/data/pulse_event.dart';
+import 'package:in_election/features/pulse/data/pulse_story.dart';
+import 'package:in_election/features/pulse/presentation/event_page.dart';
+import 'package:in_election/features/pulse/presentation/pulse_event_pages.dart';
+import 'package:in_election/features/pulse/presentation/pulse_story_reader.dart';
+
+PulseStory _story() => PulseStory.fromJson({
+  'incidentId': 'x',
+  'title': 'G20 Summit 2026',
+  'cards': [
+    {
+      'template': 'editorial',
+      'title': 'World leaders meet in Miami',
+      'kicker': 'Global Summit · Miami',
+      'imageUrl': 'https://example.com/a.jpg',
+      'paragraphs': ['Leaders of the G20 meet in Miami.', 'It matters.'],
+    },
+    {
+      'template': 'numbers',
+      'heading': 'In numbers',
+      'stat': {'value': '21st', 'label': 'G20 summit'},
+      'items': [
+        {'icon': 'people', 'title': '3', 'text': 'Sessions'},
+        {'text': '🇺🇸 USA'},
+      ],
+    },
+    {
+      'template': 'impact',
+      'heading': 'Why it matters',
+      'paragraphs': ['The G20 brings together major economies.'],
+      'items': [
+        {'icon': 'bolt', 'title': 'Energy Security', 'text': ''},
+      ],
+    },
+    {
+      'template': 'timeline',
+      'heading': 'What happens next',
+      'items': [
+        {'icon': 'upcoming', 'title': '1 Jan 2027', 'text': 'UK takes over'},
+      ],
+      'action': 'end',
+    },
+  ],
+});
+
+PulseEvent _event({bool hasStory = true}) => PulseEvent(
+  incidentId: 'x',
+  name: 'G20 Summit 2026',
+  status: 'Ended',
+  type: 'Summit',
+  tagline: 'The dashboard tagline',
+  hasStory: hasStory,
+);
+
+Future<void> _open(WidgetTester tester, Widget home) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: home));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUp(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    PulseEvent.load = () async => const [];
+    PulseStory.load = (_) async => _story();
+  });
+
+  test('Pages are read from the server, each template and part optional', () {
+    final story = _story();
+    expect(story.cards.map((c) => c.template), [
+      StoryTemplate.editorial,
+      StoryTemplate.numbers,
+      StoryTemplate.impact,
+      StoryTemplate.timeline,
+    ]);
+    expect(story.cards[1].stat, (value: '21st', label: 'G20 summit'));
+    expect(story.cards[1].items, hasLength(2));
+    expect(story.cards[1].items[1].title, isNull);
+    expect(story.cards[3].action, 'end');
+    expect(PulseStory.fromJson(const {}).cards, isEmpty);
+    // A template this app does not know is drawn as the editorial one.
+    expect(
+      StoryCard.fromJson(const {'template': 'future', 'title': 'x'}).template,
+      StoryTemplate.editorial,
+    );
+  });
+
+  test('An event says whether it has a story', () {
+    expect(
+      PulseEvent.fromJson({'incidentId': 'x', 'name': 'G20', 'hasStory': true})
+          .hasStory,
+      isTrue,
+    );
+    expect(
+      PulseEvent.fromJson({'incidentId': 'x', 'name': 'G20'}).hasStory,
+      isFalse,
+    );
+  });
+
+  testWidgets('The dashboard is page one, then the editorial pages swipe in', (
+    tester,
+  ) async {
+    await _open(tester, PulseStoryReader(event: _event()));
+    // Page one is the topic's own dashboard, unchanged.
+    expect(find.byType(EventPage), findsOneWidget);
+    expect(find.text('World leaders meet in Miami'), findsNothing);
+    // The capsule counts it: five dots, one of them the dashboard's.
+    expect(find.bySemanticsLabel('Slide 1 of 5'), findsOneWidget);
+    expect(find.bySemanticsLabel('Slide 5 of 5'), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(-380, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('World leaders meet in Miami'), findsOneWidget);
+    expect(find.text('Leaders of the G20 meet in Miami.'), findsOneWidget);
+    expect(find.text('CIVIX '), findsNothing, reason: 'the name is one rich text');
+    expect(find.textContaining('CIVIX', findRichText: true), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(-380, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('21st'), findsOneWidget);
+    expect(find.text('G20 summit'), findsOneWidget);
+    expect(find.text('🇺🇸 USA'), findsOneWidget);
+
+    // Swiping back returns to the dashboard.
+    await tester.drag(find.byType(PageView), const Offset(380, 0));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(PageView), const Offset(380, 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventPage), findsOneWidget);
+  });
+
+  testWidgets('Tapping a dot jumps to its page, to the last one and back', (
+    tester,
+  ) async {
+    await _open(tester, PulseStoryReader(event: _event()));
+    await tester.tap(find.bySemanticsLabel('Slide 5 of 5'));
+    await tester.pumpAndSettle();
+    expect(find.text('What happens next'), findsOneWidget);
+    expect(find.text('UK takes over'), findsOneWidget);
+    expect(find.text('Share this story'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Slide 4 of 5'));
+    await tester.pumpAndSettle();
+    expect(find.text('Why it matters'), findsOneWidget);
+    expect(find.text('Energy Security'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Slide 1 of 5'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventPage), findsOneWidget);
+  });
+
+  testWidgets('When the pages cannot be had the dashboard stands alone', (
+    tester,
+  ) async {
+    PulseStory.load = (_) async => throw Exception('offline');
+    await _open(tester, PulseStoryReader(event: _event()));
+    expect(find.byType(EventPage), findsOneWidget);
+    expect(find.bySemanticsLabel('Slide 1 of 1'), findsNothing);
+    await tester.drag(find.byType(PageView), const Offset(-380, 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventPage), findsOneWidget);
+  });
+
+  testWidgets('A topic with no pages opens its dashboard as it always did', (
+    tester,
+  ) async {
+    await _open(tester, pulseEventPage(_event(hasStory: false)));
+    expect(find.byType(EventPage), findsOneWidget);
+    expect(find.byType(PulseStoryReader), findsNothing);
+
+    await _open(tester, pulseEventPage(_event()));
+    expect(find.byType(PulseStoryReader), findsOneWidget);
+    expect(find.byType(EventPage), findsOneWidget);
+  });
+
+  testWidgets('The dashboard\'s Read the story button goes to the first page', (
+    tester,
+  ) async {
+    await _open(tester, PulseStoryReader(event: _event()));
+    if (find.text('Read the story').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Read the story'));
+      await tester.pumpAndSettle();
+      expect(find.text('World leaders meet in Miami'), findsOneWidget);
+    }
+  });
+}

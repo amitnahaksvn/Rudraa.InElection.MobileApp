@@ -196,6 +196,9 @@ class PulseEvent {
   final String? imageUrl, imageCredit;
   final int developments;
 
+  /// Whether the server has a swipeable story for this event.
+  final bool hasStory;
+
   /// What the event page shows beyond the basics, from the server's `details`
   /// object: venue, category label, logo, highlights, a fact, a link. Every key
   /// is optional, and a section with no data is not drawn.
@@ -222,6 +225,7 @@ class PulseEvent {
     this.imageUrl,
     this.imageCredit,
     this.developments = 0,
+    this.hasStory = false,
     this.details = const {},
     this.seats,
     this.election = const StateElection(),
@@ -240,6 +244,7 @@ class PulseEvent {
     imageUrl: json['imageUrl'] as String?,
     imageCredit: json['imageCredit'] as String?,
     developments: (json['developments'] as num?)?.toInt() ?? 0,
+    hasStory: json['hasStory'] == true,
     seats: (json['seats'] as num?)?.toInt(),
     details: json['details'] is Map<String, dynamic>
         ? json['details'] as Map<String, dynamic>

@@ -6,6 +6,56 @@ import '../../../vitals/data/vitals_location.dart';
 import '../../../vitals/presentation/vitals_view.dart';
 import '../../data/around_you.dart';
 
+/// Where a story in Around You is, on its photograph: "Bengaluru, KA" when it
+/// names a district, else the state. A label only: the state the tab shows is
+/// changed from You's Location setting.
+class AroundYouChip extends StatelessWidget {
+  static const chipKey = ValueKey('aroundYouState');
+
+  /// The story's own state, else the one the tab is showing.
+  final String? state;
+
+  /// The district or city the story names, if it does.
+  final String? district;
+
+  const AroundYouChip({super.key, this.state, this.district});
+
+  @override
+  Widget build(BuildContext context) {
+    final label = AroundYou.placeLabel(state, district);
+    if (label == null) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: Material(
+        key: chipKey,
+        color: const Color(0xE6031E30),
+        shape: const StadiumBorder(side: BorderSide(color: Color(0x994FD0E4))),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(9, 5, 11, 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.place_rounded,
+                size: 14,
+                color: Color(0xFF4FD0E4),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 const _gets = <LocationPerk>[
   LocationPerk(
     Icons.account_balance_rounded,

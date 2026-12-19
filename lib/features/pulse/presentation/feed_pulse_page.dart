@@ -61,7 +61,7 @@ class _FeedPulsePageState extends State<FeedPulsePage> {
           behavior: const _Clamped(),
           child: NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
-            child: pulseEventPage(widget.event),
+            child: pulseDashboardPage(widget.event),
           ),
         ),
       ),

@@ -1,0 +1,38 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "clean",
+      "type": "shell",
+      "command": "flutter clean && flutter pub get",
+      "presentation": { "reveal": "always", "panel": "shared" },
+      "problemMatcher": []
+    },
+    {
+      "label": "ios: open simulator (DeviceHub)",
+      "type": "shell",
+      "command": "${workspaceFolder}/tool/open_ios_sim.sh",
+      "presentation": { "reveal": "silent", "panel": "shared" },
+      "problemMatcher": []
+    },
+    {
+      "label": "android: open emulator",
+      "type": "shell",
+      "command": "${workspaceFolder}/tool/open_android_emu.sh",
+      "presentation": { "reveal": "silent", "panel": "shared" },
+      "problemMatcher": []
+    },
+    {
+      "label": "ios: clean + open simulator",
+      "dependsOn": ["clean", "ios: open simulator (DeviceHub)"],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "android: clean + open emulator",
+      "dependsOn": ["clean", "android: open emulator"],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    }
+  ]
+}

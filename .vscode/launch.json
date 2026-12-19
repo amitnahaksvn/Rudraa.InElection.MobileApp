@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "iOS (clean + build + debug)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "deviceId": "7E79460D-3F82-459F-8536-17E128641F1C",
+      "preLaunchTask": "ios: clean + open simulator"
+    },
+    {
+      "name": "Android (clean + build + debug)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "deviceId": "emulator-5554",
+      "preLaunchTask": "android: clean + open emulator"
+    }
+  ]
+}

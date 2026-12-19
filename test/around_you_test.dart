@@ -2,6 +2,7 @@ import 'package:in_election/core/network/api_client.dart';
 import 'package:in_election/features/news/data/around_you.dart';
 import 'package:in_election/features/news/data/repositories/news_repository.dart';
 import 'package:in_election/features/news/domain/entities/feed_tab.dart';
+import 'package:in_election/features/news/domain/entities/news_article.dart';
 import 'package:in_election/features/news/presentation/widgets/around_you_widgets.dart';
 import 'package:in_election/features/vitals/data/vitals_location.dart';
 import 'package:flutter/material.dart';
@@ -202,5 +203,81 @@ void main() {
     await tester.pumpAndSettle();
     expect(AroundYou.state.value, 'Goa');
     expect(find.byType(TextField), findsNothing);
+  });
+
+  group('where a story is', () {
+    test('a district is shown with the state\'s short form', () {
+      expect(AroundYou.placeLabel('Karnataka', 'Bengaluru'), 'Bengaluru, KA');
+      expect(AroundYou.placeLabel('Tamil Nadu', ' Theni '), 'Theni, TN');
+    });
+
+    test('with no district only the state is shown', () {
+      expect(AroundYou.placeLabel('Karnataka', null), 'Karnataka');
+      expect(AroundYou.placeLabel('Karnataka', '  '), 'Karnataka');
+    });
+
+    test('a state we have no short form for is shown whole', () {
+      expect(AroundYou.placeLabel('Atlantis', 'Pune'), 'Atlantis');
+    });
+
+    test('every state in the list has its own short form', () {
+      final shorts = {
+        for (final state in AroundYou.states)
+          AroundYou.placeLabel(state, 'X')!.split(', ').last,
+      };
+      expect(shorts.length, AroundYou.states.length);
+      expect(shorts.every((s) => s.length == 2), isTrue);
+    });
+
+    test('there is nothing to say with no state', () {
+      expect(AroundYou.placeLabel(null, 'Pune'), isNull);
+    });
+
+    test('a story reads its state and district from the feed', () {
+      final json = {
+        'id': 'a',
+        'title': 't',
+        'summary': 's',
+        'source': 'src',
+        'url': 'u',
+        'state': 'Karnataka',
+        'district': 'Bengaluru',
+      };
+      final article = NewsArticle.fromJson(json);
+      expect(article.state, 'Karnataka');
+      expect(article.district, 'Bengaluru');
+      final bare = NewsArticle.fromJson({
+        ...json,
+        'state': null,
+        'district': ' ',
+      });
+      expect(bare.state, isNull);
+      expect(bare.district, isNull);
+    });
+
+    testWidgets('the label on a photograph is the story\'s own', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: AroundYouChip(state: 'Karnataka', district: 'Bengaluru'),
+          ),
+        ),
+      );
+      expect(find.text('Bengaluru, KA'), findsOneWidget);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: AroundYouChip(state: 'Goa')),
+        ),
+      );
+      expect(find.text('Goa'), findsOneWidget);
+
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: AroundYouChip())),
+      );
+      expect(find.byKey(AroundYouChip.chipKey), findsNothing);
+    });
   });
 }
