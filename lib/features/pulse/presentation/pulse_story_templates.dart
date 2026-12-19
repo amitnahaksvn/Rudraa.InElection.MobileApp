@@ -246,7 +246,7 @@ class _Editorial extends StatelessWidget {
             .clamp(180.0, 480.0)
             .toDouble();
         return SingleChildScrollView(
-          padding: EdgeInsets.only(bottom: pad.bottom + 20),
+          padding: EdgeInsets.only(bottom: pad.bottom + 84),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -412,7 +412,7 @@ class _Numbers extends StatelessWidget {
           }
         }
         return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(24, pad.top + 72, 24, pad.bottom + 20),
+          padding: EdgeInsets.fromLTRB(24, pad.top + 72, 24, pad.bottom + 84),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
