@@ -211,7 +211,8 @@ void main() {
           onExplore: () {},
         )),
       ));
-      await tester.pump();
+      // The theme eases from the previous mode; let it finish before reading it.
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('House listing'), findsOneWidget);
       expect(find.text('Enumeration'), findsOneWidget);
       expect(find.byType(CachedNetworkImage), findsNWidgets(2));
