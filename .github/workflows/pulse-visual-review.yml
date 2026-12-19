@@ -1,0 +1,46 @@
+name: Pulse visual review
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/insightfpr]
+    paths:
+      - '.github/workflows/pulse-visual-review.yml'
+      - 'lib/features/pulse/presentation/pulse_story_templates.dart'
+      - 'lib/features/pulse/presentation/pulse_story_reader.dart'
+      - 'test/pulse_editorial_reference_test.dart'
+      - 'test/pulse_story_test.dart'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pulse-visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Capture real Flutter widgets in both Civix themes
+        run: flutter test test/pulse_editorial_reference_test.dart --dart-define=PULSE_REFERENCE_GOLDENS=true --update-goldens
+      - name: Verify eight screenshots exist
+        run: |
+          ls -l test/goldens/pulse_*.png
+          test "$(find test/goldens -name 'pulse_*.png' | wc -l)" -eq 8
+      - name: Upload rendered slides
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: civix-pulse-reference
+          path: test/goldens/pulse_*.png
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Test real-data edge cases
+        run: flutter test test/pulse_story_test.dart
