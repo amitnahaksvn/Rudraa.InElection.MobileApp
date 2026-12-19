@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/localization/app_localizations.dart';
-import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/civic_widgets.dart';
 import '../data/pulse_event.dart';
 import '../data/pulse_story.dart';
@@ -20,6 +19,7 @@ import 'pulse_story_templates.dart';
 
 /// Room kept under every page for the capsule of dots.
 const _capsule = 52.0;
+
 
 /// Opens [event] full screen, on its dashboard with its editorial pages beside it.
 Future<void> openPulseReader(BuildContext context, PulseEvent event) =>
@@ -128,8 +128,16 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
   void _warm(PulseStory story, int page) {
     for (var i = page; i < page + 2 && i < story.cards.length; i++) {
       final card = story.cards[i];
-      final url = card.imageUrl ?? card.images.firstOrNull?.url;
-      if (url != null && widget.photoBuilder == null) precacheImage(CachedNetworkImageProvider(url), context);
+      final urls = <String>{
+        if (card.imageUrl != null) card.imageUrl!,
+        for (final image in card.images) image.url,
+        for (final item in card.items) if (item.imageUrl != null) item.imageUrl!,
+      };
+      if (widget.photoBuilder == null) {
+        for (final url in urls.take(3)) {
+          precacheImage(CachedNetworkImageProvider(url), context, onError: (_, _) {});
+        }
+      }
     }
   }
 
@@ -291,7 +299,13 @@ class _Header extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(12, top + 2, 12, 8),
             child: Row(
               children: [
-                AppBackButton(onPhoto: onPhoto),
+                SizedBox.square(dimension: 40, child: IconButton(
+                  tooltip: tr('Back'),
+                  padding: EdgeInsets.zero,
+                  color: ink,
+                  icon: const Icon(Icons.arrow_back_rounded, size: 23),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                )),
                 Expanded(
                   child: Center(
                     child: Text.rich(
@@ -301,7 +315,7 @@ class _Header extends StatelessWidget {
                           TextSpan(text: 'PULSE', style: TextStyle(color: accent)),
                         ],
                       ),
-                      style: pulseSans(15, color: ink, weight: FontWeight.w700)
+                      style: pulseSans(17, color: ink, weight: FontWeight.w700)
                           .copyWith(letterSpacing: 0.6),
                     ),
                   ),
@@ -327,13 +341,14 @@ class _Bubbles extends StatelessWidget {
     required this.onTap,
   });
 
+
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
     final available = MediaQuery.sizeOf(context).width - 32;
     // Twelve dots fit typical phones. On a narrow device or a long story the
     // window follows the reader, rather than overflowing the screen.
-    final window = ((available - 20) / 28).floor().clamp(1, 12).toInt();
+    final window = ((available - 44) / 21).floor().clamp(1, 12).toInt();
     final from = count <= window
         ? 0
         : (page - window ~/ 2).clamp(0, count - window).toInt();
@@ -344,9 +359,10 @@ class _Bubbles extends StatelessWidget {
       bottom: bottom + 10 - (bottom > 0 ? 4 : 0),
       child: Center(
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 15),
           decoration: BoxDecoration(
-            color: storyBackground(context),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF17252D) : civicColors(context).surface,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: civicColors(context).border),
           ),
@@ -363,19 +379,17 @@ class _Bubbles extends StatelessWidget {
                     onTap: () => onTap(i),
                     // A large target around a small dot.
                     child: SizedBox(
-                      width: 28,
+                      width: i == page ? 38 : 21,
                       height: 40,
                       child: Center(
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 220),
                           curve: Curves.easeOut,
-                          width: i == page ? 24 : 8,
-                          height: 8,
+                          width: i == page ? 30 : 7,
+                          height: i == page ? 11 : 7,
                           decoration: BoxDecoration(
-                            color: i == page
-                                ? storyAccent(context)
-                                : civicColors(context).inkFaint,
-                            borderRadius: BorderRadius.circular(4),
+                            color: i == page ? storyAccent(context) : (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFADB7BE) : civicColors(context).inkFaint),
+                            borderRadius: BorderRadius.circular(999),
                           ),
                         ),
                       ),

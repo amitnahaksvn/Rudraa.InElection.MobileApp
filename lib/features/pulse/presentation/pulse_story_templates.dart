@@ -9,16 +9,13 @@ import '../../../core/widgets/civic_widgets.dart';
 
 // Four editorial layouts. Use the application's theme for text and accents;
 // the dark editorial ground stays deliberately quieter than the dashboard.
-const pulseNight = Color(0xFF071521);
-Color storyBackground(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? pulseNight
-    : civicColors(context).bg;
-Color storyAccent(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? const Color(0xFF33D6E4)
-    : civicColors(context).accent;
-Color _ink(BuildContext context) => civicColors(context).ink;
+const pulseNight = Color(0xFF03121B);
+Color storyBackground(BuildContext context) => Theme.of(context).brightness == Brightness.dark
+    ? pulseNight : civicColors(context).bg;
+Color storyAccent(BuildContext context) => Theme.of(context).brightness == Brightness.dark
+    ? const Color(0xFF09E0F0) : civicColors(context).accent;
+Color _ink(BuildContext context) => Theme.of(context).brightness == Brightness.dark
+    ? const Color(0xFFF5F5F2) : civicColors(context).ink;
 Color _muted(BuildContext context) => civicColors(context).inkSoft;
 Color _surface(BuildContext context) => civicColors(context).surface;
 Color _edge(BuildContext context) => civicColors(context).border;
@@ -44,28 +41,26 @@ class StoryTemplatePage extends StatelessWidget {
   Widget build(BuildContext context) => _StoryPhotoScope(
     builder: photoBuilder,
     child: ColoredBox(
-      color: storyBackground(context),
-      child: switch (card.template) {
-        StoryTemplate.editorial => _Editorial(card: card, pad: pad),
-        StoryTemplate.numbers => _Numbers(card: card, pad: pad),
-        StoryTemplate.impact => _Impact(card: card, pad: pad),
-        StoryTemplate.timeline => _Timeline(
-          card: card,
-          event: event,
-          pad: pad,
-          onExplore: onExplore,
-        ),
-      },
-    ),
-  );
+    color: storyBackground(context),
+    child: switch (card.template) {
+      StoryTemplate.editorial => _Editorial(card: card, pad: pad),
+      StoryTemplate.numbers => _Numbers(card: card, pad: pad),
+      StoryTemplate.impact => _Impact(card: card, pad: pad),
+      StoryTemplate.timeline => _Timeline(
+        card: card,
+        event: event,
+        pad: pad,
+        onExplore: onExplore,
+      ),
+    },
+  ));
 }
 
 class _StoryPhotoScope extends InheritedWidget {
   final Widget Function(BuildContext, String, double)? builder;
   const _StoryPhotoScope({required this.builder, required super.child});
   @override
-  bool updateShouldNotify(_StoryPhotoScope oldWidget) =>
-      oldWidget.builder != builder;
+  bool updateShouldNotify(_StoryPhotoScope oldWidget) => oldWidget.builder != builder;
 }
 
 /// The icon a line names. Anything unknown is a small dot.
@@ -88,12 +83,11 @@ IconData storyIcon(String name) => switch (name) {
 String _headline(StoryCard card) =>
     card.title ?? (card.heading == null ? '' : tr(card.heading!));
 
-TextStyle _serif(BuildContext context, double size) =>
-    pulseSerif(size, height: 1.08).copyWith(
-      color: _ink(context),
-      fontWeight: FontWeight.w700,
-      letterSpacing: -0.3,
-    );
+TextStyle _serif(BuildContext context, double size) => pulseSerif(size, height: 1.08).copyWith(
+  color: _ink(context),
+  fontWeight: FontWeight.w700,
+  letterSpacing: -0.8,
+);
 
 class _Headline extends StatelessWidget {
   final String text;
@@ -151,7 +145,7 @@ class _Words extends StatelessWidget {
             style: pulseSans(
               16,
               color: _ink(context),
-              height: 1.5,
+              height: 1.32,
               weight:
                   emphasise &&
                       paragraphs.length > 1 &&
@@ -179,10 +173,8 @@ class _Sources extends StatelessWidget {
             children: [
               Divider(color: _edge(context), height: 1),
               const SizedBox(height: 8),
-              Text(
-                '${tr('Sources')}: ${sources.join(' · ')}',
-                style: pulseSans(12, color: _muted(context), height: 1.4),
-              ),
+              Text('${tr('Sources')}: ${sources.join(' · ')}',
+                style: pulseSans(12, color: _muted(context), height: 1.4)),
             ],
           ),
         );
@@ -195,33 +187,16 @@ class _Photo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final custom = context
-        .dependOnInheritedWidgetOfExactType<_StoryPhotoScope>()
-        ?.builder;
+    final custom = context.dependOnInheritedWidgetOfExactType<_StoryPhotoScope>()?.builder;
     if (custom != null) return custom(context, url, focusX);
-    return LayoutBuilder(
-      builder: (context, room) => CachedNetworkImage(
-        imageUrl: url,
-        fit: BoxFit.cover,
-        alignment: Alignment(focusX, 0),
-        memCacheWidth: (room.maxWidth.isFinite
-            ? (room.maxWidth * MediaQuery.devicePixelRatioOf(context))
-                  .round()
-                  .clamp(160, 1170)
-                  .toInt()
-            : 1170),
-        fadeInDuration: const Duration(milliseconds: 200),
-        errorWidget: (_, _, _) => ColoredBox(
-          color: _surface(context),
-          child: Center(
-            child: Icon(
-              Icons.image_not_supported_outlined,
-              color: _muted(context),
-            ),
-          ),
-        ),
-      ),
-    );
+    return LayoutBuilder(builder: (context, room) => CachedNetworkImage(
+    imageUrl: url,
+    fit: BoxFit.cover,
+    alignment: Alignment(focusX, 0),
+    memCacheWidth: (room.maxWidth.isFinite ? (room.maxWidth * MediaQuery.devicePixelRatioOf(context)).round().clamp(160, 1170).toInt() : 1170),
+    fadeInDuration: const Duration(milliseconds: 200),
+    errorWidget: (_, _, _) => ColoredBox(color: _surface(context), child: Center(child: Icon(Icons.image_not_supported_outlined, color: _muted(context)))),
+  ));
   }
 }
 
@@ -242,11 +217,9 @@ class _Editorial extends StatelessWidget {
         // The photograph and title form one editorial composition. Keep the
         // whole composition in the scroll flow, not a fixed background with
         // moving text sliding across it.
-        final heroHeight = (room.maxHeight * 0.49)
-            .clamp(180.0, 480.0)
-            .toDouble();
+        final heroHeight = (room.maxHeight * 0.55).clamp(180.0, 520.0).toDouble();
         return SingleChildScrollView(
-          padding: EdgeInsets.only(bottom: pad.bottom + 84),
+          padding: EdgeInsets.only(bottom: pad.bottom + 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -254,10 +227,7 @@ class _Editorial extends StatelessWidget {
                 children: [
                   if (photo != null)
                     Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: heroHeight,
+                      top: 0, left: 0, right: 0, height: heroHeight,
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
@@ -270,9 +240,7 @@ class _Editorial extends StatelessWidget {
                                 colors: [
                                   const Color(0x72000000),
                                   Colors.transparent,
-                                  storyBackground(
-                                    context,
-                                  ).withValues(alpha: 0.88),
+                                  storyBackground(context).withValues(alpha: 0.88),
                                   storyBackground(context),
                                 ],
                                 stops: const [0, 0.22, 0.86, 1],
@@ -284,24 +252,15 @@ class _Editorial extends StatelessWidget {
                     ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(
-                      24,
-                      photo == null
-                          ? pad.top + 78
-                          : heroHeight - (dark ? 55 : 14),
-                      24,
-                      0,
+                      24, photo == null ? pad.top + 58 : heroHeight - (dark ? 60 : 16), 24, 0,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 36,
-                          height: 3,
-                          color: storyAccent(context),
-                        ),
+                        Container(width: 36, height: 3, color: storyAccent(context)),
                         const SizedBox(height: 12),
                         _Kicker(card.kicker),
-                        _Headline(_headline(card), size: 40),
+                        _Headline(_headline(card), size: 52),
                       ],
                     ),
                   ),
@@ -338,174 +297,125 @@ class _Numbers extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stat = card.stat;
-    final photos = [
-      ...card.images,
-      if (card.images.isEmpty && card.imageUrl != null)
-        StoryImage(url: card.imageUrl!),
-    ];
-    return LayoutBuilder(
-      builder: (context, room) {
-        final fullWidth = room.maxWidth - 48;
-        final compact =
-            fullWidth < 265 || MediaQuery.textScalerOf(context).scale(1) > 1.3;
-        final width = compact ? fullWidth : (fullWidth - 12) / 2;
-        final groups = <Widget>[];
-        var i = 0;
-        while (i < card.items.length) {
-          final item = card.items[i];
-          if (item.icon == 'label') {
-            groups.add(
-              Padding(
-                padding: const EdgeInsets.only(top: 18, bottom: 8),
-                child: Text(
-                  item.text,
-                  style: pulseSans(
-                    13,
-                    color: storyAccent(context),
-                    weight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            );
-            i++;
-          } else if (item.title != null) {
-            final run = <StoryItem>[];
-            while (i < card.items.length &&
-                card.items[i].title != null &&
-                card.items[i].icon != 'label') {
-              run.add(card.items[i++]);
-            }
-            groups.add(
-              Wrap(
-                spacing: 12,
-                runSpacing: 14,
-                children: [
-                  for (final item in run)
-                    SizedBox(width: width, child: _FigureTile(item)),
-                ],
-              ),
-            );
-          } else {
-            final run = <StoryItem>[];
-            while (i < card.items.length &&
-                card.items[i].title == null &&
-                card.items[i].icon != 'label') {
-              run.add(card.items[i++]);
-            }
-            groups.add(
-              Wrap(
-                spacing: 12,
-                runSpacing: 10,
-                children: [
-                  for (final item in run)
-                    Text(
-                      item.text,
-                      style: pulseSans(
-                        14,
-                        color: _ink(context),
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                ],
-              ),
-            );
-          }
-        }
-        return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(24, pad.top + 72, 24, pad.bottom + 84),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _Kicker(card.kicker),
-              _Headline(_headline(card), size: 38),
-              if (stat != null &&
-                  stat.value.trim().isNotEmpty &&
-                  !(stat.label.isEmpty &&
-                      _headline(card).contains(stat.value))) ...[
-                const SizedBox(height: 20),
-                _HeroStatistic(
-                  value: stat.value,
-                  label: stat.label,
-                  compact: compact,
-                ),
-                const SizedBox(height: 18),
-              ],
-              if (photos.isNotEmpty) ...[
-                const SizedBox(height: 18),
-                if (photos.length == 1 || compact) ...[
-                  for (final photo in photos.take(2))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _ImagePanel(photo, height: 180),
-                    ),
-                ] else
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 12,
-                    children: [
-                      for (final photo in photos.take(2))
-                        Expanded(child: _ImagePanel(photo, height: 162)),
-                    ],
-                  ),
-              ],
-              if (card.paragraphs.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                _Words(card.paragraphs),
-              ],
-              for (final group in groups) ...[
-                const SizedBox(height: 14),
-                group,
-              ],
-              _Sources(card.sources),
-            ],
-          ),
-        );
-      },
+    // Keep a photograph alongside the fact it describes, rather than
+    // showing the photo in one row and repeating its fact in another.
+    final byUrl = <String, StoryImage>{
+      for (final image in card.images) image.url: image,
+      if (card.imageUrl != null && card.images.isEmpty)
+        card.imageUrl!: StoryImage(url: card.imageUrl!),
+      for (final item in card.items)
+        if (item.imageUrl != null && !card.images.any((p) => p.url == item.imageUrl))
+          item.imageUrl!: StoryImage(url: item.imageUrl!, caption: item.title),
+    };
+    final photos = byUrl.values.take(2).toList();
+    final paired = <String, StoryItem>{
+      for (final item in card.items)
+        if (item.imageUrl != null && photos.any((p) => p.url == item.imageUrl))
+          item.imageUrl!: item,
+    };
+    final remaining = card.items.where((item) => !paired.values.contains(item)).toList();
+    StoryImage panelImage(StoryImage photo) => StoryImage(
+      url: photo.url, caption: paired[photo.url]?.title ?? photo.caption,
     );
+    return LayoutBuilder(builder: (context, room) {
+      final fullWidth = room.maxWidth - 48;
+      final compact = fullWidth < 265 || MediaQuery.textScalerOf(context).scale(1) > 1.3;
+      final width = compact ? fullWidth : (fullWidth - 12) / 2;
+      final groups = <Widget>[];
+      var i = 0;
+      while (i < remaining.length) {
+        final item = remaining[i];
+        if (item.icon == 'label') {
+          groups.add(Padding(
+            padding: const EdgeInsets.only(top: 18, bottom: 8),
+            child: Text(item.text, style: pulseSans(13, color: storyAccent(context), weight: FontWeight.w700)),
+          ));
+          i++;
+        } else if (item.title != null) {
+          final run = <StoryItem>[];
+          while (i < remaining.length && remaining[i].title != null && remaining[i].icon != 'label') {
+            run.add(remaining[i++]);
+          }
+          groups.add(Wrap(
+            spacing: 12, runSpacing: 14,
+            children: [for (final item in run) SizedBox(width: width, child: _FigureTile(item))],
+          ));
+        } else {
+          final run = <StoryItem>[];
+          while (i < remaining.length && remaining[i].title == null && remaining[i].icon != 'label') {
+            run.add(remaining[i++]);
+          }
+          groups.add(Wrap(
+            spacing: 12, runSpacing: 10,
+            children: [for (final item in run) Text(item.text, style: pulseSans(14, color: _ink(context), weight: FontWeight.w600))],
+          ));
+        }
+      }
+      return SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(24, pad.top + 58, 24, pad.bottom + 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Kicker(card.kicker),
+            _Headline(_headline(card), size: 46),
+            if (stat != null && stat.value.trim().isNotEmpty &&
+                !(stat.label.isEmpty && _headline(card).contains(stat.value))) ...[
+              const SizedBox(height: 14),
+              _HeroStatistic(value: stat.value, label: stat.label, compact: compact),
+              const SizedBox(height: 6),
+            ],
+            if (photos.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              if (photos.length == 1 || compact) ...[
+                for (final photo in photos.take(2))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _ImagePanel(panelImage(photo), height: 180, detail: paired[photo.url]?.text),
+                  ),
+              ] else
+                Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+                  for (final photo in photos.take(2))
+                    Expanded(child: _ImagePanel(panelImage(photo), height: (width * 0.98).clamp(130.0, 200.0).toDouble(), detail: paired[photo.url]?.text)),
+                ]),
+            ],
+            if (card.paragraphs.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              _Words(card.paragraphs),
+            ],
+            for (final group in groups) ...[
+              const SizedBox(height: 14),
+              group,
+            ],
+            _Sources(card.sources),
+          ],
+        ),
+      );
+    });
   }
 }
 
 class _HeroStatistic extends StatelessWidget {
   final String value, label;
   final bool compact;
-  const _HeroStatistic({
-    required this.value,
-    required this.label,
-    required this.compact,
-  });
+  const _HeroStatistic({required this.value, required this.label, required this.compact});
 
   @override
   Widget build(BuildContext context) {
-    final number = Text(
-      value,
-      style: _serif(
-        context,
-        value.length <= 5 ? 82 : 54,
-      ).copyWith(color: storyAccent(context), height: 1.02),
-    );
-    final words = Text(label, style: _serif(context, 22).copyWith(height: 1.2));
+    final number = Text(value, style: _serif(context, value.length <= 2 ? 114 : value.length <= 5 ? 82 : 54)
+        .copyWith(color: storyAccent(context), height: 1.02));
+    final words = Text(label, style: _serif(context, 32).copyWith(height: 1.02));
     if (compact || label.isEmpty || value.length > 5) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          number,
-          if (label.isNotEmpty) ...[const SizedBox(height: 5), words],
-        ],
+        children: [number, if (label.isNotEmpty) ...[const SizedBox(height: 5), words]],
       );
     }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Flexible(
-          flex: 4,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: number,
-          ),
-        ),
+        Flexible(flex: 4, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: number)),
         const SizedBox(width: 16),
-        Container(width: 1, height: 62, color: _edge(context)),
+        Container(width: 1, height: 84, color: _muted(context)),
         const SizedBox(width: 16),
         Expanded(flex: 5, child: words),
       ],
@@ -516,31 +426,25 @@ class _HeroStatistic extends StatelessWidget {
 class _ImagePanel extends StatelessWidget {
   final StoryImage image;
   final double height;
-  const _ImagePanel(this.image, {required this.height});
+  final String? detail;
+  const _ImagePanel(this.image, {required this.height, this.detail});
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          width: double.infinity,
-          height: height,
-          child: _Photo(image.url),
-        ),
-      ),
+      ClipRRect(borderRadius: BorderRadius.circular(8), child: SizedBox(
+        width: double.infinity, height: height, child: _Photo(image.url),
+      )),
       if (image.caption != null) ...[
-        const SizedBox(height: 6),
-        Text(
-          image.caption!,
-          style: pulseSans(
-            15,
-            color: _ink(context),
-            weight: FontWeight.w600,
-            height: 1.35,
-          ),
-        ),
+        const SizedBox(height: 10),
+        Text(image.caption!, style: _serif(context, 21).copyWith(height: 1.08)),
+        const SizedBox(height: 8),
+        Container(width: 26, height: 2, color: storyAccent(context)),
+      ],
+      if (detail != null && detail!.isNotEmpty && detail != image.caption) ...[
+        const SizedBox(height: 8),
+        Text(detail!, style: pulseSans(15, color: _ink(context), height: 1.32)),
       ],
     ],
   );
@@ -560,15 +464,9 @@ class _FigureTile extends StatelessWidget {
         _ImagePanel(StoryImage(url: item.imageUrl!), height: 100),
         const SizedBox(height: 8),
       ],
-      Text(
-        item.title!,
-        style: _serif(context, 26).copyWith(color: storyAccent(context)),
-      ),
+      Text(item.title!, style: _serif(context, 26).copyWith(color: storyAccent(context))),
       if (item.text.isNotEmpty)
-        Text(
-          item.text,
-          style: pulseSans(14, color: _ink(context), height: 1.35),
-        ),
+        Text(item.text, style: pulseSans(14, color: _ink(context), height: 1.35)),
     ],
   );
 }
@@ -587,91 +485,62 @@ class _Impact extends StatelessWidget {
       for (final i in card.images) i.url,
       if (card.images.isEmpty && card.imageUrl != null) card.imageUrl!,
     ].take(2).toList();
-    final height = (MediaQuery.sizeOf(context).height * 0.40)
-        .clamp(160.0, 390.0)
-        .toDouble();
+    final height = (MediaQuery.sizeOf(context).height * 0.43).clamp(160.0, 390.0).toDouble();
     final headline = _headline(card);
-    return LayoutBuilder(
-      builder: (context, box) => SingleChildScrollView(
-        padding: EdgeInsets.only(
-          top: photos.isEmpty ? pad.top + 60 : 0,
-          bottom: pad.bottom + 84,
-        ),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: photos.isEmpty
-                ? (box.maxHeight - pad.top - 60 - pad.bottom - 84).clamp(
-                    0.0,
-                    double.infinity,
-                  )
-                : 0,
-          ),
-          // A page with no photograph and few words sits in the middle of the
-          // screen instead of leaving the lower half bare.
-          child: Column(
-            mainAxisAlignment: photos.isEmpty
-                ? MainAxisAlignment.center
-                : MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (photos.isNotEmpty)
-                SizedBox(
-                  height: height,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _Photo(photos.first, focusX: card.focusX),
-                      if (photos.length > 1)
-                        ClipPath(
-                          clipper: const _Diagonal(),
-                          child: _Photo(photos[1]),
-                        ),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              const Color(0x72000000),
-                              Colors.transparent,
-                              Colors.transparent,
-                              storyBackground(context),
-                            ],
-                            stops: const [0, 0.20, 0.76, 1],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  24,
-                  photos.isEmpty ? 18 : 0,
-                  24,
-                  0,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 3,
-                      color: storyAccent(context),
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(top: photos.isEmpty ? pad.top + 58 : 0, bottom: pad.bottom + 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (photos.isNotEmpty)
+            SizedBox(
+              height: height,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _Photo(photos.first, focusX: card.focusX),
+                  if (photos.length > 1)
+                    ClipPath(
+                      clipper: const _Diagonal(),
+                      child: _Photo(photos[1]),
                     ),
-                    const SizedBox(height: 12),
-                    _Kicker(card.kicker),
-                    _Headline(headline, size: 32),
-                    const SizedBox(height: 16),
-                    _Words(card.paragraphs),
-                    for (final item in card.items) _Section(item),
-                    _Sources(card.sources),
-                  ],
-                ),
+                  if (photos.length > 1)
+                    const CustomPaint(painter: _DiagonalRule()),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [const Color(0x72000000), Colors.transparent, Colors.transparent, storyBackground(context)],
+                        stops: const [0, 0.20, 0.76, 1],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              24,
+              photos.isEmpty ? 18 : 0,
+              24,
+              0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(width: 34, height: 3, color: storyAccent(context)),
+                const SizedBox(height: 12),
+                _Kicker(card.kicker),
+                _Headline(headline, size: 46),
+                const SizedBox(height: 16),
+                _Words(card.paragraphs),
+                for (final item in card.items) _Section(item),
+                _Sources(card.sources),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -685,12 +554,23 @@ class _Diagonal extends CustomClipper<Path> {
   Path getClip(Size size) => Path()
     ..moveTo(size.width, 0)
     ..lineTo(size.width, size.height)
-    ..lineTo(size.width * 0.15, size.height)
-    ..lineTo(size.width * 0.62, 0)
+    ..lineTo(size.width * 0.12, size.height)
+    ..lineTo(size.width * 0.96, 0)
     ..close();
 
   @override
   bool shouldReclip(_Diagonal oldClipper) => false;
+}
+
+class _DiagonalRule extends CustomPainter {
+  const _DiagonalRule();
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawLine(Offset(size.width * 0.96, 0), Offset(size.width * 0.12, size.height),
+      Paint()..color = Colors.white70..strokeWidth = 1.3);
+  }
+  @override
+  bool shouldRepaint(covariant _DiagonalRule oldDelegate) => false;
 }
 
 /// A section of an impact page: a cyan heading (or an icon and a label), words
@@ -707,10 +587,7 @@ class _Section extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 2.5,
-              color: storyAccent(context).withValues(alpha: 0.7),
-            ),
+            Container(width: 2.5, color: storyAccent(context).withValues(alpha: 0.7)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -721,19 +598,11 @@ class _Section extends StatelessWidget {
                       spacing: 8,
                       children: [
                         if (item.icon.isNotEmpty)
-                          Icon(
-                            storyIcon(item.icon),
-                            size: 20,
-                            color: storyAccent(context),
-                          ),
+                          Icon(storyIcon(item.icon), size: 20, color: storyAccent(context)),
                         Expanded(
                           child: Text(
                             item.title!,
-                            style: pulseSans(
-                              16.5,
-                              color: storyAccent(context),
-                              weight: FontWeight.w800,
-                            ),
+                            style: _serif(context, 20).copyWith(color: storyAccent(context)),
                           ),
                         ),
                       ],
@@ -746,7 +615,7 @@ class _Section extends StatelessWidget {
                         style: pulseSans(
                           15.5,
                           color: _ink(context),
-                          height: 1.4,
+                          height: 1.32,
                         ),
                       ),
                     ),
@@ -780,18 +649,20 @@ class _Timeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = card.items;
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(22, pad.top + 76, 22, pad.bottom + 18),
+      padding: EdgeInsets.fromLTRB(22, pad.top + 58, 22, pad.bottom + 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Kicker(card.kicker),
-          _Headline(_headline(card), size: 38),
+          _Headline(_headline(card), size: 46),
           const SizedBox(height: 18),
           _Words(card.paragraphs),
           for (var i = 0; i < items.length; i++)
-            _Entry(item: items[i], last: i == items.length - 1),
+            _Entry(item: items[i], last: i == items.length - 1,
+              photoFirst: items.every((item) => item.imageUrl != null)),
           if (card.action == 'explore' || card.action == 'end') ...[
             const SizedBox(height: 8),
+            Divider(color: _edge(context), height: 1),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
@@ -814,6 +685,8 @@ class _Timeline extends StatelessWidget {
               ),
             ),
           ],
+          if (card.action == 'explore' || card.action == 'end')
+            Divider(color: _edge(context), height: 1),
           if (card.action == 'end') ...[
             const SizedBox(height: 6),
             Builder(
@@ -823,10 +696,7 @@ class _Timeline extends StatelessWidget {
                 ], incidentId: event.incidentId),
                 style: FilledButton.styleFrom(
                   backgroundColor: storyAccent(context),
-                  foregroundColor:
-                      Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFF002331)
-                      : Colors.white,
+                  foregroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF002331) : Colors.white,
                   minimumSize: const Size.fromHeight(50),
                   textStyle: pulseSans(15, weight: FontWeight.w700),
                 ),
@@ -843,96 +713,64 @@ class _Timeline extends StatelessWidget {
 
 class _Entry extends StatelessWidget {
   final StoryItem item;
-  final bool last;
-  const _Entry({required this.item, required this.last});
+  final bool last, photoFirst;
+  const _Entry({required this.item, required this.last, required this.photoFirst});
 
   @override
   Widget build(BuildContext context) {
-    final done = item.icon == 'done';
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    final thumb = MediaQuery.sizeOf(context).width < 360 ? 74.0 : 100.0;
+    final width = MediaQuery.sizeOf(context).width;
+    final leadingPhoto = photoFirst && !largeText && width >= 340;
+    final thumb = (width * 0.36).clamp(98.0, 145.0).toDouble();
+    final photo = item.imageUrl == null ? null : ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox(width: leadingPhoto ? thumb : 90, height: leadingPhoto ? thumb * 0.78 : 90,
+        child: _Photo(item.imageUrl!)),
+    );
+    final rail = SizedBox(
+      width: 26,
+      child: Column(children: [
+        const SizedBox(height: 10),
+        Container(
+          width: 11, height: 11,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: item.icon == 'upcoming' ? storyBackground(context) : storyAccent(context),
+            border: Border.all(color: storyAccent(context), width: 2),
+          ),
+        ),
+        if (!last)
+          Expanded(child: Container(width: 1.5,
+            color: storyAccent(context).withValues(alpha: 0.55))),
+      ]),
+    );
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            width: 30,
+          if (leadingPhoto && photo != null)
+            Padding(padding: const EdgeInsets.only(bottom: 24),
+              child: Align(alignment: Alignment.topCenter, child: photo)),
+          rail,
+          Expanded(child: Padding(
+            padding: EdgeInsets.only(top: 7, bottom: last ? 8 : 24),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 4),
-                Container(
-                  width: 16,
-                  height: 16,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: done
-                        ? storyAccent(context)
-                        : storyBackground(context),
-                    border: Border.all(color: storyAccent(context), width: 2.5),
-                  ),
-                ),
-                if (!last)
-                  Expanded(
-                    child: Container(
-                      width: 2,
-                      margin: const EdgeInsets.symmetric(vertical: 4),
-                      color: storyAccent(context).withValues(alpha: 0.45),
-                    ),
-                  ),
+                if (!leadingPhoto && photo != null) ...[
+                  photo,
+                  const SizedBox(height: 8),
+                ],
+                if (item.title != null)
+                  Text(item.title!, style: pulseSans(15, color: storyAccent(context),
+                    weight: FontWeight.w700, height: 1.25)),
+                if (item.text.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(item.text, style: pulseSans(15, color: _ink(context), height: 1.32)),
+                ],
               ],
             ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: last ? 4 : 20),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
-                children: [
-                  if (item.imageUrl != null && !largeText)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: SizedBox(
-                        width: thumb,
-                        height: thumb,
-                        child: _Photo(item.imageUrl!),
-                      ),
-                    ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (item.imageUrl != null && largeText) ...[
-                          _ImagePanel(
-                            StoryImage(url: item.imageUrl!),
-                            height: 120,
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                        if (item.title != null)
-                          Text(
-                            item.title!,
-                            style: _serif(context, 18).copyWith(
-                              color: storyAccent(context),
-                              height: 1.2,
-                            ),
-                          ),
-                        if (item.text.isNotEmpty)
-                          Text(
-                            item.text,
-                            style: pulseSans(
-                              15,
-                              color: _ink(context),
-                              height: 1.42,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          )),
         ],
       ),
     );
