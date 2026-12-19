@@ -34,7 +34,10 @@ final _reference = PulseStory.fromJson({
         {'url': _parliament, 'caption': 'Parliament'},
         {'url': _election, 'caption': 'Representative elections'},
       ],
-      'paragraphs': ['The two Houses consider legislation and scrutinise public policy.'],
+      'items': [
+        {'title': 'Parliament', 'text': 'The Houses consider legislation.', 'imageUrl': _parliament},
+        {'title': 'Representative elections', 'text': 'Citizens choose representatives.', 'imageUrl': _election},
+      ],
     },
     {
       'template': 'impact',
@@ -53,9 +56,9 @@ final _reference = PulseStory.fromJson({
       'template': 'timeline',
       'title': 'How a bill becomes law',
       'items': [
-        {'title': 'Introduction', 'text': 'A proposed law is introduced.', 'imageUrl': _parliament},
-        {'title': 'Consideration', 'text': 'The Houses debate and consider the proposal.', 'imageUrl': _budget},
-        {'title': 'Assent', 'text': 'A bill passed as required is presented for assent.', 'imageUrl': _parliament},
+        {'icon': 'done', 'title': 'Introduction', 'text': 'A proposed law is introduced.', 'imageUrl': _parliament},
+        {'icon': 'done', 'title': 'Consideration', 'text': 'The Houses debate and consider the proposal.', 'imageUrl': _budget},
+        {'icon': 'done', 'title': 'Assent', 'text': 'A bill passed as required is presented for assent.', 'imageUrl': _parliament},
       ],
       'action': 'explore',
     },
@@ -115,6 +118,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(_reference.cards[i].title!), findsOneWidget);
         expect(tester.takeException(), isNull);
+        if (i == 1) {
+          expect(find.text('The Houses consider legislation.'), findsOneWidget);
+          expect(find.text('Citizens choose representatives.'), findsOneWidget);
+          expect(tester.getTopLeft(find.text('Parliament')).dx,
+              lessThan(tester.getTopLeft(find.text('Representative elections')).dx));
+        }
         if (_capture) {
           await expectLater(
             find.byKey(const ValueKey('reference-screen')),
