@@ -63,6 +63,8 @@ Future<void> _open(WidgetTester tester, Widget home) async {
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: home));
   await tester.pumpAndSettle();
+  await tester.runAsync(() async { await GoogleFonts.pendingFonts(); });
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -129,12 +131,18 @@ void main() {
     expect(find.text('G20 summit'), findsOneWidget);
     expect(find.text('🇺🇸 USA'), findsOneWidget);
 
+    // Wait for the font loads triggered by the new templates before teardown.
+    await tester.runAsync(() async { await GoogleFonts.pendingFonts(); });
+    await tester.pumpAndSettle();
+
     // Swiping back returns to the dashboard.
     await tester.drag(find.byType(PageView), const Offset(380, 0));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(PageView), const Offset(380, 0));
     await tester.pumpAndSettle();
     expect(find.byType(EventPage), findsOneWidget);
+    await tester.runAsync(() async { await GoogleFonts.pendingFonts(); });
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Tapping a dot jumps to its page, to the last one and back', (
