@@ -412,8 +412,7 @@ class _Numbers extends StatelessWidget {
           children: [
             _Kicker(card.kicker),
             _Headline(_headline(card), size: 46),
-            if (stat != null && stat.value.trim().isNotEmpty &&
-                !(stat.label.isEmpty && _headline(card).contains(stat.value))) ...[
+            if (stat != null && stat.value.trim().isNotEmpty) ...[
               const SizedBox(height: 14),
               _HeroStatistic(value: stat.value, label: stat.label, compact: compact),
               const SizedBox(height: 6),
