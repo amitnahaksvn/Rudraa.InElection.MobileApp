@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/core/theme/app_theme.dart';
 import 'package:in_election/features/pulse/data/pulse_event.dart';
 import 'package:in_election/features/pulse/data/pulse_story.dart';
 import 'package:in_election/features/pulse/presentation/pulse_story_reader.dart';
@@ -86,7 +87,7 @@ void main() {
     for (final dark in [true, false]) {
       await tester.pumpWidget(MaterialApp(
         key: ValueKey(dark),
-        theme: dark ? ThemeData.dark() : ThemeData.light(),
+        theme: dark ? AppTheme.dark() : AppTheme.light(),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
             padding: const EdgeInsets.only(top: 54, bottom: 34),
