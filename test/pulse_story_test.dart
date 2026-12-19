@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:in_election/features/pulse/presentation/pulse_story_templates.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -209,13 +208,15 @@ void main() {
         home: Scaffold(body: StoryTemplatePage(
           card: card, event: _event(), pad: EdgeInsets.zero,
           onExplore: () {},
+          photoBuilder: (_, url, _) => SizedBox.expand(key: ValueKey(url)),
         )),
       ));
       // The theme eases from the previous mode; let it finish before reading it.
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('House listing'), findsOneWidget);
       expect(find.text('Enumeration'), findsOneWidget);
-      expect(find.byType(CachedNetworkImage), findsNWidgets(2));
+      expect(find.byKey(const ValueKey('https://example.com/one.jpg')), findsOneWidget);
+      expect(find.byKey(const ValueKey('https://example.com/two.jpg')), findsOneWidget);
       final context = tester.element(find.byType(StoryTemplatePage));
       expect(storyBackground(context), mode == ThemeMode.dark ? pulseNight : isNot(pulseNight));
       expect(tester.takeException(), isNull);
@@ -238,4 +239,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Missing asset collapses the editorial hero without hiding content', (tester) async {
+    final card = StoryCard.fromJson({
+      'template': 'editorial',
+      'title': 'A real headline',
+      'imageUrl': 'assets/pulse/this-image-does-not-exist.jpg',
+      'paragraphs': ['The information remains available even when a photo fails.'],
+    });
+    await _open(tester, Scaffold(body: StoryTemplatePage(
+      card: card, event: _event(), pad: EdgeInsets.zero, onExplore: () {},
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text('A real headline'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('A real headline')).dy, lessThan(180));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Mixed timeline keeps available photos alongside text', (tester) async {
+    final card = StoryCard.fromJson({
+      'template': 'timeline', 'title': 'Recent developments',
+      'items': [
+        {'title': '1 Dec', 'text': 'First development', 'icon': 'done', 'imageUrl': 'photo-one'},
+        {'title': '2 Dec', 'text': 'Second development', 'icon': 'done'},
+      ],
+    });
+    await _open(tester, Scaffold(body: StoryTemplatePage(
+      card: card, event: _event(), pad: EdgeInsets.zero, onExplore: () {},
+      photoBuilder: (_, url, _) => ColoredBox(key: ValueKey(url), color: Colors.blue),
+    )));
+    expect(find.text('Second development'), findsOneWidget);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('photo-one'))).dx,
+        lessThan(tester.getTopLeft(find.text('First development')).dx));
+    expect(tester.takeException(), isNull);
+  });
 }
