@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/widgets/app_back_button.dart';
@@ -59,17 +60,19 @@ class PulseReaderScope extends InheritedWidget {
 
 class PulseStoryReader extends StatefulWidget {
   final PulseEvent event;
-  const PulseStoryReader({super.key, required this.event});
+  final Widget Function(BuildContext, String, double)? photoBuilder;
+  const PulseStoryReader({super.key, required this.event, this.photoBuilder});
 
   @override
   State<PulseStoryReader> createState() => _PulseStoryReaderState();
 }
 
 class _PulseStoryReaderState extends State<PulseStoryReader> {
-  late final Future<PulseStory?> _story = _load();
+  late Future<PulseStory?> _story = _load();
   final _pages = PageController();
   int _page = 0;
   int _count = 1;
+  bool _retrying = false;
 
   /// How far a horizontal list inside a page has been dragged past its own end,
   /// which turns the page instead: a list never swallows the reader's swipe.
@@ -126,7 +129,7 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
     for (var i = page; i < page + 2 && i < story.cards.length; i++) {
       final card = story.cards[i];
       final url = card.imageUrl ?? card.images.firstOrNull?.url;
-      if (url != null) precacheImage(CachedNetworkImageProvider(url), context);
+      if (url != null && widget.photoBuilder == null) precacheImage(CachedNetworkImageProvider(url), context);
     }
   }
 
@@ -154,7 +157,24 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
                   ),
                 );
           return PulseReaderScope(
-            goToStory: () => story == null ? null : _goTo(1),
+            goToStory: () {
+              if (story != null) {
+                _goTo(1);
+              } else if (snap.connectionState == ConnectionState.done && !_retrying) {
+                _retrying = true;
+                final future = _load();
+                setState(() => _story = future);
+                future.then((loaded) {
+                  if (!mounted) return;
+                  _retrying = false;
+                  if (loaded != null) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) _goTo(1);
+                    });
+                  }
+                });
+              }
+            },
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -179,6 +199,7 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
                                 card: story!.cards[i - 1],
                                 event: widget.event,
                                 pad: inset.padding,
+                                photoBuilder: widget.photoBuilder,
                                 onExplore: () =>
                                     openPulseTimeline(context, widget.event),
                               ),
@@ -199,7 +220,8 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
                         child: ColoredBox(color: storyBackground(context)),
                       ),
                     ),
-                  _Header(visible: _page > 0),
+                  if (_page > 0 && _page < count)
+                    _Header(onPhoto: _usesHero(story.cards[_page - 1])),
                   _Bubbles(page: _page, count: count, onTap: _goTo),
                 ],
               ],
@@ -210,6 +232,11 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
     );
   }
 }
+
+bool _usesHero(StoryCard card) =>
+    (card.template == StoryTemplate.editorial ||
+        card.template == StoryTemplate.impact) &&
+    (card.imageUrl != null || card.images.isNotEmpty);
 
 /// Keeps a page built while it is off screen, so the dashboard keeps its
 /// scroll position and state when the reader swipes away and back.
@@ -234,57 +261,53 @@ class _KeepState extends State<_Keep> with AutomaticKeepAliveClientMixin {
 
 /// The way out and the name, over the editorial pages. The dashboard has its own.
 class _Header extends StatelessWidget {
-  final bool visible;
-  const _Header({required this.visible});
+  final bool onPhoto;
+  const _Header({required this.onPhoto});
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = onPhoto ? Colors.white : civicColors(context).ink;
+    final accent = onPhoto ? const Color(0xFF22DDEB) : storyAccent(context);
     return Positioned(
       top: 0,
       left: 0,
       right: 0,
-      child: IgnorePointer(
-        ignoring: !visible,
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 200),
-          opacity: visible ? 1 : 0,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: storyBackground(context)),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(8, top + 4, 8, 6),
-              child: Row(
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.all(4),
-                    child: AppBackButton(),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: ExcludeSemantics(
-                        child: Text.rich(
-                          TextSpan(
-                            text: 'CIVIX ',
-                            children: [
-                              TextSpan(
-                                text: 'PULSE',
-                                style: TextStyle(color: storyAccent(context)),
-                              ),
-                            ],
-                          ),
-                          style: pulseSans(
-                            16,
-                            color: civicColors(context).ink,
-                            weight: FontWeight.w700,
-                          ).copyWith(letterSpacing: 0.6),
-                        ),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: onPhoto || dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: onPhoto ? null : storyBackground(context),
+            gradient: onPhoto
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xA0000000), Color(0x00000000)],
+                  )
+                : null,
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(12, top + 2, 12, 8),
+            child: Row(
+              children: [
+                AppBackButton(onPhoto: onPhoto),
+                Expanded(
+                  child: Center(
+                    child: Text.rich(
+                      TextSpan(
+                        text: 'CIVIX ',
+                        children: [
+                          TextSpan(text: 'PULSE', style: TextStyle(color: accent)),
+                        ],
                       ),
+                      style: pulseSans(15, color: ink, weight: FontWeight.w700)
+                          .copyWith(letterSpacing: 0.6),
                     ),
                   ),
-                  // Balances the back button, so the name sits in the middle.
-                  const SizedBox(width: 48),
-                ],
-              ),
+                ),
+                const SizedBox(width: 40),
+              ],
             ),
           ),
         ),
