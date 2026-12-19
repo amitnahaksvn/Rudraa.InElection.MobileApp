@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/widgets/back_icon.dart';
+import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/civic_widgets.dart';
 import '../data/pulse_event.dart';
 import '../data/pulse_story.dart';
@@ -299,13 +301,7 @@ class _Header extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(12, top + 2, 12, 8),
             child: Row(
               children: [
-                SizedBox.square(dimension: 40, child: IconButton(
-                  tooltip: tr('Back'),
-                  padding: EdgeInsets.zero,
-                  color: ink,
-                  icon: const Icon(Icons.arrow_back_rounded, size: 23),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                )),
+                AppBackButton(onPhoto: onPhoto),
                 Expanded(
                   child: Center(
                     child: Text.rich(
