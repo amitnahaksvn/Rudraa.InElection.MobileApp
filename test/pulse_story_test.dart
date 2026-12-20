@@ -7,6 +7,7 @@ import 'package:in_election/features/pulse/data/pulse_story.dart';
 import 'package:in_election/features/pulse/presentation/event_page.dart';
 import 'package:in_election/features/pulse/presentation/pulse_event_pages.dart';
 import 'package:in_election/features/pulse/presentation/pulse_story_reader.dart';
+import 'package:in_election/features/pulse/presentation/summit_view.dart';
 
 PulseStory _story() => PulseStory.fromJson({
   'incidentId': 'x',
@@ -471,7 +472,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Every Summit event opens on the summit template', (
+  testWidgets('Every Summit event opens on the old summit dashboard', (
     tester,
   ) async {
     PulseEvent.news = (_) async => const [];
@@ -516,23 +517,23 @@ void main() {
           ),
         ),
       );
-      // The template names itself, whichever summit it is.
-      expect(find.text('SUMMIT'), findsOneWidget);
-      expect(find.text(name), findsOneWidget);
-      // The actual dashboard page: every detail on this one page,
-      // reached by scrolling it — nothing behind swipe pages.
-      expect(find.byType(SingleChildScrollView), findsOneWidget);
-      expect(find.text('Why it matters'), findsOneWidget);
-      expect(find.text('Key Focus Areas'), findsOneWidget);
-      expect(find.text('Global Growth'), findsOneWidget);
-      await tester.drag(
-        find.byType(SingleChildScrollView),
-        const Offset(0, -1400),
+      // The old first page, whichever summit it is: the original scaled
+      // summit dashboard — hero, focus areas, stories, participating
+      // countries and key moments on the one page.
+      expect(find.byType(SummitView), findsOneWidget);
+      expect(find.text('SUMMIT'), findsNothing);
+      // The hero breaks a two-word name over two lines, year beside it.
+      expect(
+        find.textContaining(name.split(' ').first, findRichText: true),
+        findsWidgets,
       );
-      await tester.pump();
+      expect(find.text('Key Focus Areas'), findsOneWidget);
+      // Focus labels break over two lines on the old canvas.
+      expect(find.text('Global\nGrowth'), findsOneWidget);
       expect(find.textContaining('Participating Countries'), findsOneWidget);
       expect(find.text(member), findsWidgets);
       expect(find.text('Egypt'), findsWidgets);
+      expect(find.text('The summit opened.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
   });

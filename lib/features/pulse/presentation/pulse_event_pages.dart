@@ -2,6 +2,8 @@ import 'pulse_photo.dart';
 import 'pulse_story_reader.dart';
 import '../../../core/widgets/app_back_button.dart';
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -57,7 +59,7 @@ Widget pulseEventPage(PulseEvent event) =>
 
 /// The topic's own dashboard, the first page of its reader; the feed also
 /// draws it between its stories. A Summit-type Pulse (G20, BRICS, every
-/// future summit) always opens on the summit template; a state election
+/// future summit) always opens on the summit dashboard; a state election
 /// on its own page; everything else on the plain event page.
 Widget pulseDashboardPage(PulseEvent event) => switch (event.type) {
   'StateElection' => StateElectionPage(event: event),
@@ -265,7 +267,7 @@ class _Highlights extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(14),
                       child: SizedBox(
-                        height: 120,
+                        height: 92,
                         child: url == null
                             ? Image.asset(fallback, fit: BoxFit.cover)
                             : PulsePhoto(
@@ -304,7 +306,7 @@ class _Highlights extends StatelessWidget {
                                   maxLines: 3,
                                   overflow: TextOverflow.ellipsis,
                                   style: _sans(
-                                    14.5,
+                                    12,
                                     color: c.ink,
                                     weight: FontWeight.w600,
                                   ),
@@ -343,11 +345,11 @@ class _BillsAndWatch extends StatelessWidget {
           onTap: onTap,
           child: Container(
             alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 12),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
             child: FittedBox(
               child: Text(
                 '$text →',
-                style: _sans(13.5, color: _blue, weight: FontWeight.w800),
+                style: _sans(12, color: _blue, weight: FontWeight.w800),
               ),
             ),
           ),
@@ -366,20 +368,14 @@ class _BillsAndWatch extends StatelessWidget {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           children: [
-            Text('Bills at a Glance', style: _serif(21)),
+            Text('Bills at a Glance', style: _serif(18)),
             for (final b in info.bills)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(
-                  b.name,
-                  style: _sans(
-                    15.5,
-                    weight: FontWeight.w700,
-                  ).copyWith(height: 1.4),
-                ),
+                title: Text(b.name, style: _sans(14, weight: FontWeight.w700)),
                 subtitle: b.status == null
                     ? null
-                    : Text(b.status!, style: _sans(13.5, color: c.inkSoft)),
+                    : Text(b.status!, style: _sans(12, color: c.inkSoft)),
               ),
           ],
         ),
@@ -404,7 +400,7 @@ class _BillsAndWatch extends StatelessWidget {
             ),
             Text(
               info.billLabel ?? (count == 1 ? 'Bill listed' : 'Bills listed'),
-              style: _sans(13, color: c.inkSoft),
+              style: _sans(11.5, color: c.inkSoft),
             ),
           ],
           if (info.bills.isNotEmpty) ...[
@@ -429,11 +425,7 @@ class _BillsAndWatch extends StatelessWidget {
                 Expanded(
                   child: Text(
                     w,
-                    style: _sans(
-                      14.5,
-                      color: c.ink,
-                      weight: FontWeight.w600,
-                    ).copyWith(height: 1.45),
+                    style: _sans(12, color: c.ink, weight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -449,28 +441,15 @@ class _BillsAndWatch extends StatelessWidget {
     final hasBills = count > 0 || info.bills.isNotEmpty;
     if (!hasBills) return watch;
     if (info.watch.isEmpty) return bills;
-    return LayoutBuilder(
-      builder: (context, room) {
-        // Side by side only where both can be read; stacked otherwise.
-        if (room.maxWidth < 340 ||
-            MediaQuery.textScalerOf(context).scale(1) > 1.3) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 14,
-            children: [bills, watch],
-          );
-        }
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              Expanded(child: bills),
-              Expanded(child: watch),
-            ],
-          ),
-        );
-      },
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Expanded(child: bills),
+          Expanded(child: watch),
+        ],
+      ),
     );
   }
 }
@@ -505,17 +484,10 @@ class _LiveBanner extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: _sans(
-                  15.5,
-                  color: Colors.white,
-                  weight: FontWeight.w800,
-                ),
+                style: _sans(14, color: Colors.white, weight: FontWeight.w800),
               ),
               if (note != null)
-                Text(
-                  note!,
-                  style: _sans(13, color: _nightSoft).copyWith(height: 1.45),
-                ),
+                Text(note!, style: _sans(11, color: _nightSoft)),
             ],
           ),
         ),
@@ -529,7 +501,7 @@ class _LiveBanner extends StatelessWidget {
           ),
           child: Text(
             'Go to Live →',
-            style: _sans(13.5, color: _navy, weight: FontWeight.w800),
+            style: _sans(12, color: _navy, weight: FontWeight.w800),
           ),
         ),
       ],
@@ -583,10 +555,67 @@ class _EventPageState extends State<_EventPage> {
 
   void _story() => openPulseTimeline(context, event);
 
-  // Every detail page scrolls and honours the reader's text size; nothing
-  // is scaled down to squeeze onto one screen.
+  /// The session pages fit one screen: the content is laid out on a canvas
+  /// of the screen's shape and scaled down, never scrolled.
+  Widget _fixed(BuildContext context) => Scaffold(
+    backgroundColor: c.bg,
+    body: Column(
+      children: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            _hero(context),
+            if (widget.overlay case final over?)
+              Positioned(left: 14, right: 14, bottom: -46, child: over),
+          ],
+        ),
+        const SizedBox(height: 46),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final bottom = MediaQuery.viewPaddingOf(context).bottom;
+              final scale = math.min(1.0, (box.maxHeight - bottom) / 665);
+              return OverflowBox(
+                alignment: Alignment.topLeft,
+                minWidth: box.maxWidth / scale,
+                maxWidth: box.maxWidth / scale,
+                minHeight: (box.maxHeight - bottom) / scale,
+                maxHeight: (box.maxHeight - bottom) / scale,
+                child: Transform.scale(
+                  scale: scale,
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: box.maxWidth / scale,
+                    height: (box.maxHeight - bottom) / scale,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14 / scale),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: box.maxWidth / scale - 28 / scale,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 10,
+                            children: widget.sections,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) => _scrolling(context);
+  Widget build(BuildContext context) =>
+      widget.switcher ? _fixed(context) : _scrolling(context);
 
   Widget _scrolling(BuildContext context) => Scaffold(
     backgroundColor: c.bg,
@@ -611,31 +640,23 @@ class _EventPageState extends State<_EventPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final section in widget.sections) ...[
-                section,
-                const SizedBox(height: 14),
-              ],
-              if (!widget.switcher) const _Heading('Latest developments'),
-              if (!widget.switcher) _latest(),
-              if (!widget.switcher) const SizedBox(height: 14),
-              if (!widget.switcher)
-                FilledButton.icon(
-                  onPressed: _story,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: widget.accent,
-                    foregroundColor: c.onAccent,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  icon: const Icon(Icons.timeline_rounded),
-                  label: Text(
-                    'Full story so far · ${event.developments} updates',
-                    style: _sans(
-                      14.5,
-                      color: c.onAccent,
-                      weight: FontWeight.w700,
-                    ),
-                  ),
+              ...widget.sections,
+              const _Heading('Latest developments'),
+              _latest(),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: _story,
+                style: FilledButton.styleFrom(
+                  backgroundColor: widget.accent,
+                  foregroundColor: c.onAccent,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
+                icon: const Icon(Icons.timeline_rounded),
+                label: Text(
+                  'Full story so far · ${event.developments} updates',
+                  style: _sans(13, color: c.onAccent, weight: FontWeight.w700),
+                ),
+              ),
             ],
           ),
         ),
@@ -846,10 +867,7 @@ class _EventPageState extends State<_EventPage> {
                 ),
                 if (event.tagline case final line?) ...[
                   const SizedBox(height: 4),
-                  Text(
-                    line,
-                    style: _sans(15, color: _nightSoft).copyWith(height: 1.5),
-                  ),
+                  Text(line, style: _sans(13.5, color: _nightSoft)),
                 ],
               ],
             ),
@@ -869,7 +887,7 @@ class _EventPageState extends State<_EventPage> {
   }
 
   Widget _chip(String text, Color color) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
     decoration: BoxDecoration(
       color: _night.withValues(alpha: 0.8),
       border: Border.all(color: color),
@@ -877,7 +895,7 @@ class _EventPageState extends State<_EventPage> {
     ),
     child: Text(
       text,
-      style: _sans(12, color: color, weight: FontWeight.w700),
+      style: _sans(11, color: color, weight: FontWeight.w700),
     ),
   );
 
@@ -905,7 +923,7 @@ class _EventPageState extends State<_EventPage> {
             snapshot.hasError
                 ? 'The developments could not be loaded.'
                 : 'No developments to show yet.',
-            style: _sans(14.5, color: c.inkSoft).copyWith(height: 1.5),
+            style: _sans(12.5, color: c.inkSoft),
           ),
         );
       }
@@ -930,15 +948,12 @@ class _EventPageState extends State<_EventPage> {
                         children: [
                           Text(
                             article.title,
-                            style: _sans(
-                              15.5,
-                              weight: FontWeight.w600,
-                            ).copyWith(height: 1.45),
+                            style: _sans(13, weight: FontWeight.w600),
                           ),
                           if (article.displayTime case final at?)
                             Text(
                               DateFormat('MMM d').format(at.toLocal()),
-                              style: _sans(13, color: c.inkSoft),
+                              style: _sans(11, color: c.inkSoft),
                             ),
                         ],
                       ),
@@ -962,7 +977,7 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(2, 18, 0, 8),
-    child: Text(text, style: _serif(21)),
+    child: Text(text, style: _serif(17)),
   );
 }
 
@@ -975,7 +990,7 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = civicColors(context);
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Color.alphaBlend(_blue.withValues(alpha: 0.04), c.surface),
         borderRadius: BorderRadius.circular(22),

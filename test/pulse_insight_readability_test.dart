@@ -64,7 +64,7 @@ void main() {
     PulseEvent.news = (_) async => const [];
   });
 
-  testWidgets('Pulse detail reads as one insight card in both themes', (
+  testWidgets('Pulse detail is the old dashboard page in both themes', (
     tester,
   ) async {
     for (final dark in [false, true]) {
@@ -77,7 +77,7 @@ void main() {
       expect(find.text('Read the story'), findsOneWidget);
       expect(find.text('Key Highlights'), findsOneWidget);
       expect(find.text('Bills listed'), findsOneWidget);
-      // The moments are below the fold; scroll the page, not a nested box.
+      // On the old page the moments scroll inside their own box.
       await tester.drag(
         find.byType(SingleChildScrollView),
         const Offset(0, -700),

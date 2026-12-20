@@ -438,21 +438,14 @@ Widget pulseTitle(String title, {VoidCallback? onSeeAll}) => Padding(
         InkWell(
           onTap: onSeeAll,
           borderRadius: BorderRadius.circular(20),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-            child: Row(
-              children: [
-                Text(
-                  tr('See All'),
-                  style: pulseSans(
-                    20,
-                    color: pulseCyan,
-                    weight: FontWeight.w700,
-                  ),
-                ),
-                Icon(Icons.chevron_right_rounded, color: pulseCyan, size: 26),
-              ],
-            ),
+          child: Row(
+            children: [
+              Text(
+                tr('See All'),
+                style: pulseSans(20, color: pulseCyan, weight: FontWeight.w700),
+              ),
+              Icon(Icons.chevron_right_rounded, color: pulseCyan, size: 26),
+            ],
           ),
         ),
     ],
@@ -736,41 +729,16 @@ class _PulseStoriesState extends State<PulseStories> {
                         ),
                       ),
                     ),
-                    if (a.summary.trim().isNotEmpty &&
-                        a.summary.trim() != a.title.trim()) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        a.summary.trim(),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: pulseSans(19, color: pulseSoft, height: 1.45),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            [
-                              if (a.source.isNotEmpty) a.source,
-                              if (when != null)
-                                DateFormat('d MMM').format(when.toLocal()),
-                            ].join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: pulseSans(
-                              18,
-                              color: pulseSoft,
-                              weight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 22,
-                          color: pulseCyan,
-                        ),
-                      ],
+                    const SizedBox(height: 8),
+                    Text(
+                      [
+                        if (a.source.isNotEmpty) a.source,
+                        if (when != null)
+                          DateFormat('d MMM').format(when.toLocal()),
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: pulseSans(20, color: pulseSoft),
                     ),
                   ],
                 ),
@@ -982,23 +950,23 @@ void showPulseMoments(
         shrinkWrap: true,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         children: [
-          Text(title, style: pulseSerif(24, height: 1.2)),
+          Text(title, style: pulseSerif(22)),
           const SizedBox(height: 14),
           for (final m in moments)
             Padding(
-              padding: const EdgeInsets.only(bottom: 18),
+              padding: const EdgeInsets.only(bottom: 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     m.date,
                     style: pulseSans(
-                      12.5,
+                      12,
                       color: pulseCyan,
-                      weight: FontWeight.w800,
+                      weight: FontWeight.w700,
                     ),
                   ),
-                  Text(m.text, style: pulseSans(15.5, height: 1.55)),
+                  Text(m.text, style: pulseSans(14)),
                 ],
               ),
             ),
