@@ -1,5 +1,6 @@
 import 'pulse_photo.dart';
 import '../../../core/widgets/app_back_button.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -134,7 +135,10 @@ class PulseCategoryPage extends StatelessWidget {
                 Container(width: 28, height: 3, color: color),
                 const SizedBox(height: 6),
                 Text(category, style: _sans(30, weight: FontWeight.w800)),
-                Text(tagline, style: _sans(13, color: c.inkSoft)),
+                Text(
+                  tagline,
+                  style: _sans(14.5, color: c.inkSoft).copyWith(height: 1.5),
+                ),
                 if (count > 0) ...[
                   const SizedBox(height: 10),
                   _chip(c, count == 1 ? '1 event' : '$count events'),
@@ -148,13 +152,13 @@ class PulseCategoryPage extends StatelessWidget {
   }
 
   Widget _chip(AppColorScheme c, String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
     decoration: BoxDecoration(
       color: c.bg.withValues(alpha: 0.75),
       border: Border.all(color: color),
       borderRadius: BorderRadius.circular(999),
     ),
-    child: Text(text, style: _sans(11, weight: FontWeight.w700)),
+    child: Text(text, style: _sans(12, weight: FontWeight.w700)),
   );
 
   Widget _nothing(AppColorScheme c, String message) => Padding(
@@ -167,7 +171,7 @@ class PulseCategoryPage extends StatelessWidget {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: _sans(14, color: c.inkSoft),
+          style: _sans(15.5, color: c.inkSoft).copyWith(height: 1.55),
         ),
       ],
     ),
@@ -181,13 +185,13 @@ class PulseCategoryPage extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(color: color.withValues(alpha: 0.25), blurRadius: 14),
         ],
       ),
       foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: color.withValues(alpha: 0.65)),
       ),
       child: Material(
@@ -197,8 +201,8 @@ class PulseCategoryPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                height: 130,
+              AspectRatio(
+                aspectRatio: 16 / 9,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -229,14 +233,22 @@ class PulseCategoryPage extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(event.title, style: _serif(18)),
+                    Text(event.title, style: _serif(21).copyWith(height: 1.2)),
                     if (event.tagline case final line?) ...[
                       const SizedBox(height: 4),
-                      Text(line, style: _sans(12.5, color: c.inkSoft)),
+                      Text(
+                        line,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _sans(
+                          14.5,
+                          color: c.inkSoft,
+                        ).copyWith(height: 1.5),
+                      ),
                     ],
                     const SizedBox(height: 10),
                     Row(
@@ -246,13 +258,13 @@ class PulseCategoryPage extends StatelessWidget {
                         Expanded(
                           child: Text(
                             '${event.when} · ${event.developments} updates',
-                            style: _sans(12, weight: FontWeight.w600),
+                            style: _sans(13.5, weight: FontWeight.w600),
                           ),
                         ),
                         Text(
                           'Open →',
                           style: _sans(
-                            12,
+                            13.5,
                             color: color,
                             weight: FontWeight.w700,
                           ),

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/storage/onboarding_storage.dart';
 import '../../news/presentation/photo_prefetch.dart';
 import 'pulse_event.dart';
+import 'static_pulses.dart';
 
 /// Which incidents are Pulse events, so a feed card can link to its event.
 ///
@@ -13,7 +14,9 @@ class PulseIndex extends ChangeNotifier {
   PulseIndex._();
   static final PulseIndex instance = PulseIndex._();
 
-  Map<String, PulseEvent> _byIncident = const {};
+  Map<String, PulseEvent> _byIncident = {
+    for (final e in StaticPulses.events) e.incidentId: e,
+  };
   String? _language;
 
   /// The Pulse event the incident belongs to, if it is one.
@@ -30,7 +33,10 @@ class PulseIndex extends ChangeNotifier {
       (events) {
         // Overtaken by a later change of language.
         if (_language != language) return;
-        _byIncident = {for (final e in events) e.incidentId: e};
+        _byIncident = {
+          for (final e in StaticPulses.events) e.incidentId: e,
+          for (final e in events) e.incidentId: e,
+        };
         notifyListeners();
         // Pulse's pictures, on the phone before the tab is first opened.
         prefetchPhotos(events.map((e) => pulsePhoto(e.picture)));

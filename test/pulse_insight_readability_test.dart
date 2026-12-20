@@ -1,0 +1,230 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:in_election/core/theme/app_theme.dart';
+import 'package:in_election/features/pulse/data/pulse_event.dart';
+import 'package:in_election/features/pulse/data/pulse_story.dart';
+import 'package:in_election/features/pulse/data/static_pulses.dart';
+import 'package:in_election/features/pulse/presentation/event_page.dart';
+import 'package:in_election/features/pulse/presentation/pulse_story_templates.dart';
+import 'package:in_election/features/pulse/presentation/pulse_view.dart';
+
+PulseEvent _event({String name = 'Winter Session of Parliament'}) => PulseEvent(
+  incidentId: 'insight',
+  name: name,
+  status: 'Ongoing',
+  type: 'ParliamentSession',
+  tagline: 'What Parliament is debating, and why it matters to you.',
+  actualStartDate: '2026-12-01',
+  actualEndDate: '2026-12-20',
+  developments: 12,
+  hasStory: true,
+  details: const {
+    'venue': 'New Delhi',
+    'highlights': [
+      {'icon': 'doc', 'value': '14', 'label': 'Bills listed'},
+      {'icon': 'people', 'value': '543', 'label': 'Members'},
+    ],
+    'moments': [
+      {'date': '1 Dec 2026', 'text': 'The session opened.'},
+      {'date': '5 Dec 2026', 'text': 'A key bill was introduced.'},
+    ],
+  },
+);
+
+Future<void> _pump(
+  WidgetTester tester,
+  Widget home, {
+  bool dark = false,
+  double textScale = 1,
+  Size size = const Size(390, 844),
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: dark ? AppTheme.dark() : AppTheme.light(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
+      home: home,
+    ),
+  );
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void main() {
+  setUp(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    PulseEvent.news = (_) async => const [];
+  });
+
+  testWidgets('Pulse detail reads as one insight card in both themes', (
+    tester,
+  ) async {
+    for (final dark in [false, true]) {
+      await _pump(tester, EventPage(event: _event()), dark: dark);
+      expect(find.text('Winter Session of Parliament'), findsOneWidget);
+      expect(
+        find.text('What Parliament is debating, and why it matters to you.'),
+        findsOneWidget,
+      );
+      expect(find.text('Read the story'), findsOneWidget);
+      expect(find.text('Key Highlights'), findsOneWidget);
+      expect(find.text('Bills listed'), findsOneWidget);
+      // The moments are below the fold; scroll the page, not a nested box.
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -700),
+      );
+      await tester.pump();
+      expect(find.text('The session opened.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('Pulse detail survives large text and a long headline', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      EventPage(
+        event: _event(
+          name:
+              'A very long Pulse headline that keeps going well past one '
+              'line on a narrow phone screen',
+        ),
+      ),
+      textScale: 1.6,
+      size: const Size(320, 640),
+    );
+    expect(find.textContaining('A very long Pulse headline'), findsOneWidget);
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -900),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Editorial insight card is readable with no photograph', (
+    tester,
+  ) async {
+    final card = StoryCard.fromJson({
+      'template': 'editorial',
+      'kicker': 'Why it matters',
+      'title': 'A headline with no photograph at all',
+      'paragraphs': [
+        'The short summary comes first, in words a reader can take in.',
+        'Then the detail follows at a comfortable reading size.',
+      ],
+      'items': [
+        {
+          'icon': 'bolt',
+          'title': 'Key point',
+          'text': 'One scannable point, with room around it.',
+        },
+      ],
+      'sources': ['Example News', 'Official record'],
+    });
+    for (final dark in [false, true]) {
+      await _pump(
+        tester,
+        Scaffold(
+          body: StoryTemplatePage(
+            card: card,
+            event: _event(),
+            pad: EdgeInsets.zero,
+            onExplore: () {},
+          ),
+        ),
+        dark: dark,
+        textScale: 1.4,
+      );
+      expect(find.text('A headline with no photograph at all'), findsOneWidget);
+      expect(find.text('Key point'), findsOneWidget);
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -500),
+      );
+      await tester.pump();
+      expect(find.text('Example News'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('Pulse listing shows clean cards, not a mosaic', (tester) async {
+    PulseEvent.load = () async => [
+      _event(),
+      const PulseEvent(
+        incidentId: 'budget',
+        name: 'Union Budget',
+        status: 'Upcoming',
+        type: 'UnionBudget',
+        tagline: 'The numbers that shape the year ahead.',
+      ),
+    ];
+    PulsePageContent.load = () async => const PulsePageContent(
+      title: 'The',
+      highlight: 'Pulse',
+      subtitle: 'The stories shaping India, in short.',
+    );
+    addTearDown(() {
+      PulseEvent.load = () async => const [];
+      PulsePageContent.load = PulsePageContent.fetch;
+    });
+    await _pump(tester, const Scaffold(body: PulseView(onSoon: _noop)));
+    expect(find.text('Winter Session of Parliament'), findsOneWidget);
+    expect(find.text('Open pulse'), findsOneWidget);
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -600),
+    );
+    await tester.pump();
+    expect(find.text('Union Budget'), findsOneWidget);
+    expect(find.text('The numbers that shape the year ahead.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('The static train Pulse lists, opens and reads offline', (
+    tester,
+  ) async {
+    PulseEvent.load = () async => [_event()];
+    PulsePageContent.load = () async => const PulsePageContent(
+      title: 'The',
+      highlight: 'Pulse',
+      subtitle: 'The stories shaping India, in short.',
+    );
+    addTearDown(() {
+      PulseEvent.load = () async => const [];
+      PulsePageContent.load = PulsePageContent.fetch;
+    });
+    await _pump(tester, const Scaffold(body: PulseView(onSoon: _noop)));
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -700),
+    );
+    await tester.pump();
+    expect(find.text('Why are Indian trains always late?'), findsOneWidget);
+    await tester.tap(find.text('Why are Indian trains always late?'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    // The detail page, then its first editorial card.
+    expect(find.text('Read the story'), findsOneWidget);
+    await tester.tap(find.text('Read the story'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.textContaining('They are not always late'), findsOneWidget);
+    expect(StaticPulses.storyFor(StaticPulses.indianTrainsId), isNotNull);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+void _noop() {}

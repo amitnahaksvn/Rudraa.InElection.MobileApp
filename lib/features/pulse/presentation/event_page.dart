@@ -1,17 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/localization/app_localizations.dart';
+import '../../../core/widgets/app_back_button.dart';
+import '../../../core/widgets/civic_widgets.dart';
+import '../../news/data/story_follows.dart';
 import '../../news/domain/entities/news_article.dart';
 import '../../news/presentation/pages/story_pager_page.dart';
+import '../../news/presentation/widgets/follow_story_button.dart';
 import '../../news/presentation/widgets/story_timeline_sheet.dart';
 import '../data/pulse_event.dart';
+import '../data/static_pulses.dart';
+import 'pulse_embed.dart';
+import 'pulse_insight.dart';
 import 'pulse_parts.dart';
+import 'pulse_photo.dart';
+import 'pulse_story_reader.dart';
 import 'summit_view.dart';
-import '../../../core/localization/app_localizations.dart';
 
-// The page of one major event: its hero, key highlights, agenda, key
-// participants and latest developments. It is one page, drawn to a design 850
-// wide and scaled to the phone's screen, in the same parts as the summit.
+// The page of one major event, drawn as an insight a reader can settle into:
+// its photograph, name and line on one card, then key highlights, the latest
+// developments and what has happened so far — each section scannable, each
+// word set at a size meant to be read. The page scrolls and honours the
+// reader's text size; nothing is scaled down to fit one screen.
 //
 // What it shows comes from the event record and its `details` object. Nothing
 // stands in for what is missing: a section the record has nothing for is left
@@ -47,8 +58,6 @@ EventLayout eventLayout(String? type) => switch (type) {
   _ => EventLayout.tour,
 };
 
-const _design = 850.0;
-
 const _icons = <String, IconData>{
   'growth': Icons.bar_chart_rounded,
   'coins': Icons.savings_rounded,
@@ -71,6 +80,7 @@ class EventPage extends StatefulWidget {
 
   /// The template; the event's type decides where none is given.
   final EventLayout? layout;
+
   const EventPage({super.key, required this.event, this.layout});
 
   @override
@@ -87,19 +97,24 @@ class _EventPageState extends State<EventPage> {
   /// The event's stories, without those its record says do not belong here.
   late Future<List<NewsArticle>> _news = _loadNews();
 
+  bool _allMoments = false;
+
   void _retryNews() => setState(() {
     _news = _loadNews();
   });
 
   Future<List<NewsArticle>> _loadNews() =>
-      PulseEvent.news(event.incidentId).then((stories) {
-        final raw = _d['hidden'];
-        final hidden = {if (raw is List) ...raw.map((id) => '$id')};
-        return [
-          for (final story in stories)
-            if (!hidden.contains(story.id)) story,
-        ];
-      });
+      StaticPulses.isStatic(event.incidentId)
+      // A static Pulse has no server record and no story feed to ask for.
+      ? Future.value(const <NewsArticle>[])
+      : PulseEvent.news(event.incidentId).then((stories) {
+          final raw = _d['hidden'];
+          final hidden = {if (raw is List) ...raw.map((id) => '$id')};
+          return [
+            for (final story in stories)
+              if (!hidden.contains(story.id)) story,
+          ];
+        });
 
   /// A list from the record, empty where it has none.
   List<Map<String, dynamic>> _list(String key) {
@@ -111,36 +126,9 @@ class _EventPageState extends State<EventPage> {
     ];
   }
 
-  /// How high the moments box is: it takes the room the rest of the page
-  /// leaves, between these.
-  double _box = _leastBox;
-  static const double _leastBox = 220, _mostBox = 760;
-
-  /// The box as it was last laid out. Its height is read from the screen, not
-  /// from [_box], which may already hold the next one.
-  final _boxKey = GlobalKey();
-
-  /// The template's sections, in order; one with nothing to show is left out.
-  /// Nothing here repeats the header: it already gives the name, the line under
-  /// it, the dates and the place.
-  List<Widget> _sections() {
-    final highlights = _list('highlights').isEmpty ? null : _highlights();
-    // The dates and what has happened, in one box.
-    final moments = _momentsBox();
-    return switch (_layout) {
-      // Drawn by [SummitView], not from these sections.
-      EventLayout.summit => const [],
-      EventLayout.tour ||
-      EventLayout.conflict ||
-      EventLayout.briefing ||
-      EventLayout.festival => [?highlights, _updates(), moments],
-      EventLayout.sports => [
-        ?highlights,
-        if (_list('participants').isNotEmpty) _participants(),
-        _updates(),
-        moments,
-      ],
-    };
+  String? _text(String key) {
+    final v = _d[key];
+    return v is String && v.trim().isNotEmpty ? v.trim() : null;
   }
 
   void _story() => showStoryTimeline(
@@ -181,20 +169,6 @@ class _EventPageState extends State<EventPage> {
     return m == null ? e : DateFormat('MMM y').format(m);
   }
 
-  /// Points per design pixel on this screen.
-  double _s = 0.46;
-  final _pageKey = GlobalKey();
-
-  /// The canvas's width. While a page is up it only ever grows: a width that
-  /// could go back would resize the page over and over.
-  double _width = _design;
-  double _aspect = 0, _room = 0;
-
-  /// Whether the page has found its size. It is not drawn before that, so it
-  /// never shows at one size and then jumps to another.
-  bool _settled = false;
-  int _measured = 0;
-
   String get _shownDates => _d['tentative'] == true
       ? trf('Tentative {dates}', {'dates': _dates})
       : _dates;
@@ -214,72 +188,35 @@ class _EventPageState extends State<EventPage> {
     pulseTone(context);
     if (_layout == EventLayout.summit) return _summit();
     final pad = MediaQuery.viewPaddingOf(context);
+    final sections = _sections();
     return Scaffold(
-      backgroundColor: pulseGround,
-      body: LayoutBuilder(
-        builder: (context, room) {
-          // The whole page is one design canvas, scaled to fit the screen, so
-          // it never scrolls and looks the same on every phone.
-          // Where even the smallest moments box does not fit, the canvas is
-          // widened, so the page still fills the screen both ways.
-          final aspect = room.maxWidth / room.maxHeight;
-          if ((aspect - _aspect).abs() > 0.001) {
-            _aspect = aspect;
-            _width = _design;
-          }
-          final width = _width;
-          _s = room.maxWidth / width;
-          _room = room.maxHeight / _s;
-          WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-          return NotificationListener<SizeChangedLayoutNotification>(
-            // The page grows when its fonts arrive; measure again then.
-            onNotification: (_) {
-              WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-              return false;
-            },
-            child: Opacity(
-              opacity: _settled ? 1 : 0,
-              child: FittedBox(
-                fit: BoxFit.contain,
-                alignment: Alignment.topCenter,
-                child: SizedBox(
-                  width: width,
-                  // The canvas is already sized to the screen.
-                  child: MediaQuery.withNoTextScaling(
-                    child: SizeChangedLayoutNotifier(
-                      child: Column(
-                        key: _pageKey,
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          PulseHero(
-                            event: event,
-                            dates: _shownDates,
-                            inset: pad.top / _s,
-                            scale: _s,
-                          ),
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              20,
-                              0,
-                              20,
-                              pad.bottom / _s + 10,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              spacing: 14,
-                              children: _sections(),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+      backgroundColor: civicColors(context).bg,
+      body: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          PulseInsight.gutter,
+          pad.top + 8,
+          PulseInsight.gutter,
+          pad.bottom + 28,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            // A comfortable measure on a tablet; the phone's full width
+            // everywhere else.
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _topBar(),
+                const SizedBox(height: 14),
+                _hero(),
+                for (final section in sections) ...[
+                  const SizedBox(height: 28),
+                  section,
+                ],
+              ],
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }
@@ -293,156 +230,384 @@ class _EventPageState extends State<EventPage> {
     onOpen: _open,
   );
 
-  void _measure() {
-    final h = _pageKey.currentContext?.size?.height;
-    if (!mounted || h == null) return;
-    // The page without its box, which does not depend on the box's height.
-    final drawn = _boxKey.currentContext?.size?.height;
-    final rest = h - (drawn ?? 0);
-    final needed = rest + (drawn == null ? 0 : _leastBox);
-    final width = (_aspect * needed).clamp(_design, _design * 1.3);
-    final box = (_room - rest).clamp(_leastBox, _mostBox);
-    // A page is never left hidden: it is shown after a few tries at most.
-    final changed =
-        width > _width + 1 || (drawn != null && (box - _box).abs() > 1);
-    final show = !_settled && (!changed || ++_measured > 6);
-    if (changed || show) {
-      setState(() {
-        if (width > _width) _width = width;
-        if (drawn != null) _box = box;
-        if (show) _settled = true;
-      });
-    }
-  }
-
-  // ------------------------------------------------------------ the sections
-
-  /// A heading over its content.
-  Widget _section(String title, Widget child, {bool boxed = true}) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
+  /// The way back and the name of the place, kept quiet above the card.
+  Widget _topBar() => Row(
     children: [
-      pulseTitle(title),
-      boxed ? pulseBox(padding: const EdgeInsets.all(18), child: child) : child,
+      if (!PulseEmbed.of(context)) const AppBackButton(),
+      Expanded(
+        child: Center(
+          child: Text.rich(
+            TextSpan(
+              text: 'CIVIX ',
+              children: [
+                TextSpan(
+                  text: 'PULSE',
+                  style: TextStyle(color: PulseInsight.accent(context)),
+                ),
+              ],
+            ),
+            style: pulseSans(
+              16,
+              color: PulseInsight.ink(context),
+              weight: FontWeight.w700,
+            ).copyWith(letterSpacing: 0.6),
+          ),
+        ),
+      ),
+      // Balances the back button, so the name sits in the middle.
+      SizedBox(width: PulseEmbed.of(context) ? 0 : 40),
     ],
   );
 
-  /// Small tiles side by side, one height.
-  Widget _tiles(List<Widget> tiles) => IntrinsicHeight(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        for (final tile in tiles)
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(6, 10, 6, 12),
-              decoration: BoxDecoration(
-                color: pulseCard,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: pulseEdge, width: 1.5),
+  /// The topic itself, as one insight card: photograph, status, name, the
+  /// line that sums it up, when and where, and what to do next.
+  Widget _hero() {
+    final image = _text('heroImage') ?? event.imageUrl ?? event.picture;
+    final venue = _text('venue');
+    final tagline = event.tagline?.trim();
+    final credit = event.imageCredit?.trim();
+    final meta = <(IconData, String)>[
+      if (_shownDates.isNotEmpty) (Icons.calendar_month_rounded, _shownDates),
+      if (venue != null) (Icons.location_on_rounded, venue),
+      if (event.seats != null)
+        (Icons.event_seat_rounded, trf('{n} Seats', {'n': '${event.seats}'})),
+      if (event.developments > 0)
+        (Icons.newspaper_rounded, '${event.developments} updates'),
+    ];
+    return PulseInsightCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (event.details['static'] == true)
+            AspectRatio(
+              aspectRatio: PulseInsight.photoAspect,
+              child: ColoredBox(
+                color: PulseInsight.accent(context).withValues(alpha: 0.14),
+                child: Icon(
+                  event.details['staticIcon'] == 'parliament'
+                      ? Icons.account_balance_rounded
+                      : Icons.train_rounded,
+                  size: 72,
+                  color: PulseInsight.accent(context),
+                ),
               ),
-              child: tile,
+            )
+          else if (image.isNotEmpty)
+            Stack(
+              children: [
+                AspectRatio(
+                  aspectRatio: PulseInsight.photoAspect,
+                  child: PulsePhoto(
+                    imageUrl: image,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                    errorWidget: (_, _, _) => ColoredBox(
+                      color: civicColors(context).surface2,
+                      child: Icon(
+                        Icons.newspaper_rounded,
+                        size: 44,
+                        color: PulseInsight.soft(context),
+                      ),
+                    ),
+                  ),
+                ),
+                if (event.status.isNotEmpty)
+                  Positioned(
+                    left: 14,
+                    top: 14,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xCC04151C),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: event.status == 'Ongoing'
+                                  ? const Color(0xFFFF5A5A)
+                                  : const Color(0xFFF5B942),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Text(
+                            tr(event.status).toUpperCase(),
+                            style: pulseSans(
+                              11.5,
+                              color: Colors.white,
+                              weight: FontWeight.w800,
+                            ).copyWith(letterSpacing: 0.8),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PulseInsight.cardPadding,
+              18,
+              PulseInsight.cardPadding,
+              PulseInsight.cardPadding,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (credit != null && credit.isNotEmpty) ...[
+                  Text(credit, style: PulseInsight.meta(context)),
+                  const SizedBox(height: 10),
+                ],
+                Semantics(
+                  header: true,
+                  child: Text(
+                    event.name.trim(),
+                    style: PulseInsight.headline(context, size: 32),
+                  ),
+                ),
+                if (tagline != null && tagline.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(tagline, style: PulseInsight.standfirst(context)),
+                ],
+                if (meta.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (icon, text) in meta)
+                        PulseInsightChip(text: text, icon: icon),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 20),
+                _actions(),
+              ],
             ),
           ),
-      ],
-    ),
-  );
-
-  Widget _icon(Object? name) =>
-      Icon(_icons[name] ?? Icons.star_rounded, color: pulseCyan, size: 38);
-
-  Widget _highlights() => _section(
-    tr('Key Highlights'),
-    boxed: false,
-    _tiles([
-      for (final h in _list('highlights').take(4))
-        Column(
-          children: [
-            _icon(h['icon']),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                '${h['value'] ?? ''}',
-                style: pulseSans(28, weight: FontWeight.w800, height: 1.2),
-              ),
-            ),
-            if (h['label'] != null)
-              Text(
-                '${h['label']}',
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                style: pulseSans(17, color: pulseSoft, height: 1.25),
-              ),
-          ],
-        ),
-    ]),
-  );
-
-  /// Countries or teams.
-  Widget _participants() {
-    final more = (_d['moreParticipants'] as num?)?.toInt() ?? 0;
-    return _section(
-      tr('Teams'),
-      boxed: false,
-      Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        children: [
-          for (final p in _list('participants')) pulseChip(p),
-          if (more > 0)
-            pulseChip({
-              'name': trf('+{n} more', {'n': '$more'}),
-            }),
         ],
       ),
     );
   }
 
-  /// Every moment on record, or else what the stories tell; only this box
-  /// scrolls. Nothing where there is nothing to list.
-  Widget _momentsBox() => FutureBuilder<List<NewsArticle>>(
-    future: _news,
-    builder: (context, snap) {
-      final (:title, list: moments) = pulseMoments(
-        event,
-        snap.data ?? const [],
-        limit: null,
-      );
-      if (moments.isEmpty) return const SizedBox.shrink();
-      return _section(
-        title,
-        boxed: false,
-        SizedBox(
-          key: _boxKey,
-          height: _box,
-          child: pulseBox(
-            padding: const EdgeInsets.fromLTRB(18, 14, 14, 6),
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  for (final (i, m) in moments.indexed)
-                    IntrinsicHeight(
-                      child: pulseTimelineRow(
-                        m,
-                        newest: moments.first.date,
-                        last: i == moments.length - 1,
-                        badge: 130,
-                        badgeHeight: 36,
-                        dateSize: 19,
-                        textSize: 24,
-                        lines: null,
-                        gap: i < moments.length - 1 ? 18 : 8,
-                      ),
-                    ),
-                ],
+  /// Read the story, follow it, share it — in that order, at a size a thumb
+  /// can find.
+  Widget _actions() {
+    final accent = PulseInsight.accent(context);
+    return Row(
+      children: [
+        if (event.hasStory) ...[
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: () => openPulseStory(context, event),
+              style: FilledButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: PulseInsight.isDark(context)
+                    ? const Color(0xFF002331)
+                    : Colors.white,
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                textStyle: pulseSans(15.5, weight: FontWeight.w700),
+              ),
+              icon: const Icon(Icons.auto_stories_rounded, size: 20),
+              label: Text(tr('Read the story')),
+            ),
+          ),
+          const SizedBox(width: 10),
+        ],
+        ValueListenableBuilder(
+          valueListenable: StoryFollows.follows,
+          builder: (context, _, _) {
+            final on = StoryFollows.isFollowing(event.incidentId);
+            return _iconAction(
+              on
+                  ? Icons.notifications_active_rounded
+                  : Icons.notifications_none_rounded,
+              on ? tr('Unfollow this story') : tr('Follow this story'),
+              () => toggleFollow(context, pulseArticle(event)),
+              key: FollowStoryButton.buttonKey,
+              active: on,
+            );
+          },
+        ),
+        const SizedBox(width: 10),
+        Builder(
+          builder: (context) => _iconAction(
+            Icons.ios_share_rounded,
+            tr('Share'),
+            () => sharePulse(context, [
+              event.name,
+              _shownDates,
+              _text('venue'),
+            ], incidentId: event.incidentId),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _iconAction(
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    Key? key,
+    bool active = false,
+  }) {
+    final accent = PulseInsight.accent(context);
+    return Semantics(
+      button: true,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: Material(
+          color: active
+              ? accent.withValues(alpha: 0.16)
+              : civicColors(context).surface2.withValues(alpha: 0.6),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(
+              color: active ? accent : PulseInsight.edge(context),
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: key,
+            onTap: onTap,
+            child: SizedBox(
+              width: 52,
+              height: 52,
+              child: Icon(
+                icon,
+                size: 23,
+                color: active ? accent : PulseInsight.ink(context),
               ),
             ),
           ),
         ),
-      );
-    },
+      ),
+    );
+  }
+
+  /// The template's sections, in order; one with nothing to show is left out.
+  List<Widget> _sections() {
+    final highlights = _list('highlights').isEmpty ? null : _highlights();
+    final moments = _moments();
+    return switch (_layout) {
+      // Drawn by [SummitView], not from these sections.
+      EventLayout.summit => const [],
+      EventLayout.tour ||
+      EventLayout.conflict ||
+      EventLayout.briefing ||
+      EventLayout.festival => [?highlights, _updates(), moments],
+      EventLayout.sports => [
+        ?highlights,
+        if (_list('participants').isNotEmpty) _participants(),
+        _updates(),
+        moments,
+      ],
+    };
+  }
+
+  /// The figures that matter, as tiles a reader can scan two at a time.
+  Widget _highlights() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PulseInsightHeading(text: tr('Key Highlights')),
+      LayoutBuilder(
+        builder: (context, room) {
+          final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+          final columns = room.maxWidth < 340 || largeText ? 1 : 2;
+          final width = (room.maxWidth - (columns - 1) * 12) / columns;
+          return Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final h in _list('highlights').take(4))
+                SizedBox(
+                  width: width,
+                  child: PulseInsightCard(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: PulseInsight.accent(context).withValues(
+                              alpha: PulseInsight.isDark(context) ? 0.16 : 0.1,
+                            ),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            _icons[h['icon']] ?? Icons.star_rounded,
+                            color: PulseInsight.accent(context),
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          '${h['value'] ?? ''}',
+                          style: PulseInsight.headline(context, size: 25),
+                        ),
+                        if (h['label'] != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            '${h['label']}',
+                            style: PulseInsight.body(
+                              context,
+                              size: 14.5,
+                              color: PulseInsight.soft(context),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    ],
   );
+
+  /// Countries or teams.
+  Widget _participants() {
+    final more = (_d['moreParticipants'] as num?)?.toInt() ?? 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PulseInsightHeading(text: tr('Teams')),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final p in _list('participants'))
+              PulseInsightChip(
+                text: [
+                  if ('${p['flag'] ?? ''}'.isNotEmpty) '${p['flag']}',
+                  '${p['name']}',
+                ].join(' '),
+              ),
+            if (more > 0)
+              PulseInsightChip(text: trf('+{n} more', {'n': '$more'})),
+          ],
+        ),
+      ],
+    );
+  }
 
   Widget _updates() => FutureBuilder<List<NewsArticle>>(
     future: _news,
@@ -451,6 +616,107 @@ class _EventPageState extends State<EventPage> {
       onOpen: _open,
       onSeeAll: _story,
       onRetry: _retryNews,
+      height: 452,
+      titleLines: 3,
     ),
   );
+
+  /// Every moment on record, or else what the stories tell. The first few
+  /// are shown; the rest are one tap away, so the page stays readable
+  /// however long the record grows.
+  Widget _moments() => FutureBuilder<List<NewsArticle>>(
+    future: _news,
+    builder: (context, snap) {
+      final (:title, list: moments) = pulseMoments(
+        event,
+        snap.data ?? const [],
+        limit: null,
+      );
+      if (moments.isEmpty) return const SizedBox.shrink();
+      final shown = _allMoments ? moments : moments.take(8).toList();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PulseInsightHeading(text: title),
+          PulseInsightCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (i, m) in shown.indexed)
+                  _moment(m, last: i == shown.length - 1),
+                if (moments.length > shown.length) ...[
+                  const SizedBox(height: 6),
+                  TextButton.icon(
+                    onPressed: () => setState(() => _allMoments = true),
+                    style: TextButton.styleFrom(
+                      foregroundColor: PulseInsight.accent(context),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      textStyle: pulseSans(15, weight: FontWeight.w700),
+                    ),
+                    icon: const Icon(Icons.expand_more_rounded),
+                    label: Text('Show all ${moments.length} moments'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      );
+    },
+  );
+
+  Widget _moment(PulseMoment m, {required bool last}) {
+    final accent = PulseInsight.accent(context);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 22,
+            child: Column(
+              children: [
+                const SizedBox(height: 5),
+                Container(
+                  width: 11,
+                  height: 11,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: accent,
+                    border: Border.all(color: accent, width: 2),
+                  ),
+                ),
+                if (!last)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      color: accent.withValues(alpha: 0.35),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: last ? 0 : 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (m.date.isNotEmpty)
+                    Text(
+                      m.date.toUpperCase(),
+                      style: PulseInsight.label(context),
+                    ),
+                  if (m.text.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(m.text, style: PulseInsight.body(context, size: 16)),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

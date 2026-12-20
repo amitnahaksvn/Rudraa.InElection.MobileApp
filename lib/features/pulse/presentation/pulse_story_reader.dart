@@ -8,6 +8,7 @@ import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/civic_widgets.dart';
 import '../data/pulse_event.dart';
 import '../data/pulse_story.dart';
+import '../data/static_pulses.dart';
 import 'pulse_event_pages.dart';
 import 'pulse_parts.dart';
 import 'pulse_story_templates.dart';
@@ -21,7 +22,6 @@ import 'pulse_story_templates.dart';
 
 /// Room kept under every page for the capsule of dots.
 const _capsule = 52.0;
-
 
 /// Opens [event] full screen, on its dashboard with its editorial pages beside it.
 Future<void> openPulseReader(BuildContext context, PulseEvent event) =>
@@ -84,6 +84,8 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
   /// The editorial pages, or null when there are none or they cannot be had:
   /// the dashboard stands on its own then.
   Future<PulseStory?> _load() async {
+    final local = StaticPulses.storyFor(widget.event.incidentId);
+    if (local != null) return local.cards.isEmpty ? null : local;
     try {
       final story = await PulseStory.load(widget.event.incidentId);
       return story.cards.isEmpty ? null : story;
@@ -133,7 +135,8 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
       final urls = <String>{
         if (card.imageUrl != null) card.imageUrl!,
         for (final image in card.images) image.url,
-        for (final item in card.items) if (item.imageUrl != null) item.imageUrl!,
+        for (final item in card.items)
+          if (item.imageUrl != null) item.imageUrl!,
       };
       if (widget.photoBuilder == null) {
         for (final url in urls.take(3)) {
@@ -173,7 +176,8 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
             goToStory: () {
               if (story != null) {
                 _goTo(1);
-              } else if (snap.connectionState == ConnectionState.done && !_retrying) {
+              } else if (snap.connectionState == ConnectionState.done &&
+                  !_retrying) {
                 _retrying = true;
                 final future = _load();
                 setState(() => _story = future);
@@ -234,7 +238,9 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
                       ),
                     ),
                   if (_page > 0 && _page < count)
-                    _Header(onPhoto: _usesHero(story.cards[_page - 1])),
+                    // The photograph sits inside the card, below this
+                    // header, so the name is set on the page itself.
+                    const _Header(onPhoto: false),
                   _Bubbles(page: _page, count: count, onTap: _goTo),
                 ],
               ],
@@ -245,11 +251,6 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
     );
   }
 }
-
-bool _usesHero(StoryCard card) =>
-    (card.template == StoryTemplate.editorial ||
-        card.template == StoryTemplate.impact) &&
-    (card.imageUrl != null || card.images.isNotEmpty);
 
 /// Keeps a page built while it is off screen, so the dashboard keeps its
 /// scroll position and state when the reader swipes away and back.
@@ -288,7 +289,9 @@ class _Header extends StatelessWidget {
       left: 0,
       right: 0,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: onPhoto || dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        value: onPhoto || dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: onPhoto ? null : storyBackground(context),
@@ -311,11 +314,17 @@ class _Header extends StatelessWidget {
                       TextSpan(
                         text: 'CIVIX ',
                         children: [
-                          TextSpan(text: 'PULSE', style: TextStyle(color: accent)),
+                          TextSpan(
+                            text: 'PULSE',
+                            style: TextStyle(color: accent),
+                          ),
                         ],
                       ),
-                      style: pulseSans(17, color: ink, weight: FontWeight.w700)
-                          .copyWith(letterSpacing: 0.6),
+                      style: pulseSans(
+                        17,
+                        color: ink,
+                        weight: FontWeight.w700,
+                      ).copyWith(letterSpacing: 0.6),
                     ),
                   ),
                 ),
@@ -340,14 +349,13 @@ class _Bubbles extends StatelessWidget {
     required this.onTap,
   });
 
-
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
     final available = MediaQuery.sizeOf(context).width - 32;
     // Twelve dots fit typical phones. On a narrow device or a long story the
     // window follows the reader, rather than overflowing the screen.
-    final window = ((available - 44) / 21).floor().clamp(1, 12).toInt();
+    final window = ((available - 150) / 21).floor().clamp(1, 12).toInt();
     final from = count <= window
         ? 0
         : (page - window ~/ 2).clamp(0, count - window).toInt();
@@ -358,16 +366,29 @@ class _Bubbles extends StatelessWidget {
       bottom: bottom + 10 - (bottom > 0 ? 4 : 0),
       child: Center(
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
             color: Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFF17252D) : civicColors(context).surface,
+                ? const Color(0xFF17252D)
+                : civicColors(context).surface,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: civicColors(context).border),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Where the reader is, in words as well as dots.
+              Padding(
+                padding: const EdgeInsets.only(left: 8, right: 2),
+                child: Text(
+                  '${page + 1} ${tr('of')} $count',
+                  style: pulseSans(
+                    12.5,
+                    color: civicColors(context).inkSoft,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+              ),
               for (var i = from; i < to; i++)
                 Semantics(
                   button: true,
@@ -387,7 +408,12 @@ class _Bubbles extends StatelessWidget {
                           width: i == page ? 30 : 7,
                           height: i == page ? 11 : 7,
                           decoration: BoxDecoration(
-                            color: i == page ? storyAccent(context) : (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFADB7BE) : civicColors(context).inkFaint),
+                            color: i == page
+                                ? storyAccent(context)
+                                : (Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? const Color(0xFFADB7BE)
+                                      : civicColors(context).inkFaint),
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
@@ -395,6 +421,27 @@ class _Bubbles extends StatelessWidget {
                     ),
                   ),
                 ),
+              // A clear way on for anyone who would rather tap than swipe.
+              Semantics(
+                button: true,
+                enabled: page < count - 1,
+                label: 'Next',
+                child: InkResponse(
+                  onTap: page < count - 1 ? () => onTap(page + 1) : null,
+                  radius: 24,
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 24,
+                      color: page < count - 1
+                          ? storyAccent(context)
+                          : civicColors(context).inkFaint,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

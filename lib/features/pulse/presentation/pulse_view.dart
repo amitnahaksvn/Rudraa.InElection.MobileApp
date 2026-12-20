@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import 'pulse_photo.dart';
@@ -8,13 +6,12 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/civic_widgets.dart';
 import '../../../core/theme/script_fonts.dart';
 import '../data/pulse_event.dart';
+import '../data/static_pulses.dart';
 import 'election_outlook_pages.dart';
 import 'major_events_page.dart';
 import 'pulse_event_pages.dart';
+import 'pulse_insight.dart';
 import '../../../core/localization/app_localizations.dart';
-
-/// What lies on a photograph keeps these in both themes.
-const _night = Color(0xFF04151C);
 
 TextStyle _sans(
   double size, {
@@ -30,15 +27,15 @@ TextStyle _sans(
 TextStyle _serif(double size) =>
     GoogleFonts.lora(fontSize: size, fontWeight: FontWeight.w700, height: 1.2);
 
-/// "The Pulse" on one screen: the topics, the session in focus taking whatever
-/// room is left, and the things to watch. Every event is the server's.
+/// "The Pulse": the topic in focus as one insight card, then the rest as
+/// clean, readable cards to scan. Every event is the server's.
 class PulseView extends StatefulWidget {
   final VoidCallback onSoon;
 
   const PulseView({super.key, required this.onSoon});
 
-  /// The least height the page is laid out in; a shorter room, or very large
-  /// text, scrolls rather than squeezes.
+  /// Kept for callers that reserve room for the page; the cards now size
+  /// themselves to their words and the page scrolls.
   static const double minHeight = 540;
 
   @override
@@ -101,7 +98,14 @@ class _PulseViewState extends State<PulseView> {
       _failed = false;
     });
     try {
-      final events = await PulseEvent.load();
+      final loaded = await PulseEvent.load();
+      // Static explainers live in the app; they join the server's list
+      // just after the lead, or lead themselves where there is none.
+      final events = [
+        for (final e in loaded)
+          if (!StaticPulses.isStatic(e.incidentId)) e,
+      ];
+      events.insertAll(events.isEmpty ? 0 : 1, StaticPulses.events);
       if (mounted) {
         setState(() => _events = events);
         _remember();
@@ -110,7 +114,13 @@ class _PulseViewState extends State<PulseView> {
       }
     } catch (error) {
       debugPrint('Pulse events not loaded: $error');
-      if (mounted) setState(() => _failed = true);
+      // The static Pulse needs no network, so the page is never empty.
+      if (mounted) {
+        setState(() {
+          _events = StaticPulses.events;
+          _failed = false;
+        });
+      }
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -154,483 +164,154 @@ class _PulseViewState extends State<PulseView> {
     );
   }
 
-  /// The design's heights. The first screen's cards stretch alike to fill the
-  /// phone's page, within reason.
-  static const _titleRoom = 78.0, _featureRoom = 158.0;
-  static const _mosaicRoom = 232.0, _wideRoom = 102.0, _duoRoom = 112.0;
-  static const _aheadRoom = 80.0, _pairRoom = 124.0;
-  static const _gap = 8.0, _side = 8.0;
-
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, room) {
-      final text = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
-      const cards = _featureRoom + _mosaicRoom + _wideRoom + _duoRoom;
-      final spare = room.maxHeight - _titleRoom * text - 4 * _gap - 6;
-      final k = (spare / cards).clamp(0.85, 1.15) * text;
-      final ahead = _page.majorEvents.title != null;
-      final pair =
-          _page.manifestos.title != null || _page.schemes.title != null;
-      return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(_side, 0, _side, 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: _gap,
-          children: [
-            SizedBox(height: _titleRoom * text, child: _title()),
-            if (_events.isEmpty)
-              SizedBox(height: _featureRoom * 3 * k, child: _noEvents())
-            else
-              ..._cards(k),
-            if (ahead) SizedBox(height: _aheadRoom * k, child: _ahead()),
-            if (pair)
-              SizedBox(
-                height: _pairRoom * k,
-                child: _pair(room.maxWidth - 2 * _side),
-              ),
-          ],
-        ),
-      );
-    },
-  );
-
-  /// The lead; a tall card beside two; then a wide card and a pair, in turn.
-  List<Widget> _cards(double k) {
-    var rest = _watching;
-    Widget row(double height, List<Widget> cards) => SizedBox(
-      height: height * k,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: _gap,
-        children: [for (final card in cards) Expanded(child: card)],
+  Widget build(BuildContext context) {
+    final ahead = _page.majorEvents.title != null;
+    final pair = _page.manifestos.title != null || _page.schemes.title != null;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        PulseInsight.gutter,
+        4,
+        PulseInsight.gutter,
+        24,
       ),
-    );
-    final out = <Widget>[SizedBox(height: _featureRoom * k, child: _feature())];
-    var at = 0;
-    if (rest.length >= 3) {
-      out.add(
-        SizedBox(
-          height: _mosaicRoom * k,
-          child: Row(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: _gap,
             children: [
-              Expanded(flex: 43, child: _tall(rest[0])),
-              Expanded(
-                flex: 57,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: _gap,
-                  children: [
-                    Expanded(flex: 98, child: _sideCard(rest[1])),
-                    Expanded(flex: 124, child: _footCard(rest[2], at++)),
+              _title(),
+              const SizedBox(height: 18),
+              if (_events.isEmpty)
+                _noEvents()
+              else ...[
+                _feature(),
+                if (_watching.isNotEmpty) ...[
+                  const SizedBox(height: 28),
+                  const PulseInsightHeading(text: 'More pulses'),
+                  for (final event in _watching) ...[
+                    _row(event),
+                    const SizedBox(height: 14),
                   ],
-                ),
-              ),
+                ],
+              ],
+              if (ahead) ...[const SizedBox(height: 14), _ahead()],
+              if (pair) ...[const SizedBox(height: 14), _pair()],
             ],
           ),
         ),
-      );
-      rest = rest.sublist(3);
-    }
-    var wide = true;
-    while (rest.isNotEmpty) {
-      if (wide || rest.length == 1) {
-        out.add(row(_wideRoom, [_sideCard(rest[0], accent: at++)]));
-        rest = rest.sublist(1);
-      } else {
-        // The mockup's pair reads cyan, then gold.
-        out.add(
-          row(_duoRoom, [_footCard(rest[0], at + 1), _footCard(rest[1], at)]),
-        );
-        at += 2;
-        rest = rest.sublist(2);
-      }
-      wide = !wide;
-    }
-    return out;
+      ),
+    );
   }
 
   /// In place of the events: their shapes while loading, then why there are
-  /// none.
+  /// none, with a way to ask again.
   Widget _noEvents() {
     if (_loading) {
       return Column(
-        spacing: _gap,
         children: [
-          for (var i = 0; i < 3; i++)
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: const _Shimmer(),
-              ),
+          for (var i = 0; i < 3; i++) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(PulseInsight.cardRadius),
+              child: const AspectRatio(aspectRatio: 16 / 9, child: _Shimmer()),
             ),
+            const SizedBox(height: 14),
+          ],
         ],
       );
     }
-    return Center(
-      child: _failed
-          ? TextButton(
+    return PulseInsightCard(
+      child: Column(
+        children: [
+          Icon(
+            Icons.monitor_heart_outlined,
+            size: 40,
+            color: PulseInsight.soft(context),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _failed
+                ? tr('Could not load the events. Try again')
+                : tr('No events yet'),
+            textAlign: TextAlign.center,
+            style: PulseInsight.body(context, size: 15.5),
+          ),
+          if (_failed) ...[
+            const SizedBox(height: 14),
+            FilledButton(
               onPressed: _load,
-              child: Text(
-                tr('Could not load the events. Try again'),
-                style: _sans(13, color: c.accent),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(160, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
-            )
-          : Text(tr('No events yet'), style: _sans(13, color: c.inkSoft)),
+              child: const Text('Try again'),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
   /// "THE" spaced over a large "Pulse", its end in the accent, and a line on
-  /// what the page is.
+  /// what the page is. Set at reading sizes and allowed to wrap.
   Widget _title() {
     final name = _page.highlight ?? '';
     final cut = name.length > 2 ? name.length - 2 : 0;
     return Padding(
-      padding: const EdgeInsets.only(left: 18),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.topLeft,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      padding: const EdgeInsets.only(left: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if ((_page.title ?? '').isNotEmpty)
             Text(
               (_page.title ?? '').toUpperCase(),
               style: _sans(
-                10,
-                color: c.ink,
-                weight: FontWeight.w600,
-              ).copyWith(letterSpacing: 6, height: 1),
+                11,
+                color: c.inkSoft,
+                weight: FontWeight.w700,
+              ).copyWith(letterSpacing: 4, height: 1.2),
             ),
+          if (name.isNotEmpty)
             Text.rich(
               TextSpan(
                 text: name.substring(0, cut),
                 children: [
                   TextSpan(
                     text: name.substring(cut),
-                    style: TextStyle(color: c.accent),
+                    style: TextStyle(color: PulseInsight.accent(context)),
                   ),
                 ],
               ),
-              style: _serif(44).copyWith(color: c.ink, height: 1.05),
+              style: _serif(42).copyWith(color: c.ink, height: 1.08),
             ),
-            const SizedBox(height: 4),
+          if ((_page.subtitle ?? '').isNotEmpty) ...[
+            const SizedBox(height: 8),
             Row(
-              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (_page.subtitle != null)
-                  Container(width: 23, height: 3, color: c.accent),
-                const SizedBox(width: 8),
-                Text(
-                  _page.subtitle ?? '',
-                  style: _sans(10.5, color: c.inkSoft),
+                Container(
+                  width: 24,
+                  height: 3,
+                  margin: const EdgeInsets.only(top: 8),
+                  color: PulseInsight.accent(context),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _page.subtitle ?? '',
+                    style: _sans(14.5, color: c.inkSoft).copyWith(height: 1.5),
+                  ),
                 ),
               ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  static const _ground = Color(0xFF082630), _maroon = Color(0xFF45101A);
-  static const _gold = Color(0xFFF2B431), _cyan = Color(0xFF22C3DD);
-
-  /// A bordered card: its picture, a shade for the words, and the words.
-  Widget _card({
-    required VoidCallback onTap,
-    required List<Widget> layers,
-    required Widget child,
-    Color ground = _ground,
-  }) => Container(
-    clipBehavior: Clip.antiAlias,
-    foregroundDecoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-    ),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(16),
-      color: ground,
-    ),
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        ...layers,
-        Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-              child: child,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _shade(
-    Color color,
-    Alignment from,
-    Alignment to,
-    List<double> stops,
-  ) => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: from,
-        end: to,
-        colors: [
-          color,
-          color.withValues(alpha: 0.75),
-          color.withValues(alpha: 0),
-        ],
-        stops: stops,
-      ),
-    ),
-  );
-
-  /// A picture at the card's right, melting into its ground toward the words.
-  List<Widget> _atRight(PulseEvent e, Color ground, double share) => [
-    Align(
-      alignment: Alignment.centerRight,
-      child: FractionallySizedBox(
-        widthFactor: share,
-        heightFactor: 1,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            _picture(_image(e)),
-            _shade(ground, Alignment.centerLeft, Alignment.centerRight, const [
-              0,
-              0.18,
-              0.6,
-            ]),
-          ],
-        ),
-      ),
-    ),
-  ];
-
-  /// The name broken where the design breaks it.
-  static String _name(PulseEvent e) {
-    final title = e.title;
-    if (title.contains(' Assembly')) {
-      return title.replaceFirst(' Assembly', '\nAssembly');
-    }
-    final twoWords = title.split(' ').length == 2;
-    return twoWords || title.startsWith('Parliament ')
-        ? title.replaceFirst(' ', '\n')
-        : title;
-  }
-
-  Widget _heading(PulseEvent e, double size, {int lines = 3}) => Text(
-    _name(e),
-    maxLines: lines,
-    overflow: TextOverflow.ellipsis,
-    style: _serif(size).copyWith(color: Colors.white, height: 1.12),
-  );
-
-  /// The calendar line: when, and the seats. Nothing where neither is known.
-  Widget _facts(PulseEvent e, {String? when}) {
-    final facts = [
-      if (e.status == 'Ended') tr('Ended'),
-      if ((when ?? e.when).isNotEmpty)
-        e.details['tentative'] == true
-            ? trf('Tentative {dates}', {'dates': e.when})
-            : when ?? e.when,
-      if (e.seats != null) trf('{n} Seats', {'n': '${e.seats}'}),
-    ];
-    if (facts.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.calendar_today_outlined,
-            size: 12,
-            color: Colors.white70,
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              facts.join('   •   '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _sans(10.5, color: Colors.white),
-            ),
-          ),
         ],
       ),
     );
   }
-
-  /// "● UPCOMING" in gold, or "● ONGOING" in red.
-  Widget _pill(PulseEvent e) {
-    final (state, live) = _state(e);
-    final color = live
-        ? const Color(0xFFE5232E)
-        : (state == 'Ended' ? Colors.white54 : _gold);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: Color.lerp(_night, color, 0.2),
-        border: Border.all(color: color.withValues(alpha: 0.7)),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 5),
-          Text(
-            tr(state).toUpperCase(),
-            style: _sans(
-              9,
-              color: live ? Colors.white : color,
-              weight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Words kept whole: shrunk together where the card is short.
-  Widget _words(Alignment at, double share, List<Widget> children) =>
-      LayoutBuilder(
-        builder: (context, room) => Align(
-          alignment: at,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: at,
-            child: SizedBox(
-              width: room.maxWidth * share,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: children,
-              ),
-            ),
-          ),
-        ),
-      );
-
-  /// The event's days, or "Starts Soon" in the month before them.
-  String? _soonOr(PulseEvent e) {
-    final begins = e.start;
-    if (begins == null) return null;
-    final days = begins.difference(DateUtils.dateOnly(DateTime.now())).inDays;
-    return days > 0 && days <= 30 ? tr('Starts Soon') : null;
-  }
-
-  /// The event in focus, over the full width.
-  Widget _feature() {
-    final e = _lead!;
-    return _card(
-      onTap: () => _open(e),
-      layers: _atRight(e, _ground, 0.7),
-      child: _words(Alignment.centerLeft, 0.66, [
-        _pill(e),
-        const SizedBox(height: 8),
-        _heading(e, 23, lines: 2),
-        if ((e.tagline ?? '').isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text(
-            e.tagline!,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: _sans(11, color: Colors.white70),
-          ),
-        ],
-        _facts(e, when: _soonOr(e)),
-      ]),
-    );
-  }
-
-  /// The tall card: a portrait picture, the words at its foot.
-  Widget _tall(PulseEvent e) => _card(
-    onTap: () => _open(e),
-    layers: [
-      _picture(_image(e), alignment: const Alignment(0, -0.6)),
-      _shade(_night, Alignment.bottomCenter, Alignment.topCenter, const [
-        0,
-        0.3,
-        0.6,
-      ]),
-    ],
-    child: _words(Alignment.bottomLeft, 1, [
-      _pill(e),
-      const SizedBox(height: 8),
-      _heading(e, 24),
-      _facts(e),
-    ]),
-  );
-
-  /// Words at the left, the picture at the right; the Budget's on maroon.
-  Widget _sideCard(PulseEvent e, {int? accent}) {
-    final ground = e.type == 'UnionBudget' ? _maroon : _ground;
-    return _card(
-      onTap: () => _open(e),
-      ground: ground,
-      layers: _atRight(e, ground, 0.64),
-      child: _barred(
-        accent == null ? null : (accent.isEven ? _gold : _cyan),
-        _words(Alignment.centerLeft, accent == null ? 0.7 : 0.62, [
-          _heading(e, accent == null ? 19 : 17),
-          _facts(e),
-        ]),
-      ),
-    );
-  }
-
-  /// A picture over the whole card, the words at its foot beside a bar.
-  Widget _footCard(PulseEvent e, int accent) => _card(
-    onTap: () => _open(e),
-    layers: [
-      _picture(_image(e), alignment: const Alignment(0, -0.4)),
-      _shade(_night, Alignment.bottomCenter, Alignment.topCenter, const [
-        0,
-        0.4,
-        0.75,
-      ]),
-    ],
-    child: Align(
-      alignment: Alignment.bottomLeft,
-      child: _barred(
-        accent.isEven ? _gold : _cyan,
-        _words(Alignment.bottomLeft, 1, [_heading(e, 15.5), _facts(e)]),
-      ),
-    ),
-  );
-
-  /// The thin coloured bar beside an election's name.
-  Widget _barred(Color? color, Widget child) => color == null
-      ? child
-      : LayoutBuilder(
-          builder: (context, room) => Stack(
-            alignment: Alignment.bottomLeft,
-            children: [
-              Padding(padding: const EdgeInsets.only(left: 11), child: child),
-              Positioned(
-                left: 0,
-                bottom: 14,
-                height: math.min(34, room.maxHeight),
-                width: 3,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
 
   /// Where the event stands today.
   (String, bool) _state(PulseEvent e) {
@@ -645,90 +326,281 @@ class _PulseViewState extends State<PulseView> {
     return (live ? 'Ongoing' : 'Upcoming', live);
   }
 
-  Widget _arrow({Color? color}) => Container(
-    width: 36,
-    height: 36,
-    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-    child: Icon(Icons.arrow_forward_rounded, size: 20, color: c.ink),
-  );
+  Widget _pill(PulseEvent e) {
+    final (state, live) = _state(e);
+    return PulseInsightChip(
+      text: tr(state).toUpperCase(),
+      color: live
+          ? const Color(0xFFD92D20)
+          : state == 'Ended'
+          ? c.inkSoft
+          : c.highlight,
+    );
+  }
+
+  /// The calendar line: when, and the seats. Empty where neither is known.
+  String _facts(PulseEvent e, {String? when}) => [
+    if (e.status == 'Ended') tr('Ended'),
+    if ((when ?? e.when).isNotEmpty)
+      e.details['tentative'] == true
+          ? trf('Tentative {dates}', {'dates': e.when})
+          : when ?? e.when,
+    if (e.seats != null) trf('{n} Seats', {'n': '${e.seats}'}),
+    if (e.developments > 0) '${e.developments} updates',
+  ].join('  ·  ');
+
+  /// The event's days, or "Starts Soon" in the month before them.
+  String? _soonOr(PulseEvent e) {
+    final begins = e.start;
+    if (begins == null) return null;
+    final days = begins.difference(DateUtils.dateOnly(DateTime.now())).inDays;
+    return days > 0 && days <= 30 ? tr('Starts Soon') : null;
+  }
+
+  Widget _photo(PulseEvent e) {
+    // A static Pulse has no photograph; it gets a calm panel, not a
+    // borrowed picture or a broken one.
+    if (e.details['static'] == true) {
+      return ColoredBox(
+        color: PulseInsight.accent(context).withValues(alpha: 0.14),
+        child: Icon(
+          e.details['staticIcon'] == 'parliament'
+              ? Icons.account_balance_rounded
+              : Icons.train_rounded,
+          size: 52,
+          color: PulseInsight.accent(context),
+        ),
+      );
+    }
+    final url = _image(e);
+    if (!url.startsWith('http')) {
+      return ColoredBox(
+        color: c.surface2,
+        child: Icon(
+          Icons.newspaper_rounded,
+          size: 40,
+          color: PulseInsight.soft(context),
+        ),
+      );
+    }
+    return _picture(url);
+  }
+
+  /// The topic in focus, as the insight card its detail page opens with.
+  Widget _feature() {
+    final e = _lead!;
+    final facts = _facts(e, when: _soonOr(e));
+    return PulseInsightCard(
+      padding: EdgeInsets.zero,
+      onTap: () => _open(e),
+      semanticLabel: '${e.name}. ${e.tagline ?? ''}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(aspectRatio: PulseInsight.photoAspect, child: _photo(e)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PulseInsight.cardPadding,
+              16,
+              PulseInsight.cardPadding,
+              PulseInsight.cardPadding,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _pill(e),
+                const SizedBox(height: 12),
+                Text(e.name, style: PulseInsight.headline(context, size: 27)),
+                if ((e.tagline ?? '').trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    e.tagline!.trim(),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: PulseInsight.standfirst(context),
+                  ),
+                ],
+                if (facts.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.calendar_month_rounded,
+                        size: 17,
+                        color: PulseInsight.soft(context),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          facts,
+                          style: PulseInsight.meta(context)
+                              .copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Text(
+                      'Open pulse',
+                      style: _sans(
+                        15,
+                        color: PulseInsight.accent(context),
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 19,
+                      color: PulseInsight.accent(context),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One more pulse: a thumbnail, a headline and a two-line summary, at a
+  /// size that can be scanned without squinting.
+  Widget _row(PulseEvent e) {
+    final facts = _facts(e);
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final thumb = largeText ? 84.0 : 104.0;
+    return PulseInsightCard(
+      padding: const EdgeInsets.all(14),
+      onTap: () => _open(e),
+      semanticLabel: '${e.name}. ${e.tagline ?? ''}',
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: SizedBox(width: thumb, height: thumb, child: _photo(e)),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _pill(e),
+                const SizedBox(height: 8),
+                Text(
+                  e.name,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: _sans(
+                    17.5,
+                    color: c.ink,
+                    weight: FontWeight.w700,
+                  ).copyWith(height: 1.3),
+                ),
+                if ((e.tagline ?? '').trim().isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    e.tagline!.trim(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: _sans(14, color: c.inkSoft).copyWith(height: 1.45),
+                  ),
+                ],
+                if (facts.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    facts,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: PulseInsight.meta(context)
+                        .copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Icon(
+              Icons.chevron_right_rounded,
+              size: 22,
+              color: PulseInsight.soft(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   /// The banner to all the year's major events.
-  Widget _ahead() => Container(
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(22),
-      color: c.surface,
-      border: Border.all(color: c.border),
-    ),
-    child: Stack(
-      fit: StackFit.expand,
+  Widget _ahead() => PulseInsightCard(
+    padding: const EdgeInsets.all(16),
+    onTap: () => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const MajorEventsPage())),
+    semanticLabel: _page.majorEvents.title,
+    child: Row(
       children: [
-        Positioned(
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: MediaQuery.sizeOf(context).width * 0.4,
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (r) => const LinearGradient(
-              colors: [Colors.white, Colors.white, Colors.transparent],
-              stops: [0, 0.4, 1],
-            ).createShader(r),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: SizedBox(
+            width: 92,
+            height: 92,
             child: _picture(_page.majorEvents.image),
           ),
         ),
-        Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const MajorEventsPage()),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(0, 12, 14, 12),
-              child: Row(
-                children: [
-                  const Spacer(flex: 5),
-                  Expanded(
-                    flex: 5,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.public, size: 15, color: c.ink),
-                              const SizedBox(width: 5),
-                              Text(
-                                _page.majorEvents.tag ?? '',
-                                style: _sans(12.5, weight: FontWeight.w700),
-                              ),
-                            ],
-                          ),
-                          Text(_page.majorEvents.title!, style: _serif(25)),
-                          Text(
-                            _page.majorEvents.subtitle ?? '',
-                            style: _sans(11.5, color: c.inkSoft),
-                          ),
-                        ],
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if ((_page.majorEvents.tag ?? '').isNotEmpty)
+                Row(
+                  children: [
+                    Icon(Icons.public, size: 16, color: c.inkSoft),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        _page.majorEvents.tag ?? '',
+                        style: _sans(
+                          12.5,
+                          color: c.inkSoft,
+                          weight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  _arrow(color: c.border),
-                ],
+                  ],
+                ),
+              const SizedBox(height: 4),
+              Text(
+                _page.majorEvents.title!,
+                style: PulseInsight.headline(context, size: 22),
               ),
-            ),
+              if ((_page.majorEvents.subtitle ?? '').isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  _page.majorEvents.subtitle ?? '',
+                  style: _sans(14, color: c.inkSoft).copyWith(height: 1.45),
+                ),
+              ],
+            ],
           ),
+        ),
+        Icon(
+          Icons.arrow_forward_rounded,
+          size: 22,
+          color: PulseInsight.accent(context),
         ),
       ],
     ),
   );
 
   /// The manifestos, and the government's schemes.
-  Widget _pair(double w) {
+  Widget _pair() {
     final manifestos = _page.manifestos, schemes = _page.schemes;
     final left = manifestos.title == null
         ? null
@@ -744,38 +616,37 @@ class _PulseViewState extends State<PulseView> {
     final right = schemes.title == null
         ? null
         : _link(schemes.image, schemes.title!, widget.onSoon);
+    if (left == null) return right!;
+    if (right == null) return left;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: _gap,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 14,
       children: [
-        if (left != null && right != null)
-          SizedBox(width: w * 0.331, child: left)
-        else if (left != null)
-          Expanded(child: left),
-        if (right != null) Expanded(child: right),
+        Expanded(child: left),
+        Expanded(child: right),
       ],
     );
   }
 
-  Widget _link(String? image, String title, VoidCallback onTap) => _card(
-    onTap: onTap,
-    layers: [
-      _picture(image),
-      _shade(_night, Alignment.bottomCenter, Alignment.topCenter, const [
-        0,
-        0.35,
-        0.65,
-      ]),
-    ],
-    child: _words(Alignment.bottomLeft, 1, [
-      Text(
-        title,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: _serif(17).copyWith(color: Colors.white),
-      ),
-    ]),
-  );
+  Widget _link(String? image, String title, VoidCallback onTap) =>
+      PulseInsightCard(
+        padding: EdgeInsets.zero,
+        onTap: onTap,
+        semanticLabel: title,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(aspectRatio: 16 / 10, child: _picture(image)),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                title,
+                style: PulseInsight.headline(context, size: 19),
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 /// A light sweeping across the place of something still loading.
@@ -802,8 +673,6 @@ class _ShimmerState extends State<_Shimmer>
   @override
   Widget build(BuildContext context) {
     final c = civicColors(context);
-    // Well apart from each other: most cards lay a dark shade over their
-    // picture, and two near-alike tones vanished under it.
     final base = Color.lerp(c.surface, c.ink, 0.1)!;
     final light = Color.lerp(c.surface, c.ink, 0.35)!;
     return AnimatedBuilder(
