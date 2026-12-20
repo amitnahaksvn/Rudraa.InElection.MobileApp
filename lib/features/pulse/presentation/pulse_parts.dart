@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'pulse_embed.dart';
-import 'pulse_insight.dart';
 import 'pulse_photo.dart';
 import 'pulse_story_reader.dart';
 import '../../../core/theme/app_colors.dart';
@@ -964,8 +963,7 @@ Widget pulseTimelineRow(
   );
 }
 
-/// Every moment, in a sheet, with a way on to all the stories. Paged,
-/// one screen at a time, like the detail pages it opens from.
+/// Every moment, in a sheet, with a way on to all the stories.
 void showPulseMoments(
   BuildContext context,
   String title,
@@ -973,7 +971,6 @@ void showPulseMoments(
   required VoidCallback onSeeAll,
 }) {
   pulseTone(context);
-  final compact = MediaQuery.sizeOf(context).height < 730;
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: pulseCard,
@@ -981,74 +978,46 @@ void showPulseMoments(
     useSafeArea: true,
     showDragHandle: true,
     builder: (sheet) => SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.78,
-        child: PulseDetailPager(
-          pages: [
-            for (final chunk in pulseChunks(moments, compact ? 4 : 5))
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 62),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: pulseSerif(24, height: 1.2),
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        children: [
+          Text(title, style: pulseSerif(24, height: 1.2)),
+          const SizedBox(height: 14),
+          for (final m in moments)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    m.date,
+                    style: pulseSans(
+                      12.5,
+                      color: pulseCyan,
+                      weight: FontWeight.w800,
                     ),
-                    const SizedBox(height: 14),
-                    for (final m in chunk)
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              m.date,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: pulseSans(
-                                12.5,
-                                color: pulseCyan,
-                                weight: FontWeight.w800,
-                              ),
-                            ),
-                            Flexible(
-                              child: Text(
-                                m.text,
-                                maxLines: compact ? 2 : 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: pulseSans(15.5, height: 1.55),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    const SizedBox(height: 4),
-                    OutlinedButton(
-                      onPressed: () {
-                        Navigator.of(sheet).pop();
-                        onSeeAll();
-                      },
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: pulseCyan),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                      child: Text(
-                        tr('All stories of this event'),
-                        style: pulseSans(
-                          14,
-                          color: pulseCyan,
-                          weight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  Text(m.text, style: pulseSans(15.5, height: 1.55)),
+                ],
               ),
-          ],
-        ),
+            ),
+          const SizedBox(height: 4),
+          OutlinedButton(
+            onPressed: () {
+              Navigator.of(sheet).pop();
+              onSeeAll();
+            },
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(color: pulseCyan),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+            child: Text(
+              tr('All stories of this event'),
+              style: pulseSans(14, color: pulseCyan, weight: FontWeight.w700),
+            ),
+          ),
+        ],
       ),
     ),
   );

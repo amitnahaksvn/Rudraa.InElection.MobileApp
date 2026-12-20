@@ -120,12 +120,7 @@ void main() {
     expect(find.bySemanticsLabel('Slide 1 of 5'), findsOneWidget);
     expect(find.bySemanticsLabel('Slide 5 of 5'), findsOneWidget);
 
-    // The dashboard's own sections are pages first (here: developments),
-    // then a swipe past its last page turns to the story.
-    await tester.drag(find.byType(PageView).first, const Offset(-380, 0));
-    await tester.pumpAndSettle();
-    expect(find.text('Latest Developments'), findsOneWidget);
-    await tester.drag(find.byType(PageView).first, const Offset(-380, 0));
+    await tester.drag(find.byType(PageView), const Offset(-380, 0));
     await tester.pumpAndSettle();
     expect(find.text('World leaders meet in Miami'), findsOneWidget);
     expect(find.text('Leaders of the G20 meet in Miami.'), findsOneWidget);
@@ -136,7 +131,7 @@ void main() {
     );
     expect(find.textContaining('CIVIX', findRichText: true), findsOneWidget);
 
-    await tester.drag(find.byType(PageView).first, const Offset(-380, 0));
+    await tester.drag(find.byType(PageView), const Offset(-380, 0));
     await tester.pumpAndSettle();
     expect(find.text('21st'), findsOneWidget);
     expect(find.text('G20 summit'), findsOneWidget);
@@ -149,9 +144,9 @@ void main() {
     await tester.pumpAndSettle();
 
     // Swiping back returns to the dashboard.
-    await tester.drag(find.byType(PageView).first, const Offset(380, 0));
+    await tester.drag(find.byType(PageView), const Offset(380, 0));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(PageView).first, const Offset(380, 0));
+    await tester.drag(find.byType(PageView), const Offset(380, 0));
     await tester.pumpAndSettle();
     expect(find.byType(EventPage), findsOneWidget);
     await tester.runAsync(() async {
@@ -187,7 +182,7 @@ void main() {
     await _open(tester, PulseStoryReader(event: _event()));
     expect(find.byType(EventPage), findsOneWidget);
     expect(find.bySemanticsLabel('Slide 1 of 1'), findsNothing);
-    await tester.drag(find.byType(PageView).first, const Offset(-380, 0));
+    await tester.drag(find.byType(PageView), const Offset(-380, 0));
     await tester.pumpAndSettle();
     expect(find.byType(EventPage), findsOneWidget);
   });
@@ -500,6 +495,7 @@ void main() {
               'category': 'Global Summit',
               'venue': 'Miami, Florida, USA',
               'about': 'Leaders meet under the host presidency.',
+              'why': 'Trade and growth are in focus.',
               'highlights': [
                 {'icon': 'flag', 'value': '21st', 'label': 'Summit'},
               ],
@@ -523,23 +519,20 @@ void main() {
       // The template names itself, whichever summit it is.
       expect(find.text('SUMMIT'), findsOneWidget);
       expect(find.text(name), findsOneWidget);
-      // One screen per page, no scrolling: agenda, developments, then
-      // who was there are pages to swipe to.
-      expect(find.byType(SingleChildScrollView), findsNothing);
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-        ),
-        findsNothing,
-      );
-      await tester.drag(find.byType(PageView), const Offset(-380, 0));
-      await tester.pumpAndSettle();
+      // The actual dashboard page: every detail on this one page,
+      // reached by scrolling it — nothing behind swipe pages.
+      expect(find.byType(SingleChildScrollView), findsOneWidget);
+      expect(find.text('Why it matters'), findsOneWidget);
+      expect(find.text('Key Focus Areas'), findsOneWidget);
       expect(find.text('Global Growth'), findsOneWidget);
-      await tester.drag(find.byType(PageView), const Offset(-380, 0));
-      await tester.pumpAndSettle();
-      await tester.drag(find.byType(PageView), const Offset(-380, 0));
-      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -1400),
+      );
+      await tester.pump();
+      expect(find.textContaining('Participating Countries'), findsOneWidget);
       expect(find.text(member), findsWidgets);
+      expect(find.text('Egypt'), findsWidgets);
       expect(tester.takeException(), isNull);
     }
   });

@@ -14,7 +14,6 @@ import '../../news/presentation/widgets/story_timeline_sheet.dart';
 import '../data/pulse_event.dart';
 import '../../../core/localization/app_localizations.dart';
 import 'event_page.dart';
-import 'pulse_insight.dart';
 import 'state_election_page.dart';
 
 export 'state_election_page.dart';
@@ -177,43 +176,23 @@ Future<void> _pickSession(BuildContext context, PulseEvent current) async {
     context: context,
     backgroundColor: c.surface,
     showDragHandle: true,
-    isScrollControlled: true,
     builder: (sheet) => SafeArea(
-      child: SizedBox(
-        height: 430,
-        child: PulseDetailPager(
-          pages: [
-            for (final chunk in pulseChunks(all, 6))
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 62),
-                child: Column(
-                  children: [
-                    for (final e in chunk)
-                      Expanded(
-                        child: ListTile(
-                          title: Text(
-                            e.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _sans(15, weight: FontWeight.w700),
-                          ),
-                          subtitle: Text(
-                            '${e.when} · ${e.status}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _sans(12, color: c.inkSoft),
-                          ),
-                          trailing: e.incidentId == current.incidentId
-                              ? const Icon(Icons.check_rounded, color: _blue)
-                              : null,
-                          onTap: () => Navigator.of(sheet).pop(e),
-                        ),
-                      ),
-                  ],
-                ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final e in all)
+            ListTile(
+              title: Text(e.name, style: _sans(15, weight: FontWeight.w700)),
+              subtitle: Text(
+                '${e.when} · ${e.status}',
+                style: _sans(12, color: c.inkSoft),
               ),
-          ],
-        ),
+              trailing: e.incidentId == current.incidentId
+                  ? const Icon(Icons.check_rounded, color: _blue)
+                  : null,
+              onTap: () => Navigator.of(sheet).pop(e),
+            ),
+        ],
       ),
     ),
   );
@@ -377,60 +356,32 @@ class _BillsAndWatch extends StatelessWidget {
 
   void _details(BuildContext context) {
     final c = civicColors(context);
-    final compact = MediaQuery.sizeOf(context).height < 730;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: c.surface,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (_) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(context).height * 0.72,
-          child: PulseDetailPager(
-            pages: [
-              for (final chunk in pulseChunks(info.bills, compact ? 5 : 7))
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 62),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Bills at a Glance', style: _serif(21)),
-                      const SizedBox(height: 8),
-                      for (final b in chunk)
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    b.name,
-                                    maxLines: 3,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: _sans(
-                                      15.5,
-                                      weight: FontWeight.w700,
-                                    ).copyWith(height: 1.4),
-                                  ),
-                                ),
-                                if (b.status != null)
-                                  Text(
-                                    b.status!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: _sans(13.5, color: c.inkSoft),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          children: [
+            Text('Bills at a Glance', style: _serif(21)),
+            for (final b in info.bills)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  b.name,
+                  style: _sans(
+                    15.5,
+                    weight: FontWeight.w700,
+                  ).copyWith(height: 1.4),
                 ),
-            ],
-          ),
+                subtitle: b.status == null
+                    ? null
+                    : Text(b.status!, style: _sans(13.5, color: c.inkSoft)),
+              ),
+          ],
         ),
       ),
     );
@@ -632,182 +583,65 @@ class _EventPageState extends State<_EventPage> {
 
   void _story() => openPulseTimeline(context, event);
 
-  // Like every Pulse detail page: one screen per page, no scrolling at
-  // the default text size. The hero is page one, each section its own
-  // page, developments chunked across pages. Only large accessibility
-  // text scrolls (see PulseDetailPager).
+  // Every detail page scrolls and honours the reader's text size; nothing
+  // is scaled down to squeeze onto one screen.
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: c.bg,
-    body: FutureBuilder<List<NewsArticle>>(
-      future: _news,
-      builder: (context, snap) => PulseDetailPager(pages: _pages(snap)),
-    ),
-  );
+  Widget build(BuildContext context) => _scrolling(context);
 
-  List<Widget> _pages(AsyncSnapshot<List<NewsArticle>> snap) {
-    final compact = MediaQuery.sizeOf(context).height < 730;
-    final bottom = MediaQuery.viewPaddingOf(context).bottom + 62;
-    final items = snap.data ?? const <NewsArticle>[];
-    return [
-      // Page one: the hero, with its facts card over the lower edge.
-      Padding(
-        padding: EdgeInsets.only(bottom: bottom),
-        child: Column(
-          children: [
-            Expanded(
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned.fill(child: _hero(context)),
-                  if (widget.overlay case final over?)
-                    Positioned(left: 14, right: 14, bottom: -46, child: over),
-                ],
-              ),
-            ),
-            if (widget.overlay != null) const SizedBox(height: 58),
-          ],
-        ),
+  Widget _scrolling(BuildContext context) => Scaffold(
+    backgroundColor: c.bg,
+    body: ListView(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewPaddingOf(context).bottom + 24,
       ),
-      for (final section in widget.sections)
+      children: [
+        if (widget.overlay case final over?)
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _hero(context),
+              Positioned(left: 14, right: 14, bottom: -46, child: over),
+            ],
+          )
+        else
+          _hero(context),
+        if (widget.overlay != null) const SizedBox(height: 46),
         Padding(
-          padding: EdgeInsets.fromLTRB(
-            14,
-            MediaQuery.viewPaddingOf(context).top + 14,
-            14,
-            bottom,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Flexible(child: section),
-              const Spacer(),
+              for (final section in widget.sections) ...[
+                section,
+                const SizedBox(height: 14),
+              ],
+              if (!widget.switcher) const _Heading('Latest developments'),
+              if (!widget.switcher) _latest(),
+              if (!widget.switcher) const SizedBox(height: 14),
+              if (!widget.switcher)
+                FilledButton.icon(
+                  onPressed: _story,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: widget.accent,
+                    foregroundColor: c.onAccent,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+                  icon: const Icon(Icons.timeline_rounded),
+                  label: Text(
+                    'Full story so far · ${event.developments} updates',
+                    style: _sans(
+                      14.5,
+                      color: c.onAccent,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
-      if (!widget.switcher) ...[
-        if (snap.connectionState != ConnectionState.done ||
-            snap.hasError ||
-            items.isEmpty)
-          _latestPage(const [], state: snap)
-        else
-          for (final chunk in pulseChunks(
-            items.take(compact ? 8 : 10).toList(),
-            compact ? 4 : 5,
-          ))
-            _latestPage(chunk),
       ],
-    ];
-  }
-
-  /// One page of developments, with the way on to the full story.
-  Widget _latestPage(
-    List<NewsArticle> chunk, {
-    AsyncSnapshot<List<NewsArticle>>? state,
-  }) {
-    final bottom = MediaQuery.viewPaddingOf(context).bottom + 62;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        14,
-        MediaQuery.viewPaddingOf(context).top + 14,
-        14,
-        bottom,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _Heading('Latest developments'),
-          Expanded(
-            child: state != null
-                ? Center(
-                    child: state.connectionState != ConnectionState.done
-                        ? const CircularProgressIndicator()
-                        : state.hasError
-                        ? TextButton(
-                            onPressed: _retryNews,
-                            child: Text(
-                              tr('Could not load the stories. Try again'),
-                            ),
-                          )
-                        : Text(
-                            'No developments to show yet.',
-                            style: _sans(
-                              14.5,
-                              color: c.inkSoft,
-                            ).copyWith(height: 1.5),
-                          ),
-                  )
-                : _Card(
-                    child: Column(
-                      children: [
-                        for (final (i, article) in chunk.indexed) ...[
-                          if (i > 0) Divider(color: c.border, height: 18),
-                          Expanded(
-                            child: InkWell(
-                              onTap: _story,
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.circle,
-                                    size: 8,
-                                    color: widget.accent,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            article.title,
-                                            maxLines: 3,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: _sans(
-                                              15.5,
-                                              weight: FontWeight.w600,
-                                            ).copyWith(height: 1.45),
-                                          ),
-                                        ),
-                                        if (article.displayTime case final at?)
-                                          Text(
-                                            DateFormat('MMM d')
-                                                .format(at.toLocal()),
-                                            style: _sans(13, color: c.inkSoft),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-          ),
-          const SizedBox(height: 14),
-          FilledButton.icon(
-            onPressed: _story,
-            style: FilledButton.styleFrom(
-              backgroundColor: widget.accent,
-              foregroundColor: c.onAccent,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-            ),
-            icon: const Icon(Icons.timeline_rounded),
-            label: Text(
-              'Full story so far · ${event.developments} updates',
-              style: _sans(14.5, color: c.onAccent, weight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+    ),
+  );
 
   /// The session pages' header: title bar, session pill, then the name large.
   Widget _hero(BuildContext context) =>
@@ -904,7 +738,7 @@ class _EventPageState extends State<_EventPage> {
                     ),
                   ],
                 ),
-                const Spacer(),
+                const SizedBox(height: 16),
                 Container(width: 40, height: 1.5, color: _gold),
                 const SizedBox(height: 6),
                 Text(
@@ -918,16 +752,12 @@ class _EventPageState extends State<_EventPage> {
                 const SizedBox(height: 6),
                 Text(
                   big,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
                   style: _serif(29).copyWith(color: Colors.white, height: 1.1),
                 ),
                 if (event.tagline case final line?) ...[
                   const SizedBox(height: 10),
                   Text(
                     line,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
                     style: _sans(
                       13,
                       color: Colors.white,
@@ -999,7 +829,7 @@ class _EventPageState extends State<_EventPage> {
                       ),
                   ],
                 ),
-                const Spacer(),
+                const SizedBox(height: 80),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
@@ -1012,16 +842,12 @@ class _EventPageState extends State<_EventPage> {
                 const SizedBox(height: 8),
                 Text(
                   event.title,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
                   style: _serif(27).copyWith(color: Colors.white),
                 ),
                 if (event.tagline case final line?) ...[
                   const SizedBox(height: 4),
                   Text(
                     line,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
                     style: _sans(15, color: _nightSoft).copyWith(height: 1.5),
                   ),
                 ],
@@ -1053,6 +879,78 @@ class _EventPageState extends State<_EventPage> {
       text,
       style: _sans(12, color: color, weight: FontWeight.w700),
     ),
+  );
+
+  Widget _latest() => FutureBuilder<List<NewsArticle>>(
+    future: _news,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Padding(
+          padding: EdgeInsets.all(20),
+          child: Center(child: CircularProgressIndicator()),
+        );
+      }
+      if (snapshot.hasError) {
+        return Center(
+          child: TextButton(
+            onPressed: _retryNews,
+            child: Text(tr('Could not load the stories. Try again')),
+          ),
+        );
+      }
+      final items = (snapshot.data ?? const <NewsArticle>[]).take(5).toList();
+      if (items.isEmpty) {
+        return _Card(
+          child: Text(
+            snapshot.hasError
+                ? 'The developments could not be loaded.'
+                : 'No developments to show yet.',
+            style: _sans(14.5, color: c.inkSoft).copyWith(height: 1.5),
+          ),
+        );
+      }
+      return _Card(
+        child: Column(
+          children: [
+            for (final (i, article) in items.indexed) ...[
+              if (i > 0) Divider(color: c.border, height: 18),
+              InkWell(
+                onTap: _story,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 5),
+                      child: Icon(Icons.circle, size: 8, color: widget.accent),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            article.title,
+                            style: _sans(
+                              15.5,
+                              weight: FontWeight.w600,
+                            ).copyWith(height: 1.45),
+                          ),
+                          if (article.displayTime case final at?)
+                            Text(
+                              DateFormat('MMM d').format(at.toLocal()),
+                              style: _sans(13, color: c.inkSoft),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    },
   );
 }
 

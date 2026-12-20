@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:in_election/core/theme/app_theme.dart';
-import 'package:in_election/features/news/domain/entities/news_article.dart';
 import 'package:in_election/features/pulse/data/pulse_event.dart';
 import 'package:in_election/features/pulse/data/pulse_story.dart';
 import 'package:in_election/features/pulse/data/static_pulses.dart';
@@ -76,24 +75,14 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Read the story'), findsOneWidget);
-      // One screen per page, no scrolling: highlights and moments are
-      // pages to swipe to, not below a fold.
-      expect(find.byType(SingleChildScrollView), findsNothing);
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-        ),
-        findsNothing,
-      );
-      await tester.drag(find.byType(PageView), const Offset(-380, 0));
-      await tester.pumpAndSettle();
       expect(find.text('Key Highlights'), findsOneWidget);
       expect(find.text('Bills listed'), findsOneWidget);
-      // Developments (none here), then the moments page.
-      await tester.drag(find.byType(PageView), const Offset(-380, 0));
-      await tester.pumpAndSettle();
-      await tester.drag(find.byType(PageView), const Offset(-380, 0));
-      await tester.pumpAndSettle();
+      // The moments are below the fold; scroll the page, not a nested box.
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -700),
+      );
+      await tester.pump();
       expect(find.text('The session opened.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
@@ -422,119 +411,6 @@ void main() {
       textScale: 1.6,
     );
     expect(find.byType(SingleChildScrollView), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-  testWidgets('Summit dashboard pages fit one screen, G20 data', (
-    tester,
-  ) async {
-    PulseEvent.news = (_) async => [
-      for (var i = 0; i < 9; i++)
-        NewsArticle(
-          id: '$i',
-          title: 'Development number $i from the Miami summit',
-          summary: 's',
-          source: 'PTI',
-          url: '',
-          category: 'News',
-        ),
-    ];
-    final g20 = PulseEvent(
-      incidentId: 'g20',
-      name: 'G20 Summit 2026',
-      status: 'Ended',
-      type: 'Summit',
-      tagline:
-          'World leaders meet in Miami, with India–US trade and global '
-          'growth in focus.',
-      actualStartDate: '2026-12-13',
-      actualEndDate: '2026-12-15',
-      developments: 91,
-      details: {
-        'category': 'Global Summit',
-        'venue': 'Miami, Florida, USA',
-        'about':
-            'Leaders of the G20 meet in Miami under the US presidency. '
-            'Prime Minister Modi attends at the invitation of '
-            'President Trump.',
-        'why':
-            'The G20 brings together major economies. This year the US '
-            'agenda centres on cutting regulation, secure and affordable '
-            'energy, and AI and new technology.',
-        'didYouKnow':
-            'Prime Minister Modi is due in Miami on December 13 and '
-            'leaves on December 15, at the invitation of President Trump.',
-        'highlights': [
-          {'icon': 'flag', 'value': '21st', 'label': 'G20 summit'},
-          {'icon': 'people', 'value': '3', 'label': 'Sessions'},
-          {'icon': 'globe', 'value': '16', 'label': 'Guest countries'},
-        ],
-        'focus': [
-          {'icon': 'growth', 'label': 'Global Growth'},
-          {'icon': 'handshake', 'label': 'Trade & Investment'},
-          {'icon': 'bolt', 'label': 'Energy Security'},
-          {'icon': 'chip', 'label': 'AI & Technology'},
-          {'icon': 'people', 'label': 'Geopolitical Cooperation'},
-        ],
-        'participants': [
-          for (var i = 0; i < 20; i++) {'name': 'Member $i', 'flag': '🏳️'},
-        ],
-        'guests': [
-          for (var i = 0; i < 17; i++) {'name': 'Guest $i', 'flag': '🏳️'},
-        ],
-        'moments': [
-          for (var i = 0; i < 15; i++)
-            {'date': '$i Dec 2026', 'text': 'Moment number $i happened.'},
-        ],
-      },
-    );
-    for (final size in [const Size(390, 844), const Size(360, 640)]) {
-      await _pump(tester, EventPage(event: g20), size: size);
-      expect(find.text('G20 Summit 2026'), findsOneWidget);
-      expect(find.byType(SingleChildScrollView), findsNothing);
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-        ),
-        findsNothing,
-      );
-      // Swipe through every dashboard page: why, agenda, developments,
-      // the room and moments are pages, never a scroll.
-      for (var i = 0; i < 12; i++) {
-        await tester.drag(find.byType(PageView), const Offset(-380, 0));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      }
-      expect(find.textContaining('Moment number'), findsWidgets);
-    }
-  });
-
-  testWidgets('Developments and moments chunk across one-screen pages', (
-    tester,
-  ) async {
-    PulseEvent.news = (_) async => [
-      for (var i = 0; i < 9; i++)
-        NewsArticle(
-          id: '$i',
-          title: 'Update $i on the session',
-          summary: 's',
-          source: 'PTI',
-          url: '',
-          category: 'News',
-        ),
-    ];
-    await _pump(tester, EventPage(event: _event()), size: const Size(360, 640));
-    expect(find.byType(SingleChildScrollView), findsNothing);
-    // Hero, highlights, then developments pages of four.
-    await tester.drag(find.byType(PageView), const Offset(-380, 0));
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(PageView), const Offset(-380, 0));
-    await tester.pumpAndSettle();
-    expect(find.text('Latest Developments'), findsOneWidget);
-    expect(find.text('Update 0 on the session'), findsOneWidget);
-    expect(find.text('Update 4 on the session'), findsNothing);
-    await tester.drag(find.byType(PageView), const Offset(-380, 0));
-    await tester.pumpAndSettle();
-    expect(find.text('Update 4 on the session'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
