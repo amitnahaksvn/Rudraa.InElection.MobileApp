@@ -248,7 +248,7 @@ void main() {
       );
       expect(find.text(entry.value), findsOneWidget);
       final headline = tester.widget<Text>(find.text(entry.value));
-      expect(headline.style!.fontSize, lessThanOrEqualTo(28));
+      expect(headline.style!.fontSize, lessThanOrEqualTo(30));
       // One screen: the template itself never scrolls at default text size.
       expect(find.byType(SingleChildScrollView), findsNothing);
       expect(tester.takeException(), isNull);
@@ -392,7 +392,7 @@ void main() {
         size: size,
       );
       final headline = tester.widget<Text>(find.text('G20 Summit 2026'));
-      expect(headline.style!.fontSize, lessThanOrEqualTo(28));
+      expect(headline.style!.fontSize, lessThanOrEqualTo(30));
       expect(find.text('Global Growth'), findsOneWidget);
       expect(find.byType(SingleChildScrollView), findsNothing);
       expect(tester.takeException(), isNull);

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -2145,11 +2146,14 @@ class _JourneyCard extends StatelessWidget {
 
 /// The summit insight pages: the pages after a Summit-type Pulse's
 /// dashboard (G20, BRICS and every future summit), drawn like a printed
-/// insight story — the summit's photograph full-bleed under a dark,
-/// grainy overlay, a bold white headline, white body copy at a readable
-/// size and a dark rounded-top sheet carrying the words on narrative
-/// pages. A cover page leads with the summit's name as a display word
-/// and a swipe hint; a closing page asks the reader to spread the word.
+/// insight story — the summit's photograph full-bleed and present on
+/// every page, a dark translucent sheet over it carrying the words, a
+/// bold white headline and white body copy at a readable size. Content
+/// is distributed over the full height of the sheet — hero figures,
+/// numbered agenda rows, grouped country chips and a timeline rail —
+/// so no page ends in an empty black half. A cover page leads with the
+/// summit's name as a display word and a swipe hint; a closing page
+/// asks the reader to spread the word.
 ///
 /// The dashboard first page is not drawn here and is left exactly as it
 /// was. One screen per page at the default text size; only a very large
@@ -2170,7 +2174,6 @@ class _Summit extends StatelessWidget {
     required this.pad,
     this.onShare,
   });
-
 
   @override
   Widget build(BuildContext context) {
@@ -2220,15 +2223,16 @@ class _Summit extends StatelessWidget {
                     text: '${f['detail'] ?? ''}'.trim(),
                   ),
           ];
+    final sheet = card.variant != 'cover' && card.variant != 'closing';
     return _Shell(
       pad: pad,
       ground: const BoxDecoration(color: Color(0xFF0A0A0C)),
       builder: (context, fit) => Stack(
         fit: StackFit.expand,
         children: [
-          // The photograph, full-bleed, under a dark overlay that deepens
-          // towards the words; a designed panel stands in where the
-          // record has no photograph that loads.
+          // The photograph, full-bleed and present on every page, under
+          // a light overlay that deepens towards the words; a designed
+          // panel stands in where the record has no photograph.
           if (photo != null)
             _Photo(photo, focusX: card.focusX)
           else
@@ -2239,36 +2243,56 @@ class _Summit extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Color(0x8C000000),
                   Color(0x59000000),
-                  Color(0xB8000000),
-                  Color(0xF2000000),
+                  Color(0x33000000),
+                  Color(0x73000000),
+                  Color(0xD9000000),
                 ],
-                stops: [0, 0.34, 0.66, 1],
+                stops: [0, 0.34, 0.68, 1],
+              ),
+            ),
+          ),
+          // A vignette, so the edges fall away like a printed page.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0, -0.25),
+                radius: 1.15,
+                colors: [Color(0x00000000), Color(0x66000000)],
+                stops: [0.55, 1],
               ),
             ),
           ),
           const IgnorePointer(child: CustomPaint(painter: _Grain())),
-          _Measure(
-            fit: fit,
-            child: Padding(
-              padding: EdgeInsets.only(top: fit.top, bottom: fit.bottom),
-              child: switch (card.variant) {
-                'cover' => _SummitCover(card: card, event: event, fit: fit),
-                'closing' => _SummitClosing(
-                  card: card,
-                  fit: fit,
-                  onShare: onShare,
-                ),
-                _ => _SummitSheet(
-                  card: card,
-                  event: event,
-                  fit: fit,
-                  focus: focus,
-                  countries: countries,
-                ),
-              },
-            ),
+          Padding(
+            padding: EdgeInsets.only(top: fit.top, bottom: fit.bottom),
+            child: sheet
+                // The sheet runs edge to edge, as on the reference
+                // pages; only its words keep the gutter.
+                ? Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: fit.measure),
+                      child: _SummitSheet(
+                        card: card,
+                        event: event,
+                        fit: fit,
+                        focus: focus,
+                        countries: countries,
+                      ),
+                    ),
+                  )
+                : _Measure(
+                    fit: fit,
+                    child: card.variant == 'cover'
+                        ? _SummitCover(card: card, event: event, fit: fit)
+                        : _SummitClosing(
+                            card: card,
+                            event: event,
+                            fit: fit,
+                            onShare: onShare,
+                          ),
+                  ),
           ),
         ],
       ),
@@ -2297,33 +2321,36 @@ class _Grain extends CustomPainter {
   bool shouldRepaint(_Grain oldDelegate) => false;
 }
 
-TextStyle _summitHeadline(BuildContext context, _Fit fit, {double base = 28}) =>
-    _sans(
-      context,
-      base * fit.scale,
-      Colors.white,
-      weight: FontWeight.w800,
-      height: 1.18,
-    );
-
-TextStyle _summitBody(BuildContext context, _Fit fit, {Color? color}) => _sans(
+TextStyle _summitHeadline(BuildContext context, _Fit fit) => _sans(
   context,
-  15.5 * fit.scale,
-  color ?? Colors.white,
-  weight: FontWeight.w400,
-  height: 1.55,
+  30 * fit.scale,
+  Colors.white,
+  weight: FontWeight.w800,
+  height: 1.16,
 );
 
+TextStyle _summitBody(BuildContext context, _Fit fit, {Color? color}) =>
+    _sans(
+      context,
+      16 * fit.scale,
+      color ?? Colors.white,
+      weight: FontWeight.w400,
+      height: 1.55,
+    );
+
 /// The small accent square that leads a line, as on the reference pages.
-Widget _accentSquare() => Container(
+Widget _accentSquare({double top = 8}) => Container(
   width: 9,
   height: 9,
-  margin: const EdgeInsets.only(top: 7),
+  margin: EdgeInsets.only(top: top),
   color: _summitAccent,
 );
 
-/// The cover: where and when, the summit's name as a huge display word,
-/// what it is about, and the invitation to swipe left.
+Widget _summitDivider() =>
+    Container(height: 1, color: Colors.white.withValues(alpha: 0.16));
+
+/// The cover: where and when stamped over the photograph, the summit's
+/// name as a huge display word, what it is about, and the swipe hint.
 class _SummitCover extends StatelessWidget {
   final StoryCard card;
   final PulseEvent event;
@@ -2342,28 +2369,33 @@ class _SummitCover extends StatelessWidget {
       if (event.when.isNotEmpty) event.when,
       if (venue is String && venue.trim().isNotEmpty) venue.trim(),
     ].join(' · ');
-    final words = event.title.trim().split(RegExp(r'\s+'));
+    final words = event.name.trim().split(RegExp(r'\s+'));
     final display = words.first.toUpperCase();
     final rest = words.skip(1).join(' ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Spacer(flex: 3),
-        if (place.isNotEmpty)
+        if (place.isNotEmpty) ...[
+          Container(height: 2, width: 64 * fit.scale, color: _summitAccent),
+          SizedBox(height: 12 * fit.scale),
           Text(
             place.toUpperCase(),
             maxLines: fit.lines(2),
             overflow: fit.scroll ? null : TextOverflow.ellipsis,
             style: _sans(
               context,
-              14 * fit.scale,
+              14.5 * fit.scale,
               Colors.white,
               weight: FontWeight.w800,
-              height: 1.35,
-              letterSpacing: 1.4,
+              height: 1.4,
+              letterSpacing: 2.2,
             ),
           ),
-        SizedBox(height: 10 * fit.scale),
+          SizedBox(height: 12 * fit.scale),
+          Container(height: 1, color: Colors.white.withValues(alpha: 0.45)),
+        ],
+        SizedBox(height: 16 * fit.scale),
         Semantics(
           header: true,
           child: ShaderMask(
@@ -2378,10 +2410,10 @@ class _SummitCover extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: _sans(
                 context,
-                (display.length > 7 ? 44 : 58) * fit.scale,
+                (display.length > 7 ? 52 : 76) * fit.scale,
                 Colors.white,
                 weight: FontWeight.w900,
-                height: 1.05,
+                height: 1.02,
                 letterSpacing: -0.5,
               ),
             ),
@@ -2394,31 +2426,52 @@ class _SummitCover extends StatelessWidget {
             overflow: fit.scroll ? null : TextOverflow.ellipsis,
             style: _sans(
               context,
-              22 * fit.scale,
+              24 * fit.scale,
               Colors.white,
               weight: FontWeight.w700,
               height: 1.25,
             ),
           ),
-        SizedBox(height: 14 * fit.scale),
+        SizedBox(height: 16 * fit.scale),
         const _DashedLine(),
-        SizedBox(height: 14 * fit.scale),
-        for (final paragraph in card.paragraphs.take(fit.compact ? 1 : 2)) ...[
+        SizedBox(height: 16 * fit.scale),
+        for (final (index, paragraph)
+            in card.paragraphs.take(fit.compact ? 1 : 2).indexed) ...[
           Text(
             paragraph,
             maxLines: fit.lines(3),
             overflow: fit.scroll ? null : TextOverflow.ellipsis,
-            style: _summitBody(context, fit),
+            style: index == 0
+                ? _sans(
+                    context,
+                    17 * fit.scale,
+                    Colors.white,
+                    weight: FontWeight.w700,
+                    height: 1.5,
+                  )
+                : _summitBody(context, fit, color: _summitSoft),
           ),
-          SizedBox(height: 10 * fit.scale),
+          SizedBox(height: 12 * fit.scale),
         ],
+        if (event.developments > 0 || event.status.isNotEmpty)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (event.status.isNotEmpty) _SummitChip(label: event.status),
+              if (event.developments > 0)
+                _SummitChip(
+                  label: '${event.developments} ${tr('developments')}',
+                ),
+            ],
+          ),
         const Spacer(flex: 2),
         Row(
           children: [
             for (var i = 0; i < 3; i++)
               const Icon(
                 Icons.chevron_left_rounded,
-                size: 20,
+                size: 22,
                 color: _summitAccent,
               ),
           ],
@@ -2428,15 +2481,43 @@ class _SummitCover extends StatelessWidget {
           tr('Swipe left to know more'),
           style: _sans(
             context,
-            14.5 * fit.scale,
+            15 * fit.scale,
             Colors.white,
-            weight: FontWeight.w600,
+            weight: FontWeight.w700,
           ),
         ),
         SizedBox(height: 18 * fit.scale),
       ],
     );
   }
+}
+
+/// A translucent pill over the photograph: status, a count, a label.
+class _SummitChip extends StatelessWidget {
+  final String label;
+  const _SummitChip({required this.label});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.black.withValues(alpha: 0.45),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+    ),
+    child: Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: _sans(
+        context,
+        12.5,
+        Colors.white,
+        weight: FontWeight.w700,
+        height: 1.25,
+      ),
+    ),
+  );
 }
 
 class _DashedLine extends StatelessWidget {
@@ -2458,68 +2539,99 @@ class _DashedLine extends StatelessWidget {
   );
 }
 
-/// The closing page: found this insightful, spread the word, share.
+/// The closing page: the question again, found this insightful, spread
+/// the word, share, and the brand at the foot.
 class _SummitClosing extends StatelessWidget {
   final StoryCard card;
+  final PulseEvent event;
   final _Fit fit;
   final VoidCallback? onShare;
 
-  const _SummitClosing({required this.card, required this.fit, this.onShare});
+  const _SummitClosing({
+    required this.card,
+    required this.event,
+    required this.fit,
+    this.onShare,
+  });
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const Spacer(flex: 3),
+      if ((card.kicker ?? event.name).isNotEmpty) ...[
+        Text(
+          (card.kicker ?? event.name).toUpperCase(),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: _sans(
+            context,
+            12 * fit.scale,
+            PulseInsight.amber,
+            weight: FontWeight.w800,
+            letterSpacing: 2,
+          ),
+        ),
+        SizedBox(height: 12 * fit.scale),
+      ],
       if (card.paragraphs.isNotEmpty) ...[
         Text(
           card.paragraphs.first,
           maxLines: fit.lines(3),
           overflow: fit.scroll ? null : TextOverflow.ellipsis,
-          style: _summitBody(context, fit),
+          style: _sans(
+            context,
+            17 * fit.scale,
+            Colors.white,
+            weight: FontWeight.w600,
+            height: 1.5,
+          ),
         ),
-        SizedBox(height: 12 * fit.scale),
+        SizedBox(height: 14 * fit.scale),
         const _DashedLine(),
-        SizedBox(height: 16 * fit.scale),
+        SizedBox(height: 20 * fit.scale),
       ],
       Text(
         tr('FOUND THIS'),
         style: _sans(
           context,
-          15 * fit.scale,
+          16 * fit.scale,
           Colors.white,
           weight: FontWeight.w600,
-          letterSpacing: 6,
+          letterSpacing: 7,
         ),
       ),
       Semantics(
         header: true,
-        child: Text(
-          tr('INSIGHTFUL?'),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: _serif(
-            context,
-            46 * fit.scale,
-            Colors.white,
-            height: 1.1,
-          ).copyWith(fontWeight: FontWeight.w900),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            tr('INSIGHTFUL?'),
+            maxLines: 1,
+            style: _serif(
+              context,
+              52 * fit.scale,
+              Colors.white,
+              height: 1.08,
+            ).copyWith(fontWeight: FontWeight.w900),
+          ),
         ),
       ),
-      SizedBox(height: 12 * fit.scale),
+      SizedBox(height: 14 * fit.scale),
       Text(
         tr('Spread the word to show your support!'),
         maxLines: fit.lines(2),
         overflow: fit.scroll ? null : TextOverflow.ellipsis,
         style: _sans(
           context,
-          19 * fit.scale,
+          20 * fit.scale,
           Colors.white,
           weight: FontWeight.w700,
           height: 1.35,
         ),
       ),
-      SizedBox(height: 20 * fit.scale),
+      SizedBox(height: 22 * fit.scale),
       Semantics(
         button: true,
         label: tr('Share this story'),
@@ -2527,7 +2639,7 @@ class _SummitClosing extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: onShare,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
             decoration: BoxDecoration(
               color: _summitAccent,
               borderRadius: BorderRadius.circular(999),
@@ -2545,7 +2657,7 @@ class _SummitClosing extends StatelessWidget {
                   tr('Share this story'),
                   style: _sans(
                     context,
-                    15,
+                    15.5,
                     Colors.white,
                     weight: FontWeight.w800,
                     height: 1.25,
@@ -2560,29 +2672,31 @@ class _SummitClosing extends StatelessWidget {
       Row(
         children: [
           Container(
-            width: 26,
-            height: 26,
+            width: 28,
+            height: 28,
             decoration: BoxDecoration(
               color: _summitAccent,
-              borderRadius: BorderRadius.circular(7),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: const Icon(
               Icons.lightbulb_rounded,
-              size: 16,
+              size: 17,
               color: Colors.white,
             ),
           ),
-          const SizedBox(width: 9),
+          const SizedBox(width: 10),
           Text(
             'CIVIX PULSE',
             style: _sans(
               context,
-              16,
+              17,
               Colors.white,
               weight: FontWeight.w800,
               letterSpacing: 0.4,
             ),
           ),
+          const Spacer(),
+          const _SummitChip(label: 'SUMMIT'),
         ],
       ),
       SizedBox(height: 14 * fit.scale),
@@ -2590,8 +2704,9 @@ class _SummitClosing extends StatelessWidget {
   );
 }
 
-/// A narrative summit page: the photograph above, a dark rounded-top
-/// sheet below carrying the headline, the words and the lines.
+/// A narrative summit page: the photograph above and behind, a dark
+/// translucent rounded-top sheet below carrying the headline, the words
+/// and the lines, distributed over the sheet's full height.
 class _SummitSheet extends StatelessWidget {
   final StoryCard card;
   final PulseEvent event;
@@ -2610,43 +2725,93 @@ class _SummitSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final variant = card.variant;
-    // How much of the screen the photograph keeps: narrative pages show
-    // more of it, list pages give the sheet the room.
+    // How much of the screen the photograph keeps above the sheet: the
+    // narrative page shows more of it, list pages give the sheet room.
+    // Either way the photograph continues behind the translucent sheet.
     final photoShare = switch (variant) {
-      'why' => fit.compact ? 0.24 : 0.30,
-      'who' || 'moments' => fit.compact ? 0.16 : 0.20,
-      _ => fit.compact ? 0.20 : 0.25,
+      'why' => fit.compact ? 0.18 : 0.22,
+      'who' || 'moments' => fit.compact ? 0.09 : 0.12,
+      _ => fit.compact ? 0.12 : 0.16,
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(height: fit.height * photoShare),
         Expanded(
-          child: Container(
-            width: double.infinity,
-            padding: EdgeInsets.fromLTRB(
-              fit.gutter - 4,
-              22 * fit.scale,
-              fit.gutter - 4,
-              14 * fit.scale,
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(28),
             ),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.84),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+              child: Container(
+                width: double.infinity,
+                padding: EdgeInsets.fromLTRB(
+                  fit.gutter,
+                  22 * fit.scale,
+                  fit.gutter,
+                  16 * fit.scale,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.66),
+                  border: Border(
+                    top: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.18),
+                    ),
+                  ),
+                ),
+                child: _content(context),
               ),
             ),
-            child: _content(context),
           ),
         ),
       ],
     );
   }
 
+  /// The highlight figures from the event record, for pages whose own
+  /// card carries none.
+  List<StoryItem> get _eventHighlights => [
+    if (event.details['highlights'] case final List<dynamic> raw)
+      for (final row in raw)
+        if (row is Map && '${row['value'] ?? ''}'.trim().isNotEmpty)
+          StoryItem(
+            icon: '${row['icon'] ?? ''}',
+            title: '${row['value']}'.trim(),
+            text: [
+              '${row['label'] ?? ''}'.trim(),
+              '${row['sub'] ?? ''}'.trim(),
+            ].where((word) => word.isNotEmpty).join(' · '),
+          ),
+  ];
+
   Widget _content(BuildContext context) {
     final variant = card.variant;
     final headline = _headline(card).isEmpty ? event.name : _headline(card);
     final children = <Widget>[
+      if (card.kicker != null && card.kicker!.isNotEmpty) ...[
+        Row(
+          children: [
+            _accentSquare(top: 3),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                card.kicker!.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _sans(
+                  context,
+                  11 * fit.scale,
+                  PulseInsight.amber,
+                  weight: FontWeight.w800,
+                  letterSpacing: 1.8,
+                ),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 10 * fit.scale),
+      ],
       Semantics(
         header: true,
         child: Text(
@@ -2656,30 +2821,26 @@ class _SummitSheet extends StatelessWidget {
           style: _summitHeadline(context, fit),
         ),
       ),
-      SizedBox(height: 12 * fit.scale),
+      SizedBox(height: 14 * fit.scale),
     ];
 
-    void paragraphs(int cap, int lines) {
-      for (final paragraph in card.paragraphs.take(
-        fit.shown(card.paragraphs.length, cap),
-      )) {
-        children.add(
-          Text(
-            paragraph,
-            maxLines: fit.lines(lines),
-            overflow: fit.scroll ? null : TextOverflow.ellipsis,
-            style: _summitBody(context, fit),
-          ),
-        );
-        children.add(SizedBox(height: 12 * fit.scale));
-      }
+    void paragraph(String text, {int lines = 4, Color? color}) {
+      children.add(
+        Text(
+          text,
+          maxLines: fit.lines(lines),
+          overflow: fit.scroll ? null : TextOverflow.ellipsis,
+          style: _summitBody(context, fit, color: color),
+        ),
+      );
+      children.add(SizedBox(height: 14 * fit.scale));
     }
 
     void bulletRows(List<StoryItem> items, int cap) {
       for (final item in items.take(fit.shown(items.length, cap))) {
         children.add(
           Padding(
-            padding: EdgeInsets.only(bottom: 11 * fit.scale),
+            padding: EdgeInsets.only(bottom: 12 * fit.scale),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -2691,7 +2852,7 @@ class _SummitSheet extends StatelessWidget {
                       text: item.title == null ? '' : '${item.title}  ',
                       style: _sans(
                         context,
-                        15.5 * fit.scale,
+                        16 * fit.scale,
                         Colors.white,
                         weight: FontWeight.w800,
                         height: 1.45,
@@ -2700,7 +2861,11 @@ class _SummitSheet extends StatelessWidget {
                         if (item.text.isNotEmpty)
                           TextSpan(
                             text: item.text,
-                            style: _summitBody(context, fit, color: _summitSoft),
+                            style: _summitBody(
+                              context,
+                              fit,
+                              color: _summitSoft,
+                            ),
                           ),
                       ],
                     ),
@@ -2717,99 +2882,346 @@ class _SummitSheet extends StatelessWidget {
 
     switch (variant) {
       case 'numbers':
-        paragraphs(1, 2);
-        for (final item in card.items.take(
-          fit.shown(card.items.length, fit.compact ? 3 : 4),
-        )) {
+        if (event.developments > 0) {
+          // The developments count as the page's hero figure.
           children.add(
-            Padding(
-              padding: EdgeInsets.only(bottom: 14 * fit.scale),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _accentSquare(),
-                  const SizedBox(width: 14),
-                  SizedBox(
-                    width: 92 * fit.scale,
-                    child: Text(
-                      item.title ?? item.text,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _sans(
-                        context,
-                        27 * fit.scale,
-                        PulseInsight.amber,
-                        weight: FontWeight.w900,
-                        height: 1.15,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  '${event.developments}',
+                  style: _sans(
+                    context,
+                    64 * fit.scale,
+                    Colors.white,
+                    weight: FontWeight.w900,
+                    height: 1.05,
+                  ),
+                ),
+                SizedBox(width: 16 * fit.scale),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _accentSquare(top: 0),
+                      SizedBox(height: 8 * fit.scale),
+                      Text(
+                        tr('developments tracked for this Pulse'),
+                        maxLines: fit.lines(2),
+                        overflow: fit.scroll ? null : TextOverflow.ellipsis,
+                        style: _sans(
+                          context,
+                          15 * fit.scale,
+                          _summitSoft,
+                          weight: FontWeight.w600,
+                          height: 1.45,
+                        ),
                       ),
-                    ),
+                    ],
                   ),
+                ),
+              ],
+            ),
+          );
+          children.add(SizedBox(height: 16 * fit.scale));
+        } else if (card.paragraphs.isNotEmpty) {
+          paragraph(card.paragraphs.first, lines: 2, color: _summitSoft);
+        }
+        final items = card.items
+            .take(fit.shown(card.items.length, fit.compact ? 3 : 4))
+            .toList();
+        for (final (index, item) in items.indexed) {
+          final parts = item.text.split(' · ');
+          children.add(
+            Expanded(
+              child: Column(
+                children: [
+                  _summitDivider(),
                   Expanded(
-                    child: Text(
-                      item.title == null ? '' : item.text,
-                      maxLines: fit.lines(2),
-                      overflow: fit.scroll ? null : TextOverflow.ellipsis,
-                      style: _summitBody(context, fit),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: 118 * fit.scale,
+                          child: Text(
+                            item.title ?? item.text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _sans(
+                              context,
+                              42 * fit.scale,
+                              PulseInsight.amber,
+                              weight: FontWeight.w900,
+                              height: 1.1,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.title == null ? '' : parts.first,
+                                maxLines: fit.lines(2),
+                                overflow: fit.scroll
+                                    ? null
+                                    : TextOverflow.ellipsis,
+                                style: _sans(
+                                  context,
+                                  16.5 * fit.scale,
+                                  Colors.white,
+                                  weight: FontWeight.w700,
+                                  height: 1.4,
+                                ),
+                              ),
+                              if (parts.length > 1)
+                                Text(
+                                  parts.skip(1).join(' · '),
+                                  maxLines: fit.lines(2),
+                                  overflow: fit.scroll
+                                      ? null
+                                      : TextOverflow.ellipsis,
+                                  style: _sans(
+                                    context,
+                                    14 * fit.scale,
+                                    _summitSoft,
+                                    height: 1.4,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                  if (index == items.length - 1) _summitDivider(),
                 ],
               ),
             ),
           );
         }
       case 'agenda':
-        paragraphs(1, 2);
-        bulletRows(focus, fit.compact ? 4 : 5);
+        if (card.paragraphs.isNotEmpty) {
+          paragraph(card.paragraphs.first, lines: 2, color: _summitSoft);
+        }
+        final rows = focus
+            .take(fit.shown(focus.length, fit.compact ? 4 : 5))
+            .toList();
+        for (final (index, item) in rows.indexed) {
+          children.add(
+            Expanded(
+              child: Column(
+                children: [
+                  _summitDivider(),
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          '${index + 1}'.padLeft(2, '0'),
+                          style: _sans(
+                            context,
+                            15 * fit.scale,
+                            PulseInsight.amber,
+                            weight: FontWeight.w900,
+                          ),
+                        ),
+                        SizedBox(width: 14 * fit.scale),
+                        Container(
+                          width: 42 * fit.scale,
+                          height: 42 * fit.scale,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.10),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.22),
+                            ),
+                          ),
+                          child: Icon(
+                            storyIcon(item.icon),
+                            size: 20 * fit.scale,
+                            color: Colors.white,
+                          ),
+                        ),
+                        SizedBox(width: 14 * fit.scale),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.title ?? item.text,
+                                maxLines: fit.lines(2),
+                                overflow: fit.scroll
+                                    ? null
+                                    : TextOverflow.ellipsis,
+                                style: _sans(
+                                  context,
+                                  17.5 * fit.scale,
+                                  Colors.white,
+                                  weight: FontWeight.w800,
+                                  height: 1.35,
+                                ),
+                              ),
+                              if (item.text.isNotEmpty && item.title != null)
+                                Text(
+                                  item.text,
+                                  maxLines: fit.lines(2),
+                                  overflow: fit.scroll
+                                      ? null
+                                      : TextOverflow.ellipsis,
+                                  style: _sans(
+                                    context,
+                                    14 * fit.scale,
+                                    _summitSoft,
+                                    height: 1.45,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (index == rows.length - 1) _summitDivider(),
+                ],
+              ),
+            ),
+          );
+        }
       case 'who':
-        paragraphs(1, 1);
-        final cap = fit.scroll
-            ? countries.length
-            : (fit.compact ? 14 : 18);
-        final shown = countries.take(cap).toList();
-        final more = countries.length - shown.length;
+        final members = [
+          for (final country in countries)
+            if (!country.guest) country,
+        ];
+        final guests = [
+          for (final country in countries)
+            if (country.guest) country,
+        ];
+        void group(
+          String label,
+          List<({String name, String? flag, bool guest})> people,
+          int cap,
+        ) {
+          if (people.isEmpty) return;
+          final shown = people.take(fit.scroll ? people.length : cap).toList();
+          final more = people.length - shown.length;
+          children.add(
+            Row(
+              children: [
+                _accentSquare(top: 3),
+                const SizedBox(width: 10),
+                Text(
+                  label.toUpperCase(),
+                  style: _sans(
+                    context,
+                    12 * fit.scale,
+                    Colors.white,
+                    weight: FontWeight.w800,
+                    letterSpacing: 1.8,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                _SummitChip(label: '${people.length}'),
+              ],
+            ),
+          );
+          children.add(SizedBox(height: 12 * fit.scale));
+          children.add(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final country in shown)
+                  _CountryChip(country: country, compact: fit.compact),
+                if (more > 0) _CountryChip.more(more, compact: fit.compact),
+              ],
+            ),
+          );
+          children.add(SizedBox(height: 20 * fit.scale));
+        }
+
+        group(tr('Participants'), members, fit.compact ? 12 : 20);
+        group(tr('Guests'), guests, fit.compact ? 6 : 12);
+        children.add(const Spacer());
         children.add(
-          Wrap(
-            spacing: 7,
-            runSpacing: 7,
-            children: [
-              for (final country in shown) _CountryChip(country: country),
-              if (more > 0) _CountryChip.more(more),
-            ],
+          Text(
+            tr('Members and invited guests, as listed in the record.'),
+            maxLines: fit.lines(2),
+            overflow: fit.scroll ? null : TextOverflow.ellipsis,
+            style: _sans(context, 13 * fit.scale, _summitSoft, height: 1.5),
           ),
         );
       case 'moments':
-        for (final item in card.items.take(
-          fit.shown(card.items.length, fit.compact ? 4 : 5),
-        )) {
+        final items = card.items
+            .take(fit.shown(card.items.length, fit.compact ? 4 : 6))
+            .toList();
+        for (final (index, item) in items.indexed) {
           children.add(
-            Padding(
-              padding: EdgeInsets.only(bottom: 13 * fit.scale),
+            Expanded(
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _accentSquare(),
-                  const SizedBox(width: 12),
+                  // The rail: a dot for the moment, a line to the next.
                   SizedBox(
-                    width: 86 * fit.scale,
-                    child: Text(
-                      item.title ?? '',
-                      maxLines: fit.lines(2),
-                      overflow: fit.scroll ? null : TextOverflow.ellipsis,
-                      style: _sans(
-                        context,
-                        12.5 * fit.scale,
-                        PulseInsight.amber,
-                        weight: FontWeight.w800,
-                        height: 1.35,
+                    width: 22,
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 11,
+                          height: 11,
+                          margin: const EdgeInsets.only(top: 5),
+                          decoration: BoxDecoration(
+                            color: index == items.length - 1
+                                ? _summitAccent
+                                : PulseInsight.amber,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.5),
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Container(
+                            width: 2,
+                            color: index == items.length - 1
+                                ? Colors.transparent
+                                : Colors.white.withValues(alpha: 0.28),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    width: 96 * fit.scale,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        item.title ?? '',
+                        maxLines: fit.lines(2),
+                        overflow: fit.scroll ? null : TextOverflow.ellipsis,
+                        style: _sans(
+                          context,
+                          13 * fit.scale,
+                          PulseInsight.amber,
+                          weight: FontWeight.w800,
+                          height: 1.35,
+                        ),
                       ),
                     ),
                   ),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      item.text,
-                      maxLines: fit.lines(2),
-                      overflow: fit.scroll ? null : TextOverflow.ellipsis,
-                      style: _summitBody(context, fit),
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: 14 * fit.scale),
+                      child: Text(
+                        item.text,
+                        maxLines: fit.lines(3),
+                        overflow: fit.scroll ? null : TextOverflow.ellipsis,
+                        style: _summitBody(context, fit),
+                      ),
                     ),
                   ),
                 ],
@@ -2818,15 +3230,89 @@ class _SummitSheet extends StatelessWidget {
           );
         }
       case 'why':
-        paragraphs(fit.compact ? 2 : 3, 3);
+        final words = card.paragraphs;
+        // The last paragraph of a generated why page is the
+        // did-you-know; it is set apart as a highlighted strip.
+        final quote = words.length >= 3 ? words.last : null;
+        final body = quote == null ? words : words.take(words.length - 1);
+        for (final text in body.take(fit.compact ? 2 : 3)) {
+          paragraph(text, lines: 4);
+        }
         bulletRows(card.items, 2);
+        if (quote != null) {
+          children.add(
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.fromLTRB(
+                16 * fit.scale,
+                14 * fit.scale,
+                16 * fit.scale,
+                14 * fit.scale,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.09),
+                borderRadius: BorderRadius.circular(16),
+                border: Border(
+                  left: BorderSide(color: _summitAccent, width: 4),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr('DID YOU KNOW'),
+                    style: _sans(
+                      context,
+                      11 * fit.scale,
+                      PulseInsight.amber,
+                      weight: FontWeight.w800,
+                      letterSpacing: 1.8,
+                    ),
+                  ),
+                  SizedBox(height: 8 * fit.scale),
+                  Text(
+                    quote,
+                    maxLines: fit.lines(4),
+                    overflow: fit.scroll ? null : TextOverflow.ellipsis,
+                    style: _sans(
+                      context,
+                      15.5 * fit.scale,
+                      Colors.white,
+                      weight: FontWeight.w600,
+                      height: 1.55,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+          children.add(SizedBox(height: 16 * fit.scale));
+        }
+        children.add(const Spacer());
+        final highlights = [
+          for (final item in _eventHighlights.take(3))
+            StoryItem(
+              icon: item.icon,
+              title: item.title,
+              text: item.text.split(' · ').first,
+            ),
+        ];
+        if (highlights.isNotEmpty) {
+          children.add(
+            _SummitHighlights(items: highlights, stat: null, fit: fit),
+          );
+        }
       default:
         // A server summit card with no variant: its words first, then
         // whichever of figures, agenda and room it carries, capped so
         // the one screen holds them all.
         final rich =
             card.items.isNotEmpty && (focus.isNotEmpty || countries.isNotEmpty);
-        paragraphs(rich ? 1 : 2, rich ? 2 : 3);
+        for (final text in card.paragraphs.take(
+          fit.shown(card.paragraphs.length, rich ? 1 : 2),
+        )) {
+          paragraph(text, lines: rich ? 2 : 3);
+        }
         if (card.items.isNotEmpty) {
           children.add(
             _SummitHighlights(
@@ -2835,12 +3321,12 @@ class _SummitSheet extends StatelessWidget {
               fit: fit,
             ),
           );
-          children.add(SizedBox(height: 14 * fit.scale));
+          children.add(SizedBox(height: 16 * fit.scale));
         } else if (card.stat != null) {
           children.add(
             _SummitHighlights(items: const [], stat: card.stat, fit: fit),
           );
-          children.add(SizedBox(height: 14 * fit.scale));
+          children.add(SizedBox(height: 16 * fit.scale));
         }
         if (focus.isNotEmpty) {
           bulletRows(focus, 2);
@@ -2865,19 +3351,21 @@ class _SummitSheet extends StatelessWidget {
           final more = countries.length - shown.length;
           children.add(
             Wrap(
-              spacing: 7,
-              runSpacing: 7,
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                for (final country in shown) _CountryChip(country: country),
-                if (more > 0) _CountryChip.more(more),
+                for (final country in shown)
+                  _CountryChip(country: country, compact: fit.compact),
+                if (more > 0) _CountryChip.more(more, compact: fit.compact),
               ],
             ),
           );
         }
+        children.add(const Spacer());
     }
 
     if (card.sources.isNotEmpty) {
-      children.add(SizedBox(height: 10 * fit.scale));
+      children.add(SizedBox(height: 12 * fit.scale));
       children.add(
         _Sources(
           card.sources,
@@ -2929,7 +3417,7 @@ class _SummitHighlights extends StatelessWidget {
               child: Container(
                 padding: EdgeInsets.symmetric(
                   horizontal: 12,
-                  vertical: 10 * fit.scale,
+                  vertical: 12 * fit.scale,
                 ),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.09),
@@ -2948,14 +3436,14 @@ class _SummitHighlights extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: _sans(
                         context,
-                        20 * fit.scale,
+                        24 * fit.scale,
                         PulseInsight.amber,
                         weight: FontWeight.w900,
                         height: 1.15,
                       ),
                     ),
                     if (card.label.isNotEmpty) ...[
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 4),
                       Text(
                         card.label,
                         maxLines: fit.lines(2),
@@ -2979,28 +3467,36 @@ class _SummitHighlights extends StatelessWidget {
   }
 }
 
-/// A country in the room: its flag, its name, and "Guest" where it was
-/// invited rather than a member, as a dark chip on the sheet.
+/// A country in the room: its flag and its name, as a dark chip on the
+/// sheet. Guests carry an amber edge where they are not grouped apart.
 class _CountryChip extends StatelessWidget {
   final ({String name, String? flag, bool guest})? country;
   final int more;
+  final bool compact;
 
-  const _CountryChip({required this.country}) : more = 0;
-  const _CountryChip.more(this.more) : country = null;
+  const _CountryChip({required this.country, this.compact = false}) : more = 0;
+  const _CountryChip.more(this.more, {this.compact = false}) : country = null;
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    padding: EdgeInsets.symmetric(
+      horizontal: compact ? 10 : 12,
+      vertical: compact ? 6 : 8,
+    ),
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.10),
+      color: Colors.white.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.20)),
+      border: Border.all(
+        color: (country?.guest ?? false)
+            ? PulseInsight.amber.withValues(alpha: 0.55)
+            : Colors.white.withValues(alpha: 0.22),
+      ),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (country?.flag != null) ...[
-          Text(country!.flag!, style: const TextStyle(fontSize: 13)),
+          Text(country!.flag!, style: TextStyle(fontSize: compact ? 13 : 15)),
           const SizedBox(width: 6),
         ],
         Text(
@@ -3009,25 +3505,12 @@ class _CountryChip extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: _sans(
             context,
-            12,
+            compact ? 12 : 13,
             Colors.white,
             weight: FontWeight.w600,
             height: 1.25,
           ),
         ),
-        if (country?.guest ?? false) ...[
-          const SizedBox(width: 6),
-          Text(
-            tr('Guest'),
-            style: _sans(
-              context,
-              11,
-              PulseInsight.amber,
-              weight: FontWeight.w700,
-              height: 1.25,
-            ),
-          ),
-        ],
       ],
     ),
   );

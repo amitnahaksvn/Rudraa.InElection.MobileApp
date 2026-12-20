@@ -639,12 +639,15 @@ void main() {
     expect(find.text('Why it matters'), findsOneWidget);
     await swipe(); // In numbers
     expect(find.text('In numbers'), findsOneWidget);
+    expect(find.text('91'), findsOneWidget);
     expect(find.text('21st'), findsOneWidget);
     await swipe(); // On the agenda
     expect(find.text('On the agenda'), findsOneWidget);
     expect(find.text('Global Growth'), findsOneWidget);
     await swipe(); // Who was in the room
     expect(find.text('Who was in the room'), findsOneWidget);
+    expect(find.text('PARTICIPANTS'), findsOneWidget);
+    expect(find.text('GUESTS'), findsOneWidget);
     expect(find.text('India'), findsOneWidget);
     await swipe(); // Key moments
     expect(find.text('Key moments'), findsOneWidget);

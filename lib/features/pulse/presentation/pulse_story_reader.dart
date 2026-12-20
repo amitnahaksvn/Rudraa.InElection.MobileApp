@@ -316,7 +316,11 @@ class _Header extends StatelessWidget {
               AppBackButton(onPhoto: darkGround),
               Expanded(
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  // Summit insight pages carry the brand top-right, as
+                  // on the reference pages; other templates centre it.
+                  mainAxisAlignment: summit
+                      ? MainAxisAlignment.end
+                      : MainAxisAlignment.center,
                   children: [
                     if (summit) ...[
                       const Icon(
@@ -327,21 +331,22 @@ class _Header extends StatelessWidget {
                       const SizedBox(width: 5),
                     ],
                     Text.rich(
-                    TextSpan(
-                      text: 'CIVIX ',
-                      children: [
-                        TextSpan(
-                          text: 'PULSE',
-                          style: TextStyle(color: accent),
-                        ),
-                      ],
+                      TextSpan(
+                        text: 'CIVIX ',
+                        children: [
+                          TextSpan(
+                            text: 'PULSE',
+                            style: TextStyle(color: accent),
+                          ),
+                        ],
+                      ),
+                      style: pulseSans(
+                        14.5,
+                        color: ink,
+                        weight: FontWeight.w800,
+                      ).copyWith(letterSpacing: 0.6),
                     ),
-                    style: pulseSans(
-                      14.5,
-                      color: ink,
-                      weight: FontWeight.w800,
-                    ).copyWith(letterSpacing: 0.6),
-                    ),
+                    if (summit) const SizedBox(width: 12),
                   ],
                 ),
               ),
