@@ -39,10 +39,12 @@ class PulseStory {
 /// The five ways a page is drawn.
 ///
 /// [summit] is the template for Summit-type Pulses (G20, BRICS and every
-/// future summit): a server card with `"template": "summit"` is drawn as
-/// the summit page — photograph, headline, highlight figures, focus areas
-/// and the countries in the room — and a Summit event's dashboard uses the
-/// same design, so a new summit needs only its data, never new code.
+/// future summit): the pages after the dashboard are drawn as dark,
+/// full-bleed insight pages over the summit's photograph. A server card
+/// with `"template": "summit"` uses it, and a summit with no server story
+/// gets its pages made from its own record (see `summit_insight_pages`),
+/// so a new summit needs only its data, never new code. The dashboard
+/// first page is not part of this template and is left exactly as it was.
 enum StoryTemplate { editorial, numbers, impact, timeline, summit }
 
 /// One line of a page: an icon name (on a timeline `done` or `upcoming`), an
@@ -91,6 +93,12 @@ class StoryCard {
   /// "explore" or "end": the buttons at the foot of a timeline.
   final String? action;
 
+  /// Which summit insight page this is — "cover", "why", "numbers",
+  /// "agenda", "who", "moments" or "closing" — where the page was made
+  /// from a summit's record or the server names it. Optional and
+  /// additive: a summit card without one is drawn as a narrative page.
+  final String? variant;
+
   /// The two halves of an impact page's cause-and-effect split, where the
   /// page has them: a small label, the words that carry it, and an icon
   /// name. Optional and additive — a server that never sends them simply
@@ -124,6 +132,7 @@ class StoryCard {
     this.items = const [],
     this.images = const [],
     this.action,
+    this.variant,
     this.cause,
     this.effect,
     this.participants = const [],
@@ -184,6 +193,7 @@ class StoryCard {
             StoryImage(url: _clean(i['url'])!, caption: _clean(i['caption'])),
       ],
       action: _clean(json['action']),
+      variant: _clean(json['variant']),
       cause: half('cause'),
       effect: half('effect'),
       participants: countries('participants'),

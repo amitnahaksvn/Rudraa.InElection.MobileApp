@@ -8,6 +8,7 @@ import '../../../core/widgets/app_back_button.dart';
 import '../data/pulse_event.dart';
 import '../data/pulse_story.dart';
 import '../data/static_pulses.dart';
+import '../data/summit_insight_pages.dart';
 import 'pulse_event_pages.dart';
 import 'pulse_insight.dart';
 import 'pulse_parts.dart';
@@ -91,10 +92,12 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
     if (local != null) return local.cards.isEmpty ? null : local;
     try {
       final story = await PulseStory.load(widget.event.incidentId);
-      return story.cards.isEmpty ? null : story;
+      if (story.cards.isNotEmpty) return story;
     } catch (_) {
-      return null;
+      // No server story: a summit still gets its insight pages, made
+      // from its own record, after its dashboard first page.
     }
+    return summitInsightStory(widget.event);
   }
 
   @override
@@ -222,6 +225,9 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
                                 photoBuilder: widget.photoBuilder,
                                 onExplore: () =>
                                     openPulseTimeline(context, widget.event),
+                                onShare: () => sharePulse(context, [
+                                  widget.event.name,
+                                ], incidentId: widget.event.incidentId),
                               ),
                       ),
                     ),
@@ -282,11 +288,15 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    // Numbers and Timeline are dark grounds; Editorial, Impact and
-    // Summit are cream, so a summit page's pill reads SUMMIT in cream on
-    // navy. The header's ink follows the ground it floats over.
+    // Numbers, Timeline and the summit insight pages are dark grounds;
+    // Editorial and Impact are cream. The header's ink follows the
+    // ground it floats over, and a summit page carries the insight
+    // brand mark beside the name.
+    final summit = template == StoryTemplate.summit;
     final darkGround =
-        template == StoryTemplate.numbers || template == StoryTemplate.timeline;
+        summit ||
+        template == StoryTemplate.numbers ||
+        template == StoryTemplate.timeline;
     final ink = darkGround ? PulseInsight.cream : PulseInsight.inkOnCream;
     final accent = darkGround ? PulseInsight.cyan : PulseInsight.teal;
     final pillGround = darkGround ? PulseInsight.amber : PulseInsight.navy;
@@ -305,8 +315,18 @@ class _Header extends StatelessWidget {
             children: [
               AppBackButton(onPhoto: darkGround),
               Expanded(
-                child: Center(
-                  child: Text.rich(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (summit) ...[
+                      const Icon(
+                        Icons.lightbulb_rounded,
+                        size: 17,
+                        color: PulseInsight.amber,
+                      ),
+                      const SizedBox(width: 5),
+                    ],
+                    Text.rich(
                     TextSpan(
                       text: 'CIVIX ',
                       children: [
@@ -321,7 +341,8 @@ class _Header extends StatelessWidget {
                       color: ink,
                       weight: FontWeight.w800,
                     ).copyWith(letterSpacing: 0.6),
-                  ),
+                    ),
+                  ],
                 ),
               ),
               Container(

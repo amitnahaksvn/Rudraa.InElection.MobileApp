@@ -413,6 +413,108 @@ void main() {
     expect(find.byType(SingleChildScrollView), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Every summit insight variant fits one screen', (tester) async {
+    final event = PulseEvent(
+      incidentId: 'g20',
+      name: 'G20 Summit 2026',
+      status: 'Ended',
+      type: 'Summit',
+      tagline: 'World leaders meet in Miami.',
+      actualStartDate: '2026-12-13',
+      actualEndDate: '2026-12-15',
+      details: const {'venue': 'Miami, Florida, USA'},
+    );
+    final cards = [
+      const StoryCard(
+        template: StoryTemplate.summit,
+        variant: 'cover',
+        title: 'G20 Summit 2026',
+        paragraphs: ['World leaders meet in Miami.', 'Trade in focus.'],
+      ),
+      const StoryCard(
+        template: StoryTemplate.summit,
+        variant: 'why',
+        title: 'Why it matters',
+        paragraphs: [
+          'The G20 brings together major economies.',
+          'Cutting regulation, secure energy and AI lead the agenda.',
+        ],
+      ),
+      const StoryCard(
+        template: StoryTemplate.summit,
+        variant: 'numbers',
+        title: 'In numbers',
+        items: [
+          StoryItem(icon: 'flag', title: '21st', text: 'G20 summit'),
+          StoryItem(icon: 'people', title: '3', text: 'Sessions'),
+          StoryItem(icon: 'globe', title: '16', text: 'Guest countries'),
+        ],
+      ),
+      const StoryCard(
+        template: StoryTemplate.summit,
+        variant: 'agenda',
+        title: 'On the agenda',
+        focus: [
+          StoryItem(icon: 'growth', title: 'Global Growth', text: ''),
+          StoryItem(icon: 'bolt', title: 'Energy Security', text: ''),
+          StoryItem(icon: 'chip', title: 'AI & Technology', text: ''),
+        ],
+      ),
+      StoryCard(
+        template: StoryTemplate.summit,
+        variant: 'who',
+        title: 'Who was in the room',
+        paragraphs: const ['20 participants · 17 guests listed'],
+        participants: [
+          for (var i = 0; i < 20; i++) (name: 'Member $i', flag: '🏳️'),
+        ],
+        guests: [
+          for (var i = 0; i < 17; i++) (name: 'Guest $i', flag: '🏳️'),
+        ],
+      ),
+      const StoryCard(
+        template: StoryTemplate.summit,
+        variant: 'moments',
+        title: 'Key moments',
+        items: [
+          StoryItem(icon: 'done', title: 'Nov 2025', text: 'Invites sent.'),
+          StoryItem(icon: 'done', title: 'Dec 2025', text: 'Presidency passes.'),
+          StoryItem(icon: 'done', title: '13 Dec 2026', text: 'Leaders arrive.'),
+          StoryItem(icon: 'done', title: '14 Dec 2026', text: 'Summit opens.'),
+        ],
+      ),
+      const StoryCard(
+        template: StoryTemplate.summit,
+        variant: 'closing',
+        title: 'Found this insightful?',
+        paragraphs: ['World leaders meet in Miami.'],
+      ),
+    ];
+    for (final size in [const Size(390, 844), const Size(360, 640)]) {
+      for (final card in cards) {
+        await _pump(
+          tester,
+          Scaffold(
+            body: StoryTemplatePage(
+              card: card,
+              event: event,
+              pad: const EdgeInsets.only(top: 47, bottom: 86),
+              onExplore: _noop,
+              onShare: _noop,
+            ),
+          ),
+          size: size,
+        );
+        expect(
+          find.byType(SingleChildScrollView),
+          findsNothing,
+          reason: '${card.variant} at $size',
+        );
+        expect(tester.takeException(), isNull, reason: '${card.variant}');
+      }
+    }
+  });
 }
 
 void _noop() {}

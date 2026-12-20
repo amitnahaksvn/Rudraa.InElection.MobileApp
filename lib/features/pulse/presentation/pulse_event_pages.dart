@@ -47,15 +47,20 @@ void openPulseEvent(BuildContext context, PulseEvent event) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       // A full-screen route hides the app's bottom menu, as the reader wants.
-      fullscreenDialog: event.hasStory,
+      fullscreenDialog: event.hasStory || event.isSummit,
       builder: (context) => pulseEventPage(event),
     ),
   );
 }
 
-/// What opens for a topic: its reader when it has editorial pages, else its dashboard.
+/// What opens for a topic: its reader when it has editorial pages, else
+/// its dashboard. A summit always opens in the reader — its dashboard
+/// first page exactly as it was, then its insight pages, made from its
+/// record where the server sends no story cards.
 Widget pulseEventPage(PulseEvent event) =>
-    event.hasStory ? PulseStoryReader(event: event) : pulseDashboardPage(event);
+    event.hasStory || event.isSummit
+    ? PulseStoryReader(event: event)
+    : pulseDashboardPage(event);
 
 /// The topic's own dashboard, the first page of its reader; the feed also
 /// draws it between its stories. A Summit-type Pulse (G20, BRICS, every

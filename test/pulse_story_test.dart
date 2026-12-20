@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:in_election/features/pulse/data/pulse_event.dart';
 import 'package:in_election/features/pulse/data/pulse_story.dart';
+import 'package:in_election/features/pulse/data/summit_insight_pages.dart';
 import 'package:in_election/features/pulse/presentation/event_page.dart';
 import 'package:in_election/features/pulse/presentation/pulse_event_pages.dart';
 import 'package:in_election/features/pulse/presentation/pulse_story_reader.dart';
@@ -180,7 +181,19 @@ void main() {
     tester,
   ) async {
     PulseStory.load = (_) async => throw Exception('offline');
-    await _open(tester, PulseStoryReader(event: _event()));
+    // A non-summit topic: no server pages, no generated ones.
+    await _open(
+      tester,
+      PulseStoryReader(
+        event: const PulseEvent(
+          incidentId: 'y',
+          name: 'Census 2027',
+          status: 'Upcoming',
+          type: 'Briefing',
+          hasStory: true,
+        ),
+      ),
+    );
     expect(find.byType(EventPage), findsOneWidget);
     expect(find.bySemanticsLabel('Slide 1 of 1'), findsNothing);
     await tester.drag(find.byType(PageView), const Offset(-380, 0));
@@ -191,13 +204,30 @@ void main() {
   testWidgets('A topic with no pages opens its dashboard as it always did', (
     tester,
   ) async {
-    await _open(tester, pulseEventPage(_event(hasStory: false)));
+    await _open(
+      tester,
+      pulseEventPage(
+        const PulseEvent(
+          incidentId: 'y',
+          name: 'Census 2027',
+          status: 'Upcoming',
+          type: 'Briefing',
+        ),
+      ),
+    );
     expect(find.byType(EventPage), findsOneWidget);
     expect(find.byType(PulseStoryReader), findsNothing);
 
     await _open(tester, pulseEventPage(_event()));
     expect(find.byType(PulseStoryReader), findsOneWidget);
     expect(find.byType(EventPage), findsOneWidget);
+
+    // A summit with no server story still opens in the reader: the old
+    // dashboard first, its generated insight pages after it.
+    await _open(tester, pulseEventPage(_event(hasStory: false)));
+    expect(find.byType(PulseStoryReader), findsOneWidget);
+    expect(find.byType(EventPage), findsOneWidget);
+    expect(find.byType(SummitView), findsOneWidget);
   });
 
   testWidgets('The dashboard\'s Read the story button goes to the first page', (
@@ -470,6 +500,170 @@ void main() {
     );
     expect(find.text('A Future Summit'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  PulseEvent g20() => const PulseEvent(
+    incidentId: 'g20',
+    name: 'G20 Summit 2026',
+    status: 'Ended',
+    type: 'Summit',
+    tagline:
+        'World leaders meet in Miami, with India–US trade and global '
+        'growth in focus.',
+    actualStartDate: '2026-12-13',
+    actualEndDate: '2026-12-15',
+    imageUrl: 'assets/pulse/parliament.jpg',
+    developments: 91,
+    details: {
+      'category': 'Global Summit',
+      'venue': 'Miami, Florida, USA',
+      'about':
+          'Leaders of the G20 meet in Miami under the US presidency. '
+          'Prime Minister Modi attends at the invitation of President Trump.',
+      'why':
+          'The G20 brings together major economies. This year the US '
+          'agenda centres on cutting regulation, secure and affordable '
+          'energy, and AI and new technology.',
+      'highlights': [
+        {
+          'icon': 'flag',
+          'value': '21st',
+          'label': 'G20 summit',
+          'sub': 'hosted by the US',
+        },
+        {
+          'icon': 'people',
+          'value': '3',
+          'label': 'Sessions',
+          'sub': 'PM Modi to address each',
+        },
+        {
+          'icon': 'globe',
+          'value': '16',
+          'label': 'Guest countries',
+          'sub': 'invited by the US',
+        },
+      ],
+      'focus': [
+        {'icon': 'growth', 'label': 'Global Growth'},
+        {'icon': 'handshake', 'label': 'Trade & Investment'},
+        {'icon': 'bolt', 'label': 'Energy Security'},
+        {'icon': 'chip', 'label': 'AI & Technology'},
+        {'icon': 'people', 'label': 'Geopolitical Cooperation'},
+      ],
+      'participants': [
+        {'name': 'USA', 'flag': '🇺🇸'},
+        {'name': 'India', 'flag': '🇮🇳'},
+        {'name': 'China', 'flag': '🇨🇳'},
+      ],
+      'guests': [
+        {'name': 'Egypt', 'flag': '🇪🇬'},
+      ],
+      'moments': [
+        {
+          'date': '14 Dec 2026',
+          'text': 'Two-day summit due to open at Trump National Doral Miami',
+        },
+        {'date': '13 Dec 2026', 'text': 'PM Modi arrives in Miami'},
+        {'date': 'Nov 2025', 'text': 'US says South Africa will not be invited'},
+      ],
+    },
+  );
+
+  test('A summit with no server story gets insight pages from its record', () {
+    final story = summitInsightStory(g20())!;
+    expect(story.cards.map((c) => c.variant), [
+      'cover',
+      'why',
+      'numbers',
+      'agenda',
+      'who',
+      'moments',
+      'closing',
+    ]);
+    expect(
+      story.cards.every((c) => c.template == StoryTemplate.summit),
+      isTrue,
+    );
+    // Moments read as a journey, oldest first.
+    final moments = story.cards.firstWhere((c) => c.variant == 'moments');
+    expect(moments.items.first.title, 'Nov 2025');
+    expect(moments.items.last.title, '14 Dec 2026');
+    // A summit with almost no data still gets a cover and a closing
+    // page; a non-summit gets nothing generated.
+    final bare = summitInsightStory(
+      const PulseEvent(
+        incidentId: 'brics',
+        name: 'BRICS Summit 2026',
+        status: 'Upcoming',
+        type: 'Summit',
+      ),
+    )!;
+    expect(bare.cards.map((c) => c.variant), ['cover', 'closing']);
+    expect(
+      summitInsightStory(
+        const PulseEvent(
+          incidentId: 'y',
+          name: 'Census 2027',
+          status: 'Upcoming',
+          type: 'Briefing',
+        ),
+      ),
+      isNull,
+    );
+  });
+
+  testWidgets('G20: old dashboard first, then insight pages swipe in', (
+    tester,
+  ) async {
+    // No server story cards for G20.
+    PulseStory.load = (_) async => throw Exception('404');
+    PulseEvent.news = (_) async => const [];
+    await _open(tester, PulseStoryReader(event: g20()));
+    // Page one is the original dashboard, unchanged.
+    expect(find.byType(SummitView), findsOneWidget);
+    expect(find.bySemanticsLabel('Slide 1 of 8'), findsOneWidget);
+    expect(find.bySemanticsLabel('Slide 8 of 8'), findsOneWidget);
+
+    Future<void> swipe() async {
+      await tester.drag(find.byType(PageView), const Offset(-380, 0));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    await swipe(); // Cover
+    expect(find.text('G20'), findsOneWidget);
+    expect(find.text('Swipe left to know more'), findsOneWidget);
+    expect(find.text('SUMMIT'), findsOneWidget);
+    await swipe(); // Why it matters
+    expect(find.text('Why it matters'), findsOneWidget);
+    await swipe(); // In numbers
+    expect(find.text('In numbers'), findsOneWidget);
+    expect(find.text('21st'), findsOneWidget);
+    await swipe(); // On the agenda
+    expect(find.text('On the agenda'), findsOneWidget);
+    expect(find.text('Global Growth'), findsOneWidget);
+    await swipe(); // Who was in the room
+    expect(find.text('Who was in the room'), findsOneWidget);
+    expect(find.text('India'), findsOneWidget);
+    await swipe(); // Key moments
+    expect(find.text('Key moments'), findsOneWidget);
+    expect(find.text('Nov 2025'), findsOneWidget);
+    await swipe(); // Closing
+    expect(find.text('INSIGHTFUL?'), findsOneWidget);
+    expect(find.text('Share this story'), findsOneWidget);
+    expect(find.byType(SingleChildScrollView), findsNothing);
+  });
+
+  testWidgets('Server story cards win over generated summit pages', (
+    tester,
+  ) async {
+    PulseStory.load = (_) async => _story();
+    PulseEvent.news = (_) async => const [];
+    await _open(tester, PulseStoryReader(event: g20()));
+    // Dashboard plus the four server cards, not the generated seven.
+    expect(find.bySemanticsLabel('Slide 1 of 5'), findsOneWidget);
+    expect(find.bySemanticsLabel('Slide 8 of 8'), findsNothing);
   });
 
   testWidgets('Every Summit event opens on the old summit dashboard', (

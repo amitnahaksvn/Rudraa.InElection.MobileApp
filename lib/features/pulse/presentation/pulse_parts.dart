@@ -310,7 +310,10 @@ class PulseHero extends StatelessWidget {
           ),
         ),
         // A topic with a story offers it, beside the line under its title.
-        if (event.hasStory)
+        // A summit's insight pages follow its dashboard even where the
+        // server sends no story cards, so it offers them too; the
+        // dashboard itself is otherwise exactly as it was.
+        if (event.hasStory || event.isSummit)
           Positioned(
             right: 30,
             bottom: 96,
