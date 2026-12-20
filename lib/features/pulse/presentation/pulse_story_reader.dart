@@ -87,17 +87,30 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
 
   /// The editorial pages, or null when there are none or they cannot be had:
   /// the dashboard stands on its own then.
+  ///
+  /// A summit always reads its generated insight pages after the
+  /// dashboard, even where the server also sent generic story cards:
+  /// those cards used to win, so G20 showed the cream templates and
+  /// never the summit pages. The server story is still read for a
+  /// summit, so its latest developments can be folded into the
+  /// insight pages; where it cannot be had, the summit pages are made
+  /// from the record alone. Every other topic reads the server story
+  /// exactly as before.
   Future<PulseStory?> _load() async {
     final local = StaticPulses.storyFor(widget.event.incidentId);
     if (local != null) return local.cards.isEmpty ? null : local;
+    PulseStory? server;
     try {
       final story = await PulseStory.load(widget.event.incidentId);
-      if (story.cards.isNotEmpty) return story;
+      if (story.cards.isNotEmpty) server = story;
     } catch (_) {
       // No server story: a summit still gets its insight pages, made
       // from its own record, after its dashboard first page.
     }
-    return summitInsightStory(widget.event);
+    if (widget.event.isSummit) {
+      return summitInsightStory(widget.event, serverStory: server) ?? server;
+    }
+    return server;
   }
 
   @override

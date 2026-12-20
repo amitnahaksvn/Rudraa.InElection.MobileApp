@@ -2736,6 +2736,7 @@ class _SummitSheet extends StatelessWidget {
       'participants' ||
       'guests' ||
       'moments' ||
+      'developments' ||
       'india' => fit.compact ? 0.09 : 0.12,
       _ => fit.compact ? 0.12 : 0.16,
     };
@@ -3255,6 +3256,79 @@ class _SummitSheet extends StatelessWidget {
                       ),
                     ),
                   ),
+                ],
+              ),
+            ),
+          );
+        }
+      case 'developments':
+        // The server's latest developments, kept as actual headlines
+        // on a dark insight page: headline, summary and sources,
+        // rows spread over the sheet's full height.
+        final items = card.items.take(fit.shown(card.items.length, 3)).toList();
+        for (final (index, item) in items.indexed) {
+          children.add(
+            Expanded(
+              child: Column(
+                children: [
+                  _summitDivider(),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        vertical: 14 * fit.scale,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _accentSquare(top: 7),
+                          SizedBox(width: 14 * fit.scale),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (item.title != null &&
+                                    item.title!.isNotEmpty)
+                                  Text(
+                                    item.title!,
+                                    maxLines: fit.lines(2),
+                                    overflow: fit.scroll
+                                        ? null
+                                        : TextOverflow.ellipsis,
+                                    style: _sans(
+                                      context,
+                                      17.5 * fit.scale,
+                                      Colors.white,
+                                      weight: FontWeight.w800,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                if (item.text.isNotEmpty) ...[
+                                  SizedBox(height: 8 * fit.scale),
+                                  Text(
+                                    item.text,
+                                    maxLines: fit.lines(
+                                      fit.compact ? 3 : 4,
+                                    ),
+                                    overflow: fit.scroll
+                                        ? null
+                                        : TextOverflow.ellipsis,
+                                    style: _sans(
+                                      context,
+                                      15 * fit.scale,
+                                      _summitSoft,
+                                      height: 1.5,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (index == items.length - 1) _summitDivider(),
                 ],
               ),
             ),

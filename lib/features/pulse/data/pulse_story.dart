@@ -40,11 +40,13 @@ class PulseStory {
 ///
 /// [summit] is the template for Summit-type Pulses (G20, BRICS and every
 /// future summit): the pages after the dashboard are drawn as dark,
-/// full-bleed insight pages over the summit's photograph. A server card
-/// with `"template": "summit"` uses it, and a summit with no server story
-/// gets its pages made from its own record (see `summit_insight_pages`),
-/// so a new summit needs only its data, never new code. The dashboard
-/// first page is not part of this template and is left exactly as it was.
+/// full-bleed insight pages over the summit's photograph. A summit's
+/// pages are made from its own record (see `summit_insight_pages`) and
+/// take precedence over generic server story cards, whose latest
+/// developments are folded into the insight pages instead; a server
+/// card with `"template": "summit"` also uses it. A new summit needs
+/// only its data, never new code. The dashboard first page is not part
+/// of this template and is left exactly as it was.
 enum StoryTemplate { editorial, numbers, impact, timeline, summit }
 
 /// One line of a page: an icon name (on a timeline `done` or `upcoming`), an
@@ -94,8 +96,9 @@ class StoryCard {
   final String? action;
 
   /// Which summit insight page this is — "cover", "why", "numbers",
-  /// "agenda", "who", "moments" or "closing" — where the page was made
-  /// from a summit's record or the server names it. Optional and
+  /// "agenda", "who", "moments", "developments" or "closing" — where
+  /// the page was made from a summit's record or the server names it.
+  /// Optional and
   /// additive: a summit card without one is drawn as a narrative page.
   final String? variant;
 

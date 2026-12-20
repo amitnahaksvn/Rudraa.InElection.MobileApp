@@ -49,15 +49,16 @@ PulseStory _story() => PulseStory.fromJson({
   ],
 });
 
-PulseEvent _event({bool hasStory = true}) => PulseEvent(
-  incidentId: 'x',
-  name: 'G20 Summit 2026',
-  status: 'Ended',
-  type: 'Summit',
-  tagline: 'The dashboard tagline',
-  imageUrl: 'assets/pulse/parliament.jpg',
-  hasStory: hasStory,
-);
+PulseEvent _event({bool hasStory = true, String type = 'Briefing'}) =>
+    PulseEvent(
+      incidentId: 'x',
+      name: 'G20 Summit 2026',
+      status: 'Ended',
+      type: type,
+      tagline: 'The dashboard tagline',
+      imageUrl: 'assets/pulse/parliament.jpg',
+      hasStory: hasStory,
+    );
 
 Future<void> _open(WidgetTester tester, Widget home) async {
   tester.view.physicalSize = const Size(390, 844);
@@ -224,7 +225,7 @@ void main() {
 
     // A summit with no server story still opens in the reader: the old
     // dashboard first, its generated insight pages after it.
-    await _open(tester, pulseEventPage(_event(hasStory: false)));
+    await _open(tester, pulseEventPage(_event(hasStory: false, type: 'Summit')));
     expect(find.byType(PulseStoryReader), findsOneWidget);
     expect(find.byType(EventPage), findsOneWidget);
     expect(find.byType(SummitView), findsOneWidget);
@@ -438,7 +439,8 @@ void main() {
       StoryCard.fromJson(const {'template': 'future'}).template,
       StoryTemplate.editorial,
     );
-    expect(_event().isSummit, isTrue);
+    expect(_event(type: 'Summit').isSummit, isTrue);
+    expect(_event().isSummit, isFalse);
   });
 
   testWidgets('A summit card draws the summit template on one screen', (
@@ -780,15 +782,118 @@ void main() {
     expect(find.byType(SingleChildScrollView), findsNothing);
   });
 
-  testWidgets('Server story cards win over generated summit pages', (
-    tester,
-  ) async {
-    PulseStory.load = (_) async => _story();
-    PulseEvent.news = (_) async => const [];
-    await _open(tester, PulseStoryReader(event: g20()));
-    // Dashboard plus the four server cards, not the generated eleven.
-    expect(find.bySemanticsLabel('Slide 1 of 5'), findsOneWidget);
-    expect(find.bySemanticsLabel('Slide 12 of 12'), findsNothing);
+  testWidgets(
+    'Summit insight pages show even where server cards exist, '
+    'with their developments kept',
+    (tester) async {
+      // The server story G20 actually has: generic cards, one of them
+      // the "Latest Developments" impact page from the device
+      // screenshot. It must not hide the summit insight pages.
+      PulseStory.load = (_) async => PulseStory.fromJson({
+        'incidentId': 'g20',
+        'title': 'G20 Summit 2026',
+        'cards': [
+          {
+            'template': 'editorial',
+            'title': 'World leaders meet in Miami',
+            'paragraphs': ['Leaders of the G20 meet in Miami.'],
+          },
+          {
+            'template': 'impact',
+            'title': 'Latest Developments',
+            'kicker': '16 Dec 2026',
+            'items': [
+              {
+                'title': 'Modi Urges G20 Cooperation on Crisis Response',
+                'text':
+                    'Addressing the second day of the G20 Summit in '
+                    'Miami, Prime Minister Narendra Modi urged '
+                    'cooperation.',
+              },
+              {
+                'title': 'Prime Minister Narendra Modi invites members',
+                'text':
+                    'Prime Minister Narendra Modi has invited G20 '
+                    'member countries to participate.',
+              },
+            ],
+            'sources': ['News18', 'X.com'],
+          },
+        ],
+      });
+      PulseEvent.news = (_) async => const [];
+      await _open(tester, PulseStoryReader(event: g20()));
+      // Dashboard + eleven generated pages + one developments page.
+      expect(find.byType(SummitView), findsOneWidget);
+      expect(find.bySemanticsLabel('Slide 1 of 13'), findsOneWidget);
+      expect(find.bySemanticsLabel('Slide 12 of 13'), findsOneWidget);
+      // The cover is page two, not the server editorial card.
+      await tester.tap(find.bySemanticsLabel('Slide 2 of 13'));
+      await tester.pumpAndSettle();
+      expect(find.text('G20'), findsOneWidget);
+      expect(find.text('SUMMIT'), findsOneWidget);
+      expect(find.text('World leaders meet in Miami'), findsNothing);
+      // The developments are kept, as a dark summit page before the
+      // closing page, with their sources.
+      await tester.tap(find.bySemanticsLabel('Slide 12 of 13'));
+      await tester.pumpAndSettle();
+      expect(find.text('Latest developments'), findsOneWidget);
+      expect(
+        find.text('Modi Urges G20 Cooperation on Crisis Response'),
+        findsOneWidget,
+      );
+      expect(find.text('News18'), findsOneWidget);
+      expect(find.text('X.com'), findsOneWidget);
+      expect(find.text('SUMMIT'), findsOneWidget);
+      expect(find.text('IMPACT'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test('Server developments fold into summit pages, capped and chunked', () {
+    PulseStory server(int count) => PulseStory.fromJson({
+      'incidentId': 'g20',
+      'title': 'G20 Summit 2026',
+      'cards': [
+        {
+          'template': 'impact',
+          'heading': 'Latest developments',
+          'kicker': '16 Dec 2026',
+          'items': [
+            for (var i = 1; i <= count; i++)
+              {'title': 'Headline $i', 'text': 'Summary $i.'},
+          ],
+          'sources': ['News18'],
+        },
+        {
+          'template': 'editorial',
+          'title': 'Not a development',
+          'items': [
+            {'title': 'Ignored headline', 'text': 'Ignored.'},
+          ],
+        },
+      ],
+    });
+    final story = summitInsightStory(g20(), serverStory: server(10))!;
+    final developments = story.cards
+        .where((c) => c.variant == 'developments')
+        .toList();
+    // Nine kept at most, three pages of three, before the closing page.
+    expect(developments.map((c) => c.items.length), [3, 3, 3]);
+    expect(developments.first.items.first.title, 'Headline 1');
+    expect(developments.last.items.last.title, 'Headline 9');
+    expect(developments.first.sources, ['News18']);
+    expect(developments.first.kicker, contains('16 Dec 2026'));
+    expect(story.cards[story.cards.length - 2].variant, 'developments');
+    expect(story.cards.last.variant, 'closing');
+    expect(
+      story.cards.expand((c) => c.items).map((i) => i.title),
+      isNot(contains('Ignored headline')),
+    );
+    // No developments card on the server: no page invented.
+    final plain = summitInsightStory(g20(), serverStory: _story())!;
+    expect(plain.cards.where((c) => c.variant == 'developments'), isEmpty);
+    expect(plain.cards, hasLength(11));
   });
 
   testWidgets('Every Summit event opens on the old summit dashboard', (

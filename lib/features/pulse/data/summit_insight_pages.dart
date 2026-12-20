@@ -2,7 +2,7 @@ import 'pulse_event.dart';
 import 'pulse_story.dart';
 
 /// The insight pages after a summit's dashboard, made from the summit's
-/// own record when the server has no story cards for it.
+/// own record — whether or not the server also sent story cards.
 ///
 /// Every Summit-type Pulse (G20, BRICS and every future summit) gets the
 /// same sequence — cover, why it matters, in numbers, on the agenda, the
@@ -14,9 +14,13 @@ import 'pulse_story.dart';
 /// dashboard. A bare record still gets only cover and closing; pages
 /// are never padded to a count. Nothing here is worded for one summit:
 /// a new summit needs only its data. The dashboard first page is
-/// untouched; these pages follow it in the reader. Where the server
-/// does send story cards, the reader uses those instead.
-PulseStory? summitInsightStory(PulseEvent event) {
+/// untouched; these pages follow it in the reader. They take
+/// precedence over generic server story cards for a summit — a summit
+/// reader must never fall back to the cream editorial templates just
+/// because the server also made cards — but the server's latest
+/// developments are not lost: they are folded in as dark insight
+/// pages of their own, before the closing page.
+PulseStory? summitInsightStory(PulseEvent event, {PulseStory? serverStory}) {
   if (!event.isSummit) return null;
   final details = event.details;
 
@@ -133,6 +137,54 @@ PulseStory? summitInsightStory(PulseEvent event) {
   // short one stays together on a single who-was-there page.
   final splitRoom = participants.length >= 8 && guests.length >= 8;
 
+  // The server's latest developments, where it sent any: a card that
+  // names itself developments (the G20 server story's "Latest
+  // Developments" impact page, for one) carries news items — a
+  // headline, a summary and the sources. Those actual headlines are
+  // kept, as insight pages before the closing page, chunked three to
+  // a page and capped at three pages; the generic server cards around
+  // them are not shown for a summit. Nothing is invented: a server
+  // story with no developments card adds no page.
+  final developmentItems = <StoryItem>[];
+  final developmentSources = <String>[];
+  String? developmentKicker;
+  String? developmentPhoto;
+  final seenDevelopments = <String>{};
+  for (final card in serverStory?.cards ?? const <StoryCard>[]) {
+    final name = '${card.title ?? ''} ${card.heading ?? ''}'.toLowerCase();
+    if (card.variant != 'developments' && !name.contains('development')) {
+      continue;
+    }
+    developmentKicker ??= card.kicker;
+    developmentPhoto ??= card.imageUrl;
+    for (final source in card.sources) {
+      if (!developmentSources.contains(source)) {
+        developmentSources.add(source);
+      }
+    }
+    for (final item in card.items) {
+      final headline = item.title?.trim();
+      final summary = item.text.trim();
+      if ((headline == null || headline.isEmpty) && summary.isEmpty) continue;
+      final key = '${headline ?? ''}|$summary'.toLowerCase();
+      if (!seenDevelopments.add(key)) continue;
+      developmentPhoto ??= item.imageUrl;
+      developmentItems.add(item);
+    }
+  }
+  final cappedDevelopments = developmentItems.take(9).toList();
+  final developmentPages = <List<StoryItem>>[];
+  if (cappedDevelopments.isNotEmpty) {
+    final pageCount = (cappedDevelopments.length + 2) ~/ 3;
+    var start = 0;
+    for (var page = 0; page < pageCount; page++) {
+      final remaining = cappedDevelopments.length - start;
+      final size = (remaining + (pageCount - page) - 1) ~/ (pageCount - page);
+      developmentPages.add(cappedDevelopments.sublist(start, start + size));
+      start += size;
+    }
+  }
+
   final cards = <StoryCard>[
     // The cover: the summit's name as the display word, where and when,
     // and the invitation to swipe — the dashboard stays page one.
@@ -244,6 +296,19 @@ PulseStory? summitInsightStory(PulseEvent event) {
                   '${chunk.first.title ?? ''} – ${chunk.last.title ?? ''}',
         imageUrl: whyPhoto,
         items: chunk,
+      ),
+    for (final (index, chunk) in developmentPages.indexed)
+      StoryCard(
+        template: StoryTemplate.summit,
+        variant: 'developments',
+        title: 'Latest developments',
+        kicker: developmentPages.length == 1
+            ? developmentKicker ?? event.name
+            : 'Part ${index + 1} of ${developmentPages.length}'
+                  '${developmentKicker == null ? '' : ' · $developmentKicker'}',
+        imageUrl: developmentPhoto ?? photo,
+        items: chunk,
+        sources: developmentSources,
       ),
     StoryCard(
       template: StoryTemplate.summit,

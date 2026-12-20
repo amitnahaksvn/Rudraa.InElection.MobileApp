@@ -548,6 +548,39 @@ void main() {
       ),
       const StoryCard(
         template: StoryTemplate.summit,
+        variant: 'developments',
+        title: 'Latest developments',
+        kicker: '16 Dec 2026',
+        items: [
+          StoryItem(
+            icon: '',
+            title: 'Modi Urges G20 Cooperation on Crisis Response',
+            text:
+                'Addressing the second day of the G20 Summit in Miami, '
+                'Prime Minister Narendra Modi urged member countries '
+                'to cooperate on crisis response and global growth.',
+          ),
+          StoryItem(
+            icon: '',
+            title: 'Prime Minister Narendra Modi invites G20 members',
+            text:
+                'Prime Minister Narendra Modi has invited G20 member '
+                'countries to participate in a new initiative '
+                'announced on the summit sidelines in Miami.',
+          ),
+          StoryItem(
+            icon: '',
+            title: 'Leaders back secure and affordable energy',
+            text:
+                'The summit statement backed secure and affordable '
+                'energy, resilient supply chains and cooperation on '
+                'artificial intelligence and new technology.',
+          ),
+        ],
+        sources: ['News18', 'X.com'],
+      ),
+      const StoryCard(
+        template: StoryTemplate.summit,
         variant: 'closing',
         title: 'Found this insightful?',
         paragraphs: ['World leaders meet in Miami.'],
