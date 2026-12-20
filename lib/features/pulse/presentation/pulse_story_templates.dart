@@ -2207,9 +2207,12 @@ class _Summit extends StatelessWidget {
       ];
     }
 
+    // A split room page shows only its own half; the event record must
+    // not refill the half the card deliberately left empty.
     final countries = [
-      ...room(card.participants, 'participants', false),
-      ...room(card.guests, 'guests', true),
+      if (card.variant != 'guests')
+        ...room(card.participants, 'participants', false),
+      if (card.variant != 'participants') ...room(card.guests, 'guests', true),
     ];
     final focus = card.focus.isNotEmpty
         ? card.focus
@@ -2329,14 +2332,13 @@ TextStyle _summitHeadline(BuildContext context, _Fit fit) => _sans(
   height: 1.16,
 );
 
-TextStyle _summitBody(BuildContext context, _Fit fit, {Color? color}) =>
-    _sans(
-      context,
-      16 * fit.scale,
-      color ?? Colors.white,
-      weight: FontWeight.w400,
-      height: 1.55,
-    );
+TextStyle _summitBody(BuildContext context, _Fit fit, {Color? color}) => _sans(
+  context,
+  16 * fit.scale,
+  color ?? Colors.white,
+  weight: FontWeight.w400,
+  height: 1.55,
+);
 
 /// The small accent square that leads a line, as on the reference pages.
 Widget _accentSquare({double top = 8}) => Container(
@@ -2730,7 +2732,11 @@ class _SummitSheet extends StatelessWidget {
     // Either way the photograph continues behind the translucent sheet.
     final photoShare = switch (variant) {
       'why' => fit.compact ? 0.18 : 0.22,
-      'who' || 'moments' => fit.compact ? 0.09 : 0.12,
+      'who' ||
+      'participants' ||
+      'guests' ||
+      'moments' ||
+      'india' => fit.compact ? 0.09 : 0.12,
       _ => fit.compact ? 0.12 : 0.16,
     };
     return Column(
@@ -2739,9 +2745,7 @@ class _SummitSheet extends StatelessWidget {
         SizedBox(height: fit.height * photoShare),
         Expanded(
           child: ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(28),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
               child: Container(
@@ -3090,7 +3094,10 @@ class _SummitSheet extends StatelessWidget {
             ),
           );
         }
-      case 'who':
+      case 'who' || 'participants' || 'guests':
+        for (final text in card.paragraphs.take(2)) {
+          paragraph(text, lines: 3, color: _summitSoft);
+        }
         final members = [
           for (final country in countries)
             if (!country.guest) country,
@@ -3134,29 +3141,53 @@ class _SummitSheet extends StatelessWidget {
               runSpacing: 8,
               children: [
                 for (final country in shown)
-                  _CountryChip(country: country, compact: fit.compact),
-                if (more > 0) _CountryChip.more(more, compact: fit.compact),
+                  _CountryChip(
+                    country: country,
+                    compact: fit.compact,
+                    large: variant != 'who',
+                  ),
+                if (more > 0)
+                  _CountryChip.more(
+                    more,
+                    compact: fit.compact,
+                    large: variant != 'who',
+                  ),
               ],
             ),
           );
           children.add(SizedBox(height: 20 * fit.scale));
         }
 
-        group(tr('Participants'), members, fit.compact ? 12 : 20);
-        group(tr('Guests'), guests, fit.compact ? 6 : 12);
+        // A split page has the whole sheet for its half of the room, so
+        // every name fits; the combined page caps each group.
+        group(
+          tr('Participants'),
+          members,
+          variant == 'participants' ? 24 : (fit.compact ? 12 : 20),
+        );
+        group(
+          tr('Guests'),
+          guests,
+          variant == 'guests' ? 24 : (fit.compact ? 6 : 12),
+        );
         children.add(const Spacer());
         children.add(
           Text(
-            tr('Members and invited guests, as listed in the record.'),
+            variant == 'participants'
+                ? tr('Participants, as listed in the record.')
+                : variant == 'guests'
+                ? tr('Invited guests, as listed in the record.')
+                : tr('Members and invited guests, as listed in the record.'),
             maxLines: fit.lines(2),
             overflow: fit.scroll ? null : TextOverflow.ellipsis,
             style: _sans(context, 13 * fit.scale, _summitSoft, height: 1.5),
           ),
         );
-      case 'moments':
-        final items = card.items
-            .take(fit.shown(card.items.length, fit.compact ? 4 : 6))
-            .toList();
+      case 'moments' || 'india':
+        if (variant == 'india' && card.paragraphs.isNotEmpty) {
+          paragraph(card.paragraphs.first, lines: 3, color: _summitSoft);
+        }
+        final items = card.items.take(fit.shown(card.items.length, 5)).toList();
         for (final (index, item) in items.indexed) {
           children.add(
             Expanded(
@@ -3334,12 +3365,7 @@ class _SummitSheet extends StatelessWidget {
             children.add(
               Text(
                 '+${focus.length - 2} ${tr('more focus areas')}',
-                style: _sans(
-                  context,
-                  12,
-                  _summitSoft,
-                  weight: FontWeight.w600,
-                ),
+                style: _sans(context, 12, _summitSoft, weight: FontWeight.w600),
               ),
             );
             children.add(SizedBox(height: 8 * fit.scale));
@@ -3474,14 +3500,23 @@ class _CountryChip extends StatelessWidget {
   final int more;
   final bool compact;
 
-  const _CountryChip({required this.country, this.compact = false}) : more = 0;
-  const _CountryChip.more(this.more, {this.compact = false}) : country = null;
+  /// On a split participants/guests page the chips carry the page, so
+  /// they are set larger and spread over the sheet.
+  final bool large;
+
+  const _CountryChip({
+    required this.country,
+    this.compact = false,
+    this.large = false,
+  }) : more = 0;
+  const _CountryChip.more(this.more, {this.compact = false, this.large = false})
+    : country = null;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: EdgeInsets.symmetric(
-      horizontal: compact ? 10 : 12,
-      vertical: compact ? 6 : 8,
+      horizontal: large ? 16 : (compact ? 10 : 12),
+      vertical: large ? 12 : (compact ? 6 : 8),
     ),
     decoration: BoxDecoration(
       color: Colors.white.withValues(alpha: 0.12),
@@ -3496,7 +3531,10 @@ class _CountryChip extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (country?.flag != null) ...[
-          Text(country!.flag!, style: TextStyle(fontSize: compact ? 13 : 15)),
+          Text(
+            country!.flag!,
+            style: TextStyle(fontSize: large ? 17 : (compact ? 13 : 15)),
+          ),
           const SizedBox(width: 6),
         ],
         Text(
@@ -3505,7 +3543,7 @@ class _CountryChip extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: _sans(
             context,
-            compact ? 12 : 13,
+            large ? 15 : (compact ? 12 : 13),
             Colors.white,
             weight: FontWeight.w600,
             height: 1.25,

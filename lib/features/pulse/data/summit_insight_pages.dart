@@ -5,12 +5,17 @@ import 'pulse_story.dart';
 /// own record when the server has no story cards for it.
 ///
 /// Every Summit-type Pulse (G20, BRICS and every future summit) gets the
-/// same sequence — cover, why it matters, in numbers, on the agenda, who
-/// was in the room, key moments and a closing share page — with a page
-/// left out where the record has nothing for it. Nothing here is worded
-/// for one summit: a new summit needs only its data. The dashboard first
-/// page is untouched; these pages follow it in the reader. Where the
-/// server does send story cards, the reader uses those instead.
+/// same sequence — cover, why it matters, in numbers, on the agenda, the
+/// India angle where the record has one, who was in the room, key
+/// moments and a closing share page — with a page left out where the
+/// record has nothing for it. A data-rich record earns more pages: a
+/// long room splits into participants and guests, and the moments are
+/// chunked five to a page, so G20's record makes eleven pages after the
+/// dashboard. A bare record still gets only cover and closing; pages
+/// are never padded to a count. Nothing here is worded for one summit:
+/// a new summit needs only its data. The dashboard first page is
+/// untouched; these pages follow it in the reader. Where the server
+/// does send story cards, the reader uses those instead.
 PulseStory? summitInsightStory(PulseEvent event) {
   if (!event.isSummit) return null;
   final details = event.details;
@@ -69,9 +74,9 @@ PulseStory? summitInsightStory(PulseEvent event) {
   final participants = countries('participants');
   final guests = countries('guests');
 
-  // Moments arrive newest first; the page reads them as a journey, so
-  // they are turned around and, where there are many, spread across the
-  // whole run rather than stopping before the summit itself.
+  // Moments arrive newest first; the pages read them as a journey, so
+  // they are turned around and chunked five to a page — every moment in
+  // the record is shown, oldest first, none spread or dropped.
   final moments = [
     for (final row in rows('moments').reversed)
       if (field(row, 'text') != null)
@@ -81,13 +86,52 @@ PulseStory? summitInsightStory(PulseEvent event) {
           text: field(row, 'text')!,
         ),
   ];
-  List<StoryItem> spread(List<StoryItem> items, int cap) {
-    if (items.length <= cap) return items;
+  List<List<StoryItem>> chunked(List<StoryItem> items, int cap) {
+    if (items.isEmpty) return const [];
+    final pages = (items.length + cap - 1) ~/ cap;
+    final size = (items.length + pages - 1) ~/ pages;
     return [
-      for (var i = 0; i < cap; i++)
-        items[(i * (items.length - 1) / (cap - 1)).round()],
+      for (var start = 0; start < items.length; start += size)
+        items.sublist(
+          start,
+          start + size > items.length ? items.length : start + size,
+        ),
     ];
   }
+
+  final momentPages = chunked(moments, 5);
+
+  // The India angle, where the record itself tells one: the moments
+  // that name India or PM Modi, in journey order. A summit whose
+  // record says nothing of India simply has no such page.
+  final indiaMoments = [
+    for (final moment in moments)
+      if (moment.text.toLowerCase().contains('india') ||
+          moment.text.toLowerCase().contains('modi'))
+        moment,
+  ];
+
+  // Where the highlight figure for guest countries and the guest list
+  // disagree, the guests page says so rather than picking one quietly.
+  String? guestNote;
+  for (final row in rows('highlights')) {
+    final label = field(row, 'label')?.toLowerCase() ?? '';
+    final value = int.tryParse(field(row, 'value') ?? '');
+    if (label.contains('guest') &&
+        value != null &&
+        guests.isNotEmpty &&
+        value != guests.length) {
+      final sub = field(row, 'sub');
+      guestNote =
+          'The highlight says $value guest countries'
+          '${sub == null ? '' : ' $sub'}; the guest list itself '
+          'names ${guests.length}.';
+    }
+  }
+
+  // A long room splits into its own participants and guests pages; a
+  // short one stays together on a single who-was-there page.
+  final splitRoom = participants.length >= 8 && guests.length >= 8;
 
   final cards = <StoryCard>[
     // The cover: the summit's name as the display word, where and when,
@@ -139,7 +183,41 @@ PulseStory? summitInsightStory(PulseEvent event) {
         paragraphs: [if (tagline != null && tagline.isNotEmpty) tagline],
         focus: focus,
       ),
-    if (participants.isNotEmpty || guests.isNotEmpty)
+    if (indiaMoments.length >= 3)
+      StoryCard(
+        template: StoryTemplate.summit,
+        variant: 'india',
+        title: 'The India angle',
+        kicker: venue,
+        imageUrl: photo,
+        paragraphs: [if (tagline != null && tagline.isNotEmpty) tagline],
+        items: indiaMoments.take(5).toList(),
+      ),
+    if (splitRoom) ...[
+      StoryCard(
+        template: StoryTemplate.summit,
+        variant: 'participants',
+        title: 'The participants',
+        kicker: venue,
+        imageUrl: photo,
+        paragraphs: [
+          '${participants.length} participants listed in the record.',
+        ],
+        participants: participants,
+      ),
+      StoryCard(
+        template: StoryTemplate.summit,
+        variant: 'guests',
+        title: 'The guests',
+        kicker: venue,
+        imageUrl: whyPhoto,
+        paragraphs: [
+          '${guests.length} guests listed in the record.',
+          if (guestNote != null) guestNote,
+        ],
+        guests: guests,
+      ),
+    ] else if (participants.isNotEmpty || guests.isNotEmpty)
       StoryCard(
         template: StoryTemplate.summit,
         variant: 'who',
@@ -148,22 +226,24 @@ PulseStory? summitInsightStory(PulseEvent event) {
         imageUrl: photo,
         paragraphs: [
           [
-            if (participants.isNotEmpty)
-              '${participants.length} participants',
+            if (participants.isNotEmpty) '${participants.length} participants',
             if (guests.isNotEmpty) '${guests.length} guests listed',
           ].join(' · '),
         ],
         participants: participants,
         guests: guests,
       ),
-    if (moments.isNotEmpty)
+    for (final (index, chunk) in momentPages.indexed)
       StoryCard(
         template: StoryTemplate.summit,
         variant: 'moments',
         title: 'Key moments',
-        kicker: event.name,
+        kicker: momentPages.length == 1
+            ? event.name
+            : 'Part ${index + 1} of ${momentPages.length} · '
+                  '${chunk.first.title ?? ''} – ${chunk.last.title ?? ''}',
         imageUrl: whyPhoto,
-        items: spread(moments, 6),
+        items: chunk,
       ),
     StoryCard(
       template: StoryTemplate.summit,

@@ -461,27 +461,89 @@ void main() {
           StoryItem(icon: 'chip', title: 'AI & Technology', text: ''),
         ],
       ),
+      const StoryCard(
+        template: StoryTemplate.summit,
+        variant: 'india',
+        title: 'The India angle',
+        paragraphs: ['India–US trade and global growth in focus.'],
+        items: [
+          StoryItem(
+            icon: 'done',
+            title: '8 Dec 2026',
+            text: 'Envoy hints at a development before Modi’s visit.',
+          ),
+          StoryItem(
+            icon: 'done',
+            title: '10 Dec 2026',
+            text: 'Modi’s four-nation tour announced.',
+          ),
+          StoryItem(
+            icon: 'done',
+            title: '10 Dec 2026',
+            text: 'Rubio rules out an India–US trade deal announcement.',
+          ),
+          StoryItem(
+            icon: 'done',
+            title: '13 Dec 2026',
+            text: 'PM Modi arrives in Miami from Ottawa.',
+          ),
+          StoryItem(
+            icon: 'done',
+            title: '13 Dec 2026',
+            text: 'Trump confirms he will meet Modi on the sidelines.',
+          ),
+        ],
+      ),
       StoryCard(
         template: StoryTemplate.summit,
-        variant: 'who',
-        title: 'Who was in the room',
-        paragraphs: const ['20 participants · 17 guests listed'],
+        variant: 'participants',
+        title: 'The participants',
+        paragraphs: const ['20 participants listed in the record.'],
         participants: [
           for (var i = 0; i < 20; i++) (name: 'Member $i', flag: '🏳️'),
         ],
-        guests: [
-          for (var i = 0; i < 17; i++) (name: 'Guest $i', flag: '🏳️'),
+      ),
+      StoryCard(
+        template: StoryTemplate.summit,
+        variant: 'guests',
+        title: 'The guests',
+        paragraphs: const [
+          '17 guests listed in the record.',
+          'The highlight says 16 guest countries invited by the US; '
+              'the guest list itself names 17.',
         ],
+        guests: [for (var i = 0; i < 17; i++) (name: 'Guest $i', flag: '🏳️')],
       ),
       const StoryCard(
         template: StoryTemplate.summit,
         variant: 'moments',
         title: 'Key moments',
         items: [
-          StoryItem(icon: 'done', title: 'Nov 2025', text: 'Invites sent.'),
-          StoryItem(icon: 'done', title: 'Dec 2025', text: 'Presidency passes.'),
-          StoryItem(icon: 'done', title: '13 Dec 2026', text: 'Leaders arrive.'),
-          StoryItem(icon: 'done', title: '14 Dec 2026', text: 'Summit opens.'),
+          StoryItem(
+            icon: 'done',
+            title: 'Nov 2025',
+            text: 'US says South Africa will not be invited.',
+          ),
+          StoryItem(
+            icon: 'done',
+            title: 'Dec 2025',
+            text: 'The US takes over the presidency.',
+          ),
+          StoryItem(
+            icon: 'done',
+            title: '3 Dec 2026',
+            text: 'Saudi Crown Prince to skip.',
+          ),
+          StoryItem(
+            icon: 'done',
+            title: '4 Dec 2026',
+            text: 'Putin seen likely to stay away.',
+          ),
+          StoryItem(
+            icon: 'done',
+            title: '8 Dec 2026',
+            text: 'Envoy hints at a major development.',
+          ),
         ],
       ),
       const StoryCard(

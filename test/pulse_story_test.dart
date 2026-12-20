@@ -383,11 +383,45 @@ void main() {
       'template': 'summit',
       'title': 'G20 Summit 2026',
       'participants': [
-        {'name': 'India', 'flag': '🇮🇳'},
         {'name': 'USA', 'flag': '🇺🇸'},
+        {'name': 'India', 'flag': '🇮🇳'},
+        {'name': 'China', 'flag': '🇨🇳'},
+        {'name': 'Russia', 'flag': '🇷🇺'},
+        {'name': 'UK', 'flag': '🇬🇧'},
+        {'name': 'France', 'flag': '🇫🇷'},
+        {'name': 'Germany', 'flag': '🇩🇪'},
+        {'name': 'Japan', 'flag': '🇯🇵'},
+        {'name': 'Italy', 'flag': '🇮🇹'},
+        {'name': 'Canada', 'flag': '🇨🇦'},
+        {'name': 'Brazil', 'flag': '🇧🇷'},
+        {'name': 'Mexico', 'flag': '🇲🇽'},
+        {'name': 'Argentina', 'flag': '🇦🇷'},
+        {'name': 'Australia', 'flag': '🇦🇺'},
+        {'name': 'Indonesia', 'flag': '🇮🇩'},
+        {'name': 'S. Korea', 'flag': '🇰🇷'},
+        {'name': 'Turkey', 'flag': '🇹🇷'},
+        {'name': 'Saudi Arabia', 'flag': '🇸🇦'},
+        {'name': 'EU', 'flag': '🇪🇺'},
+        {'name': 'African Union', 'flag': '🌍'},
       ],
       'guests': [
+        {'name': 'Armenia', 'flag': '🇦🇲'},
+        {'name': 'Azerbaijan', 'flag': '🇦🇿'},
         {'name': 'Egypt', 'flag': '🇪🇬'},
+        {'name': 'Finland', 'flag': '🇫🇮'},
+        {'name': 'Ireland', 'flag': '🇮🇪'},
+        {'name': 'Kazakhstan', 'flag': '🇰🇿'},
+        {'name': 'Kenya', 'flag': '🇰🇪'},
+        {'name': 'Netherlands', 'flag': '🇳🇱'},
+        {'name': 'Nigeria', 'flag': '🇳🇬'},
+        {'name': 'Norway', 'flag': '🇳🇴'},
+        {'name': 'Poland', 'flag': '🇵🇱'},
+        {'name': 'Qatar', 'flag': '🇶🇦'},
+        {'name': 'Singapore', 'flag': '🇸🇬'},
+        {'name': 'Spain', 'flag': '🇪🇸'},
+        {'name': 'UAE', 'flag': '🇦🇪'},
+        {'name': 'Uzbekistan', 'flag': '🇺🇿'},
+        {'name': 'Vietnam', 'flag': '🇻🇳'},
       ],
       'focus': [
         {'icon': 'growth', 'label': 'Global Growth', 'detail': 'Growth first'},
@@ -564,20 +598,75 @@ void main() {
           'date': '14 Dec 2026',
           'text': 'Two-day summit due to open at Trump National Doral Miami',
         },
-        {'date': '13 Dec 2026', 'text': 'PM Modi arrives in Miami'},
-        {'date': 'Nov 2025', 'text': 'US says South Africa will not be invited'},
+        {'date': '13 Dec 2026', 'text': 'PM Modi arrives in Miami from Ottawa'},
+        {
+          'date': '13 Dec 2026',
+          'text': 'China’s President Xi Jinping arrives in Miami',
+        },
+        {
+          'date': '13 Dec 2026',
+          'text': 'Trump confirms he will meet Modi on the sidelines',
+        },
+        {
+          'date': '13 Dec 2026',
+          'text': 'Trump says Russia’s President Putin will join by video',
+        },
+        {
+          'date': '12 Dec 2026',
+          'text': 'Trump to sign a Vietnam trade deal at the summit',
+        },
+        {
+          'date': '11 Dec 2026',
+          'text': 'China’s President Xi Jinping set to attend',
+        },
+        {
+          'date': '10 Dec 2026',
+          'text': 'Rubio rules out an India–US trade deal announcement',
+        },
+        {
+          'date': '10 Dec 2026',
+          'text': 'Modi’s four-nation tour, with the summit, announced',
+        },
+        {
+          'date': '8 Dec 2026',
+          'text': 'Foreign Secretary Misri criticises Pakistan in invite row',
+        },
+        {
+          'date': '8 Dec 2026',
+          'text': 'US envoy hints at a major development before Modi’s visit',
+        },
+        {
+          'date': '4 Dec 2026',
+          'text': 'Russia’s President Putin seen likely to stay away',
+        },
+        {
+          'date': '3 Dec 2026',
+          'text': 'Saudi Crown Prince Mohammed bin Salman to skip',
+        },
+        {'date': 'Dec 2025', 'text': 'The US takes over the G20 presidency'},
+        {
+          'date': 'Nov 2025',
+          'text': 'US says South Africa will not be invited',
+        },
       ],
     },
   );
 
   test('A summit with no server story gets insight pages from its record', () {
     final story = summitInsightStory(g20())!;
+    // A data-rich record earns at least ten pages after the dashboard,
+    // every one from its own fields.
+    expect(story.cards.length, greaterThanOrEqualTo(10));
     expect(story.cards.map((c) => c.variant), [
       'cover',
       'why',
       'numbers',
       'agenda',
-      'who',
+      'india',
+      'participants',
+      'guests',
+      'moments',
+      'moments',
       'moments',
       'closing',
     ]);
@@ -585,10 +674,32 @@ void main() {
       story.cards.every((c) => c.template == StoryTemplate.summit),
       isTrue,
     );
-    // Moments read as a journey, oldest first.
-    final moments = story.cards.firstWhere((c) => c.variant == 'moments');
-    expect(moments.items.first.title, 'Nov 2025');
-    expect(moments.items.last.title, '14 Dec 2026');
+    // The room splits: all twenty participants, all seventeen guests,
+    // and the 16-vs-17 disagreement is stated, not hidden.
+    final participants = story.cards.firstWhere(
+      (c) => c.variant == 'participants',
+    );
+    expect(participants.participants, hasLength(20));
+    final guests = story.cards.firstWhere((c) => c.variant == 'guests');
+    expect(guests.guests, hasLength(17));
+    expect(guests.paragraphs.last, contains('names 17'));
+    // The India angle is the record's own India/Modi moments.
+    final india = story.cards.firstWhere((c) => c.variant == 'india');
+    expect(india.items, hasLength(5));
+    expect(
+      india.items.every(
+        (item) => item.text.contains('India') || item.text.contains('Modi'),
+      ),
+      isTrue,
+    );
+    // All fifteen moments, chunked five to a page, oldest first.
+    final momentPages = story.cards
+        .where((c) => c.variant == 'moments')
+        .toList();
+    expect(momentPages.map((c) => c.items.length), [5, 5, 5]);
+    expect(momentPages.first.items.first.title, 'Nov 2025');
+    expect(momentPages.last.items.last.title, '14 Dec 2026');
+    expect(momentPages.first.kicker, contains('Part 1 of 3'));
     // A summit with almost no data still gets a cover and a closing
     // page; a non-summit gets nothing generated.
     final bare = summitInsightStory(
@@ -622,8 +733,8 @@ void main() {
     await _open(tester, PulseStoryReader(event: g20()));
     // Page one is the original dashboard, unchanged.
     expect(find.byType(SummitView), findsOneWidget);
-    expect(find.bySemanticsLabel('Slide 1 of 8'), findsOneWidget);
-    expect(find.bySemanticsLabel('Slide 8 of 8'), findsOneWidget);
+    expect(find.bySemanticsLabel('Slide 1 of 12'), findsOneWidget);
+    expect(find.bySemanticsLabel('Slide 12 of 12'), findsOneWidget);
 
     Future<void> swipe() async {
       await tester.drag(find.byType(PageView), const Offset(-380, 0));
@@ -644,14 +755,25 @@ void main() {
     await swipe(); // On the agenda
     expect(find.text('On the agenda'), findsOneWidget);
     expect(find.text('Global Growth'), findsOneWidget);
-    await swipe(); // Who was in the room
-    expect(find.text('Who was in the room'), findsOneWidget);
+    await swipe(); // The India angle
+    expect(find.text('The India angle'), findsOneWidget);
+    await swipe(); // The participants
+    expect(find.text('The participants'), findsOneWidget);
     expect(find.text('PARTICIPANTS'), findsOneWidget);
-    expect(find.text('GUESTS'), findsOneWidget);
     expect(find.text('India'), findsOneWidget);
-    await swipe(); // Key moments
+    expect(find.text('Egypt'), findsNothing);
+    await swipe(); // The guests
+    expect(find.text('The guests'), findsOneWidget);
+    expect(find.text('GUESTS'), findsOneWidget);
+    expect(find.text('Egypt'), findsOneWidget);
+    await swipe(); // Key moments, part 1
     expect(find.text('Key moments'), findsOneWidget);
     expect(find.text('Nov 2025'), findsOneWidget);
+    await swipe(); // Key moments, part 2
+    expect(find.text('Key moments'), findsOneWidget);
+    await swipe(); // Key moments, part 3
+    expect(find.text('Key moments'), findsOneWidget);
+    expect(find.text('14 Dec 2026'), findsOneWidget);
     await swipe(); // Closing
     expect(find.text('INSIGHTFUL?'), findsOneWidget);
     expect(find.text('Share this story'), findsOneWidget);
@@ -664,9 +786,9 @@ void main() {
     PulseStory.load = (_) async => _story();
     PulseEvent.news = (_) async => const [];
     await _open(tester, PulseStoryReader(event: g20()));
-    // Dashboard plus the four server cards, not the generated seven.
+    // Dashboard plus the four server cards, not the generated eleven.
     expect(find.bySemanticsLabel('Slide 1 of 5'), findsOneWidget);
-    expect(find.bySemanticsLabel('Slide 8 of 8'), findsNothing);
+    expect(find.bySemanticsLabel('Slide 12 of 12'), findsNothing);
   });
 
   testWidgets('Every Summit event opens on the old summit dashboard', (
