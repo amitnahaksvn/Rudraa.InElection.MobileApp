@@ -158,7 +158,7 @@ void main() {
     }
   });
 
-  testWidgets('Pulse listing shows clean cards, not a mosaic', (tester) async {
+  testWidgets('Pulse listing is the old photo mosaic', (tester) async {
     PulseEvent.load = () async => [
       _event(),
       const PulseEvent(
@@ -179,15 +179,18 @@ void main() {
       PulsePageContent.load = PulsePageContent.fetch;
     });
     await _pump(tester, const Scaffold(body: PulseView(onSoon: _noop)));
+    // The lead card, then the mosaic: static explainers join after the
+    // lead, in the old cards, and the server's events follow.
     expect(find.text('Winter Session of Parliament'), findsOneWidget);
-    expect(find.text('Open pulse'), findsOneWidget);
+    expect(find.text('Why are Indian trains always late?'), findsOneWidget);
+    expect(find.text('What does an MP actually get paid?'), findsOneWidget);
     await tester.drag(
       find.byType(SingleChildScrollView),
       const Offset(0, -600),
     );
     await tester.pump();
-    expect(find.text('Union Budget'), findsOneWidget);
-    expect(find.text('The numbers that shape the year ahead.'), findsOneWidget);
+    // The mosaic breaks a two-word name over two lines.
+    expect(find.textContaining('Union'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -205,11 +208,6 @@ void main() {
       PulsePageContent.load = PulsePageContent.fetch;
     });
     await _pump(tester, const Scaffold(body: PulseView(onSoon: _noop)));
-    await tester.drag(
-      find.byType(SingleChildScrollView),
-      const Offset(0, -700),
-    );
-    await tester.pump();
     expect(find.text('Why are Indian trains always late?'), findsOneWidget);
     await tester.tap(find.text('Why are Indian trains always late?'));
     for (var i = 0; i < 10; i++) {
@@ -249,6 +247,8 @@ void main() {
         ),
       );
       expect(find.text(entry.value), findsOneWidget);
+      final headline = tester.widget<Text>(find.text(entry.value));
+      expect(headline.style!.fontSize, lessThanOrEqualTo(28));
       // One screen: the template itself never scrolls at default text size.
       expect(find.byType(SingleChildScrollView), findsNothing);
       expect(tester.takeException(), isNull);

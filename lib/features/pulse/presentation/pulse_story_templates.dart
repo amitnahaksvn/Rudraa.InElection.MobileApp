@@ -186,13 +186,13 @@ class _Fit {
     final width = room.maxWidth.isFinite ? room.maxWidth : 390.0;
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final scroll = textScale > 1.15 || height < 600;
-    var scale = (height / 844).clamp(0.84, 1.06).toDouble();
+    var scale = (height / 844).clamp(0.84, 1.0).toDouble();
     if (width < 350) scale *= 0.96;
     return _Fit(
       height: height,
       width: width,
       // The reader header floats over the page; the capsule floats under it.
-      top: pad.top + 58,
+      top: pad.top + 52,
       bottom: pad.bottom + 10,
       scale: scale,
       compact: height < 730,
@@ -209,7 +209,7 @@ class _Fit {
   /// How many of [count] rows one screen shows; all of them when scrolling.
   int shown(int count, int cap) => scroll ? count : math.min(count, cap);
 
-  double get gutter => width < 350 ? 18 : 22;
+  double get gutter => width < 350 ? 20 : 25;
 
   /// Content never stretches past a comfortable measure on a tablet.
   double get measure => math.min(width, 620);
@@ -303,7 +303,7 @@ class _Headline extends StatelessWidget {
     this.text, {
     required this.fit,
     required this.color,
-    this.base = 34,
+    this.base = 28,
   });
 
   @override
@@ -342,7 +342,7 @@ class _Kicker extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: _sans(
         context,
-        11.5,
+        11,
         pill ? PulseInsight.navy : color,
         weight: FontWeight.w800,
         height: 1.25,
@@ -353,7 +353,7 @@ class _Kicker extends StatelessWidget {
       return Align(
         alignment: Alignment.centerLeft,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
             color: PulseInsight.amber,
             borderRadius: BorderRadius.circular(999),
@@ -526,8 +526,8 @@ class _DesignedPanel extends StatelessWidget {
           right: -46,
           top: -30,
           child: Container(
-            width: 190,
-            height: 190,
+            width: 150,
+            height: 150,
             decoration: const BoxDecoration(
               color: PulseInsight.amber,
               shape: BoxShape.circle,
@@ -538,8 +538,8 @@ class _DesignedPanel extends StatelessWidget {
           right: 18,
           top: 34,
           child: Container(
-            width: 250,
-            height: 250,
+            width: 200,
+            height: 200,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
@@ -551,8 +551,8 @@ class _DesignedPanel extends StatelessWidget {
         ),
         Center(
           child: Container(
-            width: 92,
-            height: 92,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(
               color: PulseInsight.cream.withValues(alpha: 0.14),
               shape: BoxShape.circle,
@@ -560,7 +560,7 @@ class _DesignedPanel extends StatelessWidget {
                 color: PulseInsight.cream.withValues(alpha: 0.4),
               ),
             ),
-            child: Icon(icon, size: 44, color: PulseInsight.cream),
+            child: Icon(icon, size: 34, color: PulseInsight.cream),
           ),
         ),
       ],
@@ -568,36 +568,12 @@ class _DesignedPanel extends StatelessWidget {
   );
 }
 
-/// A dark scrim at the very top, so the reader header stays readable over
-/// any photograph.
-class _HeaderScrim extends StatelessWidget {
-  const _HeaderScrim();
-
-  @override
-  Widget build(BuildContext context) => const Positioned(
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 120,
-    child: IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0x99031B2A), Color(0x00031B2A)],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 // ── 1. Editorial ─────────────────────────────────────────────────────────
 
-/// The insight itself: a full-bleed hero, a cream sheet overlapping it,
-/// the headline, a short standfirst and three numbered reasons — one
-/// screen, like a magazine cover that also explains itself.
+/// The insight itself, at the calmer G20 scale: kicker and headline on
+/// cream, a rounded photograph card of about a fifth of the screen, a
+/// short standfirst and three numbered reasons in white cards — one
+/// screen, hierarchy by weight and spacing rather than sheer size.
 class _Editorial extends StatelessWidget {
   final StoryCard card;
   final EdgeInsets pad;
@@ -614,8 +590,8 @@ class _Editorial extends StatelessWidget {
         .where((image) => image.url == photo)
         .map((image) => image.caption)
         .firstOrNull;
-    // A photograph that failed collapses the hero entirely; a page that
-    // never had one gets the designed panel instead.
+    // A photograph that failed leaves no hole; a page that never had one
+    // gets the designed panel in the same rounded card instead.
     final failed =
         photo == null &&
         [
@@ -626,10 +602,6 @@ class _Editorial extends StatelessWidget {
       pad: pad,
       ground: const BoxDecoration(color: PulseInsight.cream),
       builder: (context, fit) {
-        final heroHeight = failed
-            ? fit.top + 6
-            : fit.height * (fit.compact ? 0.30 : 0.345);
-        final sheetTop = failed ? heroHeight : heroHeight - 30;
         final items = card.items.take(fit.shown(card.items.length, 3)).toList();
         final standfirst = card.paragraphs.firstOrNull;
         final takeaway = card.paragraphs.length > 1
@@ -638,174 +610,137 @@ class _Editorial extends StatelessWidget {
         final extraWords = items.isEmpty
             ? card.paragraphs.skip(1).take(2).toList()
             : const <String>[];
-        return Stack(
-          children: [
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: heroHeight,
-              child: failed
-                  ? const ColoredBox(color: PulseInsight.navy)
-                  : photo != null
-                  ? _Photo(photo, focusX: card.focusX)
-                  : _DesignedPanel(
-                      icon: card.items.isEmpty
-                          ? Icons.auto_awesome_rounded
-                          : storyIcon(card.items.first.icon),
+        return _Measure(
+          fit: fit,
+          child: Padding(
+            padding: EdgeInsets.only(top: fit.top, bottom: fit.bottom),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Kicker(card.kicker, color: PulseInsight.teal),
+                if (card.kicker != null) SizedBox(height: 8 * fit.scale),
+                _Headline(
+                  _headline(card),
+                  fit: fit,
+                  color: PulseInsight.inkOnCream,
+                ),
+                if (!failed) ...[
+                  SizedBox(height: 14 * fit.scale),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      height: fit.height * (fit.compact ? 0.19 : 0.21),
+                      width: double.infinity,
+                      child: photo != null
+                          ? _Photo(photo, focusX: card.focusX)
+                          : _DesignedPanel(
+                              icon: card.items.isEmpty
+                                  ? Icons.auto_awesome_rounded
+                                  : storyIcon(card.items.first.icon),
+                            ),
                     ),
-            ),
-            const _HeaderScrim(),
-            if (caption != null && caption.trim().isNotEmpty && !failed)
-              Positioned(
-                left: fit.gutter,
-                right: fit.gutter,
-                top: sheetTop - 34,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: PulseInsight.navyDeep.withValues(alpha: 0.72),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
+                  ),
+                  if (caption != null && caption.trim().isNotEmpty) ...[
+                    SizedBox(height: 7 * fit.scale),
+                    Text(
                       caption.trim(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: fit.lines(1),
+                      overflow: fit.scroll ? null : TextOverflow.ellipsis,
                       style: _sans(
                         context,
-                        11.5,
+                        11,
+                        PulseInsight.softOnCream,
+                        weight: FontWeight.w500,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ],
+                if (standfirst != null) ...[
+                  SizedBox(height: 12 * fit.scale),
+                  Text(
+                    standfirst,
+                    maxLines: fit.lines(fit.compact ? 2 : 3),
+                    overflow: fit.scroll ? null : TextOverflow.ellipsis,
+                    style: _sans(
+                      context,
+                      15 * fit.scale,
+                      PulseInsight.softOnCream,
+                      weight: FontWeight.w500,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+                for (final words in extraWords) ...[
+                  SizedBox(height: 10 * fit.scale),
+                  Text(
+                    words,
+                    maxLines: fit.lines(3),
+                    overflow: fit.scroll ? null : TextOverflow.ellipsis,
+                    style: _sans(
+                      context,
+                      15 * fit.scale,
+                      PulseInsight.inkOnCream,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+                SizedBox(height: 14 * fit.scale),
+                Expanded(
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < items.length; i++)
+                        Expanded(
+                          child: _NumberedReason(
+                            index: i,
+                            item: items[i],
+                            fit: fit,
+                            last: i == items.length - 1,
+                          ),
+                        ),
+                      if (items.isEmpty) const Spacer(),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 10 * fit.scale),
+                _Sources(
+                  card.sources,
+                  fit: fit,
+                  chip: PulseInsight.teal.withValues(alpha: 0.12),
+                  ink: PulseInsight.tealDeep,
+                  soft: PulseInsight.softOnCream,
+                  trailing: _readTime(card),
+                ),
+                if (takeaway != null && items.isNotEmpty) ...[
+                  SizedBox(height: 10 * fit.scale),
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10 * fit.scale,
+                    ),
+                    decoration: BoxDecoration(
+                      color: PulseInsight.navy,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      '“$takeaway”',
+                      maxLines: fit.lines(2),
+                      overflow: fit.scroll ? null : TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: _serif(
+                        context,
+                        14.5 * fit.scale,
                         PulseInsight.cream,
-                        weight: FontWeight.w600,
-                        height: 1.25,
+                        height: 1.35,
+                        style: FontStyle.italic,
                       ),
                     ),
                   ),
-                ),
-              ),
-            Positioned(
-              top: sheetTop,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: PulseInsight.cream,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-                ),
-                child: _Measure(
-                  fit: fit,
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      top: failed ? 16 : 22 * fit.scale,
-                      bottom: fit.bottom,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _Kicker(card.kicker, color: PulseInsight.teal),
-                        if (card.kicker != null)
-                          SizedBox(height: 10 * fit.scale),
-                        _Headline(
-                          _headline(card),
-                          fit: fit,
-                          color: PulseInsight.inkOnCream,
-                        ),
-                        if (standfirst != null) ...[
-                          SizedBox(height: 10 * fit.scale),
-                          Text(
-                            standfirst,
-                            maxLines: fit.lines(fit.compact ? 2 : 3),
-                            overflow: fit.scroll ? null : TextOverflow.ellipsis,
-                            style: _sans(
-                              context,
-                              15.5 * fit.scale,
-                              PulseInsight.softOnCream,
-                              weight: FontWeight.w500,
-                              height: 1.5,
-                            ),
-                          ),
-                        ],
-                        for (final words in extraWords) ...[
-                          SizedBox(height: 10 * fit.scale),
-                          Text(
-                            words,
-                            maxLines: fit.lines(3),
-                            overflow: fit.scroll ? null : TextOverflow.ellipsis,
-                            style: _sans(
-                              context,
-                              15 * fit.scale,
-                              PulseInsight.inkOnCream,
-                              height: 1.55,
-                            ),
-                          ),
-                        ],
-                        SizedBox(height: 12 * fit.scale),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              for (var i = 0; i < items.length; i++)
-                                Expanded(
-                                  child: _NumberedReason(
-                                    index: i,
-                                    item: items[i],
-                                    fit: fit,
-                                    last: i == items.length - 1,
-                                  ),
-                                ),
-                              if (items.isEmpty) const Spacer(),
-                            ],
-                          ),
-                        ),
-                        SizedBox(height: 12 * fit.scale),
-                        _Sources(
-                          card.sources,
-                          fit: fit,
-                          chip: PulseInsight.teal.withValues(alpha: 0.12),
-                          ink: PulseInsight.tealDeep,
-                          soft: PulseInsight.softOnCream,
-                          trailing: _readTime(card),
-                        ),
-                        if (takeaway != null && items.isNotEmpty) ...[
-                          SizedBox(height: 12 * fit.scale),
-                          Container(
-                            width: double.infinity,
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 11 * fit.scale,
-                            ),
-                            decoration: BoxDecoration(
-                              color: PulseInsight.navy,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Text(
-                              '“$takeaway”',
-                              maxLines: fit.lines(2),
-                              overflow: fit.scroll
-                                  ? null
-                                  : TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: _serif(
-                                context,
-                                15.5 * fit.scale,
-                                PulseInsight.cream,
-                                height: 1.35,
-                                style: FontStyle.italic,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+                ],
+              ],
             ),
-          ],
+          ),
         );
       },
     );
@@ -839,22 +774,24 @@ class _NumberedReason extends StatelessWidget {
       _ => PulseInsight.amberDeep,
     };
     return Container(
+      margin: EdgeInsets.only(bottom: last ? 0 : 8 * fit.scale),
       padding: EdgeInsets.symmetric(
-        vertical: (fit.compact ? 7 : 9) * fit.scale,
+        horizontal: 14,
+        vertical: (fit.compact ? 8 : 10) * fit.scale,
       ),
       decoration: BoxDecoration(
-        border: last
-            ? null
-            : const Border(bottom: BorderSide(color: PulseInsight.creamSoft)),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: PulseInsight.creamSoft),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           SizedBox(
-            width: 42,
+            width: 36,
             child: Text(
               '${index + 1}'.padLeft(2, '0'),
-              style: _serif(context, 21 * fit.scale, numberColor, height: 1.2),
+              style: _serif(context, 18 * fit.scale, numberColor, height: 1.2),
             ),
           ),
           Expanded(
@@ -868,7 +805,7 @@ class _NumberedReason extends StatelessWidget {
                     overflow: fit.scroll ? null : TextOverflow.ellipsis,
                     style: _sans(
                       context,
-                      15.5 * fit.scale,
+                      14.5 * fit.scale,
                       PulseInsight.inkOnCream,
                       weight: FontWeight.w700,
                       height: 1.3,
@@ -881,7 +818,7 @@ class _NumberedReason extends StatelessWidget {
                     overflow: fit.scroll ? null : TextOverflow.ellipsis,
                     style: _sans(
                       context,
-                      13.5 * fit.scale,
+                      13 * fit.scale,
                       PulseInsight.softOnCream,
                       height: 1.45,
                     ),
@@ -1027,8 +964,8 @@ class _Numbers extends StatelessWidget {
             right: -90,
             top: -70,
             child: Container(
-              width: 280,
-              height: 280,
+              width: 220,
+              height: 220,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: PulseInsight.cyan.withValues(alpha: 0.07),
@@ -1052,7 +989,7 @@ class _Numbers extends StatelessWidget {
                     _headline(card),
                     fit: fit,
                     color: PulseInsight.cream,
-                    base: fit.compact ? 28 : 30,
+                    base: fit.compact ? 26 : 28,
                   ),
                   if (stat != null && stat.value.trim().isNotEmpty) ...[
                     SizedBox(height: 10 * fit.scale),
@@ -1064,10 +1001,10 @@ class _Numbers extends StatelessWidget {
                         style: _serif(
                           context,
                           (stat.value.length <= 3
-                                  ? 68
+                                  ? 50
                                   : stat.value.length <= 9
-                                  ? 56
-                                  : 44) *
+                                  ? 46
+                                  : 38) *
                               fit.scale,
                           PulseInsight.amber,
                           height: 1.02,
@@ -1136,7 +1073,7 @@ class _Numbers extends StatelessWidget {
                                   .clamp(40, 1000)
                                   .toInt(),
                               child: Container(
-                                height: 30 * fit.scale,
+                                height: 24 * fit.scale,
                                 color: barColors[i % barColors.length],
                                 alignment: Alignment.center,
                                 child: Text(
@@ -1237,7 +1174,7 @@ class _Numbers extends StatelessWidget {
                       overflow: fit.scroll ? null : TextOverflow.ellipsis,
                       style: _serif(
                         context,
-                        16.5 * fit.scale,
+                        15 * fit.scale,
                         PulseInsight.cream,
                         height: 1.4,
                         style: FontStyle.italic,
@@ -1306,7 +1243,7 @@ class _FigureBar extends StatelessWidget {
             const SizedBox(width: 12),
             Text(
               figure.item.title!,
-              style: _serif(context, 19 * fit.scale, color, height: 1.2),
+              style: _serif(context, 20 * fit.scale, color, height: 1.2),
             ),
           ],
         ),
@@ -1363,7 +1300,7 @@ class _FigureCallout extends StatelessWidget {
           figure.value == null ? figure.item.title! : '+ ${figure.item.title!}',
           style: _serif(
             context,
-            26 * fit.scale,
+            22 * fit.scale,
             PulseInsight.amber,
             height: 1.15,
           ),
@@ -1624,7 +1561,7 @@ class _CauseEffect extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final height = (fit.compact ? 124 : 142) * fit.scale;
+    final height = (fit.compact ? 108 : 118) * fit.scale;
     Widget panel({
       required Color ground,
       required String label,
@@ -1661,7 +1598,7 @@ class _CauseEffect extends StatelessWidget {
                     : MainAxisAlignment.center,
                 children: [
                   if (photo == null) ...[
-                    Icon(icon, size: 40 * fit.scale, color: PulseInsight.cream),
+                    Icon(icon, size: 32 * fit.scale, color: PulseInsight.cream),
                     SizedBox(height: 8 * fit.scale),
                   ],
                   if (label.isNotEmpty)
@@ -1687,7 +1624,7 @@ class _CauseEffect extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: _serif(
                         context,
-                        20 * fit.scale,
+                        18 * fit.scale,
                         PulseInsight.cream,
                         height: 1.2,
                       ),
@@ -1730,8 +1667,8 @@ class _CauseEffect extends StatelessWidget {
           ],
         ),
         Container(
-          width: 40,
-          height: 40,
+          width: 34,
+          height: 34,
           decoration: BoxDecoration(
             color: PulseInsight.amber,
             shape: BoxShape.circle,
@@ -1739,7 +1676,7 @@ class _CauseEffect extends StatelessWidget {
           ),
           child: const Icon(
             Icons.arrow_forward_rounded,
-            size: 20,
+            size: 18,
             color: PulseInsight.navy,
           ),
         ),
@@ -1780,15 +1717,15 @@ class _ConsequenceCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          width: 42 * fit.scale,
-          height: 42 * fit.scale,
+          width: 36 * fit.scale,
+          height: 36 * fit.scale,
           decoration: BoxDecoration(
             color: PulseInsight.teal.withValues(alpha: 0.12),
             shape: BoxShape.circle,
           ),
           child: Icon(
             item.icon.isEmpty ? Icons.circle : storyIcon(item.icon),
-            size: (item.icon.isEmpty ? 9 : 21) * fit.scale,
+            size: (item.icon.isEmpty ? 8 : 18) * fit.scale,
             color: PulseInsight.teal,
           ),
         ),
@@ -1804,7 +1741,7 @@ class _ConsequenceCard extends StatelessWidget {
                   overflow: fit.scroll ? null : TextOverflow.ellipsis,
                   style: _sans(
                     context,
-                    15.5 * fit.scale,
+                    14.5 * fit.scale,
                     PulseInsight.inkOnCream,
                     weight: FontWeight.w700,
                     height: 1.3,
@@ -1817,7 +1754,7 @@ class _ConsequenceCard extends StatelessWidget {
                   overflow: fit.scroll ? null : TextOverflow.ellipsis,
                   style: _sans(
                     context,
-                    13.5 * fit.scale,
+                    13 * fit.scale,
                     PulseInsight.softOnCream,
                     height: 1.45,
                   ),
@@ -1866,8 +1803,8 @@ class _Timeline extends StatelessWidget {
             right: -110,
             top: 40,
             child: Container(
-              width: 300,
-              height: 300,
+              width: 240,
+              height: 240,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: PulseInsight.teal.withValues(alpha: 0.16),
@@ -1922,7 +1859,7 @@ class _Timeline extends StatelessWidget {
                                   alpha: 0.55,
                                 ),
                               ),
-                              minimumSize: Size.fromHeight(50 * fit.scale),
+                              minimumSize: Size.fromHeight(46 * fit.scale),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(999),
                               ),
@@ -1949,7 +1886,7 @@ class _Timeline extends StatelessWidget {
                               style: FilledButton.styleFrom(
                                 backgroundColor: PulseInsight.amber,
                                 foregroundColor: PulseInsight.navy,
-                                minimumSize: Size.fromHeight(50 * fit.scale),
+                                minimumSize: Size.fromHeight(46 * fit.scale),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(999),
                                 ),
@@ -2084,8 +2021,8 @@ class _JourneyCard extends StatelessWidget {
           child: Align(
             alignment: const Alignment(0, -0.55),
             child: Container(
-              width: 15,
-              height: 15,
+              width: 12,
+              height: 12,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: upcoming ? PulseInsight.navy : nodeColor,
@@ -2112,8 +2049,8 @@ class _JourneyCard extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: SizedBox(
-                      width: 74 * fit.scale,
-                      height: 74 * fit.scale,
+                      width: 60 * fit.scale,
+                      height: 60 * fit.scale,
                       child: _Photo(item.imageUrl!),
                     ),
                   ),
@@ -2150,7 +2087,7 @@ class _JourneyCard extends StatelessWidget {
                           overflow: fit.scroll ? null : TextOverflow.ellipsis,
                           style: _serif(
                             context,
-                            18.5 * fit.scale,
+                            15 * fit.scale,
                             PulseInsight.inkOnCream,
                             height: 1.25,
                           ),
@@ -2166,7 +2103,7 @@ class _JourneyCard extends StatelessWidget {
                           overflow: fit.scroll ? null : TextOverflow.ellipsis,
                           style: _sans(
                             context,
-                            13.5 * fit.scale,
+                            13 * fit.scale,
                             PulseInsight.softOnCream,
                             height: 1.45,
                           ),
@@ -2180,7 +2117,7 @@ class _JourneyCard extends StatelessWidget {
                   '${index + 1}'.padLeft(2, '0'),
                   style: _serif(
                     context,
-                    22 * fit.scale,
+                    19 * fit.scale,
                     upcoming ? PulseInsight.amberDeep : PulseInsight.teal,
                     height: 1.1,
                   ),

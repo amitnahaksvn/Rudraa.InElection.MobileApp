@@ -210,7 +210,7 @@ class _EventPageState extends State<EventPage> {
                 const SizedBox(height: 14),
                 _hero(),
                 for (final section in sections) ...[
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 22),
                   section,
                 ],
               ],
@@ -247,7 +247,7 @@ class _EventPageState extends State<EventPage> {
               ],
             ),
             style: pulseSans(
-              16,
+              14.5,
               color: PulseInsight.ink(context),
               weight: FontWeight.w700,
             ).copyWith(letterSpacing: 0.6),
@@ -288,7 +288,7 @@ class _EventPageState extends State<EventPage> {
                   event.details['staticIcon'] == 'parliament'
                       ? Icons.account_balance_rounded
                       : Icons.train_rounded,
-                  size: 72,
+                  size: 52,
                   color: PulseInsight.accent(context),
                 ),
               ),
@@ -371,7 +371,7 @@ class _EventPageState extends State<EventPage> {
                   header: true,
                   child: Text(
                     event.name.trim(),
-                    style: PulseInsight.headline(context, size: 32),
+                    style: PulseInsight.headline(context, size: 28),
                   ),
                 ),
                 if (tagline != null && tagline.isNotEmpty) ...[
@@ -414,13 +414,13 @@ class _EventPageState extends State<EventPage> {
                 foregroundColor: PulseInsight.isDark(context)
                     ? const Color(0xFF002331)
                     : Colors.white,
-                minimumSize: const Size.fromHeight(52),
+                minimumSize: const Size.fromHeight(48),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
-                textStyle: pulseSans(15.5, weight: FontWeight.w700),
+                textStyle: pulseSans(14.5, weight: FontWeight.w700),
               ),
-              icon: const Icon(Icons.auto_stories_rounded, size: 20),
+              icon: const Icon(Icons.auto_stories_rounded, size: 18),
               label: Text(tr('Read the story')),
             ),
           ),
@@ -485,11 +485,11 @@ class _EventPageState extends State<EventPage> {
             key: key,
             onTap: onTap,
             child: SizedBox(
-              width: 52,
-              height: 52,
+              width: 48,
+              height: 48,
               child: Icon(
                 icon,
-                size: 23,
+                size: 20,
                 color: active ? accent : PulseInsight.ink(context),
               ),
             ),
@@ -537,13 +537,13 @@ class _EventPageState extends State<EventPage> {
                 SizedBox(
                   width: width,
                   child: PulseInsightCard(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          width: 38,
-                          height: 38,
+                          width: 32,
+                          height: 32,
                           decoration: BoxDecoration(
                             color: PulseInsight.accent(context).withValues(
                               alpha: PulseInsight.isDark(context) ? 0.16 : 0.1,
@@ -559,7 +559,7 @@ class _EventPageState extends State<EventPage> {
                         const SizedBox(height: 12),
                         Text(
                           '${h['value'] ?? ''}',
-                          style: PulseInsight.headline(context, size: 25),
+                          style: PulseInsight.headline(context, size: 20),
                         ),
                         if (h['label'] != null) ...[
                           const SizedBox(height: 4),
@@ -567,7 +567,7 @@ class _EventPageState extends State<EventPage> {
                             '${h['label']}',
                             style: PulseInsight.body(
                               context,
-                              size: 14.5,
+                              size: 13.5,
                               color: PulseInsight.soft(context),
                             ),
                           ),
@@ -651,7 +651,7 @@ class _EventPageState extends State<EventPage> {
                     style: TextButton.styleFrom(
                       foregroundColor: PulseInsight.accent(context),
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      textStyle: pulseSans(15, weight: FontWeight.w700),
+                      textStyle: pulseSans(14, weight: FontWeight.w700),
                     ),
                     icon: const Icon(Icons.expand_more_rounded),
                     label: Text('Show all ${moments.length} moments'),
@@ -709,7 +709,7 @@ class _EventPageState extends State<EventPage> {
                     ),
                   if (m.text.isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    Text(m.text, style: PulseInsight.body(context, size: 16)),
+                    Text(m.text, style: PulseInsight.body(context, size: 15)),
                   ],
                 ],
               ),

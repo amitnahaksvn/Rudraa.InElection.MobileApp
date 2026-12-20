@@ -32,20 +32,20 @@ abstract final class PulseInsight {
 
   /// The page gutter. Wide enough that text never crowds the screen edge,
   /// narrow enough to keep a phone's line length generous.
-  static const double gutter = 16;
+  static const double gutter = 25;
 
   /// Padding inside an insight card.
-  static const double cardPadding = 20;
+  static const double cardPadding = 18;
 
-  static const double cardRadius = 26;
-  static const double photoRadius = 20;
+  static const double cardRadius = 20;
+  static const double photoRadius = 16;
 
   /// Photographs on insight cards share this shape, whatever the source crop.
   static const double photoAspect = 16 / 10;
 
   /// Reading text is never set smaller than this on a detail page.
-  static const double bodySize = 16.5;
-  static const double bodyHeight = 1.58;
+  static const double bodySize = 15;
+  static const double bodyHeight = 1.5;
 
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
@@ -68,7 +68,7 @@ abstract final class PulseInsight {
   /// a long headline becomes the whole page.
   static TextStyle headline(
     BuildContext context, {
-    double size = 30,
+    double size = 28,
     Color? color,
   }) => GoogleFonts.lora(
     color: color ?? ink(context),
@@ -82,9 +82,9 @@ abstract final class PulseInsight {
   static TextStyle standfirst(BuildContext context, {Color? color}) =>
       GoogleFonts.inter(
         color: color ?? soft(context),
-        fontSize: 16,
+        fontSize: 15,
         fontWeight: FontWeight.w500,
-        height: 1.55,
+        height: 1.5,
       );
 
   /// Long-form reading text.
@@ -104,7 +104,7 @@ abstract final class PulseInsight {
   static TextStyle label(BuildContext context, {Color? color}) =>
       GoogleFonts.inter(
         color: color ?? accent(context),
-        fontSize: 12.5,
+        fontSize: 11,
         fontWeight: FontWeight.w800,
         height: 1.3,
         letterSpacing: 1.1,
@@ -114,9 +114,9 @@ abstract final class PulseInsight {
   static TextStyle meta(BuildContext context, {Color? color}) =>
       GoogleFonts.inter(
         color: color ?? soft(context),
-        fontSize: 13,
+        fontSize: 11.5,
         fontWeight: FontWeight.w500,
-        height: 1.45,
+        height: 1.4,
       );
 }
 
@@ -193,7 +193,7 @@ class PulseInsightChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final tint = color ?? PulseInsight.accent(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: tint.withValues(
           alpha: PulseInsight.isDark(context) ? 0.16 : 0.1,
@@ -205,7 +205,7 @@ class PulseInsightChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: tint),
+            Icon(icon, size: 12, color: tint),
             const SizedBox(width: 5),
           ],
           Flexible(
@@ -213,7 +213,7 @@ class PulseInsightChip extends StatelessWidget {
               text,
               style: GoogleFonts.inter(
                 color: tint,
-                fontSize: 12,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
                 height: 1.25,
               ),
@@ -255,7 +255,7 @@ class PulseInsightHeading extends StatelessWidget {
               text,
               style: GoogleFonts.lora(
                 color: PulseInsight.ink(context),
-                fontSize: 21,
+                fontSize: 19,
                 fontWeight: FontWeight.w700,
                 height: 1.2,
               ),

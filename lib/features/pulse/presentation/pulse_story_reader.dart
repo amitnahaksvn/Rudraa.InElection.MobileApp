@@ -282,9 +282,10 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    // Editorial's hero, Numbers and Timeline are dark grounds; Impact is
+    // Numbers and Timeline are dark grounds; Editorial and Impact are
     // cream. The header's ink follows the ground it floats over.
-    final darkGround = template != StoryTemplate.impact;
+    final darkGround =
+        template == StoryTemplate.numbers || template == StoryTemplate.timeline;
     final ink = darkGround ? PulseInsight.cream : PulseInsight.inkOnCream;
     final accent = darkGround ? PulseInsight.cyan : PulseInsight.teal;
     final pillGround = darkGround ? PulseInsight.amber : PulseInsight.navy;
@@ -298,7 +299,7 @@ class _Header extends StatelessWidget {
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(12, top + 2, 16, 8),
+          padding: EdgeInsets.fromLTRB(20, top + 2, 25, 8),
           child: Row(
             children: [
               AppBackButton(onPhoto: darkGround),
@@ -315,7 +316,7 @@ class _Header extends StatelessWidget {
                       ],
                     ),
                     style: pulseSans(
-                      16,
+                      14.5,
                       color: ink,
                       weight: FontWeight.w800,
                     ).copyWith(letterSpacing: 0.6),
@@ -324,8 +325,8 @@ class _Header extends StatelessWidget {
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 6,
+                  horizontal: 10,
+                  vertical: 5,
                 ),
                 decoration: BoxDecoration(
                   color: pillGround,
@@ -334,7 +335,7 @@ class _Header extends StatelessWidget {
                 child: Text(
                   template.name.toUpperCase(),
                   style: pulseSans(
-                    10.5,
+                    10,
                     color: pillInk,
                     weight: FontWeight.w800,
                   ).copyWith(letterSpacing: 0.8),
@@ -372,7 +373,7 @@ class _Bubbles extends StatelessWidget {
     // Dots share the capsule with the count, bookmark, share and chevron.
     // On a narrow device or a long story the window follows the reader,
     // rather than overflowing the screen.
-    final window = ((available - 215) / 21).floor().clamp(1, 12).toInt();
+    final window = ((available - 195) / 18).floor().clamp(1, 12).toInt();
     final from = count <= window
         ? 0
         : (page - window ~/ 2).clamp(0, count - window).toInt();
@@ -388,11 +389,11 @@ class _Bubbles extends StatelessWidget {
       label: label,
       child: InkResponse(
         onTap: onTap,
-        radius: 22,
+        radius: 20,
         child: SizedBox(
-          width: 38,
-          height: 40,
-          child: Icon(icon, size: 20, color: color),
+          width: 34,
+          height: 36,
+          child: Icon(icon, size: 18, color: color),
         ),
       ),
     );
@@ -425,7 +426,7 @@ class _Bubbles extends StatelessWidget {
                 child: Text(
                   '${page + 1} ${tr('of')} $count',
                   style: pulseSans(
-                    12.5,
+                    11.5,
                     color: PulseInsight.creamSoftText,
                     weight: FontWeight.w700,
                   ),
@@ -441,14 +442,14 @@ class _Bubbles extends StatelessWidget {
                     onTap: () => onTap(i),
                     // A large target around a small dot.
                     child: SizedBox(
-                      width: i == page ? 38 : 21,
-                      height: 40,
+                      width: i == page ? 32 : 18,
+                      height: 36,
                       child: Center(
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 220),
                           curve: Curves.easeOut,
-                          width: i == page ? 30 : 7,
-                          height: i == page ? 11 : 7,
+                          width: i == page ? 24 : 6,
+                          height: i == page ? 9 : 6,
                           decoration: BoxDecoration(
                             color: i == page
                                 ? PulseInsight.amber
