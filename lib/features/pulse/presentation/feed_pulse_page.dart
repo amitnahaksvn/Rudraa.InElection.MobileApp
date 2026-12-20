@@ -8,8 +8,10 @@ import 'pulse_event_pages.dart';
 /// it can be read and used without leaving the feed. It has the whole screen:
 /// the feed's tabs go while it shows.
 ///
-/// A swipe up or down moves on as on a story. Over a list inside the screen it
-/// scrolls the list first, and moves on once the list is at its end.
+/// A swipe up or down moves on as on a story. The dashboard itself is
+/// one-screen pages swiped sideways, so it never traps the feed's
+/// vertical swipe; only a large-text scrolling fallback inside it does,
+/// and a drag past that list's end moves on.
 class FeedPulsePage extends StatefulWidget {
   final PulseEvent event;
 
