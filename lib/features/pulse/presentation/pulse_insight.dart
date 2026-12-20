@@ -10,6 +10,26 @@ import '../../../core/widgets/civic_widgets.dart';
 /// the editorial reader all draw from these tokens so a reader who taps a
 /// Pulse card lands on a page that feels like the same story, only closer.
 abstract final class PulseInsight {
+  // ── The one-screen insight palette ─────────────────────────────────────
+  // The story templates carry their own colour-blocked surfaces in both
+  // app themes, like a printed magazine page: deep navy, warm cream, the
+  // saffron highlight and the Civix teals. Text colours are always paired
+  // with the surface they sit on, so contrast holds whichever theme the
+  // reader is in.
+  static const Color navy = Color(0xFF002336);
+  static const Color navyDeep = Color(0xFF031B2A);
+  static const Color navyPanel = Color(0xFF0A3049);
+  static const Color cream = Color(0xFFFFF6E5);
+  static const Color creamSoft = Color(0xFFF3EAD3);
+  static const Color amber = Color(0xFFF5B544);
+  static const Color amberDeep = Color(0xFF9A5C00);
+  static const Color teal = Color(0xFF07759A);
+  static const Color tealDeep = Color(0xFF055E7C);
+  static const Color cyan = Color(0xFF2FB9D8);
+  static const Color inkOnCream = Color(0xFF0B2233);
+  static const Color softOnCream = Color(0xFF4E6575);
+  static const Color creamSoftText = Color(0xFFB9CFDA);
+
   /// The page gutter. Wide enough that text never crowds the screen edge,
   /// narrow enough to keep a phone's line length generous.
   static const double gutter = 16;

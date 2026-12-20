@@ -85,6 +85,12 @@ class StoryCard {
   /// "explore" or "end": the buttons at the foot of a timeline.
   final String? action;
 
+  /// The two halves of an impact page's cause-and-effect split, where the
+  /// page has them: a small label, the words that carry it, and an icon
+  /// name. Optional and additive — a server that never sends them simply
+  /// gets the photographic or illustrated panels instead.
+  final ({String label, String value, String icon})? cause, effect;
+
   /// The part of the photograph to keep in view where it is cropped, -1 to 1
   /// as in [Alignment].
   final double focusX;
@@ -101,6 +107,8 @@ class StoryCard {
     this.items = const [],
     this.images = const [],
     this.action,
+    this.cause,
+    this.effect,
     this.focusX = 0,
   });
 
@@ -111,6 +119,18 @@ class StoryCard {
     ];
     final stat = json['stat'];
     final value = stat is Map ? _clean(stat['value']) : null;
+    ({String label, String value, String icon})? half(String key) {
+      final raw = json[key];
+      if (raw is! Map) return null;
+      final words = _clean(raw['value']);
+      if (words == null) return null;
+      return (
+        label: _clean(raw['label']) ?? '',
+        value: words,
+        icon: _clean(raw['icon']) ?? '',
+      );
+    }
+
     return StoryCard(
       // An unknown template (a newer server) is drawn as the editorial one.
       template: StoryTemplate.values.firstWhere(
@@ -138,6 +158,8 @@ class StoryCard {
             StoryImage(url: _clean(i['url'])!, caption: _clean(i['caption'])),
       ],
       action: _clean(json['action']),
+      cause: half('cause'),
+      effect: half('effect'),
       focusX: ((json['focusX'] as num?)?.toDouble() ?? 0).clamp(-1.0, 1.0),
     );
   }

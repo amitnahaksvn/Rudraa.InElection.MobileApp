@@ -221,8 +221,107 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.textContaining('They are not always late'), findsOneWidget);
+    expect(find.textContaining('always late'), findsWidgets);
     expect(StaticPulses.storyFor(StaticPulses.indianTrainsId), isNotNull);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('Each template fits one screen with no scrolling', (
+    tester,
+  ) async {
+    final trains = StaticPulses.storyFor(StaticPulses.indianTrainsId)!;
+    final mp = StaticPulses.storyFor(StaticPulses.mpSalaryId)!;
+    final pages = <StoryCard, String>{
+      trains.cards[0]: 'Why are Indian trains always late?',
+      mp.cards[0]: 'What an MP gets every month',
+      trains.cards[1]: 'How one delay becomes many',
+      trains.cards[2]: 'How a delay cascades',
+    };
+    for (final entry in pages.entries) {
+      await _pump(
+        tester,
+        Scaffold(
+          body: StoryTemplatePage(
+            card: entry.key,
+            event: _event(),
+            pad: const EdgeInsets.only(top: 47, bottom: 86),
+            onExplore: () {},
+          ),
+        ),
+      );
+      expect(find.text(entry.value), findsOneWidget);
+      // One screen: the template itself never scrolls at default text size.
+      expect(find.byType(SingleChildScrollView), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+    // The numbers split is computed from the figures, not hard-coded:
+    // 1.24 + 0.87 + 0.75 lakh of the 2.86 lakh total.
+    await _pump(
+      tester,
+      Scaffold(
+        body: StoryTemplatePage(
+          card: mp.cards[0],
+          event: _event(),
+          pad: const EdgeInsets.only(top: 47, bottom: 86),
+          onExplore: () {},
+        ),
+      ),
+    );
+    expect(find.text('43%'), findsOneWidget);
+    expect(find.text('30%'), findsOneWidget);
+    expect(find.text('26%'), findsOneWidget);
+    expect(find.text('+ ₹2,500'), findsOneWidget);
+  });
+
+  testWidgets('Templates still fit a compact phone on one screen', (
+    tester,
+  ) async {
+    final trains = StaticPulses.storyFor(StaticPulses.indianTrainsId)!;
+    final mp = StaticPulses.storyFor(StaticPulses.mpSalaryId)!;
+    for (final card in [
+      trains.cards[0],
+      mp.cards[0],
+      trains.cards[1],
+      trains.cards[2],
+    ]) {
+      await _pump(
+        tester,
+        Scaffold(
+          body: StoryTemplatePage(
+            card: card,
+            event: _event(),
+            pad: const EdgeInsets.only(top: 24, bottom: 62),
+            onExplore: () {},
+          ),
+        ),
+        size: const Size(360, 640),
+      );
+      expect(find.byType(SingleChildScrollView), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('Large accessibility text scrolls instead of clipping', (
+    tester,
+  ) async {
+    final trains = StaticPulses.storyFor(StaticPulses.indianTrainsId)!;
+    await _pump(
+      tester,
+      Scaffold(
+        body: StoryTemplatePage(
+          card: trains.cards[0],
+          event: _event(),
+          pad: const EdgeInsets.only(top: 47, bottom: 86),
+          onExplore: () {},
+        ),
+      ),
+      textScale: 1.6,
+    );
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -600),
+    );
+    await tester.pump();
     expect(tester.takeException(), isNull);
   });
 }

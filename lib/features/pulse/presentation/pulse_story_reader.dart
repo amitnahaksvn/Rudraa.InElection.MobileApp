@@ -5,11 +5,11 @@ import 'package:flutter/services.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/widgets/back_icon.dart';
 import '../../../core/widgets/app_back_button.dart';
-import '../../../core/widgets/civic_widgets.dart';
 import '../data/pulse_event.dart';
 import '../data/pulse_story.dart';
 import '../data/static_pulses.dart';
 import 'pulse_event_pages.dart';
+import 'pulse_insight.dart';
 import 'pulse_parts.dart';
 import 'pulse_story_templates.dart';
 
@@ -75,6 +75,9 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
   int _page = 0;
   int _count = 1;
   bool _retrying = false;
+
+  /// The reader's own bookmark, as on the Pulse listing: a local mark.
+  bool _saved = false;
 
   /// How far a horizontal list inside a page has been dragged past its own end,
   /// which turns the page instead: a list never swallows the reader's swipe.
@@ -225,23 +228,20 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
                   ),
                 ),
                 if (story != null) ...[
-                  // Keep the editorial footer opaque; do not fade or obscure
-                  // the bottom portion of the article.
-                  if (_page > 0)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      height: media.padding.bottom + _capsule,
-                      child: IgnorePointer(
-                        child: ColoredBox(color: storyBackground(context)),
-                      ),
-                    ),
                   if (_page > 0 && _page < count)
-                    // The photograph sits inside the card, below this
-                    // header, so the name is set on the page itself.
-                    const _Header(onPhoto: false),
-                  _Bubbles(page: _page, count: count, onTap: _goTo),
+                    // The header floats over the template's own ground:
+                    // a dark hero or navy page, or the cream impact page.
+                    _Header(template: story.cards[_page - 1].template),
+                  _Bubbles(
+                    page: _page,
+                    count: count,
+                    onTap: _goTo,
+                    saved: _saved,
+                    onSave: () => setState(() => _saved = !_saved),
+                    onShare: () => sharePulse(context, [
+                      widget.event.name,
+                    ], incidentId: widget.event.incidentId),
+                  ),
                 ],
               ],
             ),
@@ -273,64 +273,74 @@ class _KeepState extends State<_Keep> with AutomaticKeepAliveClientMixin {
   }
 }
 
-/// The way out and the name, over the editorial pages. The dashboard has its own.
+/// The way out, the name and which template this page is, floating over
+/// the editorial pages. The dashboard has its own header.
 class _Header extends StatelessWidget {
-  final bool onPhoto;
-  const _Header({required this.onPhoto});
+  final StoryTemplate template;
+  const _Header({required this.template});
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = onPhoto ? Colors.white : civicColors(context).ink;
-    final accent = onPhoto ? const Color(0xFF22DDEB) : storyAccent(context);
+    // Editorial's hero, Numbers and Timeline are dark grounds; Impact is
+    // cream. The header's ink follows the ground it floats over.
+    final darkGround = template != StoryTemplate.impact;
+    final ink = darkGround ? PulseInsight.cream : PulseInsight.inkOnCream;
+    final accent = darkGround ? PulseInsight.cyan : PulseInsight.teal;
+    final pillGround = darkGround ? PulseInsight.amber : PulseInsight.navy;
+    final pillInk = darkGround ? PulseInsight.navy : PulseInsight.cream;
     return Positioned(
       top: 0,
       left: 0,
       right: 0,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: onPhoto || dark
+        value: darkGround
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: onPhoto ? null : storyBackground(context),
-            gradient: onPhoto
-                ? const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xA0000000), Color(0x00000000)],
-                  )
-                : null,
-          ),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(12, top + 2, 12, 8),
-            child: Row(
-              children: [
-                AppBackButton(onPhoto: onPhoto),
-                Expanded(
-                  child: Center(
-                    child: Text.rich(
-                      TextSpan(
-                        text: 'CIVIX ',
-                        children: [
-                          TextSpan(
-                            text: 'PULSE',
-                            style: TextStyle(color: accent),
-                          ),
-                        ],
-                      ),
-                      style: pulseSans(
-                        17,
-                        color: ink,
-                        weight: FontWeight.w700,
-                      ).copyWith(letterSpacing: 0.6),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(12, top + 2, 16, 8),
+          child: Row(
+            children: [
+              AppBackButton(onPhoto: darkGround),
+              Expanded(
+                child: Center(
+                  child: Text.rich(
+                    TextSpan(
+                      text: 'CIVIX ',
+                      children: [
+                        TextSpan(
+                          text: 'PULSE',
+                          style: TextStyle(color: accent),
+                        ),
+                      ],
                     ),
+                    style: pulseSans(
+                      16,
+                      color: ink,
+                      weight: FontWeight.w800,
+                    ).copyWith(letterSpacing: 0.6),
                   ),
                 ),
-                const SizedBox(width: 40),
-              ],
-            ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: pillGround,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  template.name.toUpperCase(),
+                  style: pulseSans(
+                    10.5,
+                    color: pillInk,
+                    weight: FontWeight.w800,
+                  ).copyWith(letterSpacing: 0.8),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -338,28 +348,54 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// The floating capsule of dots: small ones, a long cyan one where the reader
-/// is. With many pages only the ones around the reader are drawn.
+/// The floating capsule: where the reader is in words and dots, a
+/// bookmark, a share, and a chevron on. A dark navy pill on every page,
+/// so it reads the same over cream, navy and photographs alike.
 class _Bubbles extends StatelessWidget {
   final int page, count;
   final ValueChanged<int> onTap;
+  final bool saved;
+  final VoidCallback onSave, onShare;
   const _Bubbles({
     required this.page,
     required this.count,
     required this.onTap,
+    required this.saved,
+    required this.onSave,
+    required this.onShare,
   });
 
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
     final available = MediaQuery.sizeOf(context).width - 32;
-    // Twelve dots fit typical phones. On a narrow device or a long story the
-    // window follows the reader, rather than overflowing the screen.
-    final window = ((available - 150) / 21).floor().clamp(1, 12).toInt();
+    // Dots share the capsule with the count, bookmark, share and chevron.
+    // On a narrow device or a long story the window follows the reader,
+    // rather than overflowing the screen.
+    final window = ((available - 215) / 21).floor().clamp(1, 12).toInt();
     final from = count <= window
         ? 0
         : (page - window ~/ 2).clamp(0, count - window).toInt();
     final to = count <= window ? count : from + window;
+    Widget action({
+      required String label,
+      required IconData icon,
+      required Color color,
+      required VoidCallback? onTap,
+    }) => Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 22,
+        child: SizedBox(
+          width: 38,
+          height: 40,
+          child: Icon(icon, size: 20, color: color),
+        ),
+      ),
+    );
     return Positioned(
       left: 0,
       right: 0,
@@ -368,23 +404,29 @@ class _Bubbles extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFF17252D)
-                : civicColors(context).surface,
+            color: PulseInsight.navyDeep.withValues(alpha: 0.94),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: civicColors(context).border),
+            border: Border.all(
+              color: PulseInsight.cream.withValues(alpha: 0.16),
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x33031B2A),
+                blurRadius: 18,
+                offset: Offset(0, 6),
+              ),
+            ],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Where the reader is, in words as well as dots.
               Padding(
                 padding: const EdgeInsets.only(left: 8, right: 2),
                 child: Text(
                   '${page + 1} ${tr('of')} $count',
                   style: pulseSans(
                     12.5,
-                    color: civicColors(context).inkSoft,
+                    color: PulseInsight.creamSoftText,
                     weight: FontWeight.w700,
                   ),
                 ),
@@ -409,11 +451,8 @@ class _Bubbles extends StatelessWidget {
                           height: i == page ? 11 : 7,
                           decoration: BoxDecoration(
                             color: i == page
-                                ? storyAccent(context)
-                                : (Theme.of(context).brightness ==
-                                          Brightness.dark
-                                      ? const Color(0xFFADB7BE)
-                                      : civicColors(context).inkFaint),
+                                ? PulseInsight.amber
+                                : PulseInsight.cream.withValues(alpha: 0.4),
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
@@ -421,26 +460,25 @@ class _Bubbles extends StatelessWidget {
                     ),
                   ),
                 ),
-              // A clear way on for anyone who would rather tap than swipe.
-              Semantics(
-                button: true,
-                enabled: page < count - 1,
+              action(
+                label: saved ? tr('Unsave') : tr('Save'),
+                icon: saved ? Icons.bookmark : Icons.bookmark_border,
+                color: saved ? PulseInsight.amber : PulseInsight.creamSoftText,
+                onTap: onSave,
+              ),
+              action(
+                label: tr('Share'),
+                icon: Icons.ios_share_rounded,
+                color: PulseInsight.creamSoftText,
+                onTap: onShare,
+              ),
+              action(
                 label: 'Next',
-                child: InkResponse(
-                  onTap: page < count - 1 ? () => onTap(page + 1) : null,
-                  radius: 24,
-                  child: SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 24,
-                      color: page < count - 1
-                          ? storyAccent(context)
-                          : civicColors(context).inkFaint,
-                    ),
-                  ),
-                ),
+                icon: Icons.chevron_right_rounded,
+                color: page < count - 1
+                    ? PulseInsight.amber
+                    : PulseInsight.cream.withValues(alpha: 0.35),
+                onTap: page < count - 1 ? () => onTap(page + 1) : null,
               ),
             ],
           ),

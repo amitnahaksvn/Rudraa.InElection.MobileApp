@@ -101,38 +101,30 @@ abstract final class StaticPulses {
         'kicker': 'Transport · India · Explainer',
         'title': 'Why are Indian trains always late?',
         'paragraphs': [
-          'They are not always late — but when one train slips, the '
-              'network often has too little spare room to absorb it, so '
-              'the delay travels.',
-          'Most routes carry far more trains than they were built for, '
-              'and passenger and freight trains share the same tracks. '
-              'Every crossing, signal and crowded platform then matters '
-              'more than it should.',
+          'They aren’t always late. But one slip travels far — the '
+              'network has little room to recover.',
+          // The last paragraph is the page's takeaway bar.
+          'The delay travels farther than the train.',
         ],
         'items': [
           {
             'icon': 'infra',
             'title': 'Congested tracks',
-            'text':
-                'Busy sections run close to their capacity. When a line '
-                'is nearly full, there is no empty slot for a late train '
-                'to recover in.',
+            'text': 'Busy routes run near capacity, leaving few empty slots.',
           },
           {
             'icon': 'flag',
-            'title': 'Single lines and crossings',
+            'title': 'Single lines',
             'text':
-                'On a single-line section, trains in opposite directions '
-                'must take turns. One late arrival can make the train '
-                'waiting to cross late as well.',
+                'Opposite trains take turns; one late arrival delays '
+                'the other.',
           },
           {
             'icon': 'bolt',
             'title': 'Signalling limits',
             'text':
-                'Signals keep a safe gap between trains. Older signalling '
-                'means longer gaps, so fewer trains can use a section in '
-                'an hour — and a queue forms faster.',
+                'Older signalling means longer safe gaps, so queues '
+                'form faster.',
           },
           {
             'icon': 'target',
@@ -149,19 +141,28 @@ abstract final class StaticPulses {
         'template': 'impact',
         'kicker': 'The knock-on effect',
         'title': 'How one delay becomes many',
+        'cause': {'label': 'One train', 'value': '6 min late', 'icon': 'clock'},
+        'effect': {
+          'label': 'Many trains',
+          'value': 'slots shift',
+          'icon': 'train',
+        },
         'paragraphs': [
-          'A railway is a chain of shared slots: track sections, '
-              'platforms, locomotives and rakes. Miss one slot and the '
+          'A railway is a chain of shared slots. Miss one, and the '
               'next ones shift.',
+          // The last paragraph is the page's takeaway bar.
+          'One missed slot can move a whole evening of trains.',
         ],
         'items': [
           {
             'icon': 'calendar',
             'title': 'Turnaround takes time',
-            'text':
-                'A rake must be cleaned, checked and readied before its '
-                'next run. A late arrival leaves less time, so the next '
-                'departure can start late too.',
+            'text': 'A late rake makes the next departure late too.',
+          },
+          {
+            'icon': 'doc',
+            'title': 'Weather & incidents',
+            'text': 'Fog or a signal failure queues everything behind.',
           },
           {
             'icon': 'doc',
@@ -172,19 +173,9 @@ abstract final class StaticPulses {
                 'trains cannot use the line.',
           },
           {
-            'icon': 'globe',
-            'title': 'Weather and incidents',
-            'text':
-                'Fog, heavy rain, a signal failure or an incident on the '
-                'line slows everything behind it. On a full network, '
-                'there is nowhere for that queue to go.',
-          },
-          {
             'icon': 'people',
             'title': 'Crowded platforms',
-            'text':
-                'Longer boarding and alighting stretches the stop beyond '
-                'its scheduled minutes, a little at every station.',
+            'text': 'Longer boarding stretches every stop.',
           },
         ],
       },
@@ -201,63 +192,70 @@ abstract final class StaticPulses {
             'icon': 'done',
             'title': 'It starts small',
             'text':
-                'A train departs a few minutes late, or waits for a '
-                'crossing train to clear the section.',
+                'A few minutes late|A train waits for a crossing train '
+                'to clear.',
           },
           {
             'icon': 'done',
             'title': 'The slot is missed',
             'text':
-                'It reaches the next junction after its planned path, '
-                'so it waits for a gap — and holds up trains behind it.',
+                'The junction says wait|It arrives after its planned '
+                'path — and holds up trains behind.',
           },
           {
             'icon': 'done',
             'title': 'Priority decides',
             'text':
-                'A premium train is let through first. The late train '
-                'waits again, and its delay grows in steps.',
+                'Premium trains go first|The late train waits again, '
+                'in steps.',
           },
           {
             'icon': 'upcoming',
-            'title': 'The next journey inherits it',
+            'title': 'It travels on',
             'text':
-                'The same rake and crew turn around for another service, '
-                'carrying the delay into a different route and city.',
+                'Next journey inherits it|The same rake carries it to '
+                'another city.',
           },
         ],
         'action': 'end',
+        'sources': ['Indian Railways', 'Ministry of Railways'],
       },
       {
         'template': 'impact',
         'kicker': 'Why it matters',
         'title': 'What would actually fix it?',
+        'cause': {
+          'label': 'The fix',
+          'value': 'More spare room',
+          'icon': 'fix',
+        },
+        'effect': {
+          'label': 'The result',
+          'value': 'delays absorbed',
+          'icon': 'growth',
+        },
         'paragraphs': [
-          'Punctuality improves when the network gains spare room — '
-              'more track, better signals and timetables with honest '
-              'recovery time built in.',
+          'Punctuality improves when the network gains spare room.',
+          'Slack is not slowness. It is what stops a small delay '
+              'becoming a large one.',
         ],
         'items': [
           {
             'icon': 'infra',
             'title': 'Separate freight from passengers',
-            'text':
-                'Dedicated freight corridors take goods trains off '
-                'passenger lines, freeing slots where they are scarcest.',
+            'text': 'Freight corridors free slots where they are scarcest.',
           },
           {
             'icon': 'growth',
             'title': 'More lines, better signals',
             'text':
-                'Doubling and tripling busy sections, with automatic '
-                'signalling, lets more trains run safely in the same hour.',
+                'More track and automatic signalling, more trains '
+                'an hour.',
           },
           {
             'icon': 'people',
             'title': 'Stations that clear faster',
-            'text':
-                'More platforms, wider footbridges and better crowd flow '
-                'shorten every stop, a little at a time.',
+            'text': 'Better crowd flow shortens every stop.',
           },
           {
             'icon': 'calendar',
@@ -347,44 +345,47 @@ abstract final class StaticPulses {
     'cards': [
       {
         'template': 'numbers',
-        'kicker': 'Parliament · India · Explainer',
-        'title': 'The monthly package, in one slide',
-        'stat': {'value': '₹2.86 lakh', 'label': 'a month, before perks'},
+        'kicker': 'Parliament · India',
+        'title': 'What an MP gets every month',
+        'stat': {
+          'value': '₹2.86 lakh',
+          'label': 'salary + allowances, before perks',
+        },
         'paragraphs': [
-          'That headline figure is salary plus allowances, at the rates '
-              'in force from 1 April 2023. Not all of it is pay: some of '
-              'it runs the office and pays the staff.',
+          'Not all of it is personal pay — some runs the office and '
+              'pays the staff.',
         ],
+        // A figure's note follows its label after a "|".
         'items': [
-          {'title': '₹1.24 lakh', 'text': 'Monthly salary'},
-          {'title': '₹87,000', 'text': 'Constituency allowance'},
+          {
+            'title': '₹1.24 lakh',
+            'text': 'Monthly salary|Personal pay — taxable',
+          },
+          {
+            'title': '₹87,000',
+            'text': 'Constituency allowance|For constituency work',
+          },
           {
             'title': '₹75,000',
-            'text':
-                'Office expenses: ₹50,000 for staff, ₹25,000 for '
-                'stationery and postage',
+            'text': 'Office expenses|Staff ₹50k + stationery ₹25k',
           },
           {
             'title': '₹2,500',
-            'text': 'Daily allowance for each day on parliamentary duty',
+            'text':
+                'for each day on duty|Daily allowance — not part of '
+                'the monthly total',
           },
         ],
-        'sources': [
-          'Ministry of Parliamentary Affairs, March 2025 notifications',
-        ],
+        'sources': ['Rates from 1 Apr 2023', 'Notified Mar 2025'],
       },
       {
         'template': 'editorial',
         'kicker': 'Slide 2 · The salary itself',
         'title': '₹1.24 lakh a month — and MPs set it by law',
         'paragraphs': [
-          'An MP’s salary is ₹1,24,000 a month. It is taxable like other '
-              'income; the daily and constituency allowances are treated '
-              'differently under tax law.',
-          'The unusual part: Article 106 of the Constitution lets '
-              'Parliament fix its own members’ pay by law. Since 2018 '
-              'that pay is revised every five years with inflation, '
-              'instead of by a fresh vote each time.',
+          'Salary is taxable like other income; daily and constituency '
+              'allowances are treated differently.',
+          'Article 106 lets Parliament fix its own members’ pay by law.',
         ],
         'items': [
           {
@@ -398,9 +399,8 @@ abstract final class StaticPulses {
             'icon': 'calendar',
             'title': 'Attendance matters',
             'text':
-                'The ₹2,500 daily allowance is for days of duty — '
-                'sittings and committee meetings — and the member must '
-                'sign the register.',
+                'The ₹2,500 daily allowance needs a signature in the '
+                'register.',
           },
         ],
         'sources': ['Constitution of India, Article 106'],
@@ -409,40 +409,44 @@ abstract final class StaticPulses {
         'template': 'impact',
         'kicker': 'Slide 3 · Home and travel',
         'title': 'A Delhi home, flights and a rail pass',
+        'cause': {
+          'label': 'Housing allowance',
+          'value': '₹2 lakh a month',
+          'icon': 'home',
+        },
+        'effect': {
+          'label': 'Air journeys',
+          'value': '34 a year',
+          'icon': 'flight',
+        },
         'paragraphs': [
           'Beyond cash, an MP is provided what the job needs in Delhi '
-              'and on the move between the capital and the constituency.',
+              'and on the move.',
+          'The perks are the job’s tools — housing, travel, power, '
+              'water and connectivity.',
         ],
         'items': [
           {
             'icon': 'infra',
             'title': 'Rent-free housing in Delhi',
             'text':
-                'A flat or bungalow depending on seniority and '
-                'availability — or a housing allowance of ₹2,00,000 a '
-                'month if official accommodation is not taken.',
+                'Or ₹2,00,000 a month if official accommodation is '
+                'not taken.',
           },
           {
             'icon': 'globe',
             'title': '34 air journeys a year',
-            'text':
-                'Free domestic flights, which can also be used by the '
-                'MP’s spouse and companions.',
+            'text': 'Free domestic flights, spouse and companions included.',
           },
           {
             'icon': 'flag',
             'title': 'Free first-class rail travel',
-            'text':
-                'A non-transferable pass for AC first class or '
-                'executive class, for official and personal travel.',
+            'text': 'An AC first-class pass, official and personal.',
           },
           {
             'icon': 'bolt',
             'title': 'Power, water, phone, internet',
-            'text':
-                'Free electricity and water up to set annual limits — '
-                '50,000 units and 4,000 kilolitres — with telephone and '
-                'internet facilities provided.',
+            'text': '50,000 units and 4,000 kilolitres a year, provided.',
           },
         ],
       },
@@ -450,32 +454,32 @@ abstract final class StaticPulses {
         'template': 'impact',
         'kicker': 'Slide 4 · Health, staff and pension',
         'title': 'The benefits that outlast the term',
+        'cause': {
+          'label': 'Monthly pension',
+          'value': '₹31,000',
+          'icon': 'calendar',
+        },
+        'effect': {'label': 'Medical cover', 'value': 'CGHS', 'icon': 'health'},
         'paragraphs': [
-          'Some facilities support the work itself. One of them — the '
-              'pension — continues long after the term ends.',
+          'Some facilities support the work itself. One continues '
+              'long after the term ends.',
+          'One term in Parliament earns a pension for life afterwards.',
         ],
         'items': [
           {
             'icon': 'people',
             'title': 'Staff are paid for',
-            'text':
-                'Up to ₹50,000 a month of the office allowance goes to '
-                'secretarial staff the MP engages. It is paid for staff, '
-                'not kept as income.',
+            'text': 'Up to ₹50,000 a month, paid for staff — not kept.',
           },
           {
             'icon': 'handshake',
             'title': 'Medical care under CGHS',
-            'text':
-                'MPs and their families are covered by the Central '
-                'Government Health Scheme.',
+            'text': 'MPs and their families are covered.',
           },
           {
             'icon': 'calendar',
             'title': 'Pension after one term',
-            'text':
-                'A former MP receives ₹31,000 a month, plus ₹2,500 a '
-                'month for every year of service beyond five years.',
+            'text': '₹31,000 a month, plus ₹2,500 per year beyond five.',
           },
         ],
         'sources': [
@@ -487,21 +491,17 @@ abstract final class StaticPulses {
         'kicker': 'Slide 5 · The big misunderstanding',
         'title': '₹5 crore a year that is not the MP’s money',
         'paragraphs': [
-          'Under MPLADS, each MP can recommend development works worth '
-              '₹5 crore a year in the constituency — roads, water, '
-              'schools and other durable community assets.',
-          'The money is released to district authorities, who execute '
-              'the works. The MP recommends; the MP does not receive it. '
-              'It has stood at ₹5 crore a year since 2011–12.',
+          'Each MP can recommend constituency works worth ₹5 crore a '
+              'year — roads, water, schools.',
+          'The MP recommends; the MP does not receive it.',
         ],
         'items': [
           {
             'icon': 'target',
             'title': 'Why it matters',
             'text':
-                'Counting MPLADS as an MP’s income makes the package '
-                'look far larger than it is — and hides the real '
-                'question: whether the works get built well.',
+                'District authorities execute the works. The real '
+                'question is whether they get built well.',
           },
         ],
         'sources': ['Ministry of Statistics and Programme Implementation'],
@@ -516,32 +516,31 @@ abstract final class StaticPulses {
         'items': [
           {
             'icon': 'done',
-            'title': 'MPs vote on their own pay law',
+            'title': 'The law',
             'text':
-                'Article 106 gives Parliament that power — which is why '
-                'pay revisions are always politically sensitive.',
+                'MPs vote on their own pay law|Article 106 gives '
+                'Parliament that power.',
           },
           {
             'icon': 'done',
-            'title': 'Inflation does the revising now',
+            'title': 'Since 2018',
             'text':
-                'Since 2018, salary, daily allowance and pension rise '
-                'every five years with the Cost Inflation Index.',
+                'Inflation does the revising|Pay rises every five years '
+                'with the Cost Inflation Index.',
           },
           {
             'icon': 'done',
-            'title': 'One term earns a pension',
+            'title': 'Afterwards',
             'text':
-                'Even a single term in Parliament brings a monthly '
-                'pension of ₹31,000 afterwards.',
+                'One term earns a pension|₹31,000 a month, even after '
+                'a single term.',
           },
           {
             'icon': 'upcoming',
-            'title': 'The staff money is not salary',
+            'title': 'Not salary',
             'text':
-                'Of the ₹2.86 lakh monthly figure, ₹50,000 is for staff '
-                'and the rest of the allowances run the constituency '
-                'office.',
+                'The staff money is not pay|₹50,000 of the monthly '
+                'figure pays the staff.',
           },
         ],
         'action': 'end',
