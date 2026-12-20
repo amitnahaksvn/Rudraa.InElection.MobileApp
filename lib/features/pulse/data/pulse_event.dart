@@ -259,6 +259,11 @@ class PulseEvent {
 
   bool get isParliament => type == 'ParliamentSession';
 
+  /// A summit (G20, BRICS, …): drawn with the summit template, on its
+  /// dashboard and on any story card the server names `"summit"`, so a
+  /// future summit needs only its record, never new code.
+  bool get isSummit => type == 'Summit';
+
   /// The record's picture, else the one stored under the incident's id
   /// (`IncidentImage/<id>.jpg`). Never another event's.
   String get picture =>

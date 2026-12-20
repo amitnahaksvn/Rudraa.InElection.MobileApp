@@ -4,7 +4,7 @@ import '../../../core/network/api_client.dart';
 /// The editorial pages of a Pulse topic, which follow its dashboard in the
 /// story reader. The server makes them from the topic's record and articles
 /// (see its `PulseStoryBuilder`); the app only draws what it is given, in one
-/// of four templates, so a new topic or page needs no app update.
+/// of five templates, so a new topic or page needs no app update.
 class PulseStory {
   final String incidentId, title;
   final List<StoryCard> cards;
@@ -36,8 +36,14 @@ class PulseStory {
   }
 }
 
-/// The four ways a page is drawn.
-enum StoryTemplate { editorial, numbers, impact, timeline }
+/// The five ways a page is drawn.
+///
+/// [summit] is the template for Summit-type Pulses (G20, BRICS and every
+/// future summit): a server card with `"template": "summit"` is drawn as
+/// the summit page — photograph, headline, highlight figures, focus areas
+/// and the countries in the room — and a Summit event's dashboard uses the
+/// same design, so a new summit needs only its data, never new code.
+enum StoryTemplate { editorial, numbers, impact, timeline, summit }
 
 /// One line of a page: an icon name (on a timeline `done` or `upcoming`), an
 /// optional lead-in (a date, a figure or a heading) and the words.
@@ -91,6 +97,17 @@ class StoryCard {
   /// gets the photographic or illustrated panels instead.
   final ({String label, String value, String icon})? cause, effect;
 
+  /// Who is in the room, on a summit page: the member countries and the
+  /// invited guests, each with its flag emoji where the record has one.
+  /// Optional and additive — a card without them simply has no chips.
+  final List<({String name, String? flag})> participants, guests;
+
+  /// What a summit is about, on a summit page: an icon name, the focus
+  /// area as the item's title and a short detail as its text. The server
+  /// may send them as `{icon, label, detail}` (the event record's shape)
+  /// or as ordinary items; both are read.
+  final List<StoryItem> focus;
+
   /// The part of the photograph to keep in view where it is cropped, -1 to 1
   /// as in [Alignment].
   final double focusX;
@@ -109,6 +126,9 @@ class StoryCard {
     this.action,
     this.cause,
     this.effect,
+    this.participants = const [],
+    this.guests = const [],
+    this.focus = const [],
     this.focusX = 0,
   });
 
@@ -130,6 +150,12 @@ class StoryCard {
         icon: _clean(raw['icon']) ?? '',
       );
     }
+
+    List<({String name, String? flag})> countries(String key) => [
+      for (final c in json[key] as List? ?? const [])
+        if (c is Map && _clean(c['name']) != null)
+          (name: _clean(c['name'])!, flag: _clean(c['flag'])),
+    ];
 
     return StoryCard(
       // An unknown template (a newer server) is drawn as the editorial one.
@@ -160,6 +186,18 @@ class StoryCard {
       action: _clean(json['action']),
       cause: half('cause'),
       effect: half('effect'),
+      participants: countries('participants'),
+      guests: countries('guests'),
+      focus: [
+        for (final f in json['focus'] as List? ?? const [])
+          if (f is Map &&
+              (_clean(f['label']) != null || _clean(f['title']) != null))
+            StoryItem(
+              icon: _clean(f['icon']) ?? '',
+              title: _clean(f['label']) ?? _clean(f['title']),
+              text: _clean(f['detail']) ?? _clean(f['text']) ?? '',
+            ),
+      ],
       focusX: ((json['focusX'] as num?)?.toDouble() ?? 0).clamp(-1.0, 1.0),
     );
   }

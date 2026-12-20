@@ -282,8 +282,9 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    // Numbers and Timeline are dark grounds; Editorial and Impact are
-    // cream. The header's ink follows the ground it floats over.
+    // Numbers and Timeline are dark grounds; Editorial, Impact and
+    // Summit are cream, so a summit page's pill reads SUMMIT in cream on
+    // navy. The header's ink follows the ground it floats over.
     final darkGround =
         template == StoryTemplate.numbers || template == StoryTemplate.timeline;
     final ink = darkGround ? PulseInsight.cream : PulseInsight.inkOnCream;

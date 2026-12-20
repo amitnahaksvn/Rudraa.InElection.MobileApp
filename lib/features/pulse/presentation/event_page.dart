@@ -42,10 +42,12 @@ import 'summit_view.dart';
 // The templates ([EventLayout]) differ in which of these they show, in what
 // order and under what heading.
 
-/// summit: a summit, drawn by [SummitView]. tour: a visit, or a type with no
-/// template of its own. briefing: a government calendar (a parliament
-/// session, the Budget, the census). conflict: a war. festival: a pilgrimage
-/// or gathering. sports: a tournament.
+/// summit: a summit, drawn with the summit template ([SummitView] on the
+/// dashboard, `StoryTemplate.summit` on story cards) — every Summit-type
+/// Pulse uses it, so a future summit needs only its data. tour: a visit,
+/// or a type with no template of its own. briefing: a government calendar
+/// (a parliament session, the Budget, the census). conflict: a war.
+/// festival: a pilgrimage or gathering. sports: a tournament.
 enum EventLayout { summit, tour, briefing, conflict, festival, sports }
 
 /// Which template a type uses.

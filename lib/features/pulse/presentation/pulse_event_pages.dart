@@ -56,9 +56,12 @@ Widget pulseEventPage(PulseEvent event) =>
     event.hasStory ? PulseStoryReader(event: event) : pulseDashboardPage(event);
 
 /// The topic's own dashboard, the first page of its reader; the feed also
-/// draws it between its stories.
+/// draws it between its stories. A Summit-type Pulse (G20, BRICS, every
+/// future summit) always opens on the summit template; a state election
+/// on its own page; everything else on the plain event page.
 Widget pulseDashboardPage(PulseEvent event) => switch (event.type) {
   'StateElection' => StateElectionPage(event: event),
+  'Summit' => EventPage(event: event, layout: EventLayout.summit),
   _ => EventPage(event: event),
 };
 

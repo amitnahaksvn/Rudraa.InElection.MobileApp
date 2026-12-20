@@ -324,6 +324,95 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Summit template stays one calm screen, even compact', (
+    tester,
+  ) async {
+    final card = StoryCard.fromJson({
+      'template': 'summit',
+      'kicker': 'Global Summit · Miami, Florida, USA',
+      'title': 'G20 Summit 2026',
+      'paragraphs': [
+        'World leaders meet in Miami, with India–US trade and global '
+            'growth in focus.',
+        'Prime Minister Modi attends at the invitation of President Trump.',
+      ],
+      'items': [
+        {'icon': 'flag', 'title': '21st', 'text': 'G20 summit'},
+        {'icon': 'people', 'title': '3', 'text': 'Sessions'},
+        {'icon': 'globe', 'title': '16', 'text': 'Guest countries'},
+      ],
+      'focus': [
+        {'icon': 'growth', 'label': 'Global Growth'},
+        {'icon': 'handshake', 'label': 'Trade & Investment'},
+        {'icon': 'bolt', 'label': 'Energy Security'},
+        {'icon': 'chip', 'label': 'AI & Technology'},
+        {'icon': 'people', 'label': 'Geopolitical Cooperation'},
+      ],
+      'participants': [
+        for (final name in [
+          'USA',
+          'India',
+          'China',
+          'Russia',
+          'UK',
+          'France',
+          'Germany',
+          'Japan',
+          'Italy',
+          'Canada',
+          'Brazil',
+          'Mexico',
+          'Argentina',
+          'Australia',
+          'Indonesia',
+          'S. Korea',
+          'Turkey',
+          'Saudi Arabia',
+          'EU',
+          'African Union',
+        ])
+          {'name': name, 'flag': '🏳️'},
+      ],
+      'guests': [
+        {'name': 'Egypt', 'flag': '🇪🇬'},
+        {'name': 'Spain', 'flag': '🇪🇸'},
+      ],
+    });
+    for (final size in [const Size(390, 844), const Size(360, 640)]) {
+      await _pump(
+        tester,
+        Scaffold(
+          body: StoryTemplatePage(
+            card: card,
+            event: _event(),
+            pad: const EdgeInsets.only(top: 47, bottom: 86),
+            onExplore: _noop,
+          ),
+        ),
+        size: size,
+      );
+      final headline = tester.widget<Text>(find.text('G20 Summit 2026'));
+      expect(headline.style!.fontSize, lessThanOrEqualTo(28));
+      expect(find.text('Global Growth'), findsOneWidget);
+      expect(find.byType(SingleChildScrollView), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+    // Large accessibility text scrolls instead of clipping.
+    await _pump(
+      tester,
+      Scaffold(
+        body: StoryTemplatePage(
+          card: card,
+          event: _event(),
+          pad: const EdgeInsets.only(top: 47, bottom: 86),
+          onExplore: _noop,
+        ),
+      ),
+      textScale: 1.6,
+    );
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 void _noop() {}
