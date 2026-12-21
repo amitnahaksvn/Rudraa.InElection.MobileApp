@@ -148,7 +148,7 @@ class SessionInfo {
       final response = await http
           .get(
             Uri.parse(
-              'https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/SessionData/$incidentId.json',
+              '$kImageBase/SessionData/$incidentId.json',
             ),
           )
           .timeout(const Duration(seconds: 15));
@@ -169,24 +169,13 @@ class SessionInfo {
       liveUrl == null;
 }
 
-/// A smaller copy of a picture the storage holds, about a third of the bytes,
-/// in the same shape. An event's picture has one saved beside it, in `small/`,
-/// which the storage's cache serves at once; other pictures are resized as they
-/// are asked for. Other addresses are returned as they are.
-String pulsePhoto(String url) {
-  const stored = '/storage/v1/object/public/';
-  if (!url.contains('.supabase.co$stored') || url.contains('?')) return url;
-  const events = '${stored}images/IncidentImage/';
-  final at = url.indexOf(events);
-  if (at >= 0) {
-    final name = url.substring(at + events.length);
-    // Anything deeper is a copy already.
-    if (name.contains('/')) return url;
-    return '${url.substring(0, at + events.length)}small/$name';
-  }
-  final sized = url.replaceFirst(stored, '/storage/v1/render/image/public/');
-  return '$sized?width=800&quality=70&resize=contain';
-}
+/// Where our pictures and JSON files are stored (Azure Blob Storage, public container).
+const kImageBase = 'https://civiximages.blob.core.windows.net/images';
+
+/// The address to show a picture from. Azure Blob has no resize-on-request and no
+/// `small/` copies, so every address is used as it is (the page still falls back to
+/// the full picture if a smaller one is ever asked for and missing).
+String pulsePhoto(String url) => url;
 
 /// An event the server lists for the Pulse page. Dates arrive as "yyyy-MM" or
 /// "yyyy-MM-dd", as sometimes only the month is known.
@@ -258,7 +247,7 @@ class PulseEvent {
   /// (`IncidentImage/<id>.jpg`). Never another event's.
   String get picture =>
       imageUrl ??
-      'https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/IncidentImage/$incidentId.jpg';
+      '$kImageBase/IncidentImage/$incidentId.jpg';
 
   /// The picture shipped for the type, where the server names none.
   String get fallbackImage => switch (type) {
@@ -310,7 +299,7 @@ class PulseEvent {
       final response = await http
           .get(
             Uri.parse(
-              'https://qxydqiyqingyojqdbtvf.supabase.co/storage/v1/object/public/images/MajorEvents/events.json',
+              '$kImageBase/MajorEvents/events.json',
             ),
           )
           .timeout(const Duration(seconds: 15));
