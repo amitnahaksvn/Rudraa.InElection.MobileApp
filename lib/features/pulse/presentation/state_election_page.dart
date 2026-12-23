@@ -512,6 +512,60 @@ class _StateElectionPageState extends State<StateElectionPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xCC061C2C),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: c.highlight.withValues(alpha: 0.75),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: event.status == 'Ongoing'
+                                    ? const Color(0xFFEF4444)
+                                    : c.highlight,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              [
+                                tr(
+                                  event.status.isEmpty
+                                      ? 'Upcoming'
+                                      : event.status,
+                                ).toUpperCase(),
+                                if (event.seats != null)
+                                  trf('{n} for a majority', {
+                                    'n': '${event.seats! ~/ 2 + 1}',
+                                  }).toUpperCase(),
+                              ].join('  ·  '),
+                              style: _sans(
+                                18,
+                                color: Colors.white,
+                                weight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,

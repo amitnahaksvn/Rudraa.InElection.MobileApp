@@ -10,6 +10,8 @@ import '../../../core/theme/script_fonts.dart';
 import '../data/pulse_event.dart';
 import 'election_outlook_pages.dart';
 import 'major_events_page.dart';
+import 'pulse_brief_page.dart';
+import 'pulse_editorial_theme.dart';
 import 'pulse_event_pages.dart';
 import '../../../core/localization/app_localizations.dart';
 
@@ -373,54 +375,99 @@ class _PulseViewState extends State<PulseView> {
     );
   }
 
-  /// "THE" spaced over a large "Pulse", its end in the accent, and a line on
-  /// what the page is.
+  /// "THE" spaced over a large "Pulse", its end in the accent, a line on
+  /// what the page is, and a compact "60s Brief" button to the daily digest.
   Widget _title() {
     final name = _page.highlight ?? '';
     final cut = name.length > 2 ? name.length - 2 : 0;
     return Padding(
-      padding: const EdgeInsets.only(left: 18),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.topLeft,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              (_page.title ?? '').toUpperCase(),
-              style: _sans(
-                10,
-                color: c.ink,
-                weight: FontWeight.w600,
-              ).copyWith(letterSpacing: 6, height: 1),
-            ),
-            Text.rich(
-              TextSpan(
-                text: name.substring(0, cut),
+      padding: const EdgeInsets.only(left: 18, right: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TextSpan(
-                    text: name.substring(cut),
-                    style: TextStyle(color: c.accent),
+                  Text(
+                    (_page.title ?? '').toUpperCase(),
+                    style: _sans(
+                      10,
+                      color: c.ink,
+                      weight: FontWeight.w600,
+                    ).copyWith(letterSpacing: 6, height: 1),
+                  ),
+                  Text.rich(
+                    TextSpan(
+                      text: name.substring(0, cut),
+                      children: [
+                        TextSpan(
+                          text: name.substring(cut),
+                          style: TextStyle(color: c.accent),
+                        ),
+                      ],
+                    ),
+                    style: _serif(44).copyWith(color: c.ink, height: 1.05),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_page.subtitle != null)
+                        Container(width: 23, height: 3, color: c.accent),
+                      const SizedBox(width: 8),
+                      Text(
+                        _page.subtitle ?? '',
+                        style: _sans(10.5, color: c.inkSoft),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              style: _serif(44).copyWith(color: c.ink, height: 1.05),
             ),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_page.subtitle != null)
-                  Container(width: 23, height: 3, color: c.accent),
-                const SizedBox(width: 8),
-                Text(
-                  _page.subtitle ?? '',
-                  style: _sans(10.5, color: c.inkSoft),
+          ),
+          const SizedBox(width: 8),
+          Material(
+            color: c.accent.withValues(alpha: _dark ? 0.16 : 0.12),
+            shape: StadiumBorder(
+              side: BorderSide(color: c.accent.withValues(alpha: 0.45)),
+            ),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => PulseBriefPage(
+                    initialEvents: _events.isEmpty ? null : _events,
+                  ),
                 ),
-              ],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 7,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.bolt_rounded, size: 14, color: c.accent),
+                    const SizedBox(width: 4),
+                    Text(
+                      tr('60s Brief'),
+                      style: _sans(
+                        11.5,
+                        color: c.accent,
+                        weight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -693,18 +740,52 @@ class _PulseViewState extends State<PulseView> {
     return days > 0 && days <= 30 ? tr('Starts Soon') : null;
   }
 
+  /// Subtle domain-tinted ground for cards so each Pulse type has clear visual
+  /// character without overpowering its headline.
+  Color _domainGround(PulseEvent e) {
+    if (e.type == 'UnionBudget') return _maroon;
+    if (!_dark) return _day;
+    return switch (e.type) {
+      'Conflict' => const Color(0xFF2C1018),
+      'Festival' => const Color(0xFF2D190C),
+      'Sports' => const Color(0xFF0E292A),
+      _ => _ground,
+    };
+  }
+
   /// The event in focus, over the full width.
   Widget _feature() {
     final e = _lead!;
+    final theme = PulseTheme.of(context, e);
+    final ground = _domainGround(e);
     return _card(
       onTap: () => _open(e),
-      layers: _atRight(e, _ground, _dark ? 0.7 : 0.4),
+      ground: ground,
+      layers: _atRight(e, ground, _dark ? 0.7 : 0.4),
       child: _words(
         Alignment.centerLeft,
         _dark ? 0.66 : 0.58,
         least: _dark ? 0 : 200,
         [
-          _pill(e),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _pill(e),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  theme.kicker,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _sans(
+                    9,
+                    color: theme.accent,
+                    weight: FontWeight.w800,
+                  ).copyWith(letterSpacing: 0.7),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           _heading(e, 23, lines: 2),
           if ((e.tagline ?? '').isNotEmpty) ...[
@@ -736,16 +817,21 @@ class _PulseViewState extends State<PulseView> {
     ),
   );
 
-  /// Words at the left, the picture at the right; the Budget's on maroon.
+  /// Words at the left, the picture at the right; tinted by domain.
   Widget _sideCard(PulseEvent e, {int? accent}) {
-    final ground = e.type == 'UnionBudget' ? _maroon : _ground;
+    final ground = _domainGround(e);
     final narrow = accent == null;
+    final bar = narrow
+        ? null
+        : (e.type == null
+              ? (accent.isEven ? _gold : _cyan)
+              : PulseTheme.of(context, e).accent);
     return _card(
       onTap: () => _open(e),
       ground: ground,
       layers: _atRight(e, ground, _dark ? 0.64 : (narrow ? 0.3 : 0.42)),
       child: _barred(
-        narrow ? null : (accent.isEven ? _gold : _cyan),
+        bar,
         _words(
           Alignment.centerLeft,
           _dark ? (narrow ? 0.7 : 0.62) : (narrow ? 0.68 : 0.55),
@@ -756,10 +842,13 @@ class _PulseViewState extends State<PulseView> {
     );
   }
 
-  /// A picture with the words at its foot, beside a bar.
+  /// A picture with the words at its foot, beside a domain-coloured bar.
   Widget _footCard(PulseEvent e, int accent) {
+    final bar = e.type == null
+        ? (accent.isEven ? _gold : _cyan)
+        : PulseTheme.of(context, e).accent;
     final words = _barred(
-      accent.isEven ? _gold : _cyan,
+      bar,
       _words(Alignment.bottomLeft, 1, hug: !_dark, [
         _heading(e, 15.5),
         _facts(e),
