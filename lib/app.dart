@@ -1,4 +1,5 @@
 import 'core/notifications/alerts_prompt.dart';
+import 'core/analytics/analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -50,10 +51,19 @@ class _InElectionAppState extends State<InElectionApp> {
   void initState() {
     super.initState();
     RemoteStrings.changes.addListener(_relabel);
+    tabObserver.activeTab.addListener(_reportTab);
+    if (OnboardingStorage.onboardingComplete) {
+      _reportTab();
+    } else {
+      Analytics.screen('onboarding');
+    }
   }
+
+  void _reportTab() => Analytics.bottomTab(tabObserver.activeTab.value);
 
   @override
   void dispose() {
+    tabObserver.activeTab.removeListener(_reportTab);
     RemoteStrings.changes.removeListener(_relabel);
     super.dispose();
   }

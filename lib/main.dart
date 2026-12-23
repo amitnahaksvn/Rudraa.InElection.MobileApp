@@ -1,6 +1,9 @@
 import 'features/ads/data/ads_config.dart';
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
+import 'core/analytics/analytics.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -30,6 +33,16 @@ void main() async {
   await PushNotifications.init();
   await StoryFollows.init();
   await AroundYou.init();
+  // Firebase started with push above; without it every Analytics call is a no-op.
+  if (Firebase.apps.isNotEmpty) {
+    Analytics.enable();
+    Analytics.userProperty('app_language', OnboardingStorage.languageCode);
+    Analytics.userProperty('signed_in', '${TokenStorage.token != null}');
+    void reportState() =>
+        Analytics.userProperty('home_state', AroundYou.state.value);
+    reportState();
+    AroundYou.state.addListener(reportState);
+  }
   unawaited(StoryFollows.sync());
   // Ads stay off until the API's configuration arrives; never waited for.
   if (kAdsEnabled) unawaited(AdsConfig.load());

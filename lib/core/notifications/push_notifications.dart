@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../analytics/analytics.dart';
 import 'dart:io' show Platform;
 
 import 'package:firebase_core/firebase_core.dart';
@@ -495,8 +496,10 @@ class PushNotifications {
           requestSoundPermission: false,
         ),
       ),
-      onDidReceiveNotificationResponse: (response) =>
-          _emit(linkOf(response.payload)),
+      onDidReceiveNotificationResponse: (response) {
+        Analytics.notificationOpen(response.payload);
+        _emit(linkOf(response.payload));
+      },
     );
     final android = _local
         .resolvePlatformSpecificImplementation<
@@ -595,7 +598,9 @@ class PushNotifications {
   static Future<void> _onOpened(RemoteMessage message) async {
     final id = message.messageId;
     if (id != null && !await NotificationStorage.markOpened(id)) return;
-    _emit(linkOf(message.data['link'] as String?));
+    final link = message.data['link'] as String?;
+    Analytics.notificationOpen(link);
+    _emit(linkOf(link));
   }
 
   /// The link an alert carries. Only parsed here: DeepLinkListener decides

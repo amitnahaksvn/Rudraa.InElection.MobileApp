@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/analytics/analytics.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/theme_storage.dart';
@@ -716,13 +717,56 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     }
   }
 
-  Future<void> _onLikeToggled(ReelLikeToggled event, Emitter<ReelState> emit) =>
-      _toggleReaction(emit, event.article, like: true);
+  Future<void> _onLikeToggled(ReelLikeToggled event, Emitter<ReelState> emit) {
+    _countReaction('like', state.isLiked(event.article.id), event.article.id);
+    return _toggleReaction(emit, event.article, like: true);
+  }
 
   Future<void> _onDislikeToggled(
     ReelDislikeToggled event,
     Emitter<ReelState> emit,
-  ) => _toggleReaction(emit, event.article, like: false);
+  ) {
+    _countReaction(
+      'dislike',
+      state.isDisliked(event.article.id),
+      event.article.id,
+    );
+    return _toggleReaction(emit, event.article, like: false);
+  }
+
+  /// Signed out, a toggle does nothing (it asks the reader to sign in), so
+  /// it is not counted.
+  void _countReaction(String kind, bool wasOn, String id) {
+    if (TokenStorage.token == null) return;
+    Analytics.reaction(kind, id, on: !wasOn);
+  }
+
+  /// Counts a story as read when it becomes the one on screen: the first
+  /// story of a load, a swipe to the next, or a tab switched to. An ad or a
+  /// Pulse page between stories leaves the active story as it was.
+  @override
+  void onChange(Change<ReelState> change) {
+    super.onChange(change);
+    final next = change.nextState;
+    final prev = change.currentState;
+    if (prev.feedTab != next.feedTab) Analytics.feedTab(next.feedTab.name);
+    if (next.cards.isEmpty) return;
+    final sameStory =
+        prev.cards.isNotEmpty &&
+        prev.feedTab == next.feedTab &&
+        prev.activeIndex == next.activeIndex &&
+        identical(prev.activeCard, next.activeCard);
+    if (sameStory) return;
+    if (next.activeCard case NewsCard(:final article)) {
+      Analytics.storyView(
+        articleId: article.id,
+        tab: next.feedTab.name,
+        position: next.activeIndex,
+        category: article.category,
+        impact: article.impact.name,
+      );
+    }
+  }
 
   /// Asks for the totals of whichever of [cards] are news stories. Its own
   /// event, so a slow counts call never holds up the next page of the feed.
@@ -856,6 +900,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
     ReelSaveToggled event,
     Emitter<ReelState> emit,
   ) async {
+    _countReaction('save', state.isSaved(event.article.id), event.article.id);
     await _toggleInteraction(
       emit,
       article: event.article,
