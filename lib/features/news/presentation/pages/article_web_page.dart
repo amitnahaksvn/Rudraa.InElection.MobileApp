@@ -1,4 +1,5 @@
 import '../../../../core/widgets/app_back_button.dart';
+import '../../../../core/analytics/analytics.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -267,6 +268,7 @@ Future<void> openArticleUrl(
   if (url.trim().isEmpty) return;
   final uri = Uri.tryParse(url);
   if (uri == null || !uri.hasScheme) return;
+  Analytics.sourceOpen(source);
 
   await Navigator.of(context).push(
     MaterialPageRoute(

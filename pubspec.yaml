@@ -60,6 +60,7 @@ dependencies:
   google_mobile_ads: ^9.2.0
   geolocator: ^14.0.1
   geocoding: ^5.1.0
+  firebase_analytics: ^12.6.1
 
 dev_dependencies:
   flutter_test:

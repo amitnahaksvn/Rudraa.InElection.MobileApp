@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/analytics/analytics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -128,6 +129,7 @@ Future<void> shareArticle(BuildContext context, NewsArticle article) async {
   final origin = box == null || !box.hasSize
       ? null
       : box.localToGlobal(Offset.zero) & box.size;
+  Analytics.share(article.id);
   try {
     await SharePlus.instance.share(
       ShareParams(

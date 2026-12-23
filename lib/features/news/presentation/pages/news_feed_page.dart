@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../../core/analytics/analytics.dart';
 import 'dart:math';
 import '../../../vitals/presentation/vitals_view.dart';
 import '../../../watch/presentation/watch_next_view.dart';
@@ -732,6 +733,7 @@ class _FeedPagerState extends State<_FeedPager> {
               widget.fullScreen.value = slot.isAd;
               if (slot.ad case final PulseEvent event) {
                 _pulseSeen.add(event.incidentId);
+                Analytics.pulseView(event.incidentId, from: 'feed');
               }
               if (slot.card case final card?) {
                 _current = card;
