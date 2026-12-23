@@ -289,7 +289,90 @@ class _StateElectionPageState extends State<StateElectionPage> {
     );
   }
 
+  /// The screen split into the pages the record names; null with none.
+  Widget? _paged(BuildContext context, AppColorScheme c, double inset) {
+    final pages = [
+      for (final names in event.pages) ?_sidePage(context, c, names),
+    ];
+    if (pages.isEmpty) return null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Taller than on one page, to show more of the picture.
+        _hero(context, c, inset, height: 440),
+        const SizedBox(height: _gap),
+        Expanded(
+          child: PulsePages(pages, on: c.accent, off: c.inkFaint),
+        ),
+      ],
+    );
+  }
+
+  /// One page with the sections it names: `explore`, `stories` and
+  /// `milestones`. Null where none of them has anything to show.
+  Widget? _sidePage(
+    BuildContext context,
+    AppColorScheme c,
+    List<String> names,
+  ) {
+    final milestones =
+        !_t.hidden('sections.milestones') &&
+        event.election.milestones.isNotEmpty;
+    final sections = <Widget>[
+      for (final name in names)
+        ...switch (name) {
+          'explore' => [
+            if (!_t.hidden('sections.explore')) ...[
+              _heading(c, tr(_t.text('sections.explore.title', 'Explore'))),
+              _explore(context, c),
+              const SizedBox(height: 16),
+            ],
+            _outlook(context, c),
+            const SizedBox(height: _gap),
+          ],
+          'stories' => [
+            if (!_t.hidden('sections.keyStories')) ...[
+              _heading(
+                c,
+                tr(_t.text('sections.keyStories.title', 'Key Stories')),
+                link: tr(_t.text('sections.keyStories.link', 'See all')),
+                onLink: () => _story(context),
+              ),
+              _KeyStories(
+                key: ValueKey(_t.keyImpacts.join(',')),
+                incidentId: event.incidentId,
+                impacts: _t.keyImpacts,
+                // Inside the feed a long list would hold the reader here.
+                down: PulseEmbed.of(context) ? 3 : 10,
+              ),
+              const SizedBox(height: _gap),
+            ],
+          ],
+          'milestones' => [
+            if (milestones) ...[
+              _heading(
+                c,
+                tr(_t.text('sections.milestones.title', 'Milestones')),
+              ),
+              _milestoneList(c),
+              const SizedBox(height: _gap),
+            ],
+          ],
+          _ => const <Widget>[],
+        },
+    ];
+    if (sections.isEmpty) return null;
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: sections,
+      ),
+    );
+  }
+
   Widget _page(BuildContext context, AppColorScheme c, double inset) {
+    final paged = _paged(context, c, inset);
+    if (paged != null) return paged;
     final keyStories = !_t.hidden('sections.keyStories');
     final explore = !_t.hidden('sections.explore');
     final milestones = !_t.hidden('sections.milestones');
@@ -339,7 +422,12 @@ class _StateElectionPageState extends State<StateElectionPage> {
 
   /// The photograph across the whole width, with the state's name over its
   /// foot. It is darkened in both themes, so what lies on it is always white.
-  Widget _hero(BuildContext context, AppColorScheme c, double inset) {
+  Widget _hero(
+    BuildContext context,
+    AppColorScheme c,
+    double inset, {
+    double height = 330,
+  }) {
     Widget fallback(BuildContext _) =>
         Image.asset(event.fallbackImage, fit: BoxFit.cover);
     // "Goa" over "Assembly Election 2027", so a long name never breaks badly.
@@ -352,7 +440,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
       child: SizedBox(
-        height: 330 + inset,
+        height: height + inset,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -762,32 +850,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
                                       : c.border),
                           ),
                         ),
-                        Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: step.done ? c.accent : c.surface,
-                            border: Border.all(
-                              color: step.done || i == next
-                                  ? c.accent
-                                  : c.inkFaint,
-                              width: 2.5,
-                            ),
-                            boxShadow: i == next
-                                ? [
-                                    BoxShadow(
-                                      color: c.accent.withValues(alpha: 0.45),
-                                      blurRadius: 14,
-                                      spreadRadius: 3,
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: step.done
-                              ? Icon(Icons.check, size: 20, color: c.onAccent)
-                              : null,
-                        ),
+                        _stepDot(c, step, next: i == next),
                         Expanded(
                           child: Container(
                             height: 3,
@@ -837,6 +900,89 @@ class _StateElectionPageState extends State<StateElectionPage> {
       ),
     );
   }
+
+  /// A step's dot: ticked once done, glowing while it is the one ahead.
+  Widget _stepDot(
+    AppColorScheme c,
+    ({String name, String date, bool done}) step, {
+    required bool next,
+  }) => Container(
+    width: 30,
+    height: 30,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: step.done ? c.accent : c.surface,
+      border: Border.all(
+        color: step.done || next ? c.accent : c.inkFaint,
+        width: 2.5,
+      ),
+      boxShadow: next
+          ? [
+              BoxShadow(
+                color: c.accent.withValues(alpha: 0.45),
+                blurRadius: 14,
+                spreadRadius: 3,
+              ),
+            ]
+          : null,
+    ),
+    child: step.done ? Icon(Icons.check, size: 20, color: c.onAccent) : null,
+  );
+
+  /// The milestones down the page, for a screen split into pages.
+  Widget _milestoneList(AppColorScheme c) {
+    final steps = event.election.milestones;
+    final next = steps.indexWhere((m) => !m.done);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _margin),
+      child: Column(
+        children: [
+          for (final (i, step) in steps.indexed)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Column(
+                    children: [
+                      const SizedBox(height: 4),
+                      _stepDot(c, step, next: i == next),
+                      if (i < steps.length - 1)
+                        Expanded(
+                          child: Container(
+                            width: 3,
+                            color: next == -1 || i < next ? c.accent : c.border,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(width: 24),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 44),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            step.name,
+                            style: _sans(
+                              30,
+                              color: i == next ? c.accent : c.ink,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(step.date, style: _sans(24, color: c.inkSoft)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// The story's critical developments, newest first.
@@ -848,10 +994,15 @@ class _KeyStories extends StatefulWidget {
   /// only the critical ones.
   final Set<String> impacts;
 
+  /// How many to list down the page; 0 for the row of cards across it, which
+  /// would take the swipe meant for the next page.
+  final int down;
+
   const _KeyStories({
     super.key,
     required this.incidentId,
     this.impacts = const {},
+    this.down = 0,
   });
 
   @override
@@ -879,7 +1030,9 @@ class _KeyStoriesState extends State<_KeyStories> {
     builder: (context, snapshot) {
       final c = civicColors(context);
       if (snapshot.connectionState != ConnectionState.done) {
-        return const _StorySkeletons();
+        return widget.down == 0
+            ? const _StorySkeletons()
+            : const _StorySkeletons(down: true);
       }
       if (snapshot.hasError) {
         return Center(
@@ -901,6 +1054,18 @@ class _KeyStoriesState extends State<_KeyStories> {
           ),
         );
       }
+      if (widget.down > 0) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < math.min(widget.down, stories.length); i++)
+                _line(context, stories, i),
+            ],
+          ),
+        );
+      }
       return ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -912,6 +1077,89 @@ class _KeyStoriesState extends State<_KeyStories> {
       );
     },
   );
+
+  void _openAt(BuildContext context, List<NewsArticle> stories, int index) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => StoryPagerPage(
+            events: stories,
+            initialIndex: index,
+            incidentId: widget.incidentId,
+          ),
+        ),
+      );
+
+  Widget _line(BuildContext context, List<NewsArticle> stories, int index) {
+    final c = civicColors(context);
+    final story = stories[index];
+    final image = story.imageUrl ?? story.thumbnailUrl;
+    final blank = ColoredBox(
+      color: c.surface2,
+      child: Icon(Icons.newspaper_rounded, color: c.inkFaint, size: 44),
+    );
+    final at = story.displayTime;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: _card(
+        c,
+        onTap: () => _openAt(context, stories, index),
+        child: SizedBox(
+          height: 170,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: 230,
+                child: image == null
+                    ? blank
+                    : LoadingPhoto(
+                        url: image,
+                        previewUrl: story.thumbnailUrl,
+                        fit: BoxFit.cover,
+                        memCacheWidth: 600,
+                        ground: c.surface2,
+                        errorBuilder: (_) => blank,
+                      ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 10, 16, 10),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        story.title,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: _sans(
+                          25,
+                          color: c.ink,
+                          weight: FontWeight.w700,
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        [
+                          if (story.source.isNotEmpty) story.source,
+                          if (at != null)
+                            DateFormat('d MMM').format(at.toLocal()),
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _sans(20, color: c.inkSoft),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _story(BuildContext context, List<NewsArticle> stories, int index) {
     final c = civicColors(context);
@@ -926,15 +1174,7 @@ class _KeyStoriesState extends State<_KeyStories> {
     final at = story.displayTime;
     return _card(
       c,
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => StoryPagerPage(
-            events: stories,
-            initialIndex: index,
-            incidentId: widget.incidentId,
-          ),
-        ),
-      ),
+      onTap: () => _openAt(context, stories, index),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -991,23 +1231,43 @@ class _KeyStoriesState extends State<_KeyStories> {
 /// Empty story cards, with the feed's light passing over them, while the
 /// stories load.
 class _StorySkeletons extends StatelessWidget {
-  const _StorySkeletons();
+  final bool down;
+  const _StorySkeletons({this.down = false});
+
+  Widget _down(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 32),
+    child: Column(
+      spacing: 14,
+      children: [
+        for (var i = 0; i < 3; i++)
+          SizedBox(
+            height: 170,
+            width: double.infinity,
+            child: PhotoLoading(ground: civicColors(context).surface2),
+          ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Semantics(
     label: tr('Loading stories'),
-    child: ListView.builder(
-      scrollDirection: Axis.horizontal,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      itemCount: 3,
-      itemBuilder: (context, _) => Container(
-        width: 340,
-        margin: const EdgeInsets.only(right: 18),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(24)),
-        child: PhotoLoading(ground: civicColors(context).surface2),
-      ),
-    ),
+    child: down
+        ? _down(context)
+        : ListView.builder(
+            scrollDirection: Axis.horizontal,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            itemCount: 3,
+            itemBuilder: (context, _) => Container(
+              width: 340,
+              margin: const EdgeInsets.only(right: 18),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: PhotoLoading(ground: civicColors(context).surface2),
+            ),
+          ),
   );
 }

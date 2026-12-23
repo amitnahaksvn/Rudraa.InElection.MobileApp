@@ -102,12 +102,16 @@ class PulseHero extends StatelessWidget {
   /// The status bar's height, and the canvas's scale.
   final double inset, scale;
 
+  /// Height added under the title, to show more of the picture.
+  final double extra;
+
   const PulseHero({
     super.key,
     required this.event,
     required this.dates,
     required this.inset,
     required this.scale,
+    this.extra = 0,
   });
 
   String? _text(String key) {
@@ -131,6 +135,27 @@ class PulseHero extends StatelessWidget {
     // Over a photograph in both themes: dark, with white words. By day it
     // ends in a rounded edge instead of melting into the page.
     pulseTone(context);
+    // With a taller header the title sits under the buttons, in line with the
+    // words below it, rather than between them.
+    final lower = extra > 0;
+    final heading = Text.rich(
+      TextSpan(
+        text: title,
+        children: [
+          if (year != null)
+            TextSpan(
+              text: ' ${year.group(1)}',
+              style: const TextStyle(color: _nightCyan),
+            ),
+        ],
+      ),
+      maxLines: 4,
+      overflow: TextOverflow.ellipsis,
+      style: pulseSerif(
+        64,
+        height: 1.02,
+      ).copyWith(color: Colors.white, fontStyle: FontStyle.italic),
+    );
     final header = Stack(
       children: [
         Positioned.fill(
@@ -199,26 +224,7 @@ class PulseHero extends StatelessWidget {
                       offset: const Offset(-28, -6),
                       child: AppBackButton(onPhoto: true, scale: scale),
                     ),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        text: title,
-                        children: [
-                          if (year != null)
-                            TextSpan(
-                              text: ' ${year.group(1)}',
-                              style: const TextStyle(color: _nightCyan),
-                            ),
-                        ],
-                      ),
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                      style: pulseSerif(64, height: 1.02).copyWith(
-                        color: Colors.white,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ),
+                  Expanded(child: lower ? const SizedBox.shrink() : heading),
                   ValueListenableBuilder(
                     valueListenable: StoryFollows.follows,
                     builder: (context, _, _) {
@@ -251,10 +257,20 @@ class PulseHero extends StatelessWidget {
                   ),
                 ],
               ),
-              const Padding(
-                padding: EdgeInsets.only(left: 60, bottom: 24),
-                child: CustomPaint(size: Size(380, 20), painter: _Swoosh()),
+              if (lower)
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: heading,
+                ),
+              Padding(
+                padding: EdgeInsets.only(left: lower ? 0 : 60, bottom: 24),
+                child: const CustomPaint(
+                  size: Size(380, 20),
+                  painter: _Swoosh(),
+                ),
               ),
+              // Less what the title's lower place has already added.
+              SizedBox(height: (extra - 90).clamp(0, double.infinity)),
               if (tagline != null && tagline.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
@@ -431,11 +447,15 @@ Widget pulseBox({
 );
 
 /// A country's or a team's name, after its flag where it has one.
-Widget pulseChip(Map<dynamic, dynamic> c, {bool guest = false}) {
+Widget pulseChip(
+  Map<dynamic, dynamic> c, {
+  bool guest = false,
+  bool large = false,
+}) {
   final flag = '${c['flag'] ?? ''}';
   return Container(
-    height: 56,
-    padding: const EdgeInsets.symmetric(horizontal: 18),
+    height: large ? 72 : 56,
+    padding: EdgeInsets.symmetric(horizontal: large ? 22 : 18),
     decoration: BoxDecoration(
       color: pulseCard,
       borderRadius: BorderRadius.circular(999),
@@ -445,13 +465,16 @@ Widget pulseChip(Map<dynamic, dynamic> c, {bool guest = false}) {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (flag.isNotEmpty) ...[
-          Text(flag, style: const TextStyle(fontSize: 28)),
+          Text(flag, style: TextStyle(fontSize: large ? 36 : 28)),
           const SizedBox(width: 10),
         ],
-        Text('${c['name']}', style: pulseSans(19)),
+        Text('${c['name']}', style: pulseSans(large ? 26 : 19)),
         if (guest) ...[
           const SizedBox(width: 8),
-          Text(tr('Guest'), style: pulseSans(15, color: pulseCyan)),
+          Text(
+            tr('Guest'),
+            style: pulseSans(large ? 19 : 15, color: pulseCyan),
+          ),
         ],
       ],
     ),
@@ -942,4 +965,101 @@ void showPulseMoments(
       ),
     ),
   );
+}
+
+/// Pages side by side, swiped from right to left, with a dot for each.
+class PulsePages extends StatefulWidget {
+  final List<Widget> pages;
+
+  /// The dots' colours, where the page is not drawn in the Pulse's own.
+  final Color? on, off;
+
+  const PulsePages(this.pages, {super.key, this.on, this.off});
+
+  @override
+  State<PulsePages> createState() => _PulsePagesState();
+}
+
+class _PulsePagesState extends State<PulsePages> {
+  final _controller = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = widget.pages.length;
+    final at = _page < count ? _page : count - 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (count > 1)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [for (var i = 0; i < count; i++) _dot(i, at)],
+          ),
+        Expanded(
+          child: PageView(
+            controller: _controller,
+            onPageChanged: (page) => setState(() => _page = page),
+            children: [for (final page in widget.pages) _Kept(page)],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _dot(int i, int at) => Semantics(
+    button: true,
+    selected: i == at,
+    label: '${i + 1}/${widget.pages.length}',
+    child: GestureDetector(
+      key: ValueKey('pulse-dot-$i'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _controller.animateToPage(
+        i,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(7, 4, 7, 18),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          width: i == at ? 44 : 16,
+          height: 16,
+          decoration: BoxDecoration(
+            color: i == at
+                ? widget.on ?? pulseCyan
+                : (widget.off ?? pulseSoft).withValues(alpha: 0.4),
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Holds on to a page while another is shown, so it neither loads again nor
+/// loses its place.
+class _Kept extends StatefulWidget {
+  final Widget child;
+  const _Kept(this.child);
+
+  @override
+  State<_Kept> createState() => _KeptState();
+}
+
+class _KeptState extends State<_Kept> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
 }

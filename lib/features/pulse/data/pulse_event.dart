@@ -261,6 +261,15 @@ class PulseEvent {
     _ => '',
   };
 
+  /// How the record splits the event's screen into pages side by side: the
+  /// section names of each, from `details.pages`. Empty where it does not.
+  List<List<String>> get pages => [
+    if (details['pages'] case final List<dynamic> raw)
+      for (final page in raw)
+        if (page case {'sections': final List<dynamic> names})
+          [for (final name in names) '$name'],
+  ];
+
   /// The record's picture, else the one stored under the incident's id
   /// (`IncidentImage/<id>.jpg`). Never another event's.
   String get picture =>

@@ -30,6 +30,9 @@ import '../../../core/localization/app_localizations.dart';
 //
 // The templates ([EventLayout]) differ in which of these they show, in what
 // order and under what heading.
+//
+// With `pages` in the record the screen is split into swipeable pages instead,
+// drawn by [SummitView], which says what each section is called.
 
 /// summit: a summit, drawn by [SummitView]. tour: a visit, or a type with no
 /// template of its own. briefing: a government calendar (a parliament
@@ -212,7 +215,11 @@ class _EventPageState extends State<EventPage> {
   @override
   Widget build(BuildContext context) {
     pulseTone(context);
-    if (_layout == EventLayout.summit) return _summit();
+    // A record that splits its screen into pages is drawn the summit's way,
+    // whatever its type.
+    if (_layout == EventLayout.summit || event.pages.isNotEmpty) {
+      return _summit();
+    }
     final pad = MediaQuery.viewPaddingOf(context);
     return Scaffold(
       backgroundColor: pulseGround,
