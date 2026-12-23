@@ -94,14 +94,15 @@ class VitalsPlace {
   /// The place saved on this phone, for pages that show it.
   static final ValueNotifier<VitalsPlace?> kept = ValueNotifier(null);
 
-  /// Counts the reader's changes to the location in Settings, after which what
-  /// was read for the old place is read again.
+  /// Counts changes of place, made in Settings or found by [follow], after which
+  /// what was read for the old place is read again.
   static final ValueNotifier<int> changes = ValueNotifier(0);
 
   /// Where the reader is. Once the phone has given a place it is saved and
-  /// used, without asking the phone again, until the reader asks for a new one
-  /// or stops sharing it. [ask] is only for a reader's own tap: it reads the
-  /// phone afresh, showing its prompts if something has not been allowed.
+  /// used, without asking the phone again, until [follow] finds the reader
+  /// elsewhere, or they ask for a new one or stop sharing it. [ask] is only for
+  /// a reader's own tap: it reads the phone afresh, showing its prompts if
+  /// something has not been allowed.
   static Future<VitalsPlace> read({required bool ask, bool name = true}) async {
     if (!ask) {
       if (await _stopped()) return const VitalsPlace(PlaceStatus.denied);
@@ -126,6 +127,36 @@ class VitalsPlace {
     }
     final place = await _fromPhone(ask: ask, name: name);
     if (place.status == PlaceStatus.found) await _keep(place);
+    return place;
+  }
+
+  /// How long after one look the phone is not looked at again.
+  static const _followEvery = Duration(minutes: 30);
+  static DateTime? _followed;
+
+  /// Looks whether the reader has left the saved place, only where the phone
+  /// already allows it: never a prompt. Saves and returns the new place when
+  /// its city or state differs; null when the saved one stands.
+  static Future<VitalsPlace?> follow() async {
+    final time = DateTime.now();
+    final last = _followed;
+    if (last != null && time.difference(last) < _followEvery) return null;
+    if (await _stopped()) return null;
+    final before = await saved();
+    if (before == null) return null;
+    _followed = time;
+    final place = await _fromPhone(ask: false, name: true);
+    // With no name to be had, the old place is better than a blank one.
+    if (place.status != PlaceStatus.found || place.state == null) return null;
+    if (place.city == before.city && place.state == before.state) return null;
+    // The reader may have stopped sharing, or read afresh, in the meantime.
+    final latest = await saved();
+    if (latest?.latitude != before.latitude ||
+        latest?.longitude != before.longitude ||
+        await _stopped()) {
+      return null;
+    }
+    await _keep(place);
     return place;
   }
 

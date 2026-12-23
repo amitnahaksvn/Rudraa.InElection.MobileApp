@@ -17,9 +17,15 @@ sealed class FeedAd {
 
 class AdMobFeedAd extends FeedAd {
   final NativeAd ad;
-  AdMobFeedAd(this.ad);
+
+  /// The tag it was asked for under, for [SeenAds].
+  final String? key;
+  AdMobFeedAd(this.ad, {this.key});
   @override
-  void dispose() => ad.dispose();
+  void dispose() {
+    if (key case final key?) SeenAds.release(key);
+    ad.dispose();
+  }
 }
 
 class DirectFeedAd extends FeedAd {
@@ -49,7 +55,13 @@ class MixedFeedAdPool extends FeedAdPool {
   final int target;
   final List<FeedAd> _ready = [];
   int _loading = 0;
+
+  /// AdMob misses since the last ad it gave. From [_failureLimit] on the pool
+  /// leaves it alone for [_rest], then tries again.
   int _failuresInARow = 0;
+  DateTime? _failedAt;
+  static const _failureLimit = 3;
+  static const _rest = Duration(minutes: 1);
 
   /// AdMob answers turned down as repeats since the last one taken; past
   /// [_repeatLimit] the pool waits until a slot asks again.
@@ -82,10 +94,17 @@ class MixedFeedAdPool extends FeedAdPool {
     return _directQueue.removeLast();
   }
 
+  bool get _resting =>
+      _failuresInARow >= _failureLimit &&
+      DateTime.now().difference(_failedAt!) < _rest;
+
   @override
   FeedAd? take() {
     if (_ready.isEmpty) {
-      if (_repeatsInARow >= _repeatLimit && _loading == 0) {
+      // A pool that stopped, on repeats or on misses, starts when asked again.
+      if (_loading == 0 &&
+          (_repeatsInARow >= _repeatLimit ||
+              _failuresInARow >= _failureLimit)) {
         _repeatsInARow = 0;
         scheduleMicrotask(fill);
       }
@@ -117,9 +136,7 @@ class MixedFeedAdPool extends FeedAdPool {
           (!_adMob || _random.nextInt(100) < config.directSharePercent);
       if (useDirect) {
         _add(DirectFeedAd(_nextDirect(direct)));
-      } else if (_adMob &&
-          _failuresInARow < 3 &&
-          _repeatsInARow < _repeatLimit) {
+      } else if (_adMob && !_resting && _repeatsInARow < _repeatLimit) {
         _loadAdMob();
       } else {
         return;
@@ -165,7 +182,7 @@ class MixedFeedAdPool extends FeedAdPool {
             _failuresInARow = 0;
             if (fresh) {
               _repeatsInARow = 0;
-              _add(AdMobFeedAd(ad as NativeAd));
+              _add(AdMobFeedAd(ad as NativeAd, key: key));
               return;
             }
             ad.dispose();
@@ -179,10 +196,12 @@ class MixedFeedAdPool extends FeedAdPool {
               fill();
             }
           },
+          onAdImpression: (_) => SeenAds.shown(key),
           onAdFailedToLoad: (ad, error) {
             ad.dispose();
             _loading--;
             _failuresInARow++;
+            _failedAt = DateTime.now();
             debugPrint('AdMob: no ad ($error)');
             // A slot AdMob could not fill goes to a direct ad if any runs.
             final direct = _direct ?? const [];

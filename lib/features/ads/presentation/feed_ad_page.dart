@@ -30,7 +30,7 @@ class FeedAdPage extends StatelessWidget {
   Widget build(BuildContext context) => switch (ad) {
     DirectFeedAd(:final ad) => _DirectAdStory(ad: ad, colors: colors),
     // The native view carries its own layout and label (a video fills it, a
-    // picture sits above the words). It has the screen
+    // picture sits whole in the middle with the words below). It has the screen
     // below the status bar: the feed's header goes while an ad shows, and
     // nothing of ours may sit over an AdMob ad.
     AdMobFeedAd(:final ad) => Padding(

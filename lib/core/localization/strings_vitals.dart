@@ -7,8 +7,8 @@ const Map<String, String> kVitalsHindi = {
   'Chosen by you for Around You news.': 'आसपास की खबरों के लिए आपने चुना है।',
   'Not shared': 'साझा नहीं की गई',
   'Stop using my location': 'मेरी लोकेशन का इस्तेमाल बंद करें',
-  'Saved on this phone and used until you change it.':
-      'इस फ़ोन पर सहेजी गई है और आपके बदलने तक इस्तेमाल होती है।',
+  'Saved on this phone and updated when you move.':
+      'इस फ़ोन पर सहेजी गई है और आपके जगह बदलने पर अपडेट होती है।',
   'Location is unavailable right now.': 'लोकेशन अभी उपलब्ध नहीं है।',
   'Search states': 'राज्य खोजें',
   'No state found': 'कोई राज्य नहीं मिला',
@@ -131,8 +131,8 @@ const Map<String, String> kVitalsTelugu = {
       'చుట్టుపక్కల వార్తల కోసం మీరు ఎంచుకున్నారు.',
   'Not shared': 'షేర్ చేయలేదు',
   'Stop using my location': 'నా లొకేషన్ వాడటం ఆపండి',
-  'Saved on this phone and used until you change it.':
-      'ఈ ఫోన్‌లో సేవ్ చేయబడింది, మీరు మార్చే వరకు ఇదే వాడబడుతుంది.',
+  'Saved on this phone and updated when you move.':
+      'ఈ ఫోన్‌లో సేవ్ చేయబడింది, మీరు వేరే చోటికి వెళ్ళినప్పుడు అప్‌డేట్ అవుతుంది.',
   'Location is unavailable right now.': 'లొకేషన్ ప్రస్తుతం అందుబాటులో లేదు.',
   'Search states': 'రాష్ట్రాలను వెతకండి',
   'No state found': 'ఏ రాష్ట్రం దొరకలేదు',
@@ -256,8 +256,8 @@ const Map<String, String> kVitalsOdia = {
   'Chosen by you for Around You news.': 'ଆଖପାଖର ଖବର ପାଇଁ ଆପଣ ବାଛିଛନ୍ତି।',
   'Not shared': 'ସେୟାର୍ କରାଯାଇନାହିଁ',
   'Stop using my location': 'ମୋ ଲୋକେସନ୍ ବ୍ୟବହାର ବନ୍ଦ କରନ୍ତୁ',
-  'Saved on this phone and used until you change it.':
-      'ଏହି ଫୋନରେ ସେଭ୍ ହୋଇଛି ଏବଂ ଆପଣ ବଦଳାଇବା ପର୍ଯ୍ୟନ୍ତ ବ୍ୟବହୃତ ହେବ।',
+  'Saved on this phone and updated when you move.':
+      'ଏହି ଫୋନରେ ସେଭ୍ ହୋଇଛି ଏବଂ ଆପଣ ସ୍ଥାନ ବଦଳାଇଲେ ଅପଡେଟ୍ ହେବ।',
   'Location is unavailable right now.': 'ଲୋକେସନ୍ ଏବେ ଉପଲବ୍ଧ ନାହିଁ।',
   'Search states': 'ରାଜ୍ୟ ଖୋଜନ୍ତୁ',
   'No state found': 'କୌଣସି ରାଜ୍ୟ ମିଳିଲା ନାହିଁ',
@@ -380,8 +380,8 @@ const Map<String, String> kVitalsKannada = {
       'ಸುತ್ತಮುತ್ತಲಿನ ಸುದ್ದಿಗಾಗಿ ನೀವು ಆಯ್ಕೆ ಮಾಡಿದ್ದೀರಿ.',
   'Not shared': 'ಹಂಚಿಕೊಂಡಿಲ್ಲ',
   'Stop using my location': 'ನನ್ನ ಸ್ಥಳ ಬಳಸುವುದನ್ನು ನಿಲ್ಲಿಸಿ',
-  'Saved on this phone and used until you change it.':
-      'ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ, ನೀವು ಬದಲಾಯಿಸುವವರೆಗೆ ಬಳಸಲಾಗುತ್ತದೆ.',
+  'Saved on this phone and updated when you move.':
+      'ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ, ನೀವು ಬೇರೆಡೆಗೆ ಹೋದಾಗ ನವೀಕರಿಸಲಾಗುತ್ತದೆ.',
   'Location is unavailable right now.': 'ಸ್ಥಳ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ.',
   'Search states': 'ರಾಜ್ಯಗಳನ್ನು ಹುಡುಕಿ',
   'No state found': 'ಯಾವುದೇ ರಾಜ್ಯ ಸಿಗಲಿಲ್ಲ',
@@ -542,8 +542,8 @@ const Map<String, String> kVitalsTamil = {
       'அருகிலுள்ள செய்திகளுக்கு நீங்கள் தேர்ந்தெடுத்தது.',
   'Not shared': 'பகிரப்படவில்லை',
   'Stop using my location': 'என் இருப்பிடத்தைப் பயன்படுத்துவதை நிறுத்து',
-  'Saved on this phone and used until you change it.':
-      'இந்த ஃபோனில் சேமிக்கப்பட்டுள்ளது, நீங்கள் மாற்றும் வரை பயன்படுத்தப்படும்.',
+  'Saved on this phone and updated when you move.':
+      'இந்த ஃபோனில் சேமிக்கப்பட்டுள்ளது, நீங்கள் இடம் மாறும்போது புதுப்பிக்கப்படும்.',
   'Location is unavailable right now.': 'இருப்பிடம் இப்போது கிடைக்கவில்லை.',
   'Search states': 'மாநிலங்களைத் தேடுங்கள்',
   'No state found': 'எந்த மாநிலமும் கிடைக்கவில்லை',
@@ -707,8 +707,8 @@ const Map<String, String> kVitalsBengali = {
       'আশেপাশের খবরের জন্য আপনি বেছে নিয়েছেন।',
   'Not shared': 'শেয়ার করা হয়নি',
   'Stop using my location': 'আমার লোকেশন ব্যবহার বন্ধ করুন',
-  'Saved on this phone and used until you change it.':
-      'এই ফোনে সেভ করা আছে, আপনি না বদলানো পর্যন্ত ব্যবহার হবে।',
+  'Saved on this phone and updated when you move.':
+      'এই ফোনে সেভ করা আছে, আপনি অন্য জায়গায় গেলে আপডেট হবে।',
   'Location is unavailable right now.': 'লোকেশন এখন পাওয়া যাচ্ছে না।',
   'Search states': 'রাজ্য খুঁজুন',
   'No state found': 'কোনো রাজ্য পাওয়া যায়নি',

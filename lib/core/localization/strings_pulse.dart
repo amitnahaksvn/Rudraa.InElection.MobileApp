@@ -228,6 +228,9 @@ const Map<String, String> kPulseHindi = {
       'सबसे करीबी मुकाबला: {year} में {party} ({n}) और {other} ({m}) के बीच सिर्फ एक सीट का अंतर था।',
   'The closest finish: in {year}, only {gap} seats separated {party} ({n}) and {other} ({m}).':
       'सबसे करीबी मुकाबला: {year} में {party} ({n}) और {other} ({m}) के बीच सिर्फ {gap} सीटों का अंतर था।',
+  'Summits': 'शिखर सम्मेलन',
+  'Conflicts': 'संघर्ष',
+  'Festivals': 'त्योहार',
 };
 
 const Map<String, String> kPulseTelugu = {
@@ -456,6 +459,9 @@ const Map<String, String> kPulseTelugu = {
       'అత్యంత హోరాహోరీ: {year}లో {party} ({n}), {other} ({m}) మధ్య ఒక్క సీటే తేడా.',
   'The closest finish: in {year}, only {gap} seats separated {party} ({n}) and {other} ({m}).':
       'అత్యంత హోరాహోరీ: {year}లో {party} ({n}), {other} ({m}) మధ్య {gap} సీట్లే తేడా.',
+  'Summits': 'శిఖరాగ్ర సమావేశాలు',
+  'Conflicts': 'ఘర్షణలు',
+  'Festivals': 'పండుగలు',
 };
 
 const Map<String, String> kPulseOdia = {
@@ -683,6 +689,9 @@ const Map<String, String> kPulseOdia = {
       'ସବୁଠାରୁ କଡ଼ା ଲଢ଼େଇ: {year}ରେ {party} ({n}) ଓ {other} ({m}) ମଧ୍ୟରେ ମାତ୍ର ଗୋଟିଏ ଆସନର ବ୍ୟବଧାନ।',
   'The closest finish: in {year}, only {gap} seats separated {party} ({n}) and {other} ({m}).':
       'ସବୁଠାରୁ କଡ଼ା ଲଢ଼େଇ: {year}ରେ {party} ({n}) ଓ {other} ({m}) ମଧ୍ୟରେ ମାତ୍ର {gap}ଟି ଆସନର ବ୍ୟବଧାନ।',
+  'Summits': 'ଶିଖର ସମ୍ମିଳନୀ',
+  'Conflicts': 'ସଂଘର୍ଷ',
+  'Festivals': 'ପର୍ବପର୍ବାଣି',
 };
 
 const Map<String, String> kPulseKannada = {
@@ -916,6 +925,12 @@ const Map<String, String> kPulseKannada = {
       'ಅತ್ಯಂತ ನಿಕಟ ಸ್ಪರ್ಧೆ: {year}ರಲ್ಲಿ {party} ({n}) ಮತ್ತು {other} ({m}) ನಡುವೆ ಕೇವಲ ಒಂದು ಸ್ಥಾನದ ಅಂತರ.',
   'The closest finish: in {year}, only {gap} seats separated {party} ({n}) and {other} ({m}).':
       'ಅತ್ಯಂತ ನಿಕಟ ಸ್ಪರ್ಧೆ: {year}ರಲ್ಲಿ {party} ({n}) ಮತ್ತು {other} ({m}) ನಡುವೆ ಕೇವಲ {gap} ಸ್ಥಾನಗಳ ಅಂತರ.',
+  'All': 'ಎಲ್ಲಾ',
+  'Elections': 'ಚುನಾವಣೆಗಳು',
+  'Summits': 'ಶೃಂಗಸಭೆಗಳು',
+  'Conflicts': 'ಸಂಘರ್ಷಗಳು',
+  'Festivals': 'ಹಬ್ಬಗಳು',
+  'Diplomacy': 'ರಾಜತಾಂತ್ರಿಕತೆ',
 };
 
 const Map<String, String> kPulseTamil = {
@@ -1154,6 +1169,12 @@ const Map<String, String> kPulseTamil = {
       'மிக நெருக்கமான போட்டி: {year} இல் {party} ({n}), {other} ({m}) இடையே ஒரே ஒரு இடமே வித்தியாசம்.',
   'The closest finish: in {year}, only {gap} seats separated {party} ({n}) and {other} ({m}).':
       'மிக நெருக்கமான போட்டி: {year} இல் {party} ({n}), {other} ({m}) இடையே {gap} இடங்களே வித்தியாசம்.',
+  'All': 'அனைத்தும்',
+  'Elections': 'தேர்தல்கள்',
+  'Summits': 'உச்சி மாநாடுகள்',
+  'Conflicts': 'மோதல்கள்',
+  'Festivals': 'திருவிழாக்கள்',
+  'Diplomacy': 'ராஜதந்திரம்',
 };
 
 const Map<String, String> kPulseBengali = {
@@ -1382,4 +1403,10 @@ const Map<String, String> kPulseBengali = {
       'সবচেয়ে কাছাকাছি লড়াই: {year}-এ {party} ({n}) ও {other} ({m})-এর ব্যবধান ছিল মাত্র একটি আসন।',
   'The closest finish: in {year}, only {gap} seats separated {party} ({n}) and {other} ({m}).':
       'সবচেয়ে কাছাকাছি লড়াই: {year}-এ {party} ({n}) ও {other} ({m})-এর ব্যবধান ছিল মাত্র {gap}টি আসন।',
+  'All': 'সব',
+  'Elections': 'নির্বাচন',
+  'Summits': 'শীর্ষ সম্মেলন',
+  'Conflicts': 'সংঘাত',
+  'Festivals': 'উৎসব',
+  'Diplomacy': 'কূটনীতি',
 };

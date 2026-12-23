@@ -19,6 +19,7 @@ import '../../../reels/presentation/bloc/reel_event.dart';
 import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../../reels/presentation/widgets/reel_top_bar.dart';
 import '../../data/story_follows.dart';
+import '../../data/story_photos.dart';
 import '../../domain/entities/feed_tab.dart';
 import '../../domain/entities/news_article.dart';
 import '../article_actions.dart';
@@ -535,6 +536,7 @@ class _FeedPagerState extends State<_FeedPager> {
     if (topics.isEmpty) return;
     final layout = _between ??= FeedAdLayout<Object>(
       AdsConfig.current.value.everyN,
+      less: FeedAdLayout.varied,
     );
     final slots = FeedPulsePlan.slots(
       topics.length,
@@ -542,8 +544,7 @@ class _FeedPagerState extends State<_FeedPager> {
       from: _current,
       // Never where an ad is, or is going to be.
       taken: (story) =>
-          layout.has(story) ||
-          (_adPool != null && (story + 1) % layout.everyN == 0),
+          layout.has(story) || (_adPool != null && layout.isSlot(story)),
     );
     setState(() {
       for (var i = 0; i < slots.length; i++) {
@@ -559,7 +560,10 @@ class _FeedPagerState extends State<_FeedPager> {
     if (_adPool != null) return;
     final config = AdsConfig.current.value;
     if (!config.showsOn(widget.state.feedTab)) return;
-    (_between ??= FeedAdLayout<Object>(config.everyN)).everyN = config.everyN;
+    (_between ??= FeedAdLayout<Object>(
+      config.everyN,
+      less: FeedAdLayout.varied,
+    )).everyN = config.everyN;
     _adPool = FeedAdPool.create(config)..addListener(_placeAds);
     _adPool!.fill();
     if (config.adMobEnabled) {
@@ -669,6 +673,7 @@ class _FeedPagerState extends State<_FeedPager> {
           article.imageUrl,
         ],
     ]);
+    _prepareStoryPhotos();
     // After this frame: at the first story there is no screen size to read yet.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -681,6 +686,20 @@ class _FeedPagerState extends State<_FeedPager> {
           if (cards[i] case NewsCard(:final article)) article.imageUrl,
       ]);
     });
+  }
+
+  /// Reads the pictures for the "Story so far" cards here and just ahead.
+  void _prepareStoryPhotos() {
+    final cards = widget.state.cards;
+    for (var i = _current; i <= _current + 2 && i < cards.length; i++) {
+      if (cards[i] case NewsCard(:final article)) {
+        StoryPhotos.load(article).then((found) {
+          if (!found || !mounted) return;
+          prefetchPhotos(StoryPhotos.of(article));
+          setState(() {});
+        });
+      }
+    }
   }
 
   @override
@@ -782,6 +801,9 @@ class _FeedPagerState extends State<_FeedPager> {
       final hasNext = index < state.cards.length - 1;
       return ImmersiveArticleView(
         adBadge: _badgeWidget(index),
+        storyPhotos: StoryPhotos.offered(article)
+            ? StoryPhotos.of(article)
+            : null,
         article: article,
         colors: widget.colors,
         isLiked: state.isLiked(article.id),

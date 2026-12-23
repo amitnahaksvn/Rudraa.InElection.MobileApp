@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/localization/names.dart';
 import '../../vitals/data/vitals_location.dart';
+import '../../vitals/data/vitals_repository.dart';
 
 /// The state the Around You tab shows: the one the reader picked, else the one
 /// the phone is in.
@@ -107,8 +108,8 @@ class AroundYou {
   /// The state in use; null until the reader picks one or the phone gives one.
   static final ValueNotifier<String?> state = ValueNotifier(null);
 
-  /// Counts the reader's own choices, which reload the tab. A state read from
-  /// the phone does not: it is found while the tab is already loading.
+  /// Counts the reader's choices, and moves found outside a load, which reload
+  /// the tab. A state read while the tab is loading does not.
   static final ValueNotifier<int> choices = ValueNotifier(0);
 
   static Future<VitalsPlace> Function({required bool ask}) locate =
@@ -151,6 +152,23 @@ class AroundYou {
     if (state.value != null) return;
     final found = await _fromPhone(ask: false);
     if (found == null || state.value != null) return;
+    state.value = found;
+    choices.value++;
+  }
+
+  /// Moves with the reader without prompting, for the saved place was otherwise
+  /// used for good. The phone is left alone once they have picked a state.
+  static Future<void> follow() async {
+    if (_chosen) return;
+    final place = await VitalsPlace.follow();
+    if (place == null) return;
+    // What Vitals read was for the old place.
+    await VitalsRepository.forget();
+    VitalsPlace.changes.value++;
+    final found = states.contains(place.state) ? place.state : null;
+    if (_chosen || found == null) return;
+    placeStatus.value = place.status;
+    if (found == state.value) return;
     state.value = found;
     choices.value++;
   }

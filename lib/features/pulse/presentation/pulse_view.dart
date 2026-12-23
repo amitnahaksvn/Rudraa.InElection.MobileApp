@@ -13,7 +13,7 @@ import 'major_events_page.dart';
 import 'pulse_event_pages.dart';
 import '../../../core/localization/app_localizations.dart';
 
-/// What lies on a photograph keeps these in both themes.
+/// The night theme's darkest navy, shaded over its cards' photographs.
 const _night = Color(0xFF04151C);
 
 TextStyle _sans(
@@ -100,13 +100,14 @@ class _PulseViewState extends State<PulseView> {
       _loading = true;
       _failed = false;
     });
+    // Alongside the events, not after them: it says what order the pills take.
+    _loadPage();
     try {
       final events = await PulseEvent.load();
       if (mounted) {
         setState(() => _events = events);
         _remember();
         prefetchPhotos(events.map((e) => pulsePhoto(e.picture)));
-        _loadPage();
       }
     } catch (error) {
       debugPrint('Pulse events not loaded: $error');
@@ -115,11 +116,41 @@ class _PulseViewState extends State<PulseView> {
     if (mounted) setState(() => _loading = false);
   }
 
-  /// The database's first event: its `EventOrder` decides what leads.
-  PulseEvent? get _lead => _events.firstOrNull;
+  /// The pill tapped; null for "All".
+  String? _tab;
 
-  /// Every other Pulse-enabled event, in the server's order.
-  List<PulseEvent> get _watching => _events.where((e) => e != _lead).toList();
+  /// The pills after "All": in the order the page's record lists them, then any
+  /// it leaves out, in the order the server's events first name them.
+  List<String> get _tabs {
+    final named = {
+      for (final e in _events)
+        if (e.tab.isNotEmpty) e.tab,
+    };
+    return [
+      for (final tab in _page.tabs)
+        if (named.remove(tab)) tab,
+      ...named,
+    ];
+  }
+
+  /// The pill in force: "All" again once a tapped one has no event left.
+  String? get _picked => _tabs.contains(_tab) ? _tab : null;
+
+  List<PulseEvent> get _shown {
+    final picked = _picked;
+    return picked == null
+        ? _events
+        : [
+            for (final e in _events)
+              if (e.tab == picked) e,
+          ];
+  }
+
+  /// The first event shown: the database's `EventOrder` decides what leads.
+  PulseEvent? get _lead => _shown.firstOrNull;
+
+  /// Every other event shown, in the server's order.
+  List<PulseEvent> get _watching => _shown.where((e) => e != _lead).toList();
 
   PulsePageContent _page = const PulsePageContent();
 
@@ -159,18 +190,29 @@ class _PulseViewState extends State<PulseView> {
   static const _titleRoom = 78.0, _featureRoom = 158.0;
   static const _mosaicRoom = 232.0, _wideRoom = 102.0, _duoRoom = 112.0;
   static const _aheadRoom = 80.0, _pairRoom = 124.0;
-  static const _gap = 8.0, _side = 8.0;
+  static const _gap = 8.0, _side = 8.0, _pillRoom = 34.0;
+
+  /// By day a card with its words under the picture stands taller, so the
+  /// picture keeps its size; the page scrolls a little further for it.
+  double get _mosaicHeight => _dark ? _mosaicRoom : 276;
+  double get _duoHeight => _dark ? _duoRoom : 142;
+  double get _pairHeight => _dark ? _pairRoom : 142;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, room) {
       final text = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
       const cards = _featureRoom + _mosaicRoom + _wideRoom + _duoRoom;
-      final spare = room.maxHeight - _titleRoom * text - 4 * _gap - 6;
+      final tabs = _tabs;
+      final pills = tabs.isEmpty ? 0.0 : _pillRoom * text + _gap;
+      final spare = room.maxHeight - _titleRoom * text - pills - 4 * _gap - 6;
       final k = (spare / cards).clamp(0.85, 1.15) * text;
-      final ahead = _page.majorEvents.title != null;
+      // The tiles under the events belong to no one pill.
+      final all = _picked == null;
+      final ahead = all && _page.majorEvents.title != null;
       final pair =
-          _page.manifestos.title != null || _page.schemes.title != null;
+          all &&
+          (_page.manifestos.title != null || _page.schemes.title != null);
       return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(_side, 0, _side, 6),
         child: Column(
@@ -178,6 +220,8 @@ class _PulseViewState extends State<PulseView> {
           spacing: _gap,
           children: [
             SizedBox(height: _titleRoom * text, child: _title()),
+            if (tabs.isNotEmpty)
+              SizedBox(height: _pillRoom * text, child: _pills(tabs)),
             if (_events.isEmpty)
               SizedBox(height: _featureRoom * 3 * k, child: _noEvents())
             else
@@ -185,7 +229,7 @@ class _PulseViewState extends State<PulseView> {
             if (ahead) SizedBox(height: _aheadRoom * k, child: _ahead()),
             if (pair)
               SizedBox(
-                height: _pairRoom * k,
+                height: _pairHeight * k,
                 child: _pair(room.maxWidth - 2 * _side),
               ),
           ],
@@ -210,7 +254,7 @@ class _PulseViewState extends State<PulseView> {
     if (rest.length >= 3) {
       out.add(
         SizedBox(
-          height: _mosaicRoom * k,
+          height: _mosaicHeight * k,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: _gap,
@@ -222,8 +266,11 @@ class _PulseViewState extends State<PulseView> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: _gap,
                   children: [
-                    Expanded(flex: 98, child: _sideCard(rest[1])),
-                    Expanded(flex: 124, child: _footCard(rest[2], at++)),
+                    Expanded(flex: _dark ? 98 : 100, child: _sideCard(rest[1])),
+                    Expanded(
+                      flex: _dark ? 124 : 150,
+                      child: _footCard(rest[2], at++),
+                    ),
                   ],
                 ),
               ),
@@ -241,7 +288,7 @@ class _PulseViewState extends State<PulseView> {
       } else {
         // The mockup's pair reads cyan, then gold.
         out.add(
-          row(_duoRoom, [_footCard(rest[0], at + 1), _footCard(rest[1], at)]),
+          row(_duoHeight, [_footCard(rest[0], at + 1), _footCard(rest[1], at)]),
         );
         at += 2;
         rest = rest.sublist(2);
@@ -278,6 +325,51 @@ class _PulseViewState extends State<PulseView> {
               ),
             )
           : Text(tr('No events yet'), style: _sans(13, color: c.inkSoft)),
+    );
+  }
+
+  /// The pills that pick one kind of event.
+  Widget _pills(List<String> tabs) => ListView(
+    scrollDirection: Axis.horizontal,
+    // Off to the screen's edge, not cut at the page's margin.
+    clipBehavior: Clip.none,
+    children: [
+      for (final tab in [null, ...tabs])
+        Padding(
+          padding: const EdgeInsets.only(right: _gap),
+          child: _tabPill(tab),
+        ),
+    ],
+  );
+
+  Widget _tabPill(String? tab) {
+    final selected = tab == _picked;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? c.accent : (_dark ? c.surface : _day),
+        shape: StadiumBorder(
+          side: BorderSide(color: selected ? c.accent : c.border),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: () => setState(() => _tab = tab),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            child: Center(
+              child: Text(
+                tab == null ? tr('All') : tr(tab),
+                style: _sans(
+                  12.5,
+                  color: selected ? c.onAccent : c.ink,
+                  weight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -333,24 +425,47 @@ class _PulseViewState extends State<PulseView> {
     );
   }
 
-  static const _ground = Color(0xFF082630), _maroon = Color(0xFF45101A);
   static const _gold = Color(0xFFF2B431), _cyan = Color(0xFF22C3DD);
+
+  /// The cards are navy by night and a soft blue-grey by day, where white
+  /// glared off the pale page; their words take the opposite.
+  bool get _dark => Theme.of(context).brightness == Brightness.dark;
+  static const _day = Color(0xFFD5E2EA);
+  Color get _ground => _dark ? const Color(0xFF082630) : _day;
+  Color get _maroon =>
+      _dark ? const Color(0xFF45101A) : const Color(0xFFE6D5D9);
+  Color get _ink => _dark ? Colors.white : c.ink;
+  Color get _inkSoft => _dark ? Colors.white70 : c.inkSoft;
 
   /// A bordered card: its picture, a shade for the words, and the words.
   Widget _card({
     required VoidCallback onTap,
     required List<Widget> layers,
     required Widget child,
-    Color ground = _ground,
+    Color? ground,
+    EdgeInsets padding = const EdgeInsets.fromLTRB(16, 10, 10, 10),
   }) => Container(
     clipBehavior: Clip.antiAlias,
     foregroundDecoration: BoxDecoration(
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+      border: Border.all(
+        color: _dark
+            ? Colors.white.withValues(alpha: 0.14)
+            : const Color(0x2E0B2A3A),
+      ),
     ),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(16),
-      color: ground,
+      color: ground ?? _ground,
+      boxShadow: _dark
+          ? null
+          : const [
+              BoxShadow(
+                color: Color(0x140B2A3A),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
+            ],
     ),
     child: Stack(
       fit: StackFit.expand,
@@ -360,10 +475,7 @@ class _PulseViewState extends State<PulseView> {
           type: MaterialType.transparency,
           child: InkWell(
             onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-              child: child,
-            ),
+            child: Padding(padding: padding, child: child),
           ),
         ),
       ],
@@ -390,6 +502,44 @@ class _PulseViewState extends State<PulseView> {
     ),
   );
 
+  /// A card whose picture fills it, the words at its foot. By night they lie on
+  /// a shade over the picture; by day they have their own panel under it, so
+  /// dark words never sit on a photograph and the photograph stays clear.
+  Widget _footed({
+    required VoidCallback onTap,
+    required Widget picture,
+    required List<double> shade,
+    required Widget words,
+  }) => _dark
+      ? _card(
+          onTap: onTap,
+          layers: [
+            picture,
+            _shade(_night, Alignment.bottomCenter, Alignment.topCenter, shade),
+          ],
+          child: words,
+        )
+      : _card(
+          onTap: onTap,
+          layers: const [],
+          padding: EdgeInsets.zero,
+          child: LayoutBuilder(
+            builder: (context, room) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: picture),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: room.maxHeight * 0.75),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                    child: words,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
   /// A picture at the card's right, melting into its ground toward the words.
   List<Widget> _atRight(PulseEvent e, Color ground, double share) => [
     Align(
@@ -401,11 +551,12 @@ class _PulseViewState extends State<PulseView> {
           fit: StackFit.expand,
           children: [
             _picture(_image(e)),
-            _shade(ground, Alignment.centerLeft, Alignment.centerRight, const [
-              0,
-              0.18,
-              0.6,
-            ]),
+            _shade(
+              ground,
+              Alignment.centerLeft,
+              Alignment.centerRight,
+              _dark ? const [0, 0.18, 0.6] : const [0, 0.02, 0.26],
+            ),
           ],
         ),
       ),
@@ -428,7 +579,7 @@ class _PulseViewState extends State<PulseView> {
     _name(e),
     maxLines: lines,
     overflow: TextOverflow.ellipsis,
-    style: _serif(size).copyWith(color: Colors.white, height: 1.12),
+    style: _serif(size).copyWith(color: _ink, height: 1.12),
   );
 
   /// The calendar line: when, and the seats. Nothing where neither is known.
@@ -446,18 +597,18 @@ class _PulseViewState extends State<PulseView> {
       padding: const EdgeInsets.only(top: 6),
       child: Row(
         children: [
-          const Icon(
-            Icons.calendar_today_outlined,
-            size: 12,
-            color: Colors.white70,
-          ),
+          Icon(Icons.calendar_today_outlined, size: 12, color: _inkSoft),
           const SizedBox(width: 6),
+          // Set smaller on a narrow card, never cut: "117 Seats" must read.
           Flexible(
-            child: Text(
-              facts.join('   •   '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _sans(10.5, color: Colors.white),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                facts.join('   •   '),
+                maxLines: 1,
+                style: _sans(10.5, color: _ink),
+              ),
             ),
           ),
         ],
@@ -468,13 +619,16 @@ class _PulseViewState extends State<PulseView> {
   /// "● UPCOMING" in gold, or "● ONGOING" in red.
   Widget _pill(PulseEvent e) {
     final (state, live) = _state(e);
+    // By day each is a shade deeper, to be read on a pale pill.
     final color = live
         ? const Color(0xFFE5232E)
-        : (state == 'Ended' ? Colors.white54 : _gold);
+        : state == 'Ended'
+        ? (_dark ? Colors.white54 : c.inkSoft)
+        : (_dark ? _gold : const Color(0xFF8A5A00));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: Color.lerp(_night, color, 0.2),
+        color: Color.lerp(_dark ? _night : _day, color, 0.2),
         border: Border.all(color: color.withValues(alpha: 0.7)),
         borderRadius: BorderRadius.circular(999),
       ),
@@ -491,7 +645,7 @@ class _PulseViewState extends State<PulseView> {
             tr(state).toUpperCase(),
             style: _sans(
               9,
-              color: live ? Colors.white : color,
+              color: live && _dark ? Colors.white : color,
               weight: FontWeight.w700,
             ),
           ),
@@ -500,25 +654,36 @@ class _PulseViewState extends State<PulseView> {
     );
   }
 
-  /// Words kept whole: shrunk together where the card is short.
-  Widget _words(Alignment at, double share, List<Widget> children) =>
-      LayoutBuilder(
-        builder: (context, room) => Align(
+  /// Words kept whole: shrunk together where the card is short. Set at least
+  /// [least] wide and scaled into anything narrower, so no word is broken;
+  /// [hug] makes them only as tall as they are.
+  Widget _words(
+    Alignment at,
+    double share,
+    List<Widget> children, {
+    double least = 0,
+    bool hug = false,
+  }) => LayoutBuilder(
+    builder: (context, room) => Align(
+      alignment: at,
+      heightFactor: hug ? 1 : null,
+      child: SizedBox(
+        width: room.maxWidth * share,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
           alignment: at,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: at,
-            child: SizedBox(
-              width: room.maxWidth * share,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: children,
-              ),
+          child: SizedBox(
+            width: math.max(room.maxWidth * share, least),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: children,
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   /// The event's days, or "Starts Soon" in the month before them.
   String? _soonOr(PulseEvent e) {
@@ -533,80 +698,82 @@ class _PulseViewState extends State<PulseView> {
     final e = _lead!;
     return _card(
       onTap: () => _open(e),
-      layers: _atRight(e, _ground, 0.7),
-      child: _words(Alignment.centerLeft, 0.66, [
-        _pill(e),
-        const SizedBox(height: 8),
-        _heading(e, 23, lines: 2),
-        if ((e.tagline ?? '').isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text(
-            e.tagline!,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: _sans(11, color: Colors.white70),
-          ),
+      layers: _atRight(e, _ground, _dark ? 0.7 : 0.4),
+      child: _words(
+        Alignment.centerLeft,
+        _dark ? 0.66 : 0.58,
+        least: _dark ? 0 : 200,
+        [
+          _pill(e),
+          const SizedBox(height: 8),
+          _heading(e, 23, lines: 2),
+          if ((e.tagline ?? '').isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              e.tagline!,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: _sans(11, color: _dark ? _inkSoft : _ink),
+            ),
+          ],
+          _facts(e, when: _soonOr(e)),
         ],
-        _facts(e, when: _soonOr(e)),
-      ]),
+      ),
     );
   }
 
   /// The tall card: a portrait picture, the words at its foot.
-  Widget _tall(PulseEvent e) => _card(
+  Widget _tall(PulseEvent e) => _footed(
     onTap: () => _open(e),
-    layers: [
-      _picture(_image(e), alignment: const Alignment(0, -0.6)),
-      _shade(_night, Alignment.bottomCenter, Alignment.topCenter, const [
-        0,
-        0.3,
-        0.6,
-      ]),
-    ],
-    child: _words(Alignment.bottomLeft, 1, [
-      _pill(e),
-      const SizedBox(height: 8),
-      _heading(e, 24),
-      _facts(e),
-    ]),
+    picture: _picture(_image(e), alignment: const Alignment(0, -0.6)),
+    shade: const [0, 0.3, 0.6],
+    words: _words(
+      Alignment.bottomLeft,
+      1,
+      least: _dark ? 0 : 150,
+      hug: !_dark,
+      [_pill(e), const SizedBox(height: 8), _heading(e, 24), _facts(e)],
+    ),
   );
 
   /// Words at the left, the picture at the right; the Budget's on maroon.
   Widget _sideCard(PulseEvent e, {int? accent}) {
     final ground = e.type == 'UnionBudget' ? _maroon : _ground;
+    final narrow = accent == null;
     return _card(
       onTap: () => _open(e),
       ground: ground,
-      layers: _atRight(e, ground, 0.64),
+      layers: _atRight(e, ground, _dark ? 0.64 : (narrow ? 0.3 : 0.42)),
       child: _barred(
-        accent == null ? null : (accent.isEven ? _gold : _cyan),
-        _words(Alignment.centerLeft, accent == null ? 0.7 : 0.62, [
-          _heading(e, accent == null ? 19 : 17),
-          _facts(e),
-        ]),
+        narrow ? null : (accent.isEven ? _gold : _cyan),
+        _words(
+          Alignment.centerLeft,
+          _dark ? (narrow ? 0.7 : 0.62) : (narrow ? 0.68 : 0.55),
+          least: _dark ? 0 : (narrow ? 125 : 180),
+          [_heading(e, narrow ? 19 : 17), _facts(e)],
+        ),
       ),
     );
   }
 
-  /// A picture over the whole card, the words at its foot beside a bar.
-  Widget _footCard(PulseEvent e, int accent) => _card(
-    onTap: () => _open(e),
-    layers: [
-      _picture(_image(e), alignment: const Alignment(0, -0.4)),
-      _shade(_night, Alignment.bottomCenter, Alignment.topCenter, const [
-        0,
-        0.4,
-        0.75,
+  /// A picture with the words at its foot, beside a bar.
+  Widget _footCard(PulseEvent e, int accent) {
+    final words = _barred(
+      accent.isEven ? _gold : _cyan,
+      _words(Alignment.bottomLeft, 1, hug: !_dark, [
+        _heading(e, 15.5),
+        _facts(e),
       ]),
-    ],
-    child: Align(
-      alignment: Alignment.bottomLeft,
-      child: _barred(
-        accent.isEven ? _gold : _cyan,
-        _words(Alignment.bottomLeft, 1, [_heading(e, 15.5), _facts(e)]),
-      ),
-    ),
-  );
+    );
+    return _footed(
+      onTap: () => _open(e),
+      picture: _picture(_image(e), alignment: const Alignment(0, -0.4)),
+      shade: const [0, 0.4, 0.75],
+      words: _dark
+          ? Align(alignment: Alignment.bottomLeft, child: words)
+          : words,
+    );
+  }
 
   /// The thin coloured bar beside an election's name.
   Widget _barred(Color? color, Widget child) => color == null
@@ -657,7 +824,7 @@ class _PulseViewState extends State<PulseView> {
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(22),
-      color: c.surface,
+      color: _dark ? c.surface : _day,
       border: Border.all(color: c.border),
     ),
     child: Stack(
@@ -757,22 +924,16 @@ class _PulseViewState extends State<PulseView> {
     );
   }
 
-  Widget _link(String? image, String title, VoidCallback onTap) => _card(
+  Widget _link(String? image, String title, VoidCallback onTap) => _footed(
     onTap: onTap,
-    layers: [
-      _picture(image),
-      _shade(_night, Alignment.bottomCenter, Alignment.topCenter, const [
-        0,
-        0.35,
-        0.65,
-      ]),
-    ],
-    child: _words(Alignment.bottomLeft, 1, [
+    picture: _picture(image),
+    shade: const [0, 0.35, 0.65],
+    words: _words(Alignment.bottomLeft, 1, hug: !_dark, [
       Text(
         title,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: _serif(17).copyWith(color: Colors.white),
+        style: _serif(17).copyWith(color: _ink),
       ),
     ]),
   );

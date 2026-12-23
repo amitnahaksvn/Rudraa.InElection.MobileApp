@@ -122,6 +122,18 @@ class NewsRepository {
     );
   }
 
+  /// The incident's newest few events, for the pictures on a story's card: a
+  /// small read, where [getTimeline] takes a whole page. Pictures only, so it
+  /// asks for no language.
+  Future<List<NewsArticle>> getLatestEvents(String incidentId) async {
+    final data =
+        await _client.getPublic(
+              '/api/NewsFeed/incidents/${Uri.encodeComponent(incidentId)}?limit=12',
+            )
+            as Map<String, dynamic>;
+    return StoryTimeline.fromJson(data).items;
+  }
+
   /// The publisher directory continues to come from the ingestion service.
   Future<NewsFilterOptions> getFilterOptions() async {
     const directoryClient = ApiClient(

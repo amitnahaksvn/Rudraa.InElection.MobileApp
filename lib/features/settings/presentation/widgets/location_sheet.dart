@@ -106,9 +106,7 @@ class _LocationSheetState extends State<LocationSheet> {
                 subtitle: picked != null
                     ? Text(tr('Chosen by you for Around You news.'))
                     : place != null
-                    ? Text(
-                        tr('Saved on this phone and used until you change it.'),
-                      )
+                    ? Text(tr('Saved on this phone and updated when you move.'))
                     : null,
               ),
               ListTile(

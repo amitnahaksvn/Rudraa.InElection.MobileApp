@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:in_election/core/widgets/heartbeat.dart';
 import 'package:in_election/features/comments/data/comment_live_counts.dart';
+import 'package:in_election/features/news/data/story_photos.dart';
 import 'package:in_election/features/news/presentation/photo_prefetch.dart';
 import 'package:in_election/features/pulse/data/pulse_event.dart';
 
@@ -17,5 +18,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   PulseEvent.load = () async => const [];
   PulseEvent.keyStories = (_) async => const [];
   PulseEvent.news = (_) async => const [];
+  // Nor the developments read for the pictures on the "Story so far" card.
+  StoryPhotos.read = (_) async => const [];
   await testMain();
 }

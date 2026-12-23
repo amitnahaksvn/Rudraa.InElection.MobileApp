@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -24,31 +26,54 @@ class AroundYouChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = AroundYou.placeLabel(state, district);
     if (label == null) return const SizedBox.shrink();
+    // Drawn as the like/dislike pill beside it is: the same height, frosted
+    // dark fill, fine light edge, shadow, icon size and lettering.
+    final radius = BorderRadius.circular(999);
     return IgnorePointer(
-      child: Material(
+      child: DecoratedBox(
         key: chipKey,
-        color: const Color(0xE6031E30),
-        shape: const StadiumBorder(side: BorderSide(color: Color(0x994FD0E4))),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(9, 5, 11, 5),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.place_rounded,
-                size: 14,
-                color: Color(0xFF4FD0E4),
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x66000000),
+              blurRadius: 12,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: Container(
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xB30A141C),
+                borderRadius: radius,
+                border: Border.all(color: const Color(0x33FFFFFF)),
               ),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.place_outlined,
+                    size: 19,
+                    color: Colors.white,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

@@ -24,6 +24,7 @@ import '../../../pulse/presentation/pulse_event_pages.dart';
 import '../../data/around_you.dart';
 import 'around_you_widgets.dart';
 import 'story_mark.dart';
+import 'story_so_far_card.dart';
 import 'story_timeline_sheet.dart';
 import '../../../../core/localization/app_localizations.dart';
 
@@ -69,6 +70,11 @@ class ImmersiveArticleView extends StatelessWidget {
   /// A small ad, drawn only on a story with neither "Why it matters" nor
   /// "Story so far" in that place.
   final Widget? adBadge;
+
+  /// Pictures from the story's other developments. Given, even if empty, a
+  /// story with a chronology and no Pulse event offers it as a card with these
+  /// on it; without, as the one-line row.
+  final List<String>? storyPhotos;
 
   /// Whether this is a page of the feed's Good News tab, where a story carries
   /// only the good-news badge, whatever else it is.
@@ -130,6 +136,7 @@ class ImmersiveArticleView extends StatelessWidget {
     this.inFeed = true,
     this.footer,
     this.adBadge,
+    this.storyPhotos,
     this.showTags = false,
     this.goodNewsTab = false,
     this.aroundYou = false,
@@ -428,15 +435,12 @@ class ImmersiveArticleView extends StatelessWidget {
                           // is trending too, a trending one is trending, and
                           // either takes the good-news green when it is good
                           // news as well.
-                          // A little below the pill's middle, so the label sits
-                          // on the photograph and not against the panel's edge.
+                          // Around You names the place instead, level with the
+                          // action pill.
                           if (aroundYou)
-                            Transform.translate(
-                              offset: const Offset(0, 8),
-                              child: AroundYouChip(
-                                state: a.state ?? AroundYou.state.value,
-                                district: a.district,
-                              ),
+                            AroundYouChip(
+                              state: a.state ?? AroundYou.state.value,
+                              district: a.district,
                             )
                           else if (goodTab)
                             const _GoodNewsBadge(
@@ -564,14 +568,19 @@ class ImmersiveArticleView extends StatelessWidget {
                     // The headline, the attribution and the summary are one
                     // tap target: all three go to the publisher, so a gap
                     // between them that swallowed taps would be a bug.
-                    // Below it goes the small ad, on a story that leaves the
-                    // room: measured first, so the ad never costs a word.
+                    // A story that leaves the room gets the small ad too, above
+                    // "Why it matters" or else at the foot: measured first, so
+                    // the ad never costs a word. It may sit inside the tap
+                    // target, as the ad's own view takes its taps first.
                     Expanded(
                       child: LayoutBuilder(
                         builder: (context, area) {
                           final rowFollows = pulse != null || a.hasTimeline;
+                          final adAboveWhy =
+                              summary.isNotEmpty && a.whyItMatters.isNotEmpty;
                           final badgeRoom =
-                              AdMobStoryBadge.room + (rowFollows ? 8 : 0);
+                              AdMobStoryBadge.room +
+                              (rowFollows && !adAboveWhy ? 8 : 0);
                           final showBadge =
                               adBadge != null &&
                               footer == null &&
@@ -642,6 +651,9 @@ class ImmersiveArticleView extends StatelessWidget {
                                           child: _SummaryAndWhy(
                                             summary: summary,
                                             points: a.whyItMatters,
+                                            aboveWhy: showBadge && adAboveWhy
+                                                ? adBadge
+                                                : null,
                                             gap: space(14, 8, 4),
                                             dark: dark,
                                             colors: colors,
@@ -667,7 +679,7 @@ class ImmersiveArticleView extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              if (showBadge)
+                              if (showBadge && !adAboveWhy)
                                 Padding(
                                   padding: EdgeInsets.only(
                                     bottom: rowFollows ? 8 : 0,
@@ -698,9 +710,11 @@ class ImmersiveArticleView extends StatelessWidget {
                         article: a,
                         event: pulse,
                         dark: dark,
+                        // By day a marked story's rows take its colour,
+                        // as its panel does.
                         accent: dark
                             ? ImmersiveArticleView.accent
-                            : colors.accent,
+                            : markColor ?? colors.accent,
                         compact: tight,
                       ),
                     ] else if (a.hasTimeline) ...[
@@ -708,26 +722,43 @@ class ImmersiveArticleView extends StatelessWidget {
                         color: dark ? Colors.white24 : colors.border,
                         height: 1,
                       ),
-                      _StoryStatusRow(
-                        article: a,
-                        verticalPadding: space(9, 6, 4),
-                        dark: dark,
-                        accent: dark
-                            ? ImmersiveArticleView.accent
-                            : colors.accent,
-                        // Set a little below the row's centre line, as far as
-                        // the screen has room: on a short one it would hang
-                        // under the bottom menu.
-                        trailing: commentInStatusRow
-                            ? Transform.translate(
-                                offset: Offset(0, space(10, 4, 2)),
-                                child: _CommentAction(
+                      if (storyPhotos case final photos?)
+                        StorySoFarCard(
+                          article: a,
+                          photos: photos,
+                          dark: dark,
+                          accent: dark
+                              ? ImmersiveArticleView.accent
+                              : markColor ?? colors.accent,
+                          compact: tight,
+                          trailing: commentInStatusRow
+                              ? _CommentAction(
                                   articleId: a.id,
                                   style: _CommentStyle.inline,
-                                ),
-                              )
-                            : null,
-                      ),
+                                )
+                              : null,
+                        )
+                      else
+                        _StoryStatusRow(
+                          article: a,
+                          verticalPadding: space(9, 6, 4),
+                          dark: dark,
+                          accent: dark
+                              ? ImmersiveArticleView.accent
+                              : markColor ?? colors.accent,
+                          // Set a little below the row's centre line, as far as
+                          // the screen has room: on a short one it would hang
+                          // under the bottom menu.
+                          trailing: commentInStatusRow
+                              ? Transform.translate(
+                                  offset: Offset(0, space(10, 4, 2)),
+                                  child: _CommentAction(
+                                    articleId: a.id,
+                                    style: _CommentStyle.inline,
+                                  ),
+                                )
+                              : null,
+                        ),
                     ],
                     // Once the next story is loaded the swipe needs no caption.
                     // Keep the row only when it reports progress, the end of
@@ -910,10 +941,11 @@ class _StoryPulseRow extends StatelessWidget {
       ),
     );
     return Material(
-      color: accent.withValues(alpha: 0.16),
+      // Paler by day, on the light panel.
+      color: accent.withValues(alpha: dark ? 0.16 : 0.08),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: accent.withValues(alpha: 0.6)),
+        side: BorderSide(color: accent.withValues(alpha: dark ? 0.6 : 0.35)),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -982,7 +1014,7 @@ class _StoryPulseRow extends StatelessWidget {
                 icon: Icon(
                   Icons.timeline,
                   size: compact ? 16 : 18,
-                  color: const Color(0xFF04212C),
+                  color: dark ? const Color(0xFF04212C) : Colors.white,
                 ),
                 label: tr('STORY SO FAR'),
                 value: trf('{n} developments', {'n': '${article.eventCount}'}),
@@ -996,7 +1028,7 @@ class _StoryPulseRow extends StatelessWidget {
               icon: Heartbeat(
                 still: true,
                 strokeWidth: 2.2,
-                color: const Color(0xFF04212C),
+                color: dark ? const Color(0xFF04212C) : Colors.white,
                 size: compact ? 18 : 20,
               ),
               label: tr('nav.pulse').toUpperCase(),
@@ -1682,6 +1714,9 @@ class _SummaryAndWhy extends StatelessWidget {
 
   /// Between the summary and the box.
   final double gap;
+
+  /// The small ad, set between the summary and the points.
+  final Widget? aboveWhy;
   final bool dark;
   final AppColorScheme colors;
 
@@ -1698,6 +1733,7 @@ class _SummaryAndWhy extends StatelessWidget {
     required this.points,
     required this.dark,
     required this.colors,
+    this.aboveWhy,
     this.gap = 14,
     this.trailing,
     this.ownRowHeight = 52,
@@ -1761,7 +1797,9 @@ class _SummaryAndWhy extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final room = constraints.maxHeight;
+        final room =
+            constraints.maxHeight -
+            (aboveWhy == null ? 0 : AdMobStoryBadge.room);
         // The points have the row less the button.
         final whyWidth = trailing == null
             ? width
@@ -1828,6 +1866,7 @@ class _SummaryAndWhy extends StatelessWidget {
                 ),
               ),
             if (shown.isNotEmpty) ...[
+              ?aboveWhy,
               if (summary.isNotEmpty) SizedBox(height: gap),
               if (trailing == null)
                 _WhyItMatters(

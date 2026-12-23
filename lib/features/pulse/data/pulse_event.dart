@@ -254,6 +254,13 @@ class PulseEvent {
 
   bool get isParliament => type == 'ParliamentSession';
 
+  /// The Pulse page's pill this topic is under ("Elections", "Conflicts"…),
+  /// from the record's `Details.tab`; empty where it names none.
+  String get tab => switch (details['tab']) {
+    final String tab => tab.trim(),
+    _ => '',
+  };
+
   /// The record's picture, else the one stored under the incident's id
   /// (`IncidentImage/<id>.jpg`). Never another event's.
   String get picture =>
@@ -422,6 +429,10 @@ class PulsePageContent {
   final String? title, highlight, subtitle;
   final PulseTile majorEvents, manifestos, schemes;
 
+  /// The order of the pills on the page, from the record's `tabs`; a topic's
+  /// pill it does not name comes after these.
+  final List<String> tabs;
+
   const PulsePageContent({
     this.title,
     this.highlight,
@@ -429,6 +440,7 @@ class PulsePageContent {
     this.majorEvents = const PulseTile(),
     this.manifestos = const PulseTile(),
     this.schemes = const PulseTile(),
+    this.tabs = const [],
   });
 
   factory PulsePageContent.fromJson(Map<String, dynamic> json) =>
@@ -439,6 +451,11 @@ class PulsePageContent {
         majorEvents: PulseTile.fromJson(json['majorEvents']),
         manifestos: PulseTile.fromJson(json['manifestos']),
         schemes: PulseTile.fromJson(json['schemes']),
+        tabs: [
+          if (json['tabs'] case final List tabs)
+            for (final tab in tabs)
+              if (tab is String) tab,
+        ],
       );
 
   /// The tiles' pictures, where the record names them.

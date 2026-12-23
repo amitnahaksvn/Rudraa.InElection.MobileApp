@@ -114,5 +114,10 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Civix uses your approximate location to show the weather and air quality where you are.</string>
+	<!-- Never asked for: the location plugin carries the "Always" call, and
+	     Apple wants a text for it. With the key above present, the app asks
+	     only for "While Using". -->
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Civix uses your approximate location only to show the weather and air quality where you are, while you are using the app.</string>
 </dict>
 </plist>

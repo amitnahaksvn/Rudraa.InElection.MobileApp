@@ -128,6 +128,21 @@ void main() {
     }
   });
 
+  testWidgets('The small ad sits above "Why it matters"', (tester) async {
+    await _show(
+      tester,
+      _article(_short, points: true),
+      const Size(402, 874),
+      badge: true,
+    );
+    expect(
+      tester.getBottomLeft(find.byKey(_badge)).dy,
+      lessThanOrEqualTo(
+        tester.getTopLeft(find.byKey(ImmersiveArticleView.whyItMattersKey)).dy,
+      ),
+    );
+  });
+
   testWidgets('A full story shows none', (tester) async {
     await _show(
       tester,

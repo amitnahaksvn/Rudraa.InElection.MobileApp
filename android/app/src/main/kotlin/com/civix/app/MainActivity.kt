@@ -1,8 +1,12 @@
 package com.civix.app
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
@@ -58,8 +62,9 @@ private fun noteIdentity(nativeAd: NativeAd, options: MutableMap<String, Any>?) 
 }
 
 /**
- * An AdMob native ad drawn like a story of the feed. A video ad has the whole
- * page instead, with its words over the foot of the video.
+ * An AdMob native ad as a whole page of the feed. A video fills it, with its
+ * words over the foot. A picture is shown whole, at its own shape, on a
+ * background of its edge colour, with the words and a wide button under it.
  */
 class FeedStoryAdFactory(private val context: Context) :
     NativeAdFactory {
@@ -81,57 +86,111 @@ class FeedStoryAdFactory(private val context: Context) :
         customOptions: MutableMap<String, Any>?,
     ): NativeAdView {
         noteIdentity(nativeAd, customOptions)
-        val dark = customOptions?.get("dark") as? Boolean ?: true
         val sponsored = customOptions?.get("label") as? String ?: "Sponsored"
-        val ink = if (dark) Color.WHITE else Color.rgb(26, 26, 26)
+        return if (nativeAd.mediaContent?.hasVideoContent() == true) {
+            fullPageVideo(nativeAd, sponsored)
+        } else {
+            fullPagePicture(nativeAd, sponsored)
+        }
+    }
 
-        if (nativeAd.mediaContent?.hasVideoContent() == true) {
-            return fullPageVideo(nativeAd, sponsored)
+    private fun fullPagePicture(nativeAd: NativeAd, sponsored: String): NativeAdView {
+        fun label(value: String?, size: Float, alpha: Int, lines: Int) =
+            text(value, size, Color.argb(alpha, 255, 255, 255), lines).apply {
+                setPadding(0, 0, 0, 0)
+                visibility = if (value == null) View.GONE else View.VISIBLE
+            }
+
+        fun pill(color: Int, radius: Int) = GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
         }
 
         val media = MediaView(context)
-        val headline = text(nativeAd.headline, 18f, ink, 2).apply {
+        val chip = label(sponsored, 12f, 255, 1).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            background = pill(Color.argb(41, 255, 255, 255), 12)
+        }
+        val icon = ImageView(context).apply {
+            setImageDrawable(nativeAd.icon?.drawable)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = pill(Color.TRANSPARENT, 13)
+            clipToOutline = true
+            visibility = if (nativeAd.icon == null) View.GONE else View.VISIBLE
+        }
+        val headline = label(nativeAd.headline, 21f, 255, 2).apply {
             typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
         }
-        val attribution = text(
-            listOfNotNull(nativeAd.advertiser, sponsored).joinToString(" · "),
-            11.5f, (ink and 0x00FFFFFF) or (0xB3 shl 24), 1,
-        )
-        val body = text(nativeAd.body, 15f, ink, 6)
-        val action = text(
-            nativeAd.callToAction?.let { "$it  ›" }, 14f,
-            if (dark) Color.rgb(59, 201, 219) else Color.rgb(5, 115, 140), 1,
-        ).apply {
+        val advertiser = label(nativeAd.advertiser, 13f, 191, 1)
+        val stars = label(nativeAd.starRating?.let { "★ %.1f".format(it) }, 13f, 191, 1)
+        val price = label(nativeAd.price, 13f, 191, 1)
+        val store = label(nativeAd.store, 13f, 191, 1)
+        val body = label(nativeAd.body, 15f, 230, 4)
+        val action = label(nativeAd.callToAction, 17f, 255, 1).apply {
+            setTextColor(Color.rgb(1, 42, 64))
             typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(44)
+            gravity = Gravity.CENTER
+            background = pill(Color.rgb(59, 201, 219), 26)
         }
 
-        val panel = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(16), dp(20), dp(16))
-            background = GradientDrawable().apply {
-                setColor(if (dark) Color.argb(179, 1, 42, 64) else Color.argb(204, 255, 255, 255))
-                val r = dp(26).toFloat()
-                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+        val facts = LinearLayout(context).apply {
+            setPadding(0, dp(6), 0, 0)
+            for (fact in listOf(advertiser, stars, price, store)) {
+                addView(fact, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(10) })
             }
+        }
+        val title = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
             addView(headline)
-            addView(attribution)
-            addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
-            addView(action)
+            addView(facts)
+        }
+        val row = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(icon, LinearLayout.LayoutParams(dp(56), dp(56)).apply { marginEnd = dp(14) })
+            addView(title, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        val words = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), 0, dp(20), 0)
+            addView(row)
+            addView(body, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+            addView(action, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(16) })
         }
 
-        val column = LinearLayout(context).apply {
+        // The media view takes only the picture's own shape of its room, so
+        // the plain background around it is not part of the ad's tap.
+        val room = ShapedBox(context, nativeAd.mediaContent?.aspectRatio ?: 0f).apply {
+            addView(media, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        }
+        val picture = nativeAd.mediaContent?.mainImage
+            ?: nativeAd.images.firstOrNull()?.drawable
+        val page = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(media, LinearLayout.LayoutParams(-1, 0, 0.4f))
-            addView(panel, LinearLayout.LayoutParams(-1, 0, 0.6f))
+            setBackgroundColor(picture?.let(::pageColor) ?: Color.rgb(1, 42, 64))
+            // The bottom gap clears the app's summary button, which reaches
+            // 15dp into the page.
+            setPadding(0, dp(14), 0, dp(32))
+            addView(chip, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(20) })
+            addView(
+                room,
+                LinearLayout.LayoutParams(-1, 0, 1f).apply {
+                    topMargin = dp(12)
+                    bottomMargin = dp(20)
+                },
+            )
+            addView(words)
         }
 
         return NativeAdView(context).apply {
-            addView(column, -1, -1)
+            addView(page, -1, -1)
             mediaView = media
+            iconView = icon
             headlineView = headline
-            advertiserView = attribution
+            advertiserView = advertiser
+            starRatingView = stars
+            priceView = price
+            storeView = store
             bodyView = body
             callToActionView = action
             setNativeAd(nativeAd)
@@ -191,6 +250,52 @@ class FeedStoryAdFactory(private val context: Context) :
     }
 }
 
+/** Holds its child at [ratio] (width to height) in the middle of its room. */
+private class ShapedBox(context: Context, private val ratio: Float) : FrameLayout(context) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val room = MeasureSpec.getSize(heightMeasureSpec)
+        val height = if (ratio > 0f) minOf((width / ratio).toInt(), room) else room
+        val across = if (ratio > 0f) minOf((height * ratio).toInt(), width) else width
+        getChildAt(0)?.measure(
+            MeasureSpec.makeMeasureSpec(across, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
+        )
+        setMeasuredDimension(width, room)
+    }
+}
+
+/**
+ * The colour round the picture's edge, darkened until white words read on it.
+ * The middle value of the edge's pixels, so a logo or a hand reaching the edge
+ * does not tint it.
+ */
+private fun pageColor(picture: Drawable): Int {
+    val side = 16
+    val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+    // The media view draws this same drawable: its bounds are put back.
+    val bounds = Rect(picture.bounds)
+    picture.setBounds(0, 0, side, side)
+    picture.draw(Canvas(bitmap))
+    picture.bounds = bounds
+    val edge = buildList {
+        for (i in 0 until side) {
+            add(bitmap.getPixel(i, 0))
+            add(bitmap.getPixel(i, side - 1))
+            add(bitmap.getPixel(0, i))
+            add(bitmap.getPixel(side - 1, i))
+        }
+    }
+    bitmap.recycle()
+    fun middle(channel: (Int) -> Int) = edge.map(channel).sorted()[edge.size / 2]
+    val red = middle(Color::red)
+    val green = middle(Color::green)
+    val blue = middle(Color::blue)
+    val brightness = (0.299f * red + 0.587f * green + 0.114f * blue) / 255f
+    val dim = minOf(1f, 0.3f / maxOf(brightness, 0.001f))
+    return Color.rgb((red * dim).toInt(), (green * dim).toInt(), (blue * dim).toInt())
+}
+
 /** The one-line AdMob ad at the foot of a story. */
 class StoryBadgeAdFactory(private val context: Context) :
     NativeAdFactory {
@@ -241,10 +346,8 @@ class StoryBadgeAdFactory(private val context: Context) :
             gravity = Gravity.CENTER_VERTICAL
             // Room on the right for the AdChoices mark.
             setPadding(dp(10), 0, dp(22), 0)
-            background = GradientDrawable().apply {
-                setColor(faded(0x14))
-                cornerRadius = dp(12).toFloat()
-            }
+            // Square: the AdChoices mark is in the top corner.
+            setBackgroundColor(faded(0x14))
             addView(icon, LinearLayout.LayoutParams(dp(40), dp(40)))
             addView(words, LinearLayout.LayoutParams(0, -2, 1f))
             addView(action)

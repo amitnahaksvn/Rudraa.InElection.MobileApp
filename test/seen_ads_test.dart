@@ -21,20 +21,34 @@ void main() {
   });
   tearDown(() => messenger.setMockMethodCallHandler(SeenAds.channel, null));
 
-  Future<bool> load(String ad) {
+  /// The key the ad is held under, or null when it is turned down.
+  Future<String?> load(String ad) async {
     final key = SeenAds.newKey();
     ads[key] = ad;
-    return SeenAds.allow(key);
+    return await SeenAds.allow(key) ? key : null;
   }
 
-  test('One ad is shown twice an hour and no more', () async {
-    expect(await load('Acme | Buy'), isTrue);
-    expect(await load('Acme | Buy'), isTrue);
-    expect(await load('Acme | Buy'), isFalse);
-    expect(await load('Other | Try'), isTrue, reason: 'another ad still shows');
+  test('One ad is seen twice an hour and no more', () async {
+    SeenAds.shown((await load('Acme | Buy'))!);
+    SeenAds.shown((await load('Acme | Buy'))!);
+    expect(await load('Acme | Buy'), isNull);
+    expect(await load('Other | Try'), isNotNull, reason: 'another ad shows');
 
     time = time.add(SeenAds.window);
-    expect(await load('Acme | Buy'), isTrue);
+    expect(await load('Acme | Buy'), isNotNull);
+  });
+
+  test('An ad let go without being seen does not count', () async {
+    for (var i = 0; i < 3; i++) {
+      SeenAds.release((await load('Acme | Buy'))!);
+    }
+    expect(await load('Acme | Buy'), isNotNull);
+  });
+
+  test('Ads waiting to be seen count against the limit', () async {
+    expect(await load('Acme | Buy'), isNotNull);
+    expect(await load('Acme | Buy'), isNotNull);
+    expect(await load('Acme | Buy'), isNull);
   });
 
   test('An ad that cannot be told apart is let through', () async {

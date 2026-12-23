@@ -33,6 +33,9 @@ void main() async {
   await PushNotifications.init();
   await StoryFollows.init();
   await AroundYou.init();
+  // The saved place follows the reader, at the start and on each return.
+  unawaited(AroundYou.follow());
+  AppLifecycleListener(onResume: () => unawaited(AroundYou.follow()));
   // Firebase started with push above; without it every Analytics call is a no-op.
   if (Firebase.apps.isNotEmpty) {
     Analytics.enable();

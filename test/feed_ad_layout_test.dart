@@ -37,6 +37,20 @@ void main() {
     expect(layout.pageOfCard(10, 12), 12);
   });
 
+  test('Uneven gaps: 7 stories, then 5, 6, 5, and again', () {
+    final layout = FeedAdLayout<String>(7, less: FeedAdLayout.varied);
+    // As story numbers, counted from one.
+    expect(
+      [for (final c in layout.slots(50)) c + 1],
+      [7, 12, 18, 23, 30, 35, 41, 46],
+    );
+    expect(layout.isSlot(11), isTrue);
+    expect(layout.isSlot(13), isFalse);
+    expect(layout.nextOpenSlot(50, 0), 6);
+    layout.place(6, 'ad-1');
+    expect(layout.nextOpenSlot(50, 0), 11);
+  });
+
   test('No slot after the last story: the ad would end the feed', () {
     final layout = FeedAdLayout<String>(5);
     expect(layout.nextOpenSlot(5, 0), isNull, reason: 'story 4 is the last');
