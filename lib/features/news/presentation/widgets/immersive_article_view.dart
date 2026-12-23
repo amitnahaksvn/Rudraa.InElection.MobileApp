@@ -6,6 +6,7 @@ import 'dart:ui' show FontFeature, ImageFilter, Shader;
 import 'package:flutter/material.dart';
 import 'package:in_election/core/theme/script_fonts.dart';
 
+import '../../../ads/presentation/story_ad_badge.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/full_screen_image_viewer.dart';
 import '../../../../core/widgets/loading_photo.dart';
@@ -136,10 +137,6 @@ class ImmersiveArticleView extends StatelessWidget {
 
   static const accent = AppColors.accentDark;
 
-  /// Whether [article] leaves room for [adBadge].
-  static bool showsAdBadge(NewsArticle article) =>
-      article.whyItMatters.isEmpty && !article.hasTimeline;
-
   /// Marks the panel the story is told in, so a test can check the share of
   /// the screen it and the photograph above it are each given.
   static const Key storyPanelKey = ValueKey('articleStoryPanel');
@@ -176,6 +173,55 @@ class ImmersiveArticleView extends StatelessWidget {
       listenable: PulseIndex.instance,
       builder: _buildCard,
     );
+  }
+
+  /// The height the headline, attribution, summary and points take at their
+  /// reading sizes: what the story's area has beyond that is empty.
+  double _storyHeight(
+    BuildContext context, {
+    required double width,
+    required String summary,
+    required double headlineSize,
+    required double underHeadline,
+    required double underSource,
+    required double gap,
+    required bool commentWithSummary,
+  }) {
+    final base = DefaultTextStyle.of(context).style;
+    double lines(String text, TextStyle style, int max) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: base.merge(style)),
+        maxLines: max,
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: width);
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    var height =
+        lines(article.title, _headlineStyle(headlineSize), 2) +
+        underHeadline +
+        lines(article.source, GoogleFonts.inter(fontSize: 11.5), 1);
+    if (summary.isNotEmpty ||
+        article.whyItMatters.isNotEmpty ||
+        commentWithSummary) {
+      height +=
+          underSource +
+          _SummaryAndWhy.naturalHeight(
+            context,
+            summary: summary,
+            points: article.whyItMatters,
+            width: width,
+            gap: gap,
+            trailing: commentWithSummary,
+            ownRowHeight: article.whyItMatters.isNotEmpty
+                ? _CommentAction.boxHeight
+                : _CommentAction.boxButton,
+          );
+    }
+    return height;
   }
 
   Widget _buildCard(BuildContext context, Widget? _) {
@@ -518,68 +564,119 @@ class ImmersiveArticleView extends StatelessWidget {
                     // The headline, the attribution and the summary are one
                     // tap target: all three go to the publisher, so a gap
                     // between them that swallowed taps would be a bug.
+                    // Below it goes the small ad, on a story that leaves the
+                    // room: measured first, so the ad never costs a word.
                     Expanded(
-                      child: InkWell(
-                        onTap: openSource,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _FittedText(
-                              a.title,
-                              maxSize: tight
-                                  ? tightHeadlineMaxSize
-                                  : compact
-                                  ? compactHeadlineMaxSize
-                                  : headlineMaxSize,
-                              minSize: 13,
-                              // Two lines, never three: a headline is the one
-                              // thing on the page that has to be taken in at a
-                              // glance.
-                              maxLines: 2,
-                              styleFor: (size) => _headlineStyle(size).copyWith(
-                                color: dark ? Colors.white : colors.ink,
-                              ),
-                            ),
-                            SizedBox(height: space(8, 4, 2)),
-                            Text(
-                              [
-                                a.source,
-                                newsTimeAgo(a.displayTime),
-                              ].where((s) => s.isNotEmpty).join(' · '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                color: dark ? Colors.white70 : colors.inkSoft,
-                                fontSize: 11.5,
-                              ),
-                            ),
-                            if (summary.isNotEmpty ||
-                                a.whyItMatters.isNotEmpty ||
-                                commentWithSummary) ...[
-                              SizedBox(height: space(10, 6, 4)),
+                      child: LayoutBuilder(
+                        builder: (context, area) {
+                          final rowFollows = pulse != null || a.hasTimeline;
+                          final badgeRoom =
+                              AdMobStoryBadge.room + (rowFollows ? 8 : 0);
+                          final showBadge =
+                              adBadge != null &&
+                              footer == null &&
+                              area.maxHeight -
+                                      _storyHeight(
+                                        context,
+                                        width: area.maxWidth,
+                                        summary: summary,
+                                        headlineSize: tight
+                                            ? tightHeadlineMaxSize
+                                            : compact
+                                            ? compactHeadlineMaxSize
+                                            : headlineMaxSize,
+                                        underHeadline: space(8, 4, 2),
+                                        underSource: space(10, 6, 4),
+                                        gap: space(14, 8, 4),
+                                        commentWithSummary: commentWithSummary,
+                                      ) >=
+                                  badgeRoom;
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
                               Expanded(
-                                child: _SummaryAndWhy(
-                                  summary: summary,
-                                  points: a.whyItMatters,
-                                  gap: space(14, 8, 4),
-                                  dark: dark,
-                                  colors: colors,
-                                  trailing: commentWithSummary
-                                      ? _CommentAction(
-                                          articleId: a.id,
-                                          style: a.whyItMatters.isNotEmpty
-                                              ? _CommentStyle.box
-                                              : _CommentStyle.row,
-                                        )
-                                      : null,
-                                  ownRowHeight: a.whyItMatters.isNotEmpty
-                                      ? _CommentAction.boxHeight
-                                      : _CommentAction.boxButton,
+                                child: InkWell(
+                                  onTap: openSource,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      _FittedText(
+                                        a.title,
+                                        maxSize: tight
+                                            ? tightHeadlineMaxSize
+                                            : compact
+                                            ? compactHeadlineMaxSize
+                                            : headlineMaxSize,
+                                        minSize: 13,
+                                        // Two lines, never three: a headline is the one
+                                        // thing on the page that has to be taken in at a
+                                        // glance.
+                                        maxLines: 2,
+                                        styleFor: (size) =>
+                                            _headlineStyle(size).copyWith(
+                                              color: dark
+                                                  ? Colors.white
+                                                  : colors.ink,
+                                            ),
+                                      ),
+                                      SizedBox(height: space(8, 4, 2)),
+                                      Text(
+                                        [a.source, newsTimeAgo(a.displayTime)]
+                                            .where((s) => s.isNotEmpty)
+                                            .join(' · '),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.inter(
+                                          color: dark
+                                              ? Colors.white70
+                                              : colors.inkSoft,
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                      if (summary.isNotEmpty ||
+                                          a.whyItMatters.isNotEmpty ||
+                                          commentWithSummary) ...[
+                                        SizedBox(height: space(10, 6, 4)),
+                                        Expanded(
+                                          child: _SummaryAndWhy(
+                                            summary: summary,
+                                            points: a.whyItMatters,
+                                            gap: space(14, 8, 4),
+                                            dark: dark,
+                                            colors: colors,
+                                            trailing: commentWithSummary
+                                                ? _CommentAction(
+                                                    articleId: a.id,
+                                                    style:
+                                                        a
+                                                            .whyItMatters
+                                                            .isNotEmpty
+                                                        ? _CommentStyle.box
+                                                        : _CommentStyle.row,
+                                                  )
+                                                : null,
+                                            ownRowHeight:
+                                                a.whyItMatters.isNotEmpty
+                                                ? _CommentAction.boxHeight
+                                                : _CommentAction.boxButton,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
                                 ),
                               ),
+                              if (showBadge)
+                                Padding(
+                                  padding: EdgeInsets.only(
+                                    bottom: rowFollows ? 8 : 0,
+                                  ),
+                                  child: adBadge,
+                                ),
                             ],
-                          ],
-                        ),
+                          );
+                        },
                       ),
                     ),
                     // Room between the last line of "Why it matters" and the
@@ -632,8 +729,6 @@ class ImmersiveArticleView extends StatelessWidget {
                             : null,
                       ),
                     ],
-                    if (adBadge != null && showsAdBadge(a) && footer == null)
-                      adBadge!,
                     // Once the next story is loaded the swipe needs no caption.
                     // Keep the row only when it reports progress, the end of
                     // the feed, or offers the tap that loads more.
@@ -1615,6 +1710,45 @@ class _SummaryAndWhy extends StatelessWidget {
 
   /// As far as the summary steps down to keep the box beside it.
   static const double _keepBoxMinSize = 11;
+
+  /// The room the whole summary and its points take at the reading size.
+  static double naturalHeight(
+    BuildContext context, {
+    required String summary,
+    required List<String> points,
+    required double width,
+    required double gap,
+    required bool trailing,
+    required double ownRowHeight,
+  }) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final base = DefaultTextStyle.of(context).style;
+    final shown = points.take(_maxPoints).toList();
+    var height = summary.isEmpty
+        ? 0.0
+        : _FittedSummary.heightFor(
+            summary,
+            _FittedSummary.readingSize,
+            width,
+            base,
+            scaler,
+            Directionality.of(context),
+          );
+    if (shown.isNotEmpty) {
+      var why = _WhyItMatters.heightFor(
+        shown,
+        _WhyItMatters.sizeBeside(_FittedSummary.readingSize),
+        trailing ? width - _CommentAction.boxWidth - _trailingGap : width,
+        base,
+        scaler,
+      );
+      if (trailing) why = math.max(why, _CommentAction.boxHeight);
+      height += (summary.isEmpty ? 0 : gap) + why;
+    } else if (trailing) {
+      height += ownRowHeight;
+    }
+    return height;
+  }
 
   @override
   Widget build(BuildContext context) {

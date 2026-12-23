@@ -52,8 +52,10 @@ class AdsConfig {
     );
   }
 
-  /// Whether [tab] shows ads.
+  /// Whether [tab] shows ads. Never on a page of its own (Vitals, Watch Next):
+  /// it has no tab key, and would otherwise pass for For You.
   bool showsOn(FeedTab tab) =>
+      tab.isFeed &&
       enabled &&
       (adMobEnabled || directEnabled) &&
       tabs.contains(tab.apiValue ?? 'all');

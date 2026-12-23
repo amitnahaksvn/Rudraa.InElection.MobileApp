@@ -6,6 +6,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../../core/localization/app_localizations.dart';
 import 'ads_config.dart';
 import 'feed_ad_pool.dart';
+import 'seen_ads.dart';
 
 /// Small AdMob native ads for the story badge, used when no direct ad runs.
 /// One per story index, loaded as the reader nears it, from the same unit id
@@ -44,14 +45,21 @@ class StoryBadgeAds extends ChangeNotifier {
   Future<void> _load(int index) async {
     await MobileAds.instance.initialize();
     if (_disposed) return;
+    final key = SeenAds.newKey();
     NativeAd(
       adUnitId: _unitId,
       request: const AdRequest(),
       factoryId: 'storyBadge',
-      customOptions: {'dark': MixedFeedAdPool.dark, 'label': tr('Sponsored')},
+      customOptions: {
+        'dark': MixedFeedAdPool.dark,
+        'label': tr('Sponsored'),
+        'key': key,
+      },
       listener: NativeAdListener(
-        onAdLoaded: (ad) {
-          if (_disposed || !_asked.contains(index)) {
+        onAdLoaded: (ad) async {
+          // A repeat leaves this story without a small ad.
+          final fresh = await SeenAds.allow(key);
+          if (!fresh || _disposed || !_asked.contains(index)) {
             ad.dispose();
             return;
           }

@@ -572,15 +572,13 @@ class _FeedPagerState extends State<_FeedPager> {
     if (mounted) setState(() {});
   }
 
-  /// Loads small ads for the stories with room, here and just ahead.
+  /// Loads small ads for the stories here and just ahead; each shows its own
+  /// only if its panel has the room.
   void _prepareBadges() {
     final cards = widget.state.cards;
     _adMobBadges?.prepare([
       for (var i = _current; i <= _current + 2 && i < cards.length; i++)
-        if (cards[i] case NewsCard(
-          :final article,
-        ) when ImmersiveArticleView.showsAdBadge(article))
-          i,
+        if (cards[i] is NewsCard) i,
     ], _current);
   }
 

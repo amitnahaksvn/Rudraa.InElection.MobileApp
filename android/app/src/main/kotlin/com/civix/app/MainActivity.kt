@@ -6,6 +6,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -14,6 +16,7 @@ import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin
 import io.flutter.plugins.googlemobileads.NativeAdFactory
 
@@ -26,6 +29,14 @@ class MainActivity : FlutterActivity() {
         GoogleMobileAdsPlugin.registerNativeAdFactory(
             flutterEngine, "storyBadge", StoryBadgeAdFactory(this),
         )
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "civix/ads")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "identity") {
+                    result.success((call.arguments as? String)?.let { adIdentities.remove(it) })
+                } else {
+                    result.notImplemented()
+                }
+            }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -35,27 +46,47 @@ class MainActivity : FlutterActivity() {
     }
 }
 
-/** An AdMob native ad drawn like a story of the feed. */
+/**
+ * What each loaded ad says, kept until Dart asks. AdMob gives no id to tell
+ * ads apart by, so the advertiser and headline stand for one.
+ */
+private val adIdentities = mutableMapOf<String, String>()
+
+private fun noteIdentity(nativeAd: NativeAd, options: MutableMap<String, Any>?) {
+    val key = options?.get("key") as? String ?: return
+    adIdentities[key] = listOfNotNull(nativeAd.advertiser, nativeAd.headline).joinToString(" | ")
+}
+
+/**
+ * An AdMob native ad drawn like a story of the feed. A video ad has the whole
+ * page instead, with its words over the foot of the video.
+ */
 class FeedStoryAdFactory(private val context: Context) :
     NativeAdFactory {
 
     private fun dp(v: Int) = (v * context.resources.displayMetrics.density).toInt()
 
-    override fun createNativeAd(
-        nativeAd: NativeAd,
-        customOptions: MutableMap<String, Any>?,
-    ): NativeAdView {
-        val dark = customOptions?.get("dark") as? Boolean ?: true
-        val sponsored = customOptions?.get("label") as? String ?: "Sponsored"
-        val ink = if (dark) Color.WHITE else Color.rgb(26, 26, 26)
-
-        fun text(value: String?, size: Float, color: Int, lines: Int) = TextView(context).apply {
+    private fun text(value: String?, size: Float, color: Int, lines: Int) =
+        TextView(context).apply {
             text = value
             textSize = size
             setTextColor(color)
             maxLines = lines
             ellipsize = TextUtils.TruncateAt.END
             setPadding(0, 0, 0, dp(9))
+        }
+
+    override fun createNativeAd(
+        nativeAd: NativeAd,
+        customOptions: MutableMap<String, Any>?,
+    ): NativeAdView {
+        noteIdentity(nativeAd, customOptions)
+        val dark = customOptions?.get("dark") as? Boolean ?: true
+        val sponsored = customOptions?.get("label") as? String ?: "Sponsored"
+        val ink = if (dark) Color.WHITE else Color.rgb(26, 26, 26)
+
+        if (nativeAd.mediaContent?.hasVideoContent() == true) {
+            return fullPageVideo(nativeAd, sponsored)
         }
 
         val media = MediaView(context)
@@ -106,6 +137,58 @@ class FeedStoryAdFactory(private val context: Context) :
             setNativeAd(nativeAd)
         }
     }
+
+    /** The video fills the page; headline, attribution and button lie on it. */
+    private fun fullPageVideo(nativeAd: NativeAd, sponsored: String): NativeAdView {
+        val media = MediaView(context)
+        val headline = text(nativeAd.headline, 18f, Color.WHITE, 2).apply {
+            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+        }
+        val attribution = text(
+            listOfNotNull(nativeAd.advertiser, sponsored).joinToString(" · "),
+            11.5f, Color.argb(204, 255, 255, 255), 1,
+        )
+        val action = text(nativeAd.callToAction, 15f, Color.rgb(1, 42, 64), 1).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            minHeight = dp(44)
+            setPadding(dp(16), 0, dp(16), 0)
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(59, 201, 219))
+                cornerRadius = dp(22).toFloat()
+            }
+            visibility = if (nativeAd.callToAction == null) View.GONE else View.VISIBLE
+        }
+
+        val words = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            // The bottom gap clears the app's summary button, which reaches
+            // 15dp into the page.
+            setPadding(dp(20), dp(56), dp(20), dp(24))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.TRANSPARENT, Color.argb(204, 0, 0, 0)),
+            )
+            addView(headline)
+            addView(attribution)
+            addView(action, LinearLayout.LayoutParams(-1, -2))
+        }
+
+        val page = FrameLayout(context).apply {
+            setBackgroundColor(Color.BLACK)
+            addView(media, FrameLayout.LayoutParams(-1, -1))
+            addView(words, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        }
+
+        return NativeAdView(context).apply {
+            addView(page, -1, -1)
+            mediaView = media
+            headlineView = headline
+            advertiserView = attribution
+            callToActionView = action
+            setNativeAd(nativeAd)
+        }
+    }
 }
 
 /** The one-line AdMob ad at the foot of a story. */
@@ -118,6 +201,7 @@ class StoryBadgeAdFactory(private val context: Context) :
         nativeAd: NativeAd,
         customOptions: MutableMap<String, Any>?,
     ): NativeAdView {
+        noteIdentity(nativeAd, customOptions)
         val dark = customOptions?.get("dark") as? Boolean ?: true
         val sponsored = customOptions?.get("label") as? String ?: "Sponsored"
         val ink = if (dark) Color.WHITE else Color.rgb(26, 26, 26)

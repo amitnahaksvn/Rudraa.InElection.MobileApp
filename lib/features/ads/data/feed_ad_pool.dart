@@ -8,6 +8,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../../core/localization/app_localizations.dart';
 import 'ads_config.dart';
 import 'direct_ads.dart';
+import 'seen_ads.dart';
 
 /// An ad ready to be shown as a feed page.
 sealed class FeedAd {
@@ -49,6 +50,14 @@ class MixedFeedAdPool extends FeedAdPool {
   final List<FeedAd> _ready = [];
   int _loading = 0;
   int _failuresInARow = 0;
+
+  /// AdMob answers turned down as repeats since the last one taken; past
+  /// [_repeatLimit] the pool waits until a slot asks again.
+  int _repeatsInARow = 0;
+  static const _repeatLimit = 3;
+
+  /// Direct ads still to be shown before any of them is shown again.
+  final List<DirectAd> _directQueue = [];
   bool _disposed = false;
   List<DirectAd>? _direct;
   Future<void>? _directLoad;
@@ -65,9 +74,23 @@ class MixedFeedAdPool extends FeedAdPool {
 
   bool get _adMob => config.adMobEnabled && _unitId.isNotEmpty;
 
+  DirectAd _nextDirect(List<DirectAd> running) {
+    if (_directQueue.isEmpty) {
+      _directQueue.addAll(running);
+      _directQueue.shuffle(_random);
+    }
+    return _directQueue.removeLast();
+  }
+
   @override
   FeedAd? take() {
-    if (_ready.isEmpty) return null;
+    if (_ready.isEmpty) {
+      if (_repeatsInARow >= _repeatLimit && _loading == 0) {
+        _repeatsInARow = 0;
+        scheduleMicrotask(fill);
+      }
+      return null;
+    }
     final ad = _ready.removeAt(0);
     // Refilled after the caller has placed this one: a direct ad is ready at
     // once, and announcing it from inside take() would re-enter the caller.
@@ -93,8 +116,10 @@ class MixedFeedAdPool extends FeedAdPool {
           direct.isNotEmpty &&
           (!_adMob || _random.nextInt(100) < config.directSharePercent);
       if (useDirect) {
-        _add(DirectFeedAd(direct[_random.nextInt(direct.length)]));
-      } else if (_adMob && _failuresInARow < 3) {
+        _add(DirectFeedAd(_nextDirect(direct)));
+      } else if (_adMob &&
+          _failuresInARow < 3 &&
+          _repeatsInARow < _repeatLimit) {
         _loadAdMob();
       } else {
         return;
@@ -126,17 +151,33 @@ class MixedFeedAdPool extends FeedAdPool {
         _loading--;
         return;
       }
+      final key = SeenAds.newKey();
       NativeAd(
         adUnitId: _unitId,
         request: const AdRequest(),
         // Drawn natively like a story page (AppDelegate / MainActivity).
         factoryId: 'feedStory',
-        customOptions: {'dark': dark, 'label': tr('Sponsored')},
+        customOptions: {'dark': dark, 'label': tr('Sponsored'), 'key': key},
         listener: NativeAdListener(
-          onAdLoaded: (ad) {
+          onAdLoaded: (ad) async {
+            final fresh = await SeenAds.allow(key);
             _loading--;
             _failuresInARow = 0;
-            _add(AdMobFeedAd(ad as NativeAd));
+            if (fresh) {
+              _repeatsInARow = 0;
+              _add(AdMobFeedAd(ad as NativeAd));
+              return;
+            }
+            ad.dispose();
+            _repeatsInARow++;
+            // The slot goes to a direct ad if any runs, else AdMob is asked
+            // again.
+            final direct = _direct ?? const [];
+            if (direct.isNotEmpty) {
+              _add(DirectFeedAd(_nextDirect(direct)));
+            } else {
+              fill();
+            }
           },
           onAdFailedToLoad: (ad, error) {
             ad.dispose();
@@ -146,7 +187,7 @@ class MixedFeedAdPool extends FeedAdPool {
             // A slot AdMob could not fill goes to a direct ad if any runs.
             final direct = _direct ?? const [];
             if (direct.isNotEmpty) {
-              _add(DirectFeedAd(direct[_random.nextInt(direct.length)]));
+              _add(DirectFeedAd(_nextDirect(direct)));
             } else {
               fill();
             }
