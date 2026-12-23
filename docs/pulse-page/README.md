@@ -45,34 +45,35 @@ is left out.
 
 | Template | Types | Sections, in order |
 |---|---|---|
-| Summit | `Summit` | Key Focus Areas (up to 5), Latest Developments, Participating Countries (one scrolling row), Key Moments (newest 10) or, once the summit has outcomes, Summit Results |
-| Tour | `Tour`, any other or none | Highlights, Latest Developments, Event Agenda, Key Moments |
-| Briefing | `ParliamentSession`, `UnionBudget`, `Briefing` | Highlights, Focus Areas, Latest Developments, Key Moments (Key Dates where there are no moments) |
-| Conflict | `Conflict` | Highlights, Latest Developments, Key Moments (Timeline where there are no moments) |
-| Festival | `Festival` | Highlights, Key Dates, Latest Developments, Key Moments |
-| Sports | `Sports` | Highlights, Teams, Key Dates, Latest Developments, Key Moments |
+| Summit | `Summit` | Why This Matters (`Details.why`), Summit Results (`Details.outcomes`, promoted when concluded), Key Highlights, Key Focus Areas, Latest Developments, Participating Countries & Guests (filterable), Key Moments (expandable) |
+| Tour | `Tour`, any other or none | Interactive Multi-Stop Tour Route (`Details.participants` + `Details.agenda`), Deals & Deliverables (`Details.highlights`), Trip Overview (`Details.about`), Dispatches From The Tour, Key Moments |
+| Briefing | `ParliamentSession`, `UnionBudget`, `Briefing` | In 10 Seconds (`Details.about`), Up Next date banner, Asymmetric By The Numbers (`Details.highlights`), On The Table (`Details.focus`), Latest Developments, How We Got Here |
+| Conflict | `Conflict` | Involved Parties in header (`Details.participants`), Current Flashpoint, Compact Situation Numbers, Context (`Details.about`), Latest Dispatches, Escalation & Watch Timeline (WATCH / LATEST / ORIGIN) |
+| Festival | `Festival` | Next Sacred Date spotlight with expandable Sacred Calendar (`Details.agenda`), Pilgrim Essentials (`Details.highlights`), About The Gathering (`Details.about`), Ground Updates, Recent Developments |
+| Sports | `Sports` | Next Big Event (`Details.agenda`), Big Moves & Buzz (`Details.moments`), Scoreboard Numbers, Scrolling Franchise Strip (`Details.participants`), Latest Sports News, Season Roadmap |
 
-Every event page, state elections included, has two buttons at the top: Follow
-(the bell, which subscribes to the incident) and Share.
+Every event page, state elections included, has Follow (subscribes to the
+incident) and Share actions in the header. Inside the vertical For You feed
+(`FeedPulsePage`), each topic renders a lightweight, single-screen Pulse
+Snapshot card with a direct CTA to open its full dossier. The Pulse Hub also
+offers a **60s Brief** (`pulse_brief_page.dart`) summarizing every active and
+upcoming Pulse with 1-line takeaways and key figures.
 
-All templates share the same header (name, line, dates and venue over the
-picture), headings, photo cards and timeline (`pulse_parts.dart`). Latest
-Developments shows up to 10 of the incident's stories, with See All. Every page
-fits one screen.
+All non-election templates render at true mobile scale with domain-specific
+palettes (`pulse_editorial_theme.dart`) and natural vertical scrolling, capping
+long lists (moments, outcomes, countries) behind inline expand toggles so pages
+stay concise and easy to scan. `Details.about` and `Details.why` are surfaced
+as top-of-page reader hooks, with curated editorial fallbacks when omitted by
+the server.
 
-Key Moments is a box that takes the room the rest of the page leaves and scrolls
-by itself. It lists `Details.moments`, or, where a record has none, what its
-stories tell, and is then headed Earlier Updates unless three or more stories are
-critical. In the Briefing and Conflict templates the moments include the dates
-ahead, newest (furthest ahead) first, so Key Dates or Timeline show only where
-there are no moments. No template shows `Details.about`.
-
-A state election page leaves out the Polls or Manifestos tile while the state's
-results file has none.
+A state election page shows a status and majority magic-number pill in the hero
+and leaves out the Polls or Manifestos tile while the state's results file has
+none.
 
 Everything else comes from the record. The Summit template is in
-`summit_view.dart`; the others, and the choice by type (`eventLayout`), are in
-`event_page.dart`.
+`summit_view.dart`; the other five templates and In-Feed Snapshot are in
+`event_page.dart`; shared editorial themes and curated fallbacks are in
+`pulse_editorial_theme.dart`.
 
 ## Adding an event
 
