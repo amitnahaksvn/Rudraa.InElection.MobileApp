@@ -72,7 +72,10 @@ class EventPage extends StatefulWidget {
 
   /// The template; the event's type decides where none is given.
   final EventLayout? layout;
-  const EventPage({super.key, required this.event, this.layout});
+
+  /// The page of a split summit dashboard to draw ([SummitView.part]).
+  final int? part;
+  const EventPage({super.key, required this.event, this.layout, this.part});
 
   @override
   State<EventPage> createState() => _EventPageState();
@@ -289,6 +292,7 @@ class _EventPageState extends State<EventPage> {
   }
 
   Widget _summit() => SummitView(
+    part: widget.part,
     event: event,
     dates: _shownDates,
     news: _news,

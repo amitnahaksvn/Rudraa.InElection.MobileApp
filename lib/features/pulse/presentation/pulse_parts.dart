@@ -529,8 +529,13 @@ class PulseStories extends StatefulWidget {
   /// ten and no more.
   final int? batch;
 
+  /// A list down the page filling the room it is given, each card [height]
+  /// tall, instead of a row across it.
+  final bool vertical;
+
   const PulseStories({
     super.key,
+    this.vertical = false,
     required this.snap,
     required this.onOpen,
     required this.onSeeAll,
@@ -580,9 +585,8 @@ class _PulseStoriesState extends State<PulseStories> {
           tr('Latest Developments'),
           onSeeAll: list.isEmpty ? null : onSeeAll,
         ),
-        SizedBox(
-          height: height,
-          child: snap.connectionState != ConnectionState.done
+        _room(
+          snap.connectionState != ConnectionState.done
               ? _skeletons()
               // Not the same as having none: say so, and offer to ask again.
               : snap.hasError && widget.onRetry != null
@@ -605,11 +609,14 @@ class _PulseStoriesState extends State<PulseStories> {
               : NotificationListener<ScrollUpdateNotification>(
                   onNotification: (n) => _more(n, ordered.length),
                   child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
+                    scrollDirection: widget.vertical
+                        ? Axis.vertical
+                        : Axis.horizontal,
                     // The row runs on to the screen's edge.
-                    clipBehavior: Clip.none,
+                    clipBehavior: widget.vertical ? Clip.hardEdge : Clip.none,
                     itemCount: list.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 14),
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(width: 14, height: 14),
                     itemBuilder: (context, i) => _story(list, i),
                   ),
                 ),
@@ -618,18 +625,24 @@ class _PulseStoriesState extends State<PulseStories> {
     );
   }
 
+  /// The room the cards are drawn in: a fixed row, or all that is left.
+  Widget _room(Widget child) => widget.vertical
+      ? Expanded(child: child)
+      : SizedBox(height: widget.height, child: child);
+
   /// Cards in the shape of the stories, with the app's passing light, while
   /// they load.
   Widget _skeletons() => Semantics(
     label: tr('Loading stories'),
     child: ListView.separated(
-      scrollDirection: Axis.horizontal,
+      scrollDirection: widget.vertical ? Axis.vertical : Axis.horizontal,
       physics: const NeverScrollableScrollPhysics(),
-      clipBehavior: Clip.none,
+      clipBehavior: widget.vertical ? Clip.hardEdge : Clip.none,
       itemCount: 3,
-      separatorBuilder: (_, _) => const SizedBox(width: 14),
+      separatorBuilder: (_, _) => const SizedBox(width: 14, height: 14),
       itemBuilder: (_, _) => Container(
-        width: 340,
+        width: widget.vertical ? null : 340,
+        height: widget.vertical ? widget.height : null,
         clipBehavior: Clip.antiAlias,
         foregroundDecoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
@@ -690,7 +703,8 @@ class _PulseStoriesState extends State<PulseStories> {
       ),
     );
     return SizedBox(
-      width: 340,
+      width: widget.vertical ? null : 340,
+      height: widget.vertical ? widget.height : null,
       child: Material(
         color: pulseCard,
         clipBehavior: Clip.antiAlias,
@@ -838,8 +852,9 @@ typedef PulseMoment = ({String date, String text});
   }
 
   final words = date.trim();
-  final dayFirst = RegExp(r'^(\d{1,2}) ([A-Za-z]{3,})(?: (\d{4}))?$')
-      .firstMatch(words);
+  final dayFirst = RegExp(
+    r'^(\d{1,2}) ([A-Za-z]{3,})(?: (\d{4}))?$',
+  ).firstMatch(words);
   final monthFirst = RegExp(
     r'^([A-Za-z]{3,}) (\d{1,2})(?:–\d{1,2})?(?:, (\d{4}))?$',
   ).firstMatch(words);

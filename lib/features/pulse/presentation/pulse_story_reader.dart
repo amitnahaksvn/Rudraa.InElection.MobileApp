@@ -9,10 +9,12 @@ import '../data/pulse_event.dart';
 import '../data/pulse_story.dart';
 import '../data/static_pulses.dart';
 import '../data/summit_insight_pages.dart';
+import 'event_page.dart';
 import 'pulse_event_pages.dart';
 import 'pulse_insight.dart';
 import 'pulse_parts.dart';
 import 'pulse_story_templates.dart';
+import 'summit_view.dart';
 
 // A Pulse topic as pages to swipe through. The first is always the topic's own
 // dashboard, exactly as it has always been; the rest are editorial pages the
@@ -119,6 +121,9 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
     super.dispose();
   }
 
+  /// How many pages the dashboard takes, ahead of the editorial ones.
+  int get _lead => splitsDashboard(widget.event) ? summitDashboardParts : 1;
+
   bool _onScroll(ScrollNotification n) {
     // Only the lists inside a page (the reader's own PageView is at depth 0).
     if (n.depth == 0 || n.metrics.axis != Axis.horizontal) return false;
@@ -177,11 +182,13 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
         future: _story,
         builder: (context, snap) {
           final story = snap.data;
-          final count = 1 + (story?.cards.length ?? 0);
+          final lead = _lead;
+          final count = lead + (story?.cards.length ?? 0);
           _count = count;
+          final paged = count > 1;
           // With a story the dashboard leaves room for the capsule; alone it is
           // exactly as it was.
-          final MediaQueryData inset = story == null
+          final MediaQueryData inset = !paged
               ? media
               : media.copyWith(
                   padding: media.padding.copyWith(
@@ -194,7 +201,7 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
           return PulseReaderScope(
             goToStory: () {
               if (story != null) {
-                _goTo(1);
+                _goTo(lead);
               } else if (snap.connectionState == ConnectionState.done &&
                   !_retrying) {
                 _retrying = true;
@@ -205,7 +212,7 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
                   _retrying = false;
                   if (loaded != null) {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted) _goTo(1);
+                      if (mounted) _goTo(lead);
                     });
                   }
                 });
@@ -219,20 +226,28 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
                   child: PageView.builder(
                     controller: _pages,
                     itemCount: count,
-                    physics: story == null
+                    physics: !paged
                         ? const NeverScrollableScrollPhysics()
                         : const PageScrollPhysics(),
                     onPageChanged: (i) {
                       setState(() => _page = i);
-                      if (story != null) _warm(story, i);
+                      if (story != null && i >= lead - 1) {
+                        _warm(story, i - lead + 1);
+                      }
                     },
                     itemBuilder: (context, i) => _Keep(
                       child: MediaQuery(
                         data: inset,
-                        child: i == 0
-                            ? pulseDashboardPage(widget.event)
+                        child: i < lead
+                            ? lead == 1
+                                  ? pulseDashboardPage(widget.event)
+                                  : EventPage(
+                                      event: widget.event,
+                                      layout: EventLayout.summit,
+                                      part: i,
+                                    )
                             : StoryTemplatePage(
-                                card: story!.cards[i - 1],
+                                card: story!.cards[i - lead],
                                 event: widget.event,
                                 pad: inset.padding,
                                 photoBuilder: widget.photoBuilder,
@@ -246,11 +261,11 @@ class _PulseStoryReaderState extends State<PulseStoryReader> {
                     ),
                   ),
                 ),
-                if (story != null) ...[
-                  if (_page > 0 && _page < count)
+                if (paged) ...[
+                  if (story != null && _page >= lead && _page < count)
                     // The header floats over the template's own ground:
                     // a dark hero or navy page, or the cream impact page.
-                    _Header(template: story.cards[_page - 1].template),
+                    _Header(template: story.cards[_page - lead].template),
                   _Bubbles(
                     page: _page,
                     count: count,

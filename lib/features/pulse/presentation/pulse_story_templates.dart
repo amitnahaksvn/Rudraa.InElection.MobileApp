@@ -1178,7 +1178,7 @@ class _Numbers extends StatelessWidget {
                   const Spacer(),
                   // On a compact phone with the agenda and the room both
                   // to show, the takeaway gives way; the dashboard carries it.
-                  if (takeaway != null && !(rich && fit.compact)) ...[
+                  if (takeaway != null && !fit.compact) ...[
                     Text(
                       takeaway,
                       maxLines: fit.lines(fit.compact ? 1 : 2),

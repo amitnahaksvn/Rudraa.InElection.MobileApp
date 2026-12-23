@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 
 import '../../news/domain/entities/news_article.dart';
 import '../data/pulse_event.dart';
+import 'pulse_embed.dart';
 import 'pulse_parts.dart';
+import '../../../core/widgets/app_back_button.dart';
 import '../../../core/localization/app_localizations.dart';
 
 // The summit template, drawn to its design: a canvas 850 wide, scaled to fit
@@ -42,7 +44,18 @@ const _icons = <String, IconData>{
   'star': Icons.star_rounded,
 };
 
+/// The summits whose dashboard is too full for one screen and is read as
+/// [summitDashboardParts] pages instead.
+bool splitsDashboard(PulseEvent event) =>
+    event.isSummit && event.name.trim().startsWith('G20');
+
+/// The hero with the focus areas and countries, the stories, the key moments.
+const summitDashboardParts = 3;
+
 class SummitView extends StatelessWidget {
+  /// Which of the [summitDashboardParts] pages to draw; all on one where null.
+  final int? part;
+
   final PulseEvent event;
   final String dates;
   final Future<List<NewsArticle>> news;
@@ -52,6 +65,7 @@ class SummitView extends StatelessWidget {
 
   const SummitView({
     super.key,
+    this.part,
     required this.event,
     required this.dates,
     required this.news,
@@ -85,55 +99,156 @@ class SummitView extends StatelessWidget {
                 height: height,
                 // The canvas is already sized to the screen.
                 child: MediaQuery.withNoTextScaling(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      PulseHero(
-                        event: event,
-                        dates: dates,
-                        inset: pad.top / s,
-                        scale: s,
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
-                          child: FutureBuilder<List<NewsArticle>>(
-                            future: news,
-                            builder: (context, snap) => Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              spacing: 12,
-                              children: [
-                                if (focus.isNotEmpty)
-                                  _focus(focus.take(5).toList()),
-                                PulseStories(
-                                  snap: snap,
-                                  onOpen: onOpen,
-                                  onSeeAll: onSeeAll,
-                                  // Short, to leave room for the moments.
-                                  height: 294,
-                                  titleLines: 2,
-                                  topFirst: true,
-                                  batch: 5,
-                                  onRetry: onRetry,
-                                ),
-                                if (_countries('participants').isNotEmpty)
-                                  _attending(),
-                                Expanded(
-                                  child: _keyMoments(snap.data ?? const []),
-                                ),
-                              ],
+                  child: part != null
+                      ? _page(context, focus, pad.top / s, s, bottom)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            PulseHero(
+                              event: event,
+                              dates: dates,
+                              inset: pad.top / s,
+                              scale: s,
                             ),
-                          ),
+                            Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
+                                child: FutureBuilder<List<NewsArticle>>(
+                                  future: news,
+                                  builder: (context, snap) => Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    spacing: 12,
+                                    children: [
+                                      if (focus.isNotEmpty)
+                                        _focus(focus.take(5).toList()),
+                                      PulseStories(
+                                        snap: snap,
+                                        onOpen: onOpen,
+                                        onSeeAll: onSeeAll,
+                                        // Short, to leave room for the moments.
+                                        height: 294,
+                                        titleLines: 2,
+                                        topFirst: true,
+                                        batch: 5,
+                                        onRetry: onRetry,
+                                      ),
+                                      if (_countries('participants').isNotEmpty)
+                                        _attending(),
+                                      Expanded(
+                                        child: _keyMoments(
+                                          snap.data ?? const [],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ),
           );
         },
       ),
+    );
+  }
+
+  /// One page of a split dashboard.
+  Widget _page(
+    BuildContext context,
+    List<Map<dynamic, dynamic>> focus,
+    double inset,
+    double scale,
+    double bottom,
+  ) {
+    final countries = [
+      for (final c in _countries('participants')) (c, false),
+      for (final c in _countries('guests')) (c, true),
+    ];
+    Widget body(Widget child) => Expanded(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
+        child: child,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (part == 0)
+          PulseHero(event: event, dates: dates, inset: inset, scale: scale)
+        else
+          Padding(
+            padding: EdgeInsets.fromLTRB(18, inset + 6, 20, 24),
+            child: Row(
+              children: [
+                if (!PulseEmbed.of(context)) ...[
+                  AppBackButton(scale: scale),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Text(
+                    event.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: pulseSerif(40),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (part == 0)
+          body(
+            SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 24,
+                children: [
+                  if (focus.isNotEmpty) _focus(focus.take(5).toList()),
+                  if (countries.isNotEmpty)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        pulseTitle(
+                          '${tr('Participating Countries')}  •  '
+                          '${countries.length}',
+                        ),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 12,
+                          children: [
+                            for (final (c, guest) in countries)
+                              pulseChip(c, guest: guest),
+                          ],
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          )
+        else
+          body(
+            FutureBuilder<List<NewsArticle>>(
+              future: news,
+              builder: (context, snap) => part == 1
+                  ? PulseStories(
+                      snap: snap,
+                      onOpen: onOpen,
+                      onSeeAll: onSeeAll,
+                      height: 430,
+                      titleLines: 2,
+                      topFirst: true,
+                      batch: 5,
+                      onRetry: onRetry,
+                      vertical: true,
+                    )
+                  : _keyMoments(snap.data ?? const []),
+            ),
+          ),
+      ],
     );
   }
 
