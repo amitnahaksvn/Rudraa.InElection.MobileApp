@@ -14,6 +14,7 @@ import '../../../../core/widgets/detail_widgets.dart';
 import '../../data/repositories/candidate_repository.dart';
 import '../../domain/entities/candidate_detail.dart';
 import '../../domain/entities/person_profile.dart';
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/equal_height_row.dart';
 import '../../../../core/localization/names.dart';
@@ -100,7 +101,8 @@ class _CandidateDetailPageState extends State<CandidateDetailPage> {
           colors: colors,
           accent: accent,
           actions: [
-            if (snap.data != null)
+            if (snap.data != null &&
+                FeatureFlags.current.value.candidateCompare)
               IconButton(
                 tooltip: tr('Compare candidates'),
                 icon: Icon(Icons.compare_arrows_rounded, color: colors.ink),

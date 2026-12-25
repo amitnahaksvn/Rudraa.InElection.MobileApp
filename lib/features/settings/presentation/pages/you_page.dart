@@ -8,6 +8,7 @@ import '../../../../core/branding/app_brand.dart';
 import '../../../../core/branding/app_logo.dart';
 import '../../../../core/branding/app_version.dart';
 import '../../../../core/constants/api_constants.dart';
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/storage/data_saver_storage.dart';
 import '../../../../core/storage/onboarding_storage.dart';
@@ -198,7 +199,8 @@ class YouPage extends StatelessWidget {
                       onTap: () => _pickScreenMode(context, reelState),
                     ),
                     _LocationTile(colors: colors),
-                    _DataSaverTile(colors: colors),
+                    if (FeatureFlags.current.value.dataSaver)
+                      _DataSaverTile(colors: colors),
                     _AlertsTile(topic: AlertTopic.highPriority, colors: colors),
                     _AlertsTile(topic: AlertTopic.summaries, colors: colors),
                   ],

@@ -17,6 +17,11 @@ class FeatureFlags {
   final bool weeklyPoliticsCard;
   final bool comments;
   final bool watchNext;
+  final bool candidateCompare;
+  final bool voterChecklist;
+  final bool dataSaver;
+  final bool sourceComparison;
+  final bool offlineFeed;
 
   const FeatureFlags({
     this.manifestoTracker = false,
@@ -25,6 +30,11 @@ class FeatureFlags {
     this.weeklyPoliticsCard = false,
     this.comments = false,
     this.watchNext = false,
+    this.candidateCompare = false,
+    this.voterChecklist = false,
+    this.dataSaver = false,
+    this.sourceComparison = false,
+    this.offlineFeed = false,
   });
 
   static const defaults = FeatureFlags();
@@ -36,6 +46,11 @@ class FeatureFlags {
     weeklyPoliticsCard: json['weeklyPoliticsCard'] == true,
     comments: json['comments'] == true,
     watchNext: json['watchNext'] == true,
+    candidateCompare: json['candidateCompare'] == true,
+    voterChecklist: json['voterChecklist'] == true,
+    dataSaver: json['dataSaver'] == true,
+    sourceComparison: json['sourceComparison'] == true,
+    offlineFeed: json['offlineFeed'] == true,
   );
 
   /// Live feature configuration; [load] replaces it once the server answers.

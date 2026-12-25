@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/config/feature_flags.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/script_fonts.dart';
@@ -477,21 +478,22 @@ class _StateElectionPageState extends State<StateElectionPage> {
                   if (!PulseEmbed.of(context))
                     AppBackButton(onPhoto: true, scale: _canvas),
                   const Spacer(),
-                  _onPhoto(
-                    IconButton(
-                      tooltip: tr('Voter checklist'),
-                      onPressed: () => showVoterReadinessSheet(
-                        context,
-                        stateName: _state,
-                        expectedDate: event.election.expectedLabel,
-                      ),
-                      icon: const Icon(
-                        Icons.how_to_vote_outlined,
-                        size: 42,
-                        color: Colors.white,
+                  if (FeatureFlags.current.value.voterChecklist)
+                    _onPhoto(
+                      IconButton(
+                        tooltip: tr('Voter checklist'),
+                        onPressed: () => showVoterReadinessSheet(
+                          context,
+                          stateName: _state,
+                          expectedDate: event.election.expectedLabel,
+                        ),
+                        icon: const Icon(
+                          Icons.how_to_vote_outlined,
+                          size: 42,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                  ),
                   const SizedBox(width: 16),
                   _onPhoto(
                     FittedBox(

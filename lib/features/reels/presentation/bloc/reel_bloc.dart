@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/analytics/analytics.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/storage/offline_feed_cache.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/network/api_client.dart';
@@ -293,7 +294,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       if (generation == _generation) {
         // When the reader launches offline (empty screen), show the last
         // cached snapshot for this tab instead of a dead error page.
-        if (state.cards.isEmpty) {
+        if (state.cards.isEmpty && FeatureFlags.current.value.offlineFeed) {
           final cacheScope = state.feedTab == FeedTab.aroundYou
               ? AroundYou.state.value
               : null;
