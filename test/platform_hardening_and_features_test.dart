@@ -209,6 +209,7 @@ void main() {
     });
 
     test('OfflineFeedCache round-trips articles and ReelBloc falls back when offline', () async {
+      FeatureFlags.current.value = const FeatureFlags(offlineFeed: true);
       final article = _sampleArticle();
       await OfflineFeedCache.save(FeedTab.forYou, [article]);
 

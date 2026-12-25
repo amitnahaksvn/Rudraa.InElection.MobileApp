@@ -11,6 +11,7 @@ import '../pages/story_pager_page.dart';
 import 'follow_story_button.dart';
 import 'source_comparison_sheet.dart';
 import 'story_mark.dart';
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/equal_height_row.dart';
 import '../../../../core/widgets/header_buttons.dart';
@@ -598,7 +599,8 @@ class _TimelineEntry extends StatelessWidget {
                 height: 1.35,
               ),
             ),
-            if (distinctSources(article.sources).length >= 2) ...[
+            if (FeatureFlags.current.value.sourceComparison &&
+                distinctSources(article.sources).length >= 2) ...[
               const SizedBox(height: 6),
               InkWell(
                 onTap: () => showSourceComparisonSheet(context, article),
