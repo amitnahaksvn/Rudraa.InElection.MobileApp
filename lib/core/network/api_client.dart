@@ -19,11 +19,17 @@ class ApiClient {
   final String baseUrl;
   final http.Client? transport;
 
-  /// Optional per-request timeout. Handy for services on free-tier hosts that
-  /// cold-start slowly — a null timeout waits indefinitely.
+  /// Per-request timeout. Defaults to 25 seconds so stalled cellular networks
+  /// never leave a screen spinning indefinitely while still accommodating
+  /// backend cold starts. Pass a longer duration explicitly if needed.
+  static const Duration defaultTimeout = Duration(seconds: 25);
   final Duration? timeout;
 
-  const ApiClient({this.baseUrl = kBaseUrl, this.timeout, this.transport});
+  const ApiClient({
+    this.baseUrl = kBaseUrl,
+    this.timeout = defaultTimeout,
+    this.transport,
+  });
 
   Map<String, String> get _headers {
     final headers = <String, String>{'Content-Type': 'application/json'};
@@ -41,6 +47,10 @@ class ApiClient {
     );
     return jsonDecode(res.body);
   }
+
+  /// Upper bound on in-memory cached public responses so long reading sessions
+  /// do not grow memory without limit.
+  static const int _maxCacheEntries = 100;
 
   /// Answers read by [getPublic], by address and by which transport asked: a
   /// client with a transport of its own (a test) never shares an entry with
@@ -83,6 +93,9 @@ class ApiClient {
     final now = DateTime.now();
     final hit = _cache[key];
     if (hit != null && now.difference(hit.at) < cacheFor) return hit.value;
+    if (_cache.length >= _maxCacheEntries) {
+      _cache.remove(_cache.keys.first);
+    }
     final value = load();
     _cache[key] = (at: now, value: value);
     // A failed read is dropped, so the next call tries again.

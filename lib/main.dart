@@ -3,6 +3,8 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'core/analytics/analytics.dart';
+import 'core/analytics/error_reporter.dart';
+import 'core/config/feature_flags.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +12,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'core/localization/remote_strings.dart';
 import 'core/notifications/push_notifications.dart';
+import 'core/storage/data_saver_storage.dart';
 import 'core/storage/token_storage.dart';
 import 'core/storage/onboarding_storage.dart';
 import 'app.dart';
@@ -21,7 +24,9 @@ import 'features/news/data/around_you.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  ErrorReporter.install();
   await TokenStorage.init();
+  await DataSaverStorage.init();
   // Before the saved language is read: a language the API added is known then.
   await RemoteStrings.init();
   await OnboardingStorage.init();
@@ -47,8 +52,9 @@ void main() async {
     AroundYou.state.addListener(reportState);
   }
   unawaited(StoryFollows.sync());
-  // Ads stay off until the API's configuration arrives; never waited for.
+  // Ads and remote feature flags stay at safe defaults until the API answers.
   if (kAdsEnabled) unawaited(AdsConfig.load());
+  unawaited(FeatureFlags.load());
   await AppVersion.init();
   WidgetsBinding.instance.addObserver(PushLifecycleObserver());
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);

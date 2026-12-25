@@ -153,7 +153,7 @@ void main() {
     Analytics.bottomTab(4);
     Analytics.bottomTab(4); // same screen twice is one
     Analytics.bottomTab(0);
-    expect(sink.screens, ['feed_forYou', 'map', 'you', 'feed_goodNews']);
+    expect(sink.screens, ['feed_forYou', 'pulse', 'you', 'feed_goodNews']);
   });
 
   test('A guest tapping like is not counted: nothing was liked', () async {

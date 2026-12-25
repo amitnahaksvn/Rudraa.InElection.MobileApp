@@ -14,6 +14,7 @@ import '../../../schemes/presentation/pages/schemes_page.dart';
 import '../../../summary/presentation/pages/news_summary_page.dart';
 import '../../../map/presentation/pages/political_map_page.dart';
 import 'elections_page.dart';
+import '../../../../core/config/feature_flags.dart';
 import '../../../../core/localization/app_localizations.dart';
 
 /// Each destination has a pair of colours of its own, for its icon and the
@@ -29,13 +30,6 @@ const _funding = [Color(0xFFF59E0B), Color(0xFFF97316)];
 class ExplorePage extends StatelessWidget {
   const ExplorePage({super.key});
 
-  // The Manifesto Tracker, Government Schemes and Political Funding links are
-  // hidden for now; flip to bring them back.
-  static const _showHiddenFeatures = false;
-
-  // The Weekly Politics card is hidden for now; flip to bring it back.
-  static const _showWeeklyPolitics = false;
-
   /// Below this height (an iPhone SE, the 375×667 window an iPad gives this
   /// iPhone app, a 360pt-wide Android phone) the page is set closer, so every
   /// destination is on screen without a scroll, as on a taller phone. The
@@ -45,177 +39,193 @@ class ExplorePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = civicColors(context);
-    return Scaffold(
-      backgroundColor: c.page,
-      body: LayoutBuilder(
-        builder: (context, page) {
-          final compact = page.maxHeight < compactBelow;
-          return SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 840),
-                child: ListView(
-                  padding: EdgeInsets.fromLTRB(
-                    20,
-                    compact ? 4 : 12,
-                    20,
-                    compact ? 16 : 32,
-                  ),
-                  children: [
-                    SizedBox(height: compact ? 4 : 8),
-                    Text(
-                      tr('Elections'),
-                      style: GoogleFonts.lora(
-                        color: c.ink,
-                        fontSize: compact ? 27 : 32,
-                        fontWeight: FontWeight.w600,
-                        height: 1.1,
-                      ),
+    return ValueListenableBuilder<FeatureFlags>(
+      valueListenable: FeatureFlags.current,
+      builder: (context, flags, _) => Scaffold(
+        backgroundColor: c.page,
+        body: LayoutBuilder(
+          builder: (context, page) {
+            final compact = page.maxHeight < compactBelow;
+            final showPromiseSection =
+                flags.manifestoTracker || flags.governmentSchemes;
+            return SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 840),
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      compact ? 4 : 12,
+                      20,
+                      compact ? 16 : 32,
                     ),
-                    SizedBox(height: compact ? 4 : 8),
-                    Text(
-                      tr(
-                        'Know who represents you. Understand what your vote decides.',
-                      ),
-                      style: GoogleFonts.publicSans(
-                        color: c.inkSoft,
-                        fontSize: compact ? 14 : 15,
-                        height: compact ? 1.4 : 1.45,
-                      ),
-                    ),
-                    SizedBox(height: compact ? 12 : 22),
-                    if (_showWeeklyPolitics) ...[
-                      _FeatureCard(
-                        colors: c,
-                        tint: _weekly,
-                        eyebrow: tr('Weekly Politics'),
-                        title: tr('This week in Indian politics'),
-                        subtitle: tr(
-                          'The top ten events, the leaders and what it means',
+                    children: [
+                      SizedBox(height: compact ? 4 : 8),
+                      Text(
+                        tr('Elections'),
+                        style: GoogleFonts.lora(
+                          color: c.ink,
+                          fontSize: compact ? 27 : 32,
+                          fontWeight: FontWeight.w600,
+                          height: 1.1,
                         ),
-                        action: tr('Open the summary'),
-                        icon: Icons.newspaper_rounded,
-                        onTap: () => NewsSummaryPage.open(context),
                       ),
-                      const SizedBox(height: 14),
-                    ],
-                    _FeatureCard(
-                      compact: compact,
-                      colors: c,
-                      tint: _elections,
-                      eyebrow: tr('Lok Sabha'),
-                      title: tr('India General Elections'),
-                      subtitle: tr(
-                        'Explore the vote that shapes the Lok Sabha',
+                      SizedBox(height: compact ? 4 : 8),
+                      Text(
+                        tr(
+                          'Know who represents you. Understand what your vote decides.',
+                        ),
+                        style: GoogleFonts.publicSans(
+                          color: c.inkSoft,
+                          fontSize: compact ? 14 : 15,
+                          height: compact ? 1.4 : 1.45,
+                        ),
                       ),
-                      action: tr('Explore results'),
-                      icon: Icons.how_to_vote_rounded,
-                      // The house itself, faintly, in place of the icon.
-                      art: const _HouseArt(),
-                      onTap: () => _open(context, const ElectionsPage()),
-                      secondAction: tr('Map'),
-                      onSecond: () => _open(context, const PoliticalMapPage()),
-                    ),
-                    _Section(
-                      title: tr('Know your representatives'),
-                      compact: compact,
-                      colors: c,
-                      tint: _parties,
-                    ),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final tiles = [
-                          _Tile(
-                            compact: compact,
-                            colors: c,
-                            tint: _parties,
-                            icon: Icons.flag_rounded,
-                            title: tr('Political Parties'),
-                            subtitle: tr(
-                              'The ideas, symbols and people behind each party',
+                      SizedBox(height: compact ? 12 : 22),
+                      if (flags.weeklyPoliticsCard) ...[
+                        _FeatureCard(
+                          colors: c,
+                          tint: _weekly,
+                          eyebrow: tr('Weekly Politics'),
+                          title: tr('This week in Indian politics'),
+                          subtitle: tr(
+                            'The top ten events, the leaders and what it means',
+                          ),
+                          action: tr('Open the summary'),
+                          icon: Icons.newspaper_rounded,
+                          onTap: () => NewsSummaryPage.open(context),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      _FeatureCard(
+                        compact: compact,
+                        colors: c,
+                        tint: _elections,
+                        eyebrow: tr('Lok Sabha'),
+                        title: tr('India General Elections'),
+                        subtitle: tr(
+                          'Explore the vote that shapes the Lok Sabha',
+                        ),
+                        action: tr('Explore results'),
+                        icon: Icons.how_to_vote_rounded,
+                        // The house itself, faintly, in place of the icon.
+                        art: const _HouseArt(),
+                        onTap: () => _open(context, const ElectionsPage()),
+                        secondAction: tr('Map'),
+                        onSecond: () =>
+                            _open(context, const PoliticalMapPage()),
+                      ),
+                      _Section(
+                        title: tr('Know your representatives'),
+                        compact: compact,
+                        colors: c,
+                        tint: _parties,
+                      ),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final tiles = [
+                            _Tile(
+                              compact: compact,
+                              colors: c,
+                              tint: _parties,
+                              icon: Icons.flag_rounded,
+                              title: tr('Political Parties'),
+                              subtitle: tr(
+                                'The ideas, symbols and people behind each party',
+                              ),
+                              onTap: () =>
+                                  _open(context, const PartyListPage()),
                             ),
-                            onTap: () => _open(context, const PartyListPage()),
-                          ),
-                          _Tile(
-                            compact: compact,
-                            colors: c,
-                            tint: _candidates,
-                            icon: Icons.co_present_rounded,
-                            title: tr('Candidates'),
-                            subtitle: tr('Meet the people seeking your vote'),
-                            onTap: () => _open(context, const CandidatesPage()),
-                          ),
-                        ];
-                        // Side by side on every phone, a 360pt Android and an
-                        // iPhone SE as much as an iPhone 17, so the page looks
-                        // the same on each and both are on screen; stacked only
-                        // at large text sizes.
-                        if (constraints.maxWidth < 280 ||
-                            MediaQuery.textScalerOf(context).scale(1) > 1.2) {
-                          return Column(
+                            _Tile(
+                              compact: compact,
+                              colors: c,
+                              tint: _candidates,
+                              icon: Icons.co_present_rounded,
+                              title: tr('Candidates'),
+                              subtitle: tr('Meet the people seeking your vote'),
+                              onTap: () =>
+                                  _open(context, const CandidatesPage()),
+                            ),
+                          ];
+                          // Side by side on every phone, a 360pt Android and an
+                          // iPhone SE as much as an iPhone 17, so the page looks
+                          // the same on each and both are on screen; stacked only
+                          // at large text sizes.
+                          if (constraints.maxWidth < 280 ||
+                              MediaQuery.textScalerOf(context).scale(1) > 1.2) {
+                            return Column(
+                              children: [
+                                tiles[0],
+                                const SizedBox(height: 12),
+                                tiles[1],
+                              ],
+                            );
+                          }
+                          // Equal in height, each as tall as its text wraps to
+                          // at its own width (see EqualHeightRow).
+                          return EqualHeightRow(
                             children: [
-                              tiles[0],
-                              const SizedBox(height: 12),
-                              tiles[1],
+                              Expanded(child: tiles[0]),
+                              const SizedBox(width: 12),
+                              Expanded(child: tiles[1]),
                             ],
                           );
-                        }
-                        // Equal in height, each as tall as its text wraps to
-                        // at its own width (see EqualHeightRow).
-                        return EqualHeightRow(
-                          children: [
-                            Expanded(child: tiles[0]),
-                            const SizedBox(width: 12),
-                            Expanded(child: tiles[1]),
-                          ],
-                        );
-                      },
-                    ),
-                    if (_showHiddenFeatures) ...[
-                      _Section(
-                        title: tr('From promises to everyday life'),
-                        colors: c,
-                        tint: _manifesto,
+                        },
                       ),
-                      _Row(
-                        colors: c,
-                        tint: _manifesto,
-                        icon: Icons.fact_check_rounded,
-                        title: tr('Manifesto tracker'),
-                        subtitle: tr('Follow promises and recorded progress'),
-                        onTap: () => _open(context, const ManifestoPage()),
-                      ),
-                      const SizedBox(height: 10),
-                      _Row(
-                        colors: c,
-                        tint: _schemes,
-                        icon: Icons.volunteer_activism_rounded,
-                        title: tr('Government schemes'),
-                        subtitle: tr('Find benefits and how to apply'),
-                        onTap: () => _open(context, const SchemesPage()),
-                      ),
-                      _Section(
-                        title: tr('Follow the money'),
-                        colors: c,
-                        tint: _funding,
-                      ),
-                      _Row(
-                        colors: c,
-                        tint: _funding,
-                        icon: Icons.currency_rupee_rounded,
-                        title: tr('Political funding'),
-                        subtitle: tr(
-                          'Trace contributions to political parties',
+                      if (showPromiseSection) ...[
+                        _Section(
+                          title: tr('From promises to everyday life'),
+                          colors: c,
+                          tint: _manifesto,
                         ),
-                        onTap: () => _open(context, const DonorsPage()),
-                      ),
+                        if (flags.manifestoTracker) ...[
+                          _Row(
+                            colors: c,
+                            tint: _manifesto,
+                            icon: Icons.fact_check_rounded,
+                            title: tr('Manifesto tracker'),
+                            subtitle: tr(
+                              'Follow promises and recorded progress',
+                            ),
+                            onTap: () => _open(context, const ManifestoPage()),
+                          ),
+                          if (flags.governmentSchemes)
+                            const SizedBox(height: 10),
+                        ],
+                        if (flags.governmentSchemes)
+                          _Row(
+                            colors: c,
+                            tint: _schemes,
+                            icon: Icons.volunteer_activism_rounded,
+                            title: tr('Government schemes'),
+                            subtitle: tr('Find benefits and how to apply'),
+                            onTap: () => _open(context, const SchemesPage()),
+                          ),
+                      ],
+                      if (flags.politicalFunding) ...[
+                        _Section(
+                          title: tr('Follow the money'),
+                          colors: c,
+                          tint: _funding,
+                        ),
+                        _Row(
+                          colors: c,
+                          tint: _funding,
+                          icon: Icons.currency_rupee_rounded,
+                          title: tr('Political funding'),
+                          subtitle: tr(
+                            'Trace contributions to political parties',
+                          ),
+                          onTap: () => _open(context, const DonorsPage()),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

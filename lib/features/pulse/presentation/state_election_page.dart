@@ -28,6 +28,7 @@ import 'election_results_page.dart';
 import 'pulse_parts.dart';
 import 'seat_views.dart';
 import 'pulse_embed.dart';
+import 'voter_readiness_sheet.dart';
 
 TextStyle _sans(
   double size, {
@@ -477,6 +478,22 @@ class _StateElectionPageState extends State<StateElectionPage> {
                     AppBackButton(onPhoto: true, scale: _canvas),
                   const Spacer(),
                   _onPhoto(
+                    IconButton(
+                      tooltip: tr('Voter checklist'),
+                      onPressed: () => showVoterReadinessSheet(
+                        context,
+                        stateName: _state,
+                        expectedDate: event.election.expectedLabel,
+                      ),
+                      icon: const Icon(
+                        Icons.how_to_vote_outlined,
+                        size: 42,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  _onPhoto(
                     FittedBox(
                       child: Theme(
                         data: ThemeData(brightness: Brightness.dark),
@@ -489,7 +506,7 @@ class _StateElectionPageState extends State<StateElectionPage> {
                     // Its own context, so the sheet knows where the button is.
                     Builder(
                       builder: (context) => IconButton(
-                        tooltip: tr(tr('Share')),
+                        tooltip: tr('Share'),
                         onPressed: () => sharePulse(context, [
                           event.name,
                           event.election.expectedLabel,

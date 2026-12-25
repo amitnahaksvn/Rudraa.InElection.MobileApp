@@ -221,13 +221,13 @@ class _LoadError extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              "Couldn't open this article",
+              tr("Couldn't open this article"),
               textAlign: TextAlign.center,
               style: AppTypography.bodyMed(colors.inkSoft, size: 15),
             ),
             const SizedBox(height: 6),
             Text(
-              "The publisher's page didn't load.",
+              tr("The publisher's page didn't load."),
               textAlign: TextAlign.center,
               style: AppTypography.body(colors.inkFaint, size: 13),
             ),

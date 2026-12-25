@@ -40,6 +40,13 @@ class EventInsight {
     );
     return insight.isEmpty ? null : insight;
   }
+
+  Map<String, dynamic> toJson() => {
+    if (what != null) 'what': what,
+    if (why != null) 'why': why,
+    if (target != null) 'target': target,
+    if (people.isNotEmpty) 'people': [for (final p in people) p.toJson()],
+  };
 }
 
 /// A person in the story and their part in it. [personId] is set only when
@@ -72,4 +79,13 @@ class EventInsightPerson {
         personId: (json['personId'] as num?)?.toInt(),
         photoUrl: json['photoUrl'] as String?,
       );
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'role': role,
+    if (office != null) 'office': office,
+    if (party != null) 'party': party,
+    if (personId != null) 'personId': personId,
+    if (photoUrl != null) 'photoUrl': photoUrl,
+  };
 }

@@ -9,7 +9,11 @@
     <application
         android:label="${appName}"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:enableOnBackInvokedCallback="true">
         <!-- AdMob app id (AMPA LAB account, pub-9545201070616411). The ad unit ids
              come from /api/AppConfig/ads and need no release. -->
         <meta-data
@@ -40,21 +44,23 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Shared article links. The custom scheme is what the share
-                 landing page uses to hand a story to an install; see
-                 ArticleLink. -->
+            <!-- Shared deep links. The custom scheme is what share landing pages
+                 and push payloads use to hand stories, Pulse topics, manifestos,
+                 and summaries to an install; kept in parity with iOS Info.plist. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="civix" android:host="article"/>
                 <data android:scheme="civix" android:host="manifesto"/>
+                <data android:scheme="civix" android:host="pulse"/>
+                <data android:scheme="civix" android:host="summary"/>
             </intent-filter>
             <!-- And the https form, so a link pasted into a chat opens the app
                  rather than a browser. autoVerify holds until the host serves
                  /.well-known/assetlinks.json, which it does once the signing
-                 fingerprints are configured — docs/shared-article-links.md.
-                 The host must match SHARE_BASE_URL in api_constants.dart. -->
+                 fingerprints are configured — see docs/store-release.md.
+                 The host must match kShareBaseUrl in api_constants.dart. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -97,15 +103,15 @@
             android:name="flutterEmbedding"
             android:value="2" />
     </application>
-    <!-- Required to query activities that can process text, see:
-         https://developer.android.com/training/package-visibility and
-         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
-
-         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <!-- Package visibility queries for Android 11+ (process text & https browser links). -->
     <queries>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
     </queries>
 </manifest>

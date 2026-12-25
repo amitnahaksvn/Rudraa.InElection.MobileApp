@@ -35,8 +35,9 @@ class AppColors {
   static const Color highlightDark = Color(0xFFF5B544);
 
   // ── Status ────────────────────────────────────────────────────────────────
-  static const Color verifiedLight = Color(0xFF1E9E62);
-  static const Color disputedLight = Color(0xFFE0A100);
+  // Darkened in light mode so text and icons meet WCAG AA (>= 4.5:1) on white.
+  static const Color verifiedLight = Color(0xFF157A4B);
+  static const Color disputedLight = Color(0xFFB45309);
   static const Color falseColorLight = Color(0xFFD64545);
   static const Color infoLight = Color(0xFF2D7FF9);
   static const Color aiLight = Color(0xFF7C5CFC);

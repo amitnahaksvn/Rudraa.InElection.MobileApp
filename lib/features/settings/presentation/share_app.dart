@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/branding/app_brand.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/widgets/share_origin.dart';
 
 /// The link an invitation carries: one address that sends a phone to its own
 /// store and anyone else to the site, so the sender needn't know what the
@@ -27,10 +28,7 @@ String appShareText() =>
 /// new App Store privacy disclosure, a Play Data safety declaration and a
 /// sensitive-permission review, for a list the sheet already shows.
 Future<void> shareApp(BuildContext context) async {
-  final box = context.findRenderObject() as RenderBox?;
-  final origin = box == null || !box.hasSize
-      ? null
-      : box.localToGlobal(Offset.zero) & box.size;
+  final origin = shareOrigin(context);
   try {
     await SharePlus.instance.share(
       ShareParams(

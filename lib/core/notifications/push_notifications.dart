@@ -209,8 +209,8 @@ class PushNotifications {
   }
 
   /// Whether to show the one-time alerts prompt: never shown before, no
-  /// alerts already on, and — on iOS — not already refused in system
-  /// settings, where the system prompt would not appear again.
+  /// alerts already on, and not already refused in system settings (iOS and
+  /// Android 13+), where the OS permission dialog will not reappear.
   static Future<bool> shouldOffer() async {
     if (!_ready || await NotificationStorage.offered()) return false;
     for (final topic in AlertTopic.values) {
@@ -219,7 +219,7 @@ class PushNotifications {
         return false;
       }
     }
-    if (!kIsWeb && Platform.isIOS) {
+    if (!kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
       try {
         final settings = await FirebaseMessaging.instance
             .getNotificationSettings();

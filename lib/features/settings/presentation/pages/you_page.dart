@@ -9,6 +9,7 @@ import '../../../../core/branding/app_logo.dart';
 import '../../../../core/branding/app_version.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/storage/data_saver_storage.dart';
 import '../../../../core/storage/onboarding_storage.dart';
 import '../../../news/data/story_follows.dart';
 import '../../../news/presentation/pages/followed_stories_page.dart';
@@ -197,6 +198,7 @@ class YouPage extends StatelessWidget {
                       onTap: () => _pickScreenMode(context, reelState),
                     ),
                     _LocationTile(colors: colors),
+                    _DataSaverTile(colors: colors),
                     _AlertsTile(topic: AlertTopic.highPriority, colors: colors),
                     _AlertsTile(topic: AlertTopic.summaries, colors: colors),
                   ],
@@ -1124,6 +1126,78 @@ class _AlertsTileState extends State<_AlertsTile> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Data Saver switch: uses smaller story thumbnails and skips background
+/// photo prefetching on slow or metered cellular connections.
+class _DataSaverTile extends StatelessWidget {
+  final AppColorScheme colors;
+
+  const _DataSaverTile({required this.colors});
+
+  static const Key switchKey = ValueKey('dataSaverSwitch');
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: DataSaverStorage.enabled,
+      builder: (context, on, _) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => DataSaverStorage.setEnabled(!on),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: colors.accentSoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.data_saver_on_rounded,
+                    size: 19,
+                    color: colors.accent,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('Data saver'),
+                        style: GoogleFonts.publicSans(
+                          color: colors.ink,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        tr('Use smaller photos and skip background prefetch'),
+                        style: GoogleFonts.publicSans(
+                          color: colors.inkSoft,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch.adaptive(
+                  key: switchKey,
+                  value: on,
+                  onChanged: (value) => DataSaverStorage.setEnabled(value),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
