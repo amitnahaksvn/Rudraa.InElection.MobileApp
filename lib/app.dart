@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'core/notifications/alerts_prompt.dart';
 import 'core/analytics/analytics.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +11,7 @@ import 'core/localization/locale_cubit.dart';
 import 'core/localization/remote_strings.dart';
 import 'core/navigation/app_shell.dart';
 import 'core/network/api_client.dart';
+import 'core/storage/offline_feed_cache.dart';
 import 'core/storage/onboarding_storage.dart';
 import 'core/theme/app_theme.dart';
 import 'core/update/app_update.dart';
@@ -95,6 +98,7 @@ class _InElectionAppState extends State<InElectionApp> {
       // feed; everything else fetches afresh when it is next opened.
       child: BlocConsumer<LocaleCubit, Locale>(
         listener: (context, locale) {
+          unawaited(OfflineFeedCache.clearAll());
           context.read<ReelBloc>()
             ..add(const ReelLeftTabsExpired())
             ..add(const ReelNewsRequested());

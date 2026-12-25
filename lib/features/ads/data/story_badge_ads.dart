@@ -21,8 +21,9 @@ class StoryBadgeAds extends ChangeNotifier {
 
   StoryBadgeAds(this.config);
 
-  String get _unitId =>
-      Platform.isIOS ? config.iosNativeUnitId : config.androidNativeUnitId;
+  String get _unitId => kIsWeb
+      ? ''
+      : (Platform.isIOS ? config.iosNativeUnitId : config.androidNativeUnitId);
 
   NativeAd? at(int index) => _loaded[index];
 

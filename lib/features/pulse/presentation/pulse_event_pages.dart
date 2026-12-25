@@ -352,7 +352,7 @@ class _BillsAndWatch extends StatelessWidget {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           children: [
-            Text('Bills at a Glance', style: _serif(18)),
+            Text(tr('Bills at a Glance'), style: _serif(18)),
             for (final b in info.bills)
               ListTile(
                 contentPadding: EdgeInsets.zero,

@@ -1,5 +1,6 @@
 import '../../../../core/widgets/civic_profile_widgets.dart';
 import '../../../../core/widgets/source_link.dart';
+import 'candidate_compare_page.dart';
 import 'person_profile_page.dart';
 import '../../../../core/widgets/civic_widgets.dart';
 import 'package:flutter/material.dart';
@@ -98,6 +99,21 @@ class _CandidateDetailPageState extends State<CandidateDetailPage> {
               tr('Candidate record'),
           colors: colors,
           accent: accent,
+          actions: [
+            if (snap.data != null)
+              IconButton(
+                tooltip: tr('Compare candidates'),
+                icon: Icon(Icons.compare_arrows_rounded, color: colors.ink),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => CandidateComparePage(
+                      first: snap.data!,
+                      repository: _repo,
+                    ),
+                  ),
+                ),
+              ),
+          ],
           body: CivicViewport(child: body),
         );
       },

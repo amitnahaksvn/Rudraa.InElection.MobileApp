@@ -9,6 +9,7 @@ import '../../domain/entities/news_article.dart';
 import '../pages/article_page.dart';
 import '../pages/story_pager_page.dart';
 import 'follow_story_button.dart';
+import 'source_comparison_sheet.dart';
 import 'story_mark.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/equal_height_row.dart';
@@ -597,6 +598,37 @@ class _TimelineEntry extends StatelessWidget {
                 height: 1.35,
               ),
             ),
+            if (distinctSources(article.sources).length >= 2) ...[
+              const SizedBox(height: 6),
+              InkWell(
+                onTap: () => showSourceComparisonSheet(context, article),
+                borderRadius: BorderRadius.circular(999),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.compare_arrows_rounded,
+                        size: 14,
+                        color: _accent(context),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        trf('Compare {n} outlets', {
+                          'n': '${distinctSources(article.sources).length}',
+                        }),
+                        style: TextStyle(
+                          color: _accent(context),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

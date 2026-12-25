@@ -130,10 +130,15 @@ class Analytics {
   static void _reportScreen() => screen(switch (_bottomTab) {
     0 => 'feed_$_feedTab',
     1 => 'elections',
-    3 => 'map',
+    3 => 'pulse',
     4 => 'you',
     final other => 'tab_$other',
   });
+
+  /// Records a sanitized uncaught error type and source (no message body or
+  /// user data) so release failure spikes surface in Firebase Analytics.
+  static void appError({required String source, required String errorType}) =>
+      _log('app_error', {'source': _clip(source), 'type': _clip(errorType)});
 
   /// Lets every report be split by the reader's language and state.
   static void userProperty(String name, String? value) =>

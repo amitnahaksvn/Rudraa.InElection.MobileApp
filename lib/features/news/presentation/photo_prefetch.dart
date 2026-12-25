@@ -2,6 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
+import '../../../core/storage/data_saver_storage.dart';
+
 /// Photo addresses already asked for, so a swipe back and forth does not ask again.
 final Set<String> _requested = {};
 
@@ -14,7 +16,7 @@ bool photoPrefetchEnabled = true;
 /// waiting for the network. Nothing is decoded and nothing is held in memory,
 /// and a failure is ignored - the photo then loads when its story opens, as before.
 void prefetchPhotos(Iterable<String?> urls) {
-  if (!photoPrefetchEnabled) return;
+  if (!photoPrefetchEnabled || DataSaverStorage.isEnabled) return;
   for (final url in urls) {
     if (url == null || url.isEmpty || !_requested.add(url)) continue;
     DefaultCacheManager()
@@ -33,6 +35,7 @@ void prefetchPhotos(Iterable<String?> urls) {
 /// the swipe, and the loading effect showed while it was; one already in
 /// memory draws on the first frame.
 Future<void> precachePhotos(BuildContext context, Iterable<String?> urls) {
+  if (DataSaverStorage.isEnabled) return Future<void>.value();
   final width =
       (MediaQuery.sizeOf(context).width *
               MediaQuery.devicePixelRatioOf(context))

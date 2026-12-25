@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/analytics/analytics.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/storage/offline_feed_cache.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/theme_storage.dart';
@@ -260,6 +264,12 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       // A reload is the latest news: an opened story has had its turn first.
       _pinned = null;
       _replaceFeed(page);
+      final cacheScope = state.feedTab == FeedTab.aroundYou
+          ? AroundYou.state.value
+          : null;
+      unawaited(
+        OfflineFeedCache.save(state.feedTab, page.items, scope: cacheScope),
+      );
 
       emit(
         state.copyWith(
@@ -281,6 +291,36 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       _warmTabs();
     } catch (_) {
       if (generation == _generation) {
+        // When the reader launches offline (empty screen), show the last
+        // cached snapshot for this tab instead of a dead error page.
+        if (state.cards.isEmpty) {
+          final cacheScope = state.feedTab == FeedTab.aroundYou
+              ? AroundYou.state.value
+              : null;
+          final cached = await OfflineFeedCache.load(
+            state.feedTab,
+            scope: cacheScope,
+          );
+          if (generation == _generation &&
+              cached != null &&
+              cached.items.isNotEmpty) {
+            _pinned = null;
+            _replaceFeed(NewsFeedPage(items: cached.items));
+            emit(
+              state.copyWith(
+                cards: _cardsFromStories(),
+                activeIndex: 0,
+                loading: false,
+                refreshing: false,
+                loadFailed: false,
+                hasMore: false,
+                feedToken: state.feedToken + 1,
+                interactionError: tr('Offline — showing saved stories.'),
+              ),
+            );
+            return;
+          }
+        }
         // A failed *re*load leaves the stories already on screen alone and says
         // so; only a failed first load has an empty screen to explain.
         emit(
@@ -290,7 +330,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
             loadFailed: state.cards.isEmpty,
             interactionError: state.cards.isEmpty
                 ? null
-                : 'The feed couldn’t refresh. Check your connection.',
+                : tr('The feed couldn’t refresh. Check your connection.'),
           ),
         );
       }
@@ -401,7 +441,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
           hasMore: false,
           interactionError: state.cards.isEmpty
               ? null
-              : 'The feed couldn’t load. Check your connection.',
+              : tr('The feed couldn’t load. Check your connection.'),
         ),
       );
       return;
@@ -415,7 +455,7 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
         refreshing: false,
         hasMore: _hasMore,
         interactionError: article == null
-            ? 'That story isn’t available any more.'
+            ? tr('That story isn’t available any more.')
             : null,
       ),
     );
@@ -676,8 +716,9 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
         emit(
           state.copyWith(
             loadingMore: false,
-            interactionError:
-                'More stories couldn’t load. Tap Load more stories to retry.',
+            interactionError: tr(
+              'More stories couldn’t load. Tap Load more stories to retry.',
+            ),
           ),
         );
       }
@@ -709,8 +750,9 @@ class ReelBloc extends Bloc<ReelEvent, ReelState> {
       if (!emit.isDone) {
         emit(
           state.copyWith(
-            interactionError:
-                'Theme changed for this session, but the preference could not be saved.',
+            interactionError: tr(
+              'Theme changed for this session, but the preference could not be saved.',
+            ),
           ),
         );
       }

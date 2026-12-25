@@ -1,6 +1,7 @@
 import 'event_insight.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/english_date.dart';
+import '../../../../core/storage/data_saver_storage.dart';
 
 // News-feed domain models.
 //
@@ -53,6 +54,13 @@ class NewsArticleSource {
     if (uri == null || uri.host.isEmpty) return null;
     return uri.host.startsWith('www.') ? uri.host.substring(4) : uri.host;
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'source': name,
+    'url': url,
+    if (title.isNotEmpty) 'title': title,
+  };
 }
 
 /// How consequential the ingestion service judged an event to be.
@@ -218,6 +226,11 @@ class NewsArticle {
     return thumb.isNotEmpty ? thumb : imageUrl;
   }
 
+  /// Full-resolution [imageUrl] normally, or smaller [cardImageUrl] (480x320)
+  /// when the reader enabled Data Saver in Settings.
+  String? get preferredImageUrl =>
+      DataSaverStorage.isEnabled ? cardImageUrl : imageUrl;
+
   bool get hasFetchableImage {
     final url = imageUrl?.trim() ?? '';
     if (url.isEmpty) return false;
@@ -282,6 +295,41 @@ class NewsArticle {
             .toList() ??
         const [],
   );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'newsFeed': newsFeed,
+    if (incidentId != null) 'incidentId': incidentId,
+    if (eventId != null) 'eventId': eventId,
+    if (incidentName != null) 'incidentName': incidentName,
+    if (storyKind != null) 'storyKind': storyKind,
+    if (eventCount != null) 'eventCount': eventCount,
+    if (eventDate != null) 'eventDate': eventDate!.toUtc().toIso8601String(),
+    'impact': impact.name,
+    'title': title,
+    'summary': summary,
+    'source': source,
+    'url': url,
+    if (sourceType != null) 'sourceType': sourceType,
+    if (feedName != null) 'feedName': feedName,
+    if (language != null) 'language': language,
+    if (country != null) 'country': country,
+    if (imageUrl != null) 'imageUrl': imageUrl,
+    if (thumbnailUrl != null) 'thumbnailUrl': thumbnailUrl,
+    'category': category,
+    if (tags.isNotEmpty) 'tags': tags,
+    'isAiProcessed': isAiProcessed,
+    if (publishedAt != null)
+      'publishedAt': publishedAt!.toUtc().toIso8601String(),
+    if (crawledAt != null) 'crawledAt': crawledAt!.toUtc().toIso8601String(),
+    'isTrending': isTrending,
+    'goodNews': isGoodNews,
+    if (state != null) 'state': state,
+    if (district != null) 'district': district,
+    if (whyItMatters.isNotEmpty) 'whyItMatters': whyItMatters,
+    if (insight != null) 'insight': insight!.toJson(),
+    if (sources.isNotEmpty) 'sources': [for (final s in sources) s.toJson()],
+  };
 }
 
 /// A "time since publish" label: `just now`, `5 minutes ago`, `3 hours ago`,

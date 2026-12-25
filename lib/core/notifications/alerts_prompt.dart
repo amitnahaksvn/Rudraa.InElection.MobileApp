@@ -92,9 +92,10 @@ class AlertsPromptSheet extends StatefulWidget {
       PushToggleResult.done => tr(
         'Alerts are on. Change them anytime in Settings.',
       ),
-      PushToggleResult.permissionDenied =>
+      PushToggleResult.permissionDenied => tr(
         'Notifications are off for this app. Turn them on in your device '
-            'settings, then in You > Settings.',
+        'settings, then in You > Settings.',
+      ),
       PushToggleResult.failed => tr(
         'Could not turn on alerts. Try again from You > Settings.',
       ),

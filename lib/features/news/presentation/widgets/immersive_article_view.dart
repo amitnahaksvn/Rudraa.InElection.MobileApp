@@ -301,7 +301,7 @@ class ImmersiveArticleView extends StatelessWidget {
               // filters these out, so this is the standalone-story case.
               child: a.hasFetchableImage
                   ? _ArticlePhoto(
-                      url: a.imageUrl!,
+                      url: a.preferredImageUrl!,
                       previewUrl: a.thumbnailUrl,
                       topInset: safeTop,
                       // The photograph is its own control now: the expand

@@ -1,299 +1,66 @@
-# Civix — Mobile App (formerly InElection)
+# Civix — Mobile App (Android & iOS)
 
-Flutter iOS app for Indian political news and media bias analysis. Part of the AmPa / VantagePoint project.
+**Civix** (*"Beyond the headlines."*) is a cross-platform Flutter app for Indian political and civic news, multi-outlet event timelines, election coverage, daily/weekly summaries, and everyday civic vitals.
 
-- **Bundle ID:** `com.ampa.civix`
-- **Version:** 1.0.0+1
-- **Platform:** iOS 15.0+
-- **State management:** BLoC (flutter_bloc)
-- **Architecture:** Feature-first clean architecture
-
----
-
-## Prerequisites
-
-### Tools
-
-| Tool | Version | Notes |
-|------|---------|-------|
-| Flutter SDK | ≥ 3.10.7 | Located at `/Users/sweety/Work/flutter-sdk/flutter` — NOT in PATH, use full path |
-| Dart SDK | Bundled with Flutter | |
-| Xcode | 15+ | Required for iOS builds and signing |
-| CocoaPods | Latest | `sudo gem install cocoapods` |
-| Ruby | System or rbenv | Required by CocoaPods |
-
-> **Flutter is not in PATH.** Always use the full binary path:
-> `/Users/sweety/Work/flutter-sdk/flutter/bin/flutter`
-
-### Apple Developer Account
-
-Required for device builds and App Store / TestFlight distribution:
-
-- An Apple Developer account enrolled in the **Apple Developer Program** (paid, $99/yr)
-- **Team ID:** `PDBY98SCNB`
-- At least one device registered in the [Apple Developer portal](https://developer.apple.com/account) (required for automatic code signing during archive)
-- An **Apple Distribution certificate** installed in your Keychain (for distribution builds)
-- An **App Store provisioning profile** for `com.ampa.civix` (created in the portal)
+- **Android Application ID:** `in.civix.app` (Kotlin namespace: `com.civix.app`)
+- **iOS Bundle ID:** `com.ampa.civix` (iOS 15.0+, Apple Team ID `PDBY98SCNB`)
+- **Deep Links:** `https://app.civixapp.in/{a,m,p}/<id>` and `civix://{article,manifesto,pulse,summary}/...`
+- **State Management:** BLoC / Cubit (`flutter_bloc`) + `ValueNotifier`
+- **Languages:** English, Hindi, Telugu, Odia, Kannada, Tamil, Bengali (with server-driven `RemoteStrings` overrides)
 
 ---
 
-## Project Structure
+## Core Modules (`lib/features/`)
 
-```
-VantagePoint/
-├── lib/
-│   ├── main.dart
-│   ├── app.dart
-│   ├── core/
-│   │   └── constants/
-│   │       └── api_constants.dart     # API base URL
-│   └── features/
-│       ├── auth/                      # OTP login/signup (BLoC)
-│       ├── parties/                   # Party profiles and listing
-│       └── reels/                     # Political media reels
-├── ios/
-│   ├── ExportOptions.plist            # App Store export config (method: app-store)
-│   └── Runner.xcworkspace
-└── pubspec.yaml
-```
+| Module | Purpose |
+|---|---|
+| `news/` & `reels/` | Photo-led vertical-swipe feed (`For You`, `Around You`, `Following`, `Top Stories`, `Good News`), multi-outlet `Story so far` timelines, coverage comparison, search, bookmarks, offline feed snapshot |
+| `pulse/` | Server-driven major events & elections hub (2027 State Assembly Elections, Parliament sessions, Union Budget, summits, polls, results, manifestos, constituency maps, official ECI voter checklist) |
+| `summary/` | Daily and weekly political roundups accessible from the center navigation action |
+| `vitals/` | Local weather, AQI, fuel/LPG/CNG prices by state, gold/silver, forex, and market indices |
+| `explore/`, `map/`, `parties/`, `candidates/` | Lok Sabha general election results, interactive India political map, parties, candidate profiles, and side-by-side candidate comparison |
+| `manifesto/`, `schemes/`, `finance/`, `comments/`, `watch/` | Built civic modules gated via server-driven `FeatureFlags` (`/api/AppConfig/features`) |
+| `auth/`, `profile/`, `settings/`, `notifications/`, `ads/` | Guest-first browsing, OTP sign-in, Data Saver, 3-way theme, topic-based FCM/APNs push alerts & 30-day inbox, AdMob + direct native ads |
 
 ---
 
-## Environment Configuration
+## Prerequisites & Local Setup
 
-The API base URL lives in a single constant:
-
-**File:** `lib/core/constants/api_constants.dart`
-
-```dart
-// Production (Railway)
-const String kBaseUrl = 'https://rudraainelectionwebapi-production.up.railway.app';
-
-// Local development
-// const String kBaseUrl = 'http://localhost:5001';
-```
-
-Switch the comment to toggle between local and production. The backend API docs are available at:
-`https://rudraainelectionwebapi-production.up.railway.app/scalar/v1`
-
----
-
-## Setup
+- **Flutter SDK:** `3.44.4` (pinned in CI) or compatible Dart `^3.10.7`
+- **Android:** JDK 17, Android SDK (release builds use R8 minification via `android/app/proguard-rules.pro` and optional `android/key.properties`)
+- **iOS:** Xcode 15+ (Swift Package Manager + CocoaPods)
 
 ```bash
-cd /Users/sweety/Work/AmPa/VantagePoint_Project/VantagePoint
+# Install packages
+flutter pub get
 
-# Install Flutter dependencies
-/Users/sweety/Work/flutter-sdk/flutter/bin/flutter pub get
+# Static analysis
+flutter analyze --no-fatal-infos
 
-# Verify Flutter environment
-/Users/sweety/Work/flutter-sdk/flutter/bin/flutter doctor
+# Run unit and widget test suite
+flutter test
 ```
 
-CocoaPods dependencies are installed automatically on first build.
+### API Environments
+
+Production endpoints are defined in `lib/core/constants/api_constants.dart`:
+- **Election & Civic WebAPI (`kBaseUrl`):** Azure App Service (`rudraa-webapi-...azurewebsites.net`)
+- **Live News Feed (`kNewsBaseUrl`):** `https://stream.civixapp.in`
+- **Share & Deep-Link Host (`kShareBaseUrl`):** `https://app.civixapp.in`
 
 ---
 
-## Running the App
-
-### Chrome (web — fastest for UI development)
-
-```bash
-cd /Users/sweety/Work/AmPa/VantagePoint_Project/VantagePoint
-/Users/sweety/Work/flutter-sdk/flutter/bin/flutter run -d chrome --web-port 3000
-```
-
-App available at: `http://localhost:3000`
-
-> Note: Some iOS-specific features (secure storage, native gestures) are not available in Chrome.
-
-### iOS Simulator
-
-```bash
-# List available simulators
-/Users/sweety/Work/flutter-sdk/flutter/bin/flutter devices
-
-# Run on a specific simulator
-/Users/sweety/Work/flutter-sdk/flutter/bin/flutter run -d <device-id>
-```
-
-### Physical iOS Device
-
-Connect the device via USB, trust the Mac on the device, then:
-
-```bash
-/Users/sweety/Work/flutter-sdk/flutter/bin/flutter run --release
-```
-
-The device must be registered in the Apple Developer portal.
-
----
-
-## Building for Release
-
-### Build iOS App (no signing — for CI or manual signing later)
-
-```bash
-/Users/sweety/Work/flutter-sdk/flutter/bin/flutter build ios --release --no-codesign
-```
-
-Output: `build/ios/iphoneos/Runner.app`
-
-### Build Release IPA (TestFlight / App Store)
-
-Prerequisites before running this command:
-1. At least one device registered in [Apple Developer portal](https://developer.apple.com/account)
-2. Apple Distribution certificate installed in your Keychain
-3. App Store provisioning profile created for `com.ampa.civix`
-
-```bash
-cd /Users/sweety/Work/AmPa/VantagePoint_Project/VantagePoint
-
-/Users/sweety/Work/flutter-sdk/flutter/bin/flutter build ipa --release \
-  --export-options-plist=ios/ExportOptions.plist
-```
-
-Output: `build/ios/ipa/Runner.ipa`
-Archive: `build/ios/archive/Runner.xcarchive`
-
-The `ExportOptions.plist` is already configured for App Store distribution with automatic signing and Team ID `PDBY98SCNB`.
-
----
-
-## Deployment
-
-### 1. TestFlight
-
-TestFlight lets you distribute the build to internal and external testers before App Store release.
-
-#### Step 1 — Prepare App Store Connect
-
-1. Go to [appstoreconnect.apple.com](https://appstoreconnect.apple.com)
-2. Select your app (`com.ampa.civix`) or create a new app:
-   - Platform: iOS
-   - Bundle ID: `com.ampa.civix`
-   - SKU: any unique string (e.g. `civix-001`)
-
-#### Step 2 — Build the IPA
-
-Make sure `kBaseUrl` points to the production URL, then run:
-
-```bash
-cd /Users/sweety/Work/AmPa/VantagePoint_Project/VantagePoint
-
-/Users/sweety/Work/flutter-sdk/flutter/bin/flutter build ipa --release \
-  --export-options-plist=ios/ExportOptions.plist
-```
-
-#### Step 3 — Upload via Xcode Organizer (recommended)
-
-1. Open Xcode
-2. Menu: **Window → Organizer** (or `Shift + Cmd + O`)
-3. Select the archive under **Archives**
-4. Click **Distribute App**
-5. Choose **App Store Connect** → **Upload**
-6. Follow the prompts — Xcode handles signing and upload automatically
-
-#### Step 4 — Upload via Transporter (alternative)
-
-1. Download **Transporter** from the Mac App Store
-2. Sign in with your Apple ID
-3. Drag `build/ios/ipa/Runner.ipa` into Transporter
-4. Click **Deliver**
-
-#### Step 5 — Activate the build in TestFlight
-
-1. Go to App Store Connect → your app → **TestFlight** tab
-2. Wait for the build to finish processing (can take 5–30 minutes)
-3. Under **Internal Testing**, click the **+** next to your testing group and select the build
-4. For **External Testing**, click **Add External Testers**, fill in required metadata, and submit for Beta App Review (1–2 days)
-5. Testers receive an email invite; they install the **TestFlight** app and accept the invite
-
----
-
-### 2. App Store Release
-
-Once testing is complete and the app is ready for public release:
-
-#### Step 1 — Prepare the App Store listing
-
-In **App Store Connect → your app → App Store** tab:
-
-- **App Information:** Name, subtitle, category, age rating, privacy policy URL
-- **Version Information (per version):**
-  - Description (up to 4000 chars)
-  - Keywords (up to 100 chars, comma-separated)
-  - Support URL
-  - What's New in This Version
-- **Screenshots:** Required sizes — 6.7" (iPhone 16 Pro Max), 6.5" (iPhone 14 Plus), 5.5" (iPhone 8 Plus). iPad screenshots if targeting iPad.
-- **App Preview videos** (optional)
-- **Pricing:** Free or paid
-
-#### Step 2 — Build and upload a release build
-
-Bump the version in `pubspec.yaml` if needed (format: `major.minor.patch+buildNumber`):
-
-```yaml
-version: 1.0.1+2   # build-name: 1.0.1, build-number: 2
-```
-
-Then build and upload following the same steps as TestFlight (Steps 2–4 above). Use a new, higher build number each upload.
-
-#### Step 3 — Select the build for release
-
-1. In App Store Connect → your app → **App Store** tab → select the version
-2. Click **Select a Build** and pick the uploaded build
-3. Fill in any remaining required fields (export compliance — already handled by `ITSAppUsesNonExemptEncryption = false` in Info.plist)
-
-#### Step 4 — Submit for review
-
-1. Click **Add for Review** then **Submit to App Review**
-2. Answer the content rights and advertising questions
-3. Initial review typically takes **1–3 business days**
-
-#### Step 5 — Release
-
-After approval:
-- **Manual release:** Click **Release This Version** in App Store Connect
-- **Automatic release:** Enabled when you set release type to "Automatically release after App Review"
-- **Phased release:** Roll out to 1% → 2% → 5% → 10% → 20% → 50% → 100% of users over 7 days
-
----
-
-## Troubleshooting
-
-### "No profiles for 'com.ampa.civix' were found"
-
-Xcode automatic signing requires at least one device registered in the Apple Developer portal. Go to [developer.apple.com](https://developer.apple.com/account) → Certificates, Identifiers & Profiles → Devices and register a device.
-
-### "Communication with Apple failed: Your team has no devices"
-
-Same as above — register at least one device UDID in the developer portal.
-
-### "Runner has conflicting provisioning settings"
-
-Automatic signing requires `CODE_SIGN_IDENTITY = "Apple Development"`. Check `ios/Runner.xcodeproj/project.pbxproj` and ensure the Release build configuration has `"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development"`.
-
-### Flutter not found
-
-Use the full SDK path — Flutter is not installed in a standard location:
-```bash
-/Users/sweety/Work/flutter-sdk/flutter/bin/flutter --version
-```
-
-### CocoaPods errors on `flutter build`
-
-```bash
-cd ios && pod install --repo-update && cd ..
-```
-
----
-
-## Key Files Reference
-
-| File | Purpose |
-|------|---------|
-| `lib/core/constants/api_constants.dart` | API base URL (switch prod/local here) |
-| `ios/ExportOptions.plist` | App Store IPA export configuration |
-| `ios/Runner/Info.plist` | iOS app metadata, permissions |
-| `pubspec.yaml` | App version, dependencies |
+## CI/CD & Store Distribution
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| `.github/workflows/ci.yml` | PRs & pushes to `main` | Runs `flutter analyze` and `flutter test` on Flutter `3.44.4` |
+| `.github/workflows/android-play.yml` | `v*` tags & manual dispatch | Builds signed AAB + R8 `mapping.txt` and uploads to Google Play (`internal` / `alpha` / `beta` / `production`) |
+| `.github/workflows/ios-testflight.yml` | `v*` tags & manual dispatch | Builds signed IPA on macOS and uploads to TestFlight |
+
+For store checklists, signing, push notifications, and Pulse event authoring, see:
+- `docs/store-release.md`
+- `docs/ios-app-store-release.md`
+- `docs/push-notifications.md`
+- `docs/pulse-page/README.md`
+- `docs/civic-explorer-design.md`

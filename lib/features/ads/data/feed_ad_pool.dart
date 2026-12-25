@@ -81,8 +81,9 @@ class MixedFeedAdPool extends FeedAdPool {
   MixedFeedAdPool(this.config, {Random? random, this.target = 2})
     : _random = random ?? Random();
 
-  String get _unitId =>
-      Platform.isIOS ? config.iosNativeUnitId : config.androidNativeUnitId;
+  String get _unitId => kIsWeb
+      ? ''
+      : (Platform.isIOS ? config.iosNativeUnitId : config.androidNativeUnitId);
 
   bool get _adMob => config.adMobEnabled && _unitId.isNotEmpty;
 

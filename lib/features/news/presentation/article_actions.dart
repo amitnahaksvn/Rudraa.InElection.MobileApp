@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/branding/app_brand.dart';
 import '../../../core/storage/token_storage.dart';
+import '../../../core/widgets/share_origin.dart';
 import '../../auth/presentation/pages/phone_page.dart';
 import '../../reels/presentation/bloc/reel_bloc.dart';
 import '../../reels/presentation/bloc/reel_event.dart';
@@ -125,10 +126,7 @@ const String kShareSignature = '- via $kAppName';
 /// landing page's Open Graph tags, which is the picture the card was there to
 /// provide.
 Future<void> shareArticle(BuildContext context, NewsArticle article) async {
-  final box = context.findRenderObject() as RenderBox?;
-  final origin = box == null || !box.hasSize
-      ? null
-      : box.localToGlobal(Offset.zero) & box.size;
+  final origin = shareOrigin(context);
   Analytics.share(article.id);
   try {
     await SharePlus.instance.share(
