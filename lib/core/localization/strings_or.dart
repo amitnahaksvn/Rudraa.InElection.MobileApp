@@ -905,4 +905,61 @@ const Map<String, String> kOdiaStrings = {
   'Use broader terms (e.g. “Nawab”, “Hyderabad”)':
       'ବ୍ୟାପକ ଶବ୍ଦ ବ୍ୟବହାର କରନ୍ତୁ (ଯେପରି “ନବାବ”, “ହାଇଦରାବାଦ”)',
   'Best match': 'ସର୍ବୋତ୍ତମ ମେଳ',
+  'Offline — showing saved stories.': 'ଅଫଲାଇନ୍ — ସେଭ୍ ହୋଇଥିବା ଖବର ଦେଖାଯାଉଛି।',
+  'The feed couldn’t refresh. Check your connection.':
+      'ଫିଡ୍ ରିଫ୍ରେସ୍ ହୋଇପାରିଲା ନାହିଁ। ଆପଣଙ୍କ ସଂଯୋଗ ଯାଞ୍ଚ କରନ୍ତୁ।',
+  'The feed couldn’t load. Check your connection.':
+      'ଫିଡ୍ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଆପଣଙ୍କ ସଂଯୋଗ ଯାଞ୍ଚ କରନ୍ତୁ।',
+  'That story isn’t available any more.': 'ସେହି ଖବର ଆଉ ଉପଲବ୍ଧ ନାହିଁ।',
+  'More stories couldn’t load. Tap Load more stories to retry.':
+      'ଅଧିକ ଖବର ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା ପାଇଁ “ଅଧିକ ଖବର ଲୋଡ୍ କରନ୍ତୁ” ଟାପ୍ କରନ୍ତୁ।',
+  'Theme changed for this session, but the preference could not be saved.':
+      'ଏହି ସେସନ୍ ପାଇଁ ଥିମ୍ ବଦଳିଲା, କିନ୍ତୁ ପସନ୍ଦ ସେଭ୍ ହୋଇପାରିଲା ନାହିଁ।',
+  'Compare candidates': 'ପ୍ରାର୍ଥୀଙ୍କ ତୁଳନା କରନ୍ତୁ',
+  'Select candidate': 'ପ୍ରାର୍ଥୀ ବାଛନ୍ତୁ',
+  'Pick a second candidate to compare': 'ତୁଳନା ପାଇଁ ଦ୍ୱିତୀୟ ପ୍ରାର୍ଥୀ ବାଛନ୍ତୁ',
+  'Compare declared assets, liabilities, criminal cases, education, and election outcomes side by side.':
+      'ଘୋଷିତ ସମ୍ପତ୍ତି, ଦେୟ, ଅପରାଧିକ ମାମଲା, ଶିକ୍ଷା ଓ ନିର୍ବାଚନ ଫଳାଫଳକୁ ପାଖାପାଖି ତୁଳନା କରନ୍ତୁ।',
+  'Choose candidate': 'ପ୍ରାର୍ଥୀ ବାଛନ୍ତୁ',
+  'Party': 'ଦଳ',
+  'Constituency': 'ନିର୍ବାଚନମଣ୍ଡଳୀ',
+  'Election': 'ନିର୍ବାଚନ',
+  'Outcome': 'ଫଳାଫଳ',
+  'Votes': 'ଭୋଟ୍',
+  'Margin': 'ବ୍ୟବଧାନ',
+  'Age': 'ବୟସ',
+  'Liabilities': 'ଦେୟ',
+  'Criminal cases': 'ଅପରାଧିକ ମାମଲା',
+  'Serious criminal cases': 'ଗୁରୁତର ଅପରାଧିକ ମାମଲା',
+  'Figures reflect official election affidavits where recorded. "Not recorded" means no declaration record is stored, not zero.':
+      'ଯେଉଁଠି ରେକର୍ଡ ଅଛି, ତଥ୍ୟ ସରକାରୀ ନିର୍ବାଚନୀ ସତ୍ୟପାଠରୁ ନିଆଯାଇଛି। “ରେକର୍ଡ ହୋଇନାହିଁ” ଅର୍ଥ ଘୋଷଣାର ରେକର୍ଡ ନାହିଁ, ଶୂନ୍ୟ ନୁହେଁ।',
+  'Could not load candidates. Check your connection.':
+      'ପ୍ରାର୍ଥୀ ତାଲିକା ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଆପଣଙ୍କ ସଂଯୋଗ ଯାଞ୍ଚ କରନ୍ତୁ।',
+  'Search candidate or constituency': 'ପ୍ରାର୍ଥୀ ବା ନିର୍ବାଚନମଣ୍ଡଳୀ ଖୋଜନ୍ତୁ',
+  'No other candidates found. Try searching by name.':
+      'ଅନ୍ୟ ପ୍ରାର୍ଥୀ ମିଳିଲେ ନାହିଁ। ନାମ ଦେଇ ଖୋଜନ୍ତୁ।',
+  'Data saver': 'ଡାଟା ସେଭର୍',
+  'Use smaller photos and skip background prefetch':
+      'ଛୋଟ ଫଟୋ ବ୍ୟବହାର କରନ୍ତୁ ଓ ବ୍ୟାକଗ୍ରାଉଣ୍ଡରେ ଆଗୁଆ ଲୋଡ୍ କରନ୍ତୁ ନାହିଁ',
+  'Couldn\'t open this article': 'ଏହି ଲେଖା ଖୋଲିପାରିଲା ନାହିଁ',
+  'The publisher\'s page didn\'t load.': 'ପ୍ରକାଶକଙ୍କ ପୃଷ୍ଠା ଲୋଡ୍ ହେଲା ନାହିଁ।',
+  'Compare {n} outlets': '{n}ଟି ସମ୍ବାଦ ସଂସ୍ଥାର ତୁଳନା କରନ୍ତୁ',
+  'Official & public': 'ସରକାରୀ ଓ ସାର୍ବଜନୀନ',
+  'National & wire': 'ଜାତୀୟ ଓ ସମ୍ବାଦ ଏଜେନ୍ସି',
+  'Business & legal': 'ବ୍ୟବସାୟ ଓ ଆଇନ',
+  'Regional & other': 'ଆଞ୍ଚଳିକ ଓ ଅନ୍ୟାନ୍ୟ',
+  'Compare coverage': 'କଭରେଜ୍ ତୁଳନା କରନ୍ତୁ',
+  'How {n} outlets reported this development':
+      '{n}ଟି ସମ୍ବାଦ ସଂସ୍ଥା ଏହି ଘଟଣାକୁ କିପରି ଜଣାଇଲେ',
+  'Bills at a Glance': 'ଏକ ନଜରରେ ବିଧେୟକ',
+  'Could not open the link. Please try again.':
+      'ଲିଙ୍କ୍ ଖୋଲିପାରିଲା ନାହିଁ। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Voter checklist': 'ଭୋଟର ଚେକଲିଷ୍ଟ',
+  'Official ECI services': 'ନିର୍ବାଚନ ଆୟୋଗଙ୍କ ସରକାରୀ ସେବା',
+  'Accepted photo IDs at the polling booth':
+      'ମତଦାନ କେନ୍ଦ୍ରରେ ଗ୍ରହଣୀୟ ଫଟୋ ପରିଚୟପତ୍ର',
+  'Links open official Election Commission of India (eci.gov.in) portals in your browser. Verify polling dates and booth details on the official electoral roll before voting day.':
+      'ଲିଙ୍କ୍ ଆପଣଙ୍କ ବ୍ରାଉଜରରେ ଭାରତୀୟ ନିର୍ବାଚନ ଆୟୋଗ (eci.gov.in)ଙ୍କ ସରକାରୀ ପୋର୍ଟାଲ୍ ଖୋଲେ। ମତଦାନ ଦିନ ପୂର୍ବରୁ ସରକାରୀ ଭୋଟର ତାଲିକାରେ ମତଦାନ ତାରିଖ ଓ ବୁଥ୍ ବିବରଣୀ ଯାଞ୍ଚ କରନ୍ତୁ।',
+  'Notifications are off for this app. Turn them on in your device settings, then in You > Settings.':
+      'ଏହି ଆପ୍‌ର ବିଜ୍ଞପ୍ତି ବନ୍ଦ ଅଛି। ଏହାକୁ ଫୋନ୍ ସେଟିଂସରେ, ତା’ପରେ ‘ଆପଣ’ > ସେଟିଂସରେ ଚାଲୁ କରନ୍ତୁ।',
 };

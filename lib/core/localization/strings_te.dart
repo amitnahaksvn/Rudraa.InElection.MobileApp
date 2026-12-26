@@ -910,4 +910,63 @@ const Map<String, String> kTeluguStrings = {
   'Use broader terms (e.g. “Nawab”, “Hyderabad”)':
       'విస్తృత పదాలను వాడండి (ఉదా. “నవాబ్”, “హైదరాబాద్”)',
   'Best match': 'అత్యంత సరిపోలినవి',
+  'Offline — showing saved stories.':
+      'ఆఫ్‌లైన్ — సేవ్ చేసిన కథనాలు చూపిస్తున్నాం.',
+  'The feed couldn’t refresh. Check your connection.':
+      'ఫీడ్ రిఫ్రెష్ కాలేదు. మీ కనెక్షన్ చూసుకోండి.',
+  'The feed couldn’t load. Check your connection.':
+      'ఫీడ్ లోడ్ కాలేదు. మీ కనెక్షన్ చూసుకోండి.',
+  'That story isn’t available any more.': 'ఆ కథనం ఇప్పుడు అందుబాటులో లేదు.',
+  'More stories couldn’t load. Tap Load more stories to retry.':
+      'మరిన్ని కథనాలు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించడానికి “మరిన్ని వార్తలు లోడ్ చేయండి” నొక్కండి.',
+  'Theme changed for this session, but the preference could not be saved.':
+      'ఈ సెషన్‌కు థీమ్ మారింది, కానీ మీ ఎంపిక సేవ్ కాలేదు.',
+  'Compare candidates': 'అభ్యర్థులను పోల్చండి',
+  'Select candidate': 'అభ్యర్థిని ఎంచుకోండి',
+  'Pick a second candidate to compare':
+      'పోల్చడానికి రెండో అభ్యర్థిని ఎంచుకోండి',
+  'Compare declared assets, liabilities, criminal cases, education, and election outcomes side by side.':
+      'ప్రకటించిన ఆస్తులు, అప్పులు, క్రిమినల్ కేసులు, విద్య, ఎన్నికల ఫలితాలను పక్కపక్కన పోల్చండి.',
+  'Choose candidate': 'అభ్యర్థిని ఎంచుకోండి',
+  'Party': 'పార్టీ',
+  'Constituency': 'నియోజకవర్గం',
+  'Election': 'ఎన్నిక',
+  'Outcome': 'ఫలితం',
+  'Votes': 'ఓట్లు',
+  'Margin': 'ఆధిక్యం',
+  'Age': 'వయసు',
+  'Liabilities': 'అప్పులు',
+  'Criminal cases': 'క్రిమినల్ కేసులు',
+  'Serious criminal cases': 'తీవ్రమైన క్రిమినల్ కేసులు',
+  'Figures reflect official election affidavits where recorded. "Not recorded" means no declaration record is stored, not zero.':
+      'నమోదైన చోట గణాంకాలు అధికారిక ఎన్నికల అఫిడవిట్ల నుంచి తీసుకున్నవి. “నమోదు కాలేదు” అంటే ప్రకటన రికార్డు లేదని అర్థం, సున్నా కాదు.',
+  'Could not load candidates. Check your connection.':
+      'అభ్యర్థుల వివరాలు లోడ్ కాలేదు. మీ కనెక్షన్ చూసుకోండి.',
+  'Search candidate or constituency': 'అభ్యర్థి లేదా నియోజకవర్గం వెతకండి',
+  'No other candidates found. Try searching by name.':
+      'ఇతర అభ్యర్థులు కనిపించలేదు. పేరుతో వెతికి చూడండి.',
+  'Data saver': 'డేటా సేవర్',
+  'Use smaller photos and skip background prefetch':
+      'చిన్న ఫోటోలు వాడండి, బ్యాక్‌గ్రౌండ్‌లో ముందుగా లోడ్ చేయవద్దు',
+  'Couldn\'t open this article': 'ఈ కథనం తెరవలేకపోయాం',
+  'The publisher\'s page didn\'t load.': 'ప్రచురణకర్త పేజీ లోడ్ కాలేదు.',
+  'Compare {n} outlets': '{n} వార్తా సంస్థలను పోల్చండి',
+  'Official & public': 'అధికారిక, ప్రభుత్వ',
+  'National & wire': 'జాతీయ, వార్తా ఏజెన్సీలు',
+  'Business & legal': 'వ్యాపార, న్యాయ',
+  'Regional & other': 'ప్రాంతీయ, ఇతర',
+  'Compare coverage': 'కవరేజీని పోల్చండి',
+  'How {n} outlets reported this development':
+      'ఈ పరిణామాన్ని {n} వార్తా సంస్థలు ఎలా నివేదించాయి',
+  'Bills at a Glance': 'ఒక్క చూపులో బిల్లులు',
+  'Could not open the link. Please try again.':
+      'లింక్ తెరవలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.',
+  'Voter checklist': 'ఓటరు చెక్‌లిస్ట్',
+  'Official ECI services': 'ఎన్నికల సంఘం అధికారిక సేవలు',
+  'Accepted photo IDs at the polling booth':
+      'పోలింగ్ బూత్‌లో చెల్లుబాటయ్యే ఫోటో గుర్తింపు కార్డులు',
+  'Links open official Election Commission of India (eci.gov.in) portals in your browser. Verify polling dates and booth details on the official electoral roll before voting day.':
+      'లింకులు మీ బ్రౌజర్‌లో భారత ఎన్నికల సంఘం (eci.gov.in) అధికారిక పోర్టళ్లను తెరుస్తాయి. పోలింగ్ రోజుకు ముందే అధికారిక ఓటర్ల జాబితాలో పోలింగ్ తేదీ, బూత్ వివరాలు సరిచూసుకోండి.',
+  'Notifications are off for this app. Turn them on in your device settings, then in You > Settings.':
+      'ఈ యాప్‌కు నోటిఫికేషన్‌లు ఆఫ్‌లో ఉన్నాయి. వాటిని మీ ఫోన్ సెట్టింగ్స్‌లో, తర్వాత ‘మీరు’ > సెట్టింగ్స్‌లో ఆన్ చేయండి.',
 };

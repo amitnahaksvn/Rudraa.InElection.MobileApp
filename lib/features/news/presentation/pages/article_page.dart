@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/news_article.dart';
 import '../widgets/sourced_article_view.dart';
 import '../../../../core/widgets/civic_widgets.dart';
-import '../../../../core/localization/app_localizations.dart';
 
 /// One story on its own route, presented exactly as it is in the feed.
 ///

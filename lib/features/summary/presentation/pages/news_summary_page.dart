@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:in_election/core/theme/script_fonts.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/navigation/app_shell.dart';
 import '../../../../core/theme/app_backdrop.dart';
@@ -17,11 +16,8 @@ import '../../../../core/widgets/loading_photo.dart';
 import '../../../../core/widgets/swipe_hint.dart';
 import '../../../news/data/repositories/news_repository.dart';
 import '../../../news/domain/entities/news_article.dart';
-import '../../../news/presentation/article_actions.dart';
 import '../../../news/presentation/pages/article_web_page.dart';
 import '../../../news/presentation/widgets/immersive_article_view.dart';
-import '../../../reels/presentation/bloc/reel_bloc.dart';
-import '../../../reels/presentation/bloc/reel_state.dart';
 import '../../data/news_summary_repository.dart';
 import '../../domain/news_summary.dart';
 import '../widgets/summary_parts.dart';
@@ -1691,9 +1687,8 @@ IconData _tagIcon(String tag) => switch (tag) {
 /// height it is given, so a long story is shown whole instead of being cut or
 /// scrolled. It is never scaled up, and not below [minScale].
 class _FitToHeight extends SingleChildRenderObjectWidget {
-  final double minScale;
-  const _FitToHeight({required Widget child, this.minScale = 0.5})
-    : super(child: child);
+  static const double minScale = 0.5;
+  const _FitToHeight({required Widget child}) : super(child: child);
 
   @override
   RenderObject createRenderObject(BuildContext context) =>

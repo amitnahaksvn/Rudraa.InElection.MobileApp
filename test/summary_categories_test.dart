@@ -11,8 +11,7 @@ import 'package:in_election/features/summary/presentation/pages/news_summary_pag
 /// One day with two events, with or without the API's category breakdown.
 class _OneDay extends NewsSummaryRepository {
   final bool breakdown;
-  final String overview;
-  _OneDay({required this.breakdown, this.overview = 'The day in brief.'});
+  _OneDay({required this.breakdown});
 
   @override
   Future<SummaryPage> getPage(
@@ -25,7 +24,7 @@ class _OneDay extends NewsSummaryRepository {
         'kind': kind.name,
         'start': '2026-10-01',
         'end': '2026-10-01',
-        'overview': overview,
+        'overview': 'The day in brief.',
         'stats': {
           'keyEvents': 2,
           'leaders': 5,

@@ -14,9 +14,6 @@ import 'package:in_election/features/summary/domain/news_summary.dart';
 import 'package:in_election/features/summary/presentation/pages/news_summary_page.dart';
 import 'package:in_election/features/summary/presentation/pages/summary_event_page.dart';
 
-import 'package:in_election/core/localization/app_localizations.dart';
-import 'package:in_election/features/summary/presentation/widgets/summary_parts.dart'
-    show eventDate;
 import 'support/indic.dart';
 import 'support/screens.dart';
 

@@ -2475,12 +2475,6 @@ class _CommentAction extends StatefulWidget {
   /// The round button's diameter beside "Why it matters".
   static const double boxButton = 44;
 
-  /// The button as drawn, a little smaller than the room set aside for it.
-  static const double boxDiameter = 38;
-
-  /// The button on the "Story so far" row.
-  static const double inlineDiameter = 28;
-
   @override
   State<_CommentAction> createState() => _CommentActionState();
 }
@@ -2703,95 +2697,6 @@ class _CommentBubble extends StatelessWidget {
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
-/// A round, softly tinted button with the comment bubble in it and the count as
-/// a badge on its corner. The same button wherever it is set — beside "Why it
-/// matters" or on the "Story so far" row — at the size each place has room for.
-class _RoundCommentButton extends StatelessWidget {
-  final Color tint;
-  final bool dark;
-  final int count;
-  final double diameter;
-  final double iconSize;
-
-  /// The room the button and the badge overhanging it take.
-  final double areaWidth;
-  final double? areaHeight;
-  final VoidCallback onTap;
-
-  const _RoundCommentButton({
-    required this.tint,
-    required this.dark,
-    required this.count,
-    required this.diameter,
-    required this.iconSize,
-    required this.areaWidth,
-    required this.onTap,
-    this.areaHeight,
-  });
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: areaWidth,
-    height: areaHeight ?? diameter,
-    child: Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          left: 0,
-          bottom: 0,
-          child: Material(
-            color: tint.withValues(alpha: 0.14),
-            shape: CircleBorder(
-              side: BorderSide(color: tint.withValues(alpha: 0.45)),
-            ),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: SizedBox(
-                width: diameter,
-                height: diameter,
-                child: Icon(
-                  Icons.chat_bubble_outline_rounded,
-                  size: iconSize,
-                  color: tint,
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (count > 0)
-          Positioned(
-            top: areaHeight == null ? -8 : 0,
-            right: 0,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: tint,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1.5,
-                  ),
-                  child: Text(
-                    compactCount(count),
-                    style: TextStyle(
-                      color: dark ? Colors.black87 : Colors.white,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),

@@ -1,7 +1,7 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/loading_photo.dart';
 import '../../domain/entities/news_article.dart';
 import 'story_timeline_sheet.dart';
 
@@ -143,14 +143,11 @@ class StorySoFarCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(8.5),
-        child: CachedNetworkImage(
-          imageUrl: url,
+        child: LoadingPhoto(
+          url: url,
           fit: BoxFit.cover,
           memCacheWidth: 180,
-          placeholder: (_, _) =>
-              ColoredBox(color: accent.withValues(alpha: 0.2)),
-          errorWidget: (_, _, _) =>
-              ColoredBox(color: accent.withValues(alpha: 0.2)),
+          ground: accent.withValues(alpha: 0.2),
         ),
       ),
     );

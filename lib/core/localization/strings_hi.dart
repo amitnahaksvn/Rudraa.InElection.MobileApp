@@ -904,4 +904,61 @@ const Map<String, String> kHindiStrings = {
   'Use broader terms (e.g. “Nawab”, “Hyderabad”)':
       'व्यापक शब्द इस्तेमाल करें (जैसे “नवाब”, “हैदराबाद”)',
   'Best match': 'सबसे सटीक',
+  'Offline — showing saved stories.': 'ऑफ़लाइन — सहेजी गई ख़बरें दिख रही हैं।',
+  'The feed couldn’t refresh. Check your connection.':
+      'फ़ीड रीफ़्रेश नहीं हो सकी। अपना कनेक्शन जाँचें।',
+  'The feed couldn’t load. Check your connection.':
+      'फ़ीड लोड नहीं हो सकी। अपना कनेक्शन जाँचें।',
+  'That story isn’t available any more.': 'वह ख़बर अब उपलब्ध नहीं है।',
+  'More stories couldn’t load. Tap Load more stories to retry.':
+      'और ख़बरें लोड नहीं हो सकीं। दोबारा कोशिश के लिए “और ख़बरें लोड करें” पर टैप करें।',
+  'Theme changed for this session, but the preference could not be saved.':
+      'थीम इस सत्र के लिए बदल गई, पर पसंद सहेजी नहीं जा सकी।',
+  'Compare candidates': 'उम्मीदवारों की तुलना करें',
+  'Select candidate': 'उम्मीदवार चुनें',
+  'Pick a second candidate to compare': 'तुलना के लिए दूसरा उम्मीदवार चुनें',
+  'Compare declared assets, liabilities, criminal cases, education, and election outcomes side by side.':
+      'घोषित संपत्ति, देनदारियाँ, आपराधिक मामले, शिक्षा और चुनाव नतीजों की आमने-सामने तुलना करें।',
+  'Choose candidate': 'उम्मीदवार चुनें',
+  'Party': 'पार्टी',
+  'Constituency': 'निर्वाचन क्षेत्र',
+  'Election': 'चुनाव',
+  'Outcome': 'नतीजा',
+  'Votes': 'वोट',
+  'Margin': 'अंतर',
+  'Age': 'उम्र',
+  'Liabilities': 'देनदारियाँ',
+  'Criminal cases': 'आपराधिक मामले',
+  'Serious criminal cases': 'गंभीर आपराधिक मामले',
+  'Figures reflect official election affidavits where recorded. "Not recorded" means no declaration record is stored, not zero.':
+      'जहाँ दर्ज हैं, आँकड़े आधिकारिक चुनावी हलफ़नामों से हैं। “दर्ज नहीं” का मतलब है कि घोषणा का रिकॉर्ड नहीं है, शून्य नहीं।',
+  'Could not load candidates. Check your connection.':
+      'उम्मीदवार लोड नहीं हो सके। अपना कनेक्शन जाँचें।',
+  'Search candidate or constituency': 'उम्मीदवार या निर्वाचन क्षेत्र खोजें',
+  'No other candidates found. Try searching by name.':
+      'कोई और उम्मीदवार नहीं मिला। नाम से खोजकर देखें।',
+  'Data saver': 'डेटा सेवर',
+  'Use smaller photos and skip background prefetch':
+      'छोटी तस्वीरें दिखाएँ और बैकग्राउंड में पहले से लोड न करें',
+  'Couldn\'t open this article': 'यह लेख नहीं खुल सका',
+  'The publisher\'s page didn\'t load.': 'प्रकाशक का पेज लोड नहीं हुआ।',
+  'Compare {n} outlets': '{n} समाचार संस्थानों की तुलना करें',
+  'Official & public': 'सरकारी और सार्वजनिक',
+  'National & wire': 'राष्ट्रीय और समाचार एजेंसी',
+  'Business & legal': 'कारोबार और कानून',
+  'Regional & other': 'क्षेत्रीय और अन्य',
+  'Compare coverage': 'कवरेज की तुलना करें',
+  'How {n} outlets reported this development':
+      '{n} समाचार संस्थानों ने इस घटनाक्रम को कैसे बताया',
+  'Bills at a Glance': 'विधेयक एक नज़र में',
+  'Could not open the link. Please try again.':
+      'लिंक नहीं खुल सका। कृपया फिर कोशिश करें।',
+  'Voter checklist': 'मतदाता चेकलिस्ट',
+  'Official ECI services': 'चुनाव आयोग की आधिकारिक सेवाएँ',
+  'Accepted photo IDs at the polling booth':
+      'मतदान केंद्र पर मान्य फोटो पहचान पत्र',
+  'Links open official Election Commission of India (eci.gov.in) portals in your browser. Verify polling dates and booth details on the official electoral roll before voting day.':
+      'लिंक आपके ब्राउज़र में भारत निर्वाचन आयोग (eci.gov.in) के आधिकारिक पोर्टल खोलते हैं। मतदान के दिन से पहले आधिकारिक मतदाता सूची में मतदान की तारीख़ और बूथ की जानकारी जाँच लें।',
+  'Notifications are off for this app. Turn them on in your device settings, then in You > Settings.':
+      'इस ऐप की सूचनाएँ बंद हैं। इन्हें अपने फ़ोन की सेटिंग्स में, फिर ‘आप’ > सेटिंग्स में चालू करें।',
 };

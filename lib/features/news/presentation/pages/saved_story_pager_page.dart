@@ -6,7 +6,6 @@ import '../../data/repositories/news_repository.dart';
 import '../../domain/entities/news_article.dart';
 import '../photo_prefetch.dart';
 import '../widgets/sourced_article_view.dart';
-import '../../../../core/localization/app_localizations.dart';
 
 /// The reader's saved (or liked) stories, read in the app one after another.
 ///
