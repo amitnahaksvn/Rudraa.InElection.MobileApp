@@ -14,8 +14,9 @@ import 'pulse_briefing_pages.dart';
 //
 // What it shows comes from the event record and its `details` object, and
 // from its news, which is folded into the pages and never replaces them.
-// Nothing stands in for what is missing: a fixture or date not yet announced
-// is marked "Awaited", and a stand-in story card is labelled Illustrative.
+// What the record does not hold comes from [EventBriefing], which keeps the
+// app's own lasting facts on each topic. A fixture or date not yet announced is
+// marked "Awaited", and a stand-in story card is labelled Illustrative.
 //   venue         where it happens
 //   heroImage     the picture over the cover (else the event's own image)
 //   category/chip the cover badge's words
@@ -27,6 +28,8 @@ import 'pulse_briefing_pages.dart';
 //   outcomes      [text]                   what was decided
 //   participants  [{name, flag}]           countries, sides or teams
 //   guests        [{name, flag}]           a summit's invited guests
+//   briefing      {section: [{icon, title, text, detail, image, points, url}]}
+//                 replaces a section of the app's own words (EventBriefing)
 //   didYouKnow    a fact for the festival page
 //   hidden        ids of stories tagged to the event that are not about it
 //

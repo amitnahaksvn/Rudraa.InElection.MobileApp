@@ -798,6 +798,11 @@ typedef PulseMoment = ({String date, String text});
   return (title: tr('Key Moments'), list: merged);
 }
 
+/// The first day a moment's written date stands for, for telling what has
+/// happened from what is ahead. Null where the date cannot be read.
+DateTime? pulseMomentDay(PulseEvent event, String date) =>
+    _when(date, event.start?.year ?? DateTime.now().year)?.$1;
+
 /// The day a written date stands for, and whether it names the day itself:
 /// "1 Mar 2027", "Mar 1, 2027", "Dec 11", "Sep 11–12, 2027", "Feb 2022" or
 /// "2027". Null where it is none of these.
