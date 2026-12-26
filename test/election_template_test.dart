@@ -10,7 +10,6 @@ void main() {
     expect(t.text('sections.explore.title', 'Explore'), 'Explore');
     expect(t.pageTitle('seats', 'Goa', '{state} seats'), 'Goa seats');
     expect(t.hidden('tiles.polls'), isFalse);
-    expect(t.colors('seats'), isNull);
   });
 
   test('A template changes only what it names', () {
@@ -20,9 +19,7 @@ void main() {
       "pages": {"seats": "{state} constituencies"},
       "sections": {"milestones": {"hidden": true},
                    "explore": {"title": "Dig in"}},
-      "tiles": {"results": {"caption": "Won in {year}!",
-                            "colors": ["#112233", "#445566"],
-                            "icon": "trophy"},
+      "tiles": {"seats": {"caption": "Constituencies"},
                 "polls": {"hidden": true}}}}''').template;
     expect(t.stateName, 'UP');
     expect(t.keyImpacts, {'critical', 'high'});
@@ -32,22 +29,16 @@ void main() {
     expect(t.hidden('sections.explore'), isFalse);
     expect(t.text('sections.explore.title', 'Explore'), 'Dig in');
     expect(t.hidden('tiles.polls'), isTrue);
-    expect(t.icon('results'), 'trophy');
-    expect(t.colors('results'), [0xFF112233, 0xFF445566]);
+    expect(t.text('tiles.seats.caption', 'Seats'), 'Constituencies');
   });
 
   test('A malformed template falls back instead of failing', () {
     final t = ElectionTemplate.fromJson({
       'keyImpacts': 'critical',
-      'tiles': {
-        'seats': {
-          'colors': ['red', '#112233'],
-        },
-      },
+      'tiles': {'seats': 'none'},
       'sections': 5,
     });
     expect(t.keyImpacts, isEmpty);
-    expect(t.colors('seats'), isNull);
     expect(t.hidden('sections.explore'), isFalse);
   });
 }

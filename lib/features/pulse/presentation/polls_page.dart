@@ -257,14 +257,14 @@ class _PollsPageState extends State<PollsPage> {
     // Surveys before estimates, each newest first.
     polls.sort((a, b) {
       if ((a.kind == null) != (b.kind == null)) return a.kind == null ? -1 : 1;
-      return (_date(b.publishedOn) ?? DateTime(0)).compareTo(
-        _date(a.publishedOn) ?? DateTime(0),
+      return (pollDate(b.publishedOn) ?? DateTime(0)).compareTo(
+        pollDate(a.publishedOn) ?? DateTime(0),
       );
     });
     final index = polls.isEmpty ? 0 : _selected.clamp(0, polls.length - 1);
     final poll = polls.isEmpty ? null : polls[index];
     if (poll != null && poll.leaders.isNotEmpty) _leaderPhotos(poll);
-    final seats = poll == null ? const <PollSeats>[] : _ranked(poll);
+    final seats = poll == null ? const <PollSeats>[] : rankedFigures(poll);
     // Exit polls fall on the same days, so there is no trend to draw: the
     // card beside the takeaways averages the providers instead.
     final trend = tab == 1 ? _consensus(t, polls, logos) : _trend(t, polls);
@@ -557,12 +557,12 @@ class _PollsPageState extends State<PollsPage> {
   ) {
     final lead = seats.first;
     final next = seats.length > 1 ? seats[1] : null;
-    final close = _close(seats, poll);
+    final close = tooClose(seats, poll);
     final unit = poll.voteOnly ? '%' : '';
     final story = next == null
         ? trf('{party} is projected at {amount}.', {
             'party': lead.party,
-            'amount': '${_range(lead)}$unit',
+            'amount': '${pollRange(lead)}$unit',
           })
         : close
         ? trf('{party} and {other} are neck-and-neck.', {
@@ -638,7 +638,7 @@ class _PollsPageState extends State<PollsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${_range(s)}$unit',
+                        '${pollRange(s)}$unit',
                         style: _text(
                           50,
                           Colors.white,
@@ -1612,8 +1612,8 @@ class _PollsPageState extends State<PollsPage> {
                     s.party,
                     [
                       for (final v in poll.shares)
-                        if (v.party == s.party) '${_range(v)}%',
-                      _range(s),
+                        if (v.party == s.party) '${pollRange(v)}%',
+                      pollRange(s),
                     ].join('  ·  '),
                     s.high /
                         poll.seats.fold<num>(
@@ -1717,7 +1717,7 @@ class _PollsPageState extends State<PollsPage> {
     final dated = [
       for (final p in polls)
         if (!p.voteOnly && p.kind == null)
-          if (_date(p.publishedOn) case final date?) (date, p),
+          if (pollDate(p.publishedOn) case final date?) (date, p),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     final all = {
       for (final (d, _) in dated) DateTime(d.year, d.month),
@@ -1725,7 +1725,7 @@ class _PollsPageState extends State<PollsPage> {
     if (all.length < 2) return null;
     final months = all;
     final lines = [
-      for (final party in _ranked(
+      for (final party in rankedFigures(
         dated.last.$2,
       ).where((s) => s.party != 'Others').take(3).map((s) => s.party))
         (
@@ -1791,12 +1791,12 @@ class _PollsPageState extends State<PollsPage> {
   Widget? _consensus(_Tones t, List<Poll> polls, Map<String, String> logos) {
     final usable = [
       for (final p in polls)
-        if (p.kind == null && !p.voteOnly && _ranked(p).isNotEmpty) p,
+        if (p.kind == null && !p.voteOnly && rankedFigures(p).isNotEmpty) p,
     ];
     if (usable.length < 2) return null;
     final byParty = <String, List<PollSeats>>{};
     for (final p in usable) {
-      for (final s in _ranked(p)) {
+      for (final s in rankedFigures(p)) {
         (byParty[_same(s.party)] ??= []).add(s);
       }
     }
@@ -1817,7 +1817,9 @@ class _PollsPageState extends State<PollsPage> {
     final crossing = majority == null
         ? null
         : usable.where((p) {
-            final s = _ranked(p).where((x) => _same(x.party) == top.party);
+            final s = rankedFigures(
+              p,
+            ).where((x) => _same(x.party) == top.party);
             return s.isNotEmpty && _mid(s.first) >= majority;
           }).length;
     return _box(t, padding: const EdgeInsets.fromLTRB(18, 14, 14, 10), [
@@ -1895,9 +1897,9 @@ class _PollsPageState extends State<PollsPage> {
     Map<String, String> logos,
   ) {
     String amount(PollSeats s) => poll.voteOnly
-        ? trf('{n}% of the vote', {'n': _range(s)})
-        : trf('{n} seats', {'n': _range(s)});
-    final close = _close(seats, poll);
+        ? trf('{n}% of the vote', {'n': pollRange(s)})
+        : trf('{n} seats', {'n': pollRange(s)});
+    final close = tooClose(seats, poll);
     final third = seats.where((s) => s.party != 'Others').skip(2).firstOrNull;
     String majorityLine(ElectionResult last) => trf(
       '{n} of {total} seats are needed for a majority.',
@@ -2347,18 +2349,18 @@ _table(Poll poll) {
       ? ([...poll.partySeats]..sort((a, b) => _mid(b).compareTo(_mid(a))))
             .map((s) => s.party)
             .toList()
-      : _ranked(poll).map((s) => s.party).toList();
+      : rankedFigures(poll).map((s) => s.party).toList();
   if (names.remove('Others')) names.add('Others');
   return [
     for (final name in names)
       (
         party: name,
         vote: switch (find(poll.shares, name)) {
-          final v? => '${_range(v)}%',
+          final v? => '${pollRange(v)}%',
           null => null,
         },
         seats: switch (find(seats, name)) {
-          final s? => _range(s),
+          final s? => pollRange(s),
           null => null,
         },
         share: byVote ? find(poll.shares, name)!.low / 100 : null,
@@ -2378,7 +2380,7 @@ const _months = [
 ];
 
 /// "23 Nov 2026" as a date.
-DateTime? _date(String? text) {
+DateTime? pollDate(String? text) {
   final parts = text?.split(' ');
   if (parts == null || parts.length != 3) return null;
   final day = int.tryParse(parts[0]);
@@ -2396,7 +2398,7 @@ double _mid(PollSeats s) => (s.low + s.high) / 2;
 
 /// Nobody is "ahead" when the next range reaches into the leader's, or, in a
 /// poll of the vote, when the gap is within its margin of error.
-bool _close(List<PollSeats> seats, Poll poll) =>
+bool tooClose(List<PollSeats> seats, Poll poll) =>
     seats.length > 1 &&
     (poll.voteOnly
         ? seats.first.low - seats[1].high <= (poll.marginOfError ?? 3)

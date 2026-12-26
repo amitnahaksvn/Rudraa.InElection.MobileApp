@@ -9,7 +9,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:in_election/features/news/domain/entities/news_article.dart';
 import 'package:in_election/features/news/presentation/pages/story_pager_page.dart';
 import 'package:in_election/features/news/presentation/widgets/follow_story_button.dart';
-import 'package:in_election/features/pulse/data/election_outlook.dart';
 import 'package:in_election/features/pulse/data/pulse_event.dart';
 import 'package:in_election/features/pulse/presentation/event_page.dart';
 import 'package:in_election/features/pulse/presentation/pulse_event_pages.dart';
@@ -79,27 +78,6 @@ void main() {
     expect(find.text('Dec 21–30, 2026'), findsOneWidget);
   });
 
-  testWidgets('A state with no polls or manifestos offers neither tile', (
-    tester,
-  ) async {
-    final load = ElectionOutlook.load;
-    ElectionOutlook.load = (_) async => const ElectionOutlook();
-    addTearDown(() => ElectionOutlook.load = load);
-    await open(
-      tester,
-      const PulseEvent(
-        incidentId: 'b',
-        name: 'Goa Assembly Election 2027',
-        status: 'Upcoming',
-        type: 'StateElection',
-        election: StateElection(resultsUrl: 'https://example.invalid/goa.json'),
-      ),
-    );
-    expect(find.text('Explore'), findsOneWidget);
-    expect(find.text('Polls'), findsNothing);
-    expect(find.text('Manifestos'), findsNothing);
-  });
-
   testWidgets('A state election opens the state template', (tester) async {
     await open(
       tester,
@@ -118,15 +96,14 @@ void main() {
     );
     expect(find.byType(StateElectionPage), findsOneWidget);
     expect(find.text('Goa'), findsOneWidget);
-    expect(find.text('Assembly Election 2027'), findsOneWidget);
+    expect(find.text('Election 2027'), findsOneWidget);
     expect(find.text('40'), findsOneWidget);
-    expect(find.text('Key Stories'), findsOneWidget);
-    expect(find.text('Milestones'), findsOneWidget);
+    // More than half of forty.
+    expect(find.text('21'), findsOneWidget);
+    expect(find.text('Polling: Feb – Mar 2027 (Expected)'), findsOneWidget);
     expect(find.byTooltip('Back'), findsOneWidget);
     expect(find.byKey(FollowStoryButton.buttonKey), findsOneWidget);
     expect(find.byTooltip('Share'), findsOneWidget);
-    expect(find.text('Get important updates'), findsNothing);
-    expect(find.textContaining('ELECTIONS  /'), findsNothing);
   });
 
   testWidgets('See all opens the story so far in a pop-up', (tester) async {
@@ -140,7 +117,9 @@ void main() {
       ),
       size: const Size(402, 800),
     );
-    await tester.tap(find.text('See all'));
+    await tester.tap(find.byKey(const ValueKey('election-dot-4')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('See All'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(StoryPagerPage), findsNothing);
@@ -179,6 +158,8 @@ void main() {
         ),
         size: const Size(402, 800),
       );
+      await tester.tap(find.byKey(const ValueKey('election-dot-4')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('The newest'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -224,7 +205,15 @@ void main() {
         brightness: brightness,
       );
       final screen = Offset.zero & size;
-      for (final text in ['Key Stories', 'Past Results']) {
+      for (final (page, text) in [
+        (0, 'State Election'),
+        (0, 'Last Election'),
+        (4, 'Election Roadmap'),
+        (4, 'Key Stories'),
+      ]) {
+        await tester.tap(find.byKey(ValueKey('election-dot-$page')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
         final box = tester.getRect(find.text(text));
         expect(screen.contains(box.topLeft), isTrue, reason: text);
         expect(screen.contains(box.bottomRight), isTrue, reason: text);

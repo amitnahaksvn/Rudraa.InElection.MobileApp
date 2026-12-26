@@ -68,11 +68,11 @@ Future<Map<String, String>> _partyLogos(String? url) async {
   }
 }
 
-String _range(PollSeats s) =>
+String pollRange(PollSeats s) =>
     s.low == s.high ? '${s.low}' : '${s.low}–${s.high}';
 
 /// Largest first, with "Others" always at the foot.
-List<PollSeats> _ranked(Poll poll) => [...poll.figures]
+List<PollSeats> rankedFigures(Poll poll) => [...poll.figures]
   ..sort((a, b) {
     if ((a.party == 'Others') != (b.party == 'Others')) {
       return a.party == 'Others' ? 1 : -1;

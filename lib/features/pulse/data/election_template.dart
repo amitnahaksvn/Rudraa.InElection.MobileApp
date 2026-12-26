@@ -11,18 +11,16 @@ import '../../../core/localization/app_localizations.dart';
 ///   "keyImpacts": ["critical"],
 ///   "pages": {"seats": "{state} seats", "results": "{state} results",
 ///             "polls": "{state} Polls", "manifestos": "{state} manifestos"},
-///   "sections": {"keyStories": {"title": "Key Stories", "link": "See all"},
-///                "explore": {"title": "Explore"},
-///                "milestones": {"title": "Milestones", "link": "Full timeline"}},
-///   "tiles": {"seats": {"caption": "Seats", "title": "Constituencies",
-///                       "icon": "map", "colors": ["#3B82F6", "#8B5CF6"]},
-///             "results": {"caption": "Won in {year}"},
+///   "sections": {"keyStories": {"title": "Key Stories", "link": "See All"},
+///                "milestones": {"hidden": true}},
+///   "tiles": {"seats": {"caption": "Seats"},
 ///             "polls": {"hidden": true}}
 /// }
 /// ```
 ///
-/// Sections: keyStories, explore, milestones. Tiles: seats, parties, results,
-/// manifestos, polls. A tile or section marked `hidden` is not drawn.
+/// Sections, on the roadmap page: keyStories, milestones. Tiles: parties,
+/// manifestos and polls are pages, and seats and results are ways in from the
+/// cover. What is marked `hidden` is not drawn, or not a way in.
 class ElectionTemplate {
   final Map<String, dynamic> _json;
 
@@ -66,19 +64,4 @@ class ElectionTemplate {
   /// A page's title, with {state} replaced.
   String pageTitle(String page, String state, String fallback) =>
       tr(text('pages.$page', fallback)).replaceAll('{state}', state);
-
-  /// An icon's name, if the file names one.
-  String? icon(String tile) => _text('tiles.$tile.icon');
-
-  /// A tile's two colours, as 0xAARRGGBB, if the file gives both.
-  List<int>? colors(String tile) {
-    final list = _at('tiles.$tile.colors');
-    if (list is! List || list.length != 2) return null;
-    final parsed = [
-      for (final c in list)
-        if (c is String && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(c))
-          0xFF000000 | int.parse(c.substring(1), radix: 16),
-    ];
-    return parsed.length == 2 ? parsed : null;
-  }
 }

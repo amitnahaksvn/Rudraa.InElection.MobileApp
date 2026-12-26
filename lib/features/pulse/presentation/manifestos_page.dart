@@ -80,7 +80,7 @@ const _usual = [
 ];
 
 /// A party as the page names it.
-String _brief(String party) => switch (party) {
+String partyBrief(String party) => switch (party) {
   'Aam Aadmi Party' => 'AAP',
   'INC' || 'Indian National Congress' => 'Congress',
   'Bharatiya Janata Party' => 'BJP',
@@ -121,7 +121,7 @@ typedef _Entry = ({String party, Manifesto? manifesto});
 /// topic's own, skipping any that say what one already chosen says. A point
 /// is worded differently in a summary and in its topic ("…for every family",
 /// "…for every household"), so words are compared, not the exact text.
-List<String> _headlines(Manifesto m, int max) {
+List<String> manifestoHeadlines(Manifesto m, int max) {
   const filler = {
     'a',
     'an',
@@ -234,7 +234,9 @@ class _ManifestosPageState extends State<ManifestosPage> {
   /// Last time's four leading parties in the design's order, then any other
   /// with promises.
   List<_Entry> _entries(ElectionOutlook outlook) {
-    final promised = {for (final m in outlook.manifestos) _brief(m.party): m};
+    final promised = {
+      for (final m in outlook.manifestos) partyBrief(m.party): m,
+    };
     final order = outlook.partyOrder;
     int rank(String p) => switch (order.indexOf(p)) {
       -1 => order.length,
@@ -242,7 +244,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
     };
     final main = [
       ...?_last?.parties
-          .map((p) => _brief(p.abbreviation))
+          .map((p) => partyBrief(p.abbreviation))
           .where((p) => p != 'Others')
           .take(4),
     ]..sort((a, b) => rank(a).compareTo(rank(b)));
@@ -712,7 +714,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
     final pdf = m?.pdf;
     final other = m?.website ?? m?.url;
     final link = pdf ?? other;
-    final points = m == null ? const <String>[] : _headlines(m, 10);
+    final points = m == null ? const <String>[] : manifestoHeadlines(m, 10);
     return _box(t, padding: const EdgeInsets.all(14), [
       SizedBox(
         height: 132,
@@ -890,7 +892,7 @@ class _ManifestosPageState extends State<ManifestosPage> {
             }),
             if (m != null) ...[
               '${m.party}:',
-              for (final point in _headlines(m, 5)) '• $point',
+              for (final point in manifestoHeadlines(m, 5)) '• $point',
             ],
             if (id != null) ManifestoLink.share(id).toString(),
           ].join('\n'),
