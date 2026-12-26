@@ -14,9 +14,8 @@ import '../../news/presentation/widgets/story_timeline_sheet.dart';
 import '../data/pulse_event.dart';
 import '../../../core/localization/app_localizations.dart';
 import 'event_page.dart';
-import 'state_election_page.dart';
 
-export 'state_election_page.dart';
+export 'templates/elections_template.dart';
 
 /// What lies on a photograph keeps these in both themes.
 const _night = Color(0xFF04151C);
@@ -38,8 +37,7 @@ TextStyle _sans(
 TextStyle _serif(double size) =>
     GoogleFonts.lora(fontSize: size, fontWeight: FontWeight.w700, height: 1.2);
 
-/// Opens the page made for the event's type. A type without one of its own
-/// gets the plain page, so a new type still opens something.
+/// Opens the event in the one template of its type ([PulseTopic]).
 void openPulseEvent(BuildContext context, PulseEvent event) {
   Navigator.of(
     context,
@@ -47,10 +45,7 @@ void openPulseEvent(BuildContext context, PulseEvent event) {
 }
 
 /// The screen itself, which the feed also draws between its stories.
-Widget pulseEventPage(PulseEvent event) => switch (event.type) {
-  'StateElection' => StateElectionPage(event: event),
-  _ => EventPage(event: event),
-};
+Widget pulseEventPage(PulseEvent event) => EventPage(event: event);
 
 /// The story so far, in the pop-up sheet.
 void _openStory(BuildContext context, PulseEvent event) => showStoryTimeline(

@@ -367,6 +367,29 @@ class PulseEvent {
         ).getTimeline(incidentId)).items,
       );
 
+  /// Every development of an event, newest first; tests replace it.
+  static Future<List<NewsArticle>> Function(String incidentId) allNews =
+      (incidentId) async {
+        final repository = NewsRepository(client: const ApiClient());
+        final first = await patiently(() => repository.getTimeline(incidentId));
+        final found = [...first.items];
+        var cursor = first.nextCursor;
+        // At most 300 stories; a later page that fails costs only itself.
+        for (var page = 1; page < 10 && cursor != null; page++) {
+          try {
+            final next = await repository.getTimeline(
+              incidentId,
+              before: cursor,
+            );
+            found.addAll(next.items);
+            cursor = next.nextCursor;
+          } catch (_) {
+            break;
+          }
+        }
+        return found;
+      };
+
   /// The developments that matter, newest first; tests replace it.
   static Future<List<NewsArticle>> Function(String incidentId) keyStories =
       (incidentId) => patiently(

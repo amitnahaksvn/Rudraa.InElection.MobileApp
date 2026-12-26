@@ -140,10 +140,11 @@ void main() {
         ),
         size: size,
       );
-      expect(find.textContaining('G20 Summit'), findsWidgets);
+      expect(find.textContaining('G20', findRichText: true), findsWidgets);
       expect(find.text('Miami, USA'), findsOneWidget);
-      expect(find.text('Dec 13–15, 2026'), findsOneWidget);
-      expect(find.text('Leaders arrive in Miami'), findsOneWidget);
+      expect(find.text('Dec 13 – 15, 2026'), findsOneWidget);
+      // The news is on the last page.
+      expect(find.text('Leaders arrive in Miami'), findsNothing);
       expect(find.byKey(const ValueKey('pulse-dot-4')), findsOneWidget);
       expect(
         find.byWidgetPredicate(
@@ -190,7 +191,10 @@ void main() {
       ),
     );
     expect(find.text('Leaders arrive in Miami'), findsNothing);
-    expect(find.text('Illustrative'), findsWidgets);
+    expect(
+      find.text('Stories will appear here as they are published.'),
+      findsWidgets,
+    );
   });
 
   test('Agenda and moments make one list, newest first, no day twice', () {

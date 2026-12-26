@@ -1,35 +1,35 @@
-import 'pulse_photo.dart';
-import '../../../core/widgets/app_back_button.dart';
+import '../pulse_photo.dart';
+import '../../../../core/widgets/app_back_button.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/config/feature_flags.dart';
-import '../../../core/localization/app_localizations.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/script_fonts.dart';
-import '../../../core/widgets/civic_widgets.dart';
-import '../../../core/widgets/destination_art.dart';
-import '../../../core/widgets/loading_photo.dart';
-import '../../../core/network/api_client.dart';
-import '../../news/data/repositories/news_repository.dart';
-import '../../news/domain/entities/news_article.dart';
-import '../../news/presentation/pages/story_pager_page.dart';
-import '../../news/presentation/widgets/follow_story_button.dart';
-import '../../news/presentation/widgets/story_timeline_sheet.dart';
-import '../../parties/presentation/pages/party_list_page.dart';
-import '../data/election_outlook.dart';
-import '../data/election_parties.dart';
-import '../data/election_template.dart';
-import '../data/pulse_event.dart';
-import 'election_outlook_pages.dart';
-import 'election_results_page.dart';
-import 'pulse_parts.dart';
-import 'seat_views.dart';
-import 'pulse_embed.dart';
-import 'voter_readiness_sheet.dart';
+import '../../../../core/config/feature_flags.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/script_fonts.dart';
+import '../../../../core/widgets/civic_widgets.dart';
+import '../../../../core/widgets/destination_art.dart';
+import '../../../../core/widgets/loading_photo.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../news/data/repositories/news_repository.dart';
+import '../../../news/domain/entities/news_article.dart';
+import '../../../news/presentation/pages/story_pager_page.dart';
+import '../../../news/presentation/widgets/follow_story_button.dart';
+import '../../../news/presentation/widgets/story_timeline_sheet.dart';
+import '../../../parties/presentation/pages/party_list_page.dart';
+import '../../data/election_outlook.dart';
+import '../../data/election_parties.dart';
+import '../../data/election_template.dart';
+import '../../data/pulse_event.dart';
+import '../election_outlook_pages.dart';
+import '../election_results_page.dart';
+import '../pulse_parts.dart';
+import '../seat_views.dart';
+import '../pulse_embed.dart';
+import '../voter_readiness_sheet.dart';
 
 TextStyle _sans(
   double size, {
@@ -97,16 +97,16 @@ Widget _tile(
 ///
 /// All it says of the election is the server's: a figure it does not have shows
 /// as a dash.
-class StateElectionPage extends StatefulWidget {
+class ElectionsTemplate extends StatefulWidget {
   final PulseEvent event;
 
-  const StateElectionPage({super.key, required this.event});
+  const ElectionsTemplate({super.key, required this.event});
 
   @override
-  State<StateElectionPage> createState() => _StateElectionPageState();
+  State<ElectionsTemplate> createState() => _ElectionsTemplateState();
 }
 
-class _StateElectionPageState extends State<StateElectionPage> {
+class _ElectionsTemplateState extends State<ElectionsTemplate> {
   PulseEvent get event => widget.event;
 
   /// How much the page's grid is shrunk on this screen.
@@ -548,19 +548,25 @@ class _StateElectionPageState extends State<StateElectionPage> {
                       ),
                     ),
                   ),
-                  Text(
-                    [
-                      ?kind,
-                      // Only an announced date: the estimate is left to the
-                      // milestones.
-                      if (event.start != null) event.when,
-                      if (event.election.voters case final voters?)
-                        trf('{voters} voters', {'voters': voters}),
-                    ].join('  ·  '),
-                    style: _sans(
-                      26,
-                      color: Colors.white,
-                      weight: FontWeight.w600,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      [
+                        ?kind,
+                        // The day once it is set; until then, when it is expected.
+                        if (event.start != null)
+                          event.when
+                        else if (event.when.isNotEmpty)
+                          trf('Expected {date}', {'date': event.when}),
+                        if (event.election.voters case final voters?)
+                          trf('{voters} voters', {'voters': voters}),
+                      ].join('  ·  '),
+                      style: _sans(
+                        26,
+                        color: Colors.white,
+                        weight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],

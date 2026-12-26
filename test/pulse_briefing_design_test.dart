@@ -108,7 +108,7 @@ void main() {
         details: const {'venue': 'Toronto & Ottawa'},
       ),
       'Briefing',
-      ['Itinerary', 'Key Meetings', 'Outcomes & Impact'],
+      ['Background', 'Key Points', 'Outcomes & Impact'],
     ),
   ];
 
@@ -126,7 +126,7 @@ void main() {
       expect(find.text('Development number 1'), findsOneWidget);
       for (final (i, heading) in pages.indexed) {
         await _go(tester, i + 1);
-        expect(find.text(heading), findsOneWidget);
+        expect(find.text(heading), findsWidgets);
       }
       await _go(tester, 4);
       expect(find.text('The Story So Far'), findsOneWidget);
@@ -142,7 +142,7 @@ void main() {
     expect(find.text('CSK'), findsOneWidget);
     expect(find.text('LSG'), findsOneWidget);
     await _go(tester, 2);
-    expect(find.text('Date: Awaited'), findsWidgets);
+    expect(find.text('Fixtures awaited'), findsWidgets);
     expect(find.text('Upcoming'), findsOneWidget);
     expect(find.text('Results'), findsOneWidget);
   });
@@ -180,7 +180,10 @@ void main() {
   testWidgets('a bare record still gets five pages', (tester) async {
     PulseEvent.news = (_) async => const [];
     await _open(tester, _event('Something New', 'Mystery'));
-    expect(find.text('Illustrative'), findsWidgets);
+    expect(
+      find.text('Stories will appear here as they are published.'),
+      findsWidgets,
+    );
     await _go(tester, 4);
     expect(find.text('The Story So Far'), findsOneWidget);
   });

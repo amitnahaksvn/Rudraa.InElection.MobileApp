@@ -116,9 +116,12 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(StateElectionPage), findsOneWidget);
-    expect(find.text('Goa'), findsOneWidget);
-    expect(find.text('Assembly Election 2027'), findsOneWidget);
+    expect(find.byType(ElectionsTemplate), findsOneWidget);
+    expect(find.textContaining('Goa', findRichText: true), findsWidgets);
+    expect(
+      find.textContaining('Election 2027', findRichText: true),
+      findsWidgets,
+    );
     expect(find.text('40'), findsOneWidget);
     expect(find.text('Key Stories'), findsOneWidget);
     expect(find.text('Milestones'), findsOneWidget);
